@@ -3,6 +3,8 @@ on:
   pull_request:
     paths:
       - 'formal/record-colon-capture-v2.mjs'
+      - 'formal/record-capture-transaction-v3.mjs'
+      - 'formal/record-capture-transaction-v3.md'
       - 'formal/record-colon-capture-v2.smt2'
       - 'formal/check-record-colon-capture-v2.py'
       - 'language/record-colon-capture-key-domains-v2.md'
@@ -32,3 +34,6 @@ jobs:
           sudo apt-get install -y z3
           z3 --version
           python3 formal/check-record-colon-capture-v2.py
+
+      - name: Execute bounded transactional capture and mutation controls
+        run: node formal/record-capture-transaction-v3.mjs
