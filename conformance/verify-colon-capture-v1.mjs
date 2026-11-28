@@ -64,3 +64,57 @@ function verify(){
  return {derivations:base.totals,controls:vectors.length,keyDomainChecks:domainChecks,mutantAmbiguity:"( : id )",valueChecks:5};
 }
 console.log(JSON.stringify(verify(),null,2));
+
+// Construction contract: abstract pure field values and static admission.
+function verifyRecordConstruction(){
+ const assert=(x,msg)=>{if(!x)throw Error(msg)};
+ // Abstract key classes, NOT a complete Unicode identifier implementation.
+ const keys=["v","V","first-name","first_name"," v "];
+ const normalized=new Set(["v","V","first_name"]);
+ const payloads=[Object.freeze({kind:"scalar",n:42}),Object.freeze({kind:"record",fields:{x:5}})];
+ const pairs=payloads.map((value,i)=>Object.freeze({kind:"pair",key:keys[i],value}));
+ const values=[...payloads,...pairs];
+ const items=keys.flatMap(key=>values.flatMap(value=>[
+  {key,value,role:"named"},...(normalized.has(key)?[{key,value,role:"capture"}]:[]),
+  ...(value.kind==="pair"?[{key,value,role:"association"}]:[])
+ ]));
+ let traces=0,accepted=0,rejected=0,checks=0;const mutants=new Set();
+ function build(mode,entries){
+  // Reject static duplicate and invalid key BEFORE evaluation. No publication
+  // until a complete source-order list of whole field values is available.
+  const names=new Set();
+  for(const x of entries){
+   if((mode==="normalized"&&!normalized.has(x.key))||names.has(x.key))return {ok:false,events:[]};
+   names.add(x.key);
+  }
+  const fields=new Map(),events=[];
+  for(const x of entries){
+   events.push(x.key);
+   fields.set(x.key,mode==="normalized"&&x.role==="association"?x.value.value:x.value);
+  }
+  return {ok:true,fields,events};
+ }
+ function check(entries){
+  for(const mode of ["normalized","reflective"]){
+   traces++;const result=build(mode,entries);
+   const unique=new Set(entries.map(x=>x.key));
+   const valid=unique.size===entries.length&&(mode!=="normalized"||entries.every(x=>normalized.has(x.key)));
+   assert(result.ok===valid,"admission");checks++;
+   if(!valid){rejected++;assert(result.events.length===0,"static rejection must not evaluate");checks++;if(unique.size!==entries.length)mutants.add("last-write-wins");if(mode==="normalized"&&entries.some(x=>!normalized.has(x.key)))mutants.add("unrestricted-normalized-key");continue;}
+   accepted++;assert(result.fields.size===entries.length,"field cardinality");checks++;
+   assert(result.events.every((x,i)=>x===entries[i].key)&&result.events.length===entries.length,"once/source order");checks++;
+   for(const x of entries){
+    const want=mode==="normalized"&&x.role==="association"?x.value.value:x.value;
+    assert(result.fields.get(x.key)===want,"whole field or one explicit projection");checks++;
+    if(x.role==="capture"&&x.value.kind==="pair")mutants.add("implicit-capture-unwrapping");
+    if(mode==="reflective"&&x.role==="association")mutants.add("reflective-pair-collapse");
+   }
+   if(unique.has("v")&&unique.has("V"))mutants.add("case-fold-collision");
+   if(entries.length>1)mutants.add("reordered-evaluation");
+  }
+ }
+ check([]);for(const a of items){check([a]);for(const b of items){check([a,b]);for(const c of items)check([a,b,c]);}}
+ assert(mutants.size===6,"missing counterexample class");
+ return {traces,accepted,rejected,checks,counterexampleClasses:[...mutants].sort()};
+}
+console.log(JSON.stringify({construction:verifyRecordConstruction()},null,2));
