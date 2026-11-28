@@ -4,6 +4,7 @@ on:
     paths:
       - 'formal/record-colon-capture-v2.mjs'
       - 'formal/record-capture-transaction-v3.mjs'
+      - 'formal/record-capture-publication-model.mjs'
       - 'formal/record-capture-transaction-v3.md'
       - 'formal/record-colon-capture-v2.smt2'
       - 'formal/check-record-colon-capture-v2.py'
@@ -37,3 +38,6 @@ jobs:
 
       - name: Execute bounded transactional capture and mutation controls
         run: node formal/record-capture-transaction-v3.mjs
+
+      - name: Verify conservative borrowed-capture publication
+        run: node formal/record-capture-publication-model.mjs
