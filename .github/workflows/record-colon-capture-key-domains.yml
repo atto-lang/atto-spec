@@ -8,6 +8,8 @@ on:
       - 'formal/record-checked-insertion-induction.smt2'
       - 'formal/record-capture-expansion-budget.mjs'
       - 'formal/record-key-domain-conversion-model.mjs'
+      - 'formal/record-aot-cleanup-model.mjs'
+      - 'language/record-aot-zero-gc-qualification.md'
       - 'formal/record-capture-transaction-v3.md'
       - 'formal/record-colon-capture-v2.smt2'
       - 'formal/check-record-colon-capture-v2.py'
@@ -57,3 +59,6 @@ jobs:
 
       - name: Verify fixed-shape key-domain conversions
         run: node formal/record-key-domain-conversion-model.mjs
+
+      - name: Verify deterministic move-only cleanup
+        run: node formal/record-aot-cleanup-model.mjs
