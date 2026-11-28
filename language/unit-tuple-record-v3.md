@@ -57,7 +57,7 @@ In definitive empty Tuple context `()`, `[]`, `||`, and `(||)` may all construct
 
 ## Parenthesized records
 
-The already accepted identifier-equals form `(foo=5)` constructs a Record, not assignment to the local foo. The owner-approved quoted-label extension permits a decoded string literal label on the left of a single equals token, `("foo"=5)`, using the same static identifier and reserved-name validation as Record.of(Pair.of(...)). Identifiers are literal field labels, not evaluated bindings. Reject dynamic/computed keys, invalid/reserved identifiers and duplicate decoded names before emission. Do not change quoted-colon Map semantics in braces. Preserve existing Record.of and brace records; no old leading colon/comma record or tuple marker.
+The already accepted identifier-equals form `(foo=5)` constructs a Record, not assignment to the local foo. The owner-approved quoted-label extension permits a decoded string literal label on the left of a single equals token, `("foo"=5)`, using the same static identifier and reserved-name validation as Record.of(Pair.of(...)). Identifiers are literal field labels, not evaluated bindings. Reject dynamic/computed keys, invalid/reserved identifiers and duplicate decoded names before emission. Do not change quoted-colon Map semantics in braces. Preserve existing Record.of and brace records; the new explicit leading colon/comma Record constructor is specified below.
 
 A field list is recognized only in expression-primary position at its own delimiter depth, never in the surrounding function-call argument list. `f(foo=5)` is a named call under the current call-label contract; proposed grouped `f((foo=5))` passes one positional Record, and `f(("foo"=5))` similarly if the quoted extension is accepted. Neither `==` nor nested equals trigger outer record classification. Mixed positional and named record items reject. Evaluate values exactly once in source order; do not mutate existing bindings. The quoted-key extension is owner-approved (2026-11-28); the parenthesized grouped-call boundary remains a proposal. The explicit brace-bar form below avoids that unresolved boundary.
 
@@ -280,6 +280,54 @@ Retain [Pair literals and bindings v3](pair-literals-and-bindings-v3.md). In sep
 
 Canonicalize a proven explicit same-name initializer `const v = v := 5;` to `const v = "v" := 5;`. Preserve declaration sugar, intrinsic construction, comments and the separate roles of named arguments and Record fields. General rewrites require parser-backed identity, decoded key, payload, effects and ownership preservation. [atto-format #110](https://github.com/atto-lang/atto-format/pull/110) initially covers complete single-line same-name declarations with decimal literal payloads.
 
-At the immediate call delimiter, `foo(v = 5)` and `foo(v: 5)` are named arguments, while `foo(v := 5)` and `foo("v" := 5)` pass a positional Pair. `foo(v = v := 5)` passes a Pair by name, without flattening. Standalone `(v = 5)` is a Record. Retain the unresolved grouped-Record call boundary, static spread rules and explicit tuple/context requirements. Mixed Pair/Entry chains require grouping.
+The prior immediate-call positional-Pair rule is superseded by the owner-approved named-Pair argument amendment below. Explicitly grouped Pair expressions and named arguments containing Pair values remain distinct. Standalone `(v = 5)` is a Record. Retain explicit tuple/context requirements and group mixed Pair/Entry chains.
 
 Local Z3 4.13.3.0: 39 counterexample queries UNSAT and six positive controls SAT across the abstract grammar, recursive type and Pair models. The new Pair model contributed 16 UNSAT queries and three SAT controls. These prove modeled properties only; concrete lexer, formatter, evaluation effects, ownership and backend execution remain independent verification gates.
+
+## Collapsing and reflective Records; named-Pair arguments (owner-approved 2026-11-28)
+
+This amendment supersedes conflicting Pair item/call rules in [Pair literals and bindings v3](pair-literals-and-bindings-v3.md), [recursive products v1](recursive-product-literals-v1.md), earlier static spread rules, and historical conformance models. Preserve declaration sugar, nominal Pair/Entry separation, explicit tuple syntax, contextual empty rules, ordinary named Record fields, and field-capture rules. This is a new language-profile target, not a claim of implemented compiler support.
+
+### Parenthesized versus brace Records
+
+```atto
+const p = ("v" := 5);       // grouped Pair<int>
+const t = .("v" := 5);      // Tuple[Pair<int>]
+const a = (:, "v" := 5);    // Record{v:int}
+const b = .{"v" := 5};      // Record{v:Pair<int>}
+const c = (:);             // empty Record
+const d = .{};             // empty Record
+```
+
+A Pair item in a parenthesized Record constructor contributes its static key as the field label and its **payload** as the field value. A Pair item in a brace Record constructor contributes its static key as the field label and its **whole nominal Pair** as the field value. This reflective construction means a statically resolved self-describing field, not runtime reflection or dynamic shape discovery. The latter is equivalent to `{v = ("v" := 5)}`, not `{v = 5}` and not a conversion to an anonymous `{key,value}` Record. The former is equivalent to `(v = 5)`. Apply the brace rule to ordinary nonempty Record braces, explicit brace-bar Records and dot-prefix Records. An empty explicit Record has the same identity in all forms. Neither constructor recursively unwraps its field payload. Ordinary labeled fields and captures store their RHS unchanged. Record.of retains its separately specified explicit collapsing factory behavior. Map.of retains its existing intrinsic contract.
+
+The prefix marker is a colon followed by the closing parenthesis or a comma introducing a nonempty item list: `(:)`, `(:, v := 5)`, `(:, v = 5)`. `(:v)` remains field capture, not the new marker. `(:,)` is rejected in this initial profile (no empty trailing item); use `(:)`. Whitespace/comments between tokens follow existing lexer rules. In a definitive Record context a parenthesized Pair item list is collapsing; without such context or a Record marker, a single parenthesized Pair is grouping and a positional list does not infer Record. A bare tuple of Pair values is never implicitly converted to Record. No special grouped-call exception is introduced. Explicit `(:, ...)` may be used as a complete Record argument.
+
+Keys contributing Record fields must have statically proven, valid decoded identifier names. A prebuilt Pair can be admitted as an explicit Pair item only when the key is independently proven and ordinary ownership permits projection/transfer. Reject duplicate fields, including collisions between Pair items, ordinary labels and captures, before emission. No runtime key reflection, implicit copy, extra move, or repeated evaluation. Preserve the payload or Pair as specified; unsupported projection/lowering rejects. Ordinary Map entry rules stay separate.
+
+### Named-Pair calls
+
+```atto
+fnc foo(int m1, bool m2): void { }
+foo(m1 := 5, m2 := true);
+foo(m2 := true, m1 := 5);
+foo(m2 = true, m1 = 5);
+foo(m2: true, m1: 5);
+const m1 := 5;
+const m2 := true;
+foo(...m2, ...m1);
+foo(...(m2 := true), ...(m1 := 5));
+foo(...(:, m2 := true, m1 := 5));
+```
+
+At the immediate ordinary call-argument delimiter, an ungrouped inline `IDENT := expression` (or decoded valid quoted identifier `STRING := expression`) is a named-Pair argument: bind the lexical key to the resolved formal slot and use the RHS as the argument value. The syntax role is committed before overload resolution, including when the key is unknown or the type mismatches; never fall back to positional Pair. `bar((p := 5))`, `bar(Pair.of("p",5))`, and `bar(p = ("p" := 5))` pass a whole Pair, the last by name. Preserve `bar(p = p := 5)` as a named argument containing a Pair because the outer item role is already committed. The special intrinsic factory input contracts remain separate. Use the explicit `...pair` form for a previously constructed Pair. This adds no meaning to `!`.
+
+An explicit spread of a nominal Pair with statically proven valid key contributes exactly one named slot and the payload. A Record spread binds by field name and passes each whole field value. A Tuple spread or .apply remains positional and passes each whole element; never inspect Pair keys within a Tuple. An open/unknown shape, unknown key, missing trustworthy parameter names, incompatible type, duplicate or missing required slot, or nonempty positional argument after named phase rejects. Ordinary defaults retain existing rules. Source-order evaluation is separate from ABI slot association: evaluate callable and each written operand once, then associate temporaries; if evaluation fails, later operands/callee do not run. A prebuilt aggregate is not reconstructed. No implicit copying, extraction beyond the one explicit Pair layer, or ownership bypass. A reflective Record spread can satisfy Pair-typed named formals, not scalar ones.
+
+The legacy spelling `foo(...(m2 := true, m1 := 5))` is not a new anonymous collapsing Record syntax; if a legacy edition treated it that way, preserve that edition explicitly. In the strict profile use `foo(...(:, m2 := true, m1 := 5))` or individual Pair spreads. Do not silently change positional Tuple spread.
+
+### Formatting and evidence
+
+Do not interchange collapsing and reflective constructors when Pair items are present. Preserve grouping of positional Pair arguments, explicit markers, declaration sugar, named-Pair call roles, source-order effects, comments and decoded key identity. The same-name Pair key quotation rule remains limited to proven Pair expressions; do not rewrite by guessing call roles. The [new target vectors](../conformance/pair-spread-record-v2.json) supersede incompatible historical call-role fixtures in the new profile. Require real parser/type/formatter/guest tests across all backends, including reverse order, duplicate labels, nested Pair payloads and non-Copy ownership witnesses.
+
+Formal-model evidence: local Z3 4.13.3.0, 24 counterexample queries UNSAT and four positive controls SAT in the new abstract model. This covers constructor distinctions, normalized call roles, symbolic three-slot named binding, fail-stop abstract scheduling and one-layer projections. It does not prove actual expression evaluation, unbounded call planning, full parsing, effects, ownership, or compiler/formatter correctness. The previous Pair model's positional-call rule is historical, not evidence for this revision.
