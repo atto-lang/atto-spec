@@ -185,3 +185,66 @@ test('detached but loaned data cannot be acquired by a new root', () => {
   deny(() => h.root(leaf), 'E_COPY_DOMAIN'); h.release(loan);
   // Reclamation is outside this oracle; do not resurrect a real freed node.
 });
+
+test('exhaustive three-node two-slot graph copy refinement', () => {
+  let cases = 0, pairs = 0, denied = 0, recovered = 0;
+  for (let code = 0; code < 4096; code++) {
+    let v = code;
+    const slots = Array.from({length: 3}, () => Array.from({length: 2}, () => {
+      const target = v % 4; v = Math.floor(v / 4); return target;
+    }));
+    // Independent transitive closure; no reliance on Heap.walk.
+    const reach = Array.from({length: 3}, (_, i) =>
+      Array.from({length: 3}, (_, j) => i === j || slots[i].includes(j + 1)));
+    for (let k = 0; k < 3; k++) for (let i = 0; i < 3; i++)
+      for (let j = 0; j < 3; j++) reach[i][j] ||= reach[i][k] && reach[k][j];
+    for (let rootIndex = 0; rootIndex < 3; rootIndex++) {
+      const h = new Heap();
+      const refs = slots.map((edges, i) => h.node('record', [
+        ['value', i + 10], ...edges.map((to, j) => ['e' + j, to ? ref(to) : null])
+      ]));
+      const a = h.root(refs[rootIndex]), b = h.copy(a, true);
+      const clone = new Map([[rootIndex, h.target(b)]]), q = [rootIndex];
+      for (const i of q) {
+        const dest = clone.get(i);
+        assert.ok(dest.id > 3);
+        assert.equal(h.get(b, dest, 'value'), i + 10);
+        for (let j = 0; j < 2; j++) {
+          const to = slots[i][j], actual = h.get(b, dest, 'e' + j);
+          if (!to) { assert.equal(actual, null); continue; }
+          assert.ok(actual.id > 3);
+          if (clone.has(to - 1)) assert.equal(actual.id, clone.get(to - 1).id);
+          else { clone.set(to - 1, actual); q.push(to - 1); }
+        }
+      }
+      assert.equal(clone.size, reach[rootIndex].filter(Boolean).length);
+      assert.equal(new Set([...clone.values()].map(x => x.id)).size, clone.size);
+      for (const [i, dest] of clone) h.set(b, dest, 'value', i + 100);
+      for (const i of clone.keys()) {
+        assert.equal(h.get(a, refs[i], 'value'), i + 10);
+        assert.equal(h.get(b, clone.get(i), 'value'), i + 100); pairs++;
+      }
+      const c = h.copy(a), cr = h.target(c);
+      assert.ok(cr.id > 3 && ![...clone.values()].some(r => r.id === cr.id));
+      for (let j = 0; j < 2; j++)
+        assert.equal(h.get(c, cr, 'e' + j)?.id ?? 0, slots[rootIndex][j]);
+      const shared = Array.from({length: 3}, (_, i) =>
+        slots[rootIndex].some(to => to && reach[to - 1][i]));
+      h.set(c, cr, 'value', 777);
+      assert.equal(h.get(a, refs[rootIndex], 'value'), rootIndex + 10);
+      for (let i = 0; i < 3; i++) if (shared[i]) {
+        deny(() => h.set(a, refs[i], 'value', 42));
+        deny(() => h.set(c, refs[i], 'value', 42)); denied += 2;
+      }
+      h.drop(c);
+      for (let i = 0; i < 3; i++) if (reach[rootIndex][i]) {
+        h.set(a, refs[i], 'value', i + 200);
+        assert.equal(h.get(a, refs[i], 'value'), i + 200); recovered++;
+      }
+      cases++;
+    }
+  }
+  assert.equal(cases, 12288);
+  console.log('COPY_GRAPH_REFINEMENT cases=' + cases + ' clone_nodes=' + pairs +
+    ' denied_writes=' + denied + ' recovered_writes=' + recovered);
+});
