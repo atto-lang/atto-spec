@@ -668,6 +668,72 @@
       "kind": "reject",
       "source": "const Map m = {||};",
       "expect": "Record is not Map"
+    },
+    {
+      "id": "mixed-empty-six-fields",
+      "kind": "accept",
+      "source": "const r = {|\n a = {}, // Map\n b = .{}, // Record\n c = {||}, // Record\n d = .(), // Tuple\n e = .(.), // Tuple[Unit]\n f = (||) // Tuple\n|};",
+      "expect": "Map, Record, Record, Tuple[], Tuple[Unit], Tuple[] in order"
+    },
+    {
+      "id": "mixed-empty-missing-comma",
+      "kind": "reject",
+      "source": "const r = {|\n a = {}, // Map\n b = .{}, // Record\n c = {||}, // Record\n d = .(), // Tuple\n e = .(.) // Tuple[Unit]\n f = (||) // Tuple\n|};",
+      "expect": "missing field separator"
+    },
+    {
+      "id": "mixed-empty-typed-shape",
+      "kind": "accept",
+      "source": "const Record<infer R> r = {|\n a = {}, // Map\n b = .{}, // Record\n c = {||}, // Record\n d = .(), // Tuple\n e = .(.), // Tuple[Unit]\n f = (||) // Tuple\n|}; const Record<R> s = {|a={},b={||},c=.{},d=(||),e=(| (.) |),f=.()|};",
+      "expect": "equivalent types"
+    },
+    {
+      "id": "mixed-empty-map-substitution",
+      "kind": "reject",
+      "source": "const Record<infer R> r = {|\n a = {}, // Map\n b = .{}, // Record\n c = {||}, // Record\n d = .(), // Tuple\n e = .(.), // Tuple[Unit]\n f = (||) // Tuple\n|}; const Record<R> s = {|a=.{},b={||},c=.{},d=(||),e=(| (.) |),f=.()|};",
+      "expect": "Map differs from Record"
+    },
+    {
+      "id": "mixed-empty-unit-substitution",
+      "kind": "reject",
+      "source": "const Record<infer R> r = {|\n a = {}, // Map\n b = .{}, // Record\n c = {||}, // Record\n d = .(), // Tuple\n e = .(.), // Tuple[Unit]\n f = (||) // Tuple\n|}; const Record<R> s = {|a={},b={||},c=.{},d=(||),e=.(),f=.()|};",
+      "expect": "Unit slot cannot disappear"
+    },
+    {
+      "id": "nested-context-empty",
+      "kind": "accept",
+      "source": "const Record<infer R> r=.{a=.{},b=.(),c=(.),d={}}; const Record<R> s=.{a=(),b=[],c=(),d={}};",
+      "expect": "known nested types determine unmarked empty construction"
+    },
+    {
+      "id": "deep-context-empty",
+      "kind": "accept",
+      "source": "const Record<infer R> r=.{nested=.{a=.{},b=.()}}; const Record<R> s=.{nested=.{a={},b=()}};",
+      "expect": "resolved context propagates recursively"
+    },
+    {
+      "id": "nested-context-explicit-mismatch",
+      "kind": "reject",
+      "source": "const Record<infer R> r=.{a=.()}; const Record<R> s=.{a=(.)};",
+      "expect": "explicit Unit cannot become Tuple"
+    },
+    {
+      "id": "nested-context-nonempty-mismatch",
+      "kind": "reject",
+      "source": "const Record<infer R> r=.{a=.{x=1}}; const Record<R> s=.{a={}};",
+      "expect": "missing required field"
+    },
+    {
+      "id": "typed-unit-local",
+      "kind": "accept",
+      "source": "const Unit u=(); const Unit v=(.);",
+      "expect": "Unit"
+    },
+    {
+      "id": "typed-unit-local-mismatch",
+      "kind": "reject",
+      "source": "const Unit u=.();",
+      "expect": "explicit empty Tuple is not Unit"
     }
   ]
 }
