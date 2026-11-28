@@ -1,7 +1,7 @@
 {
   "schema": "atto.dotted-callable-types-v1",
   "status": "TARGET_NOT_EXECUTED",
-  "notes": "Language target fragments, not executable receipts. Generic binders and undotted migration are scoped by the existing type grammar. Expected categories identify the required admission or rejection reason, not backend implementation status.",
+  "notes": "Language target fragments, not executable receipts. Generic binders and undotted migration are scoped by the existing type grammar. Expected categories identify the required admission or rejection reason, not backend implementation status. proposed_accept denotes unresolved compatibility, not a required new-profile case.",
   "vectors": [
     {
       "id": "paren-fat-0",
@@ -632,6 +632,186 @@
       "kind": "accept",
       "source": "pub fnc f(int x): int { return match x over on 5 -> 3; on _ -> 4; end; }",
       "expect": "match arm arrows remain structural; existing match syntax profile applies"
+    },
+    {
+      "id": "fnc-param-list",
+      "kind": "accept",
+      "source": "type F = Fnc<int, (int)>;",
+      "expect": "Callable([int],int)"
+    },
+    {
+      "id": "fnc-param-bars",
+      "kind": "accept",
+      "source": "type F = Fnc<int, (|int|)>;",
+      "expect": "same as fnc-param-list"
+    },
+    {
+      "id": "fnc-param-dot",
+      "kind": "accept",
+      "source": "type F = Fnc<int, .(int)>;",
+      "expect": "same as fnc-param-list"
+    },
+    {
+      "id": "fnc-grouped-return",
+      "kind": "accept",
+      "source": "type F = Fnc<(int), (int)>;",
+      "expect": "Callable([int],int); result scalar"
+    },
+    {
+      "id": "fnc-return-single-bars",
+      "kind": "accept",
+      "source": "type F = Fnc<(|int|), (int)>;",
+      "expect": "Callable([int],Tuple[int])"
+    },
+    {
+      "id": "fnc-return-single-dot",
+      "kind": "accept",
+      "source": "type F = Fnc<.(int), (int)>;",
+      "expect": "same as fnc-return-single-bars"
+    },
+    {
+      "id": "fnc-return-pair",
+      "kind": "accept",
+      "source": "type F = Fnc<(int,bool), (int)>;",
+      "expect": "Callable([int],Tuple[int,bool])"
+    },
+    {
+      "id": "fnc-two-params",
+      "kind": "accept",
+      "source": "type F = Fnc<int, (int,bool)>;",
+      "expect": "Callable([int,bool],int)"
+    },
+    {
+      "id": "fnc-one-tuple-param",
+      "kind": "accept",
+      "source": "type F = Fnc<int, ((|int,bool|))>;",
+      "expect": "Callable([Tuple[int,bool]],int)"
+    },
+    {
+      "id": "fnc-one-tuple-param-dot",
+      "kind": "accept",
+      "source": "type F = Fnc<int, (.(int,bool))>;",
+      "expect": "same as fnc-one-tuple-param"
+    },
+    {
+      "id": "fnc-zero",
+      "kind": "accept",
+      "source": "type F = Fnc<int, ()>;",
+      "expect": "zero parameters"
+    },
+    {
+      "id": "fnc-zero-bars",
+      "kind": "accept",
+      "source": "type F = Fnc<int, (||)>;",
+      "expect": "zero parameters"
+    },
+    {
+      "id": "fnc-zero-dot",
+      "kind": "accept",
+      "source": "type F = Fnc<int, .()>;",
+      "expect": "zero parameters"
+    },
+    {
+      "id": "fnc-unit-param",
+      "kind": "accept",
+      "source": "type F = Fnc<int, (Unit)>;",
+      "expect": "one Unit parameter"
+    },
+    {
+      "id": "fnc-empty-tuple-param",
+      "kind": "accept",
+      "source": "type F = Fnc<int, ((||))>;",
+      "expect": "one empty Tuple parameter"
+    },
+    {
+      "id": "fnc-empty-tuple-return",
+      "kind": "accept",
+      "source": "type F = Fnc<(||), ()>;",
+      "expect": "zero parameters; empty Tuple result"
+    },
+    {
+      "id": "fnc-unit-return",
+      "kind": "accept",
+      "source": "type F = Fnc<Unit, ()>;",
+      "expect": "zero parameters; Unit result"
+    },
+    {
+      "id": "fnc-generic",
+      "kind": "accept",
+      "source": "type Mapper<T,R> = Fnc<R, (T)>;",
+      "expect": "generic callable alias"
+    },
+    {
+      "id": "fnc-higher-order",
+      "kind": "accept",
+      "source": "type F = Fnc<Fnc<int,(bool)>, (Fnc<bool,(int)>)>;",
+      "expect": "one callable parameter; callable result"
+    },
+    {
+      "id": "fnc-aggregate-return",
+      "kind": "accept",
+      "source": "type F = Fnc<Array<(|Record,(|Record,Record|)|)>, (int,bool)>;",
+      "expect": "recursive aggregate return and two parameters"
+    },
+    {
+      "id": "fnc-entry-return",
+      "kind": "accept",
+      "source": "type F<K,V> = Fnc<Entry<K,V>, (K,V)>;",
+      "expect": "Entry result, two parameters"
+    },
+    {
+      "id": "fnc-not-value",
+      "kind": "reject",
+      "source": "const x = Fnc<int,(int)>;",
+      "expect": "type expression is not a runtime value"
+    },
+    {
+      "id": "fnc-malformed-param",
+      "kind": "reject",
+      "source": "type F = Fnc<int,(50)>;",
+      "expect": "raw numeric literal not a parameter type"
+    },
+    {
+      "id": "fnc-no-param-arg",
+      "kind": "reject",
+      "source": "type F = Fnc<int>;",
+      "expect": "requires return type and parameter tuple"
+    },
+    {
+      "id": "fnc-extra-arg",
+      "kind": "reject",
+      "source": "type F = Fnc<int,(int),bool>;",
+      "expect": "requires exactly two type arguments"
+    },
+    {
+      "id": "fnc-direct-callback",
+      "kind": "accept",
+      "source": "fnc twice(int value): int { return value * 2; } fnc apply(Fnc<int,(int)> callback,int value): int { return callback(value); } pub fnc main(): int { return apply(twice,21); }",
+      "expect": "compiled result 42; no runtime ABI assumed by static specialization"
+    },
+    {
+      "id": "fnc-routine-not-callback",
+      "kind": "reject",
+      "source": "routine square(int value): int { return value * value; } fnc apply(Fnc<int,(int)> callback,int value): int { return callback(value); } pub fnc main(): int { return apply(square,7); }",
+      "expect": "routine is not a first-class fnc callback"
+    },
+    {
+      "id": "fnc-call-tuple-return",
+      "kind": "accept",
+      "source": "fnc calc(int v): (|int,int|) { return (v,v*v); } fnc apply(Fnc<(|int,int|),(int)> cb,int v): (|int,int|) { return cb(v); }",
+      "expect": "return Tuple[int,int]"
+    },
+    {
+      "id": "fnc-arity-mismatch",
+      "kind": "reject",
+      "source": "fnc twice(int v): int { return v*2; } fnc apply(Fnc<int,(int,int)> cb): int { return cb(1,2); } pub fnc main(): int { return apply(twice); }",
+      "expect": "callback signature arity mismatch"
+    },
+    {
+      "id": "fnc-legacy-bare-param",
+      "kind": "proposed_accept",
+      "source": "type F = Fnc<int,int>;",
+      "expect": "legacy scalar compatibility only; migration decision pending"
     }
   ]
 }
