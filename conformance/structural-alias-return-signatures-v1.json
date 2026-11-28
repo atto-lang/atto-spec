@@ -2,19 +2,19 @@
   "schema": "atto.structural-alias-return-signatures-v1",
   "status": "TARGET_NOT_EXECUTED",
   "authority": "https://github.com/atto-lang/atto-spec/issues/327",
-  "notes": "Each vector is an independent complete source. For accepted vectors require actual compiler-produced guest execution; reject vectors must fail compilation before artifact publication, including unused callable definitions. Prefix and suffix pairs must additionally resolve to equivalent typed signatures, with no new nominal wrapper or syntax-specific runtime allocations. Existing ownership and shape policy remains unchanged. Do not count unsupported backends as passing. Inline anonymous return annotation is outside this ratified slice.",
+  "notes": "Each vector is an independent complete source. For accepted vectors require actual compiler-produced guest execution; reject vectors must fail compilation before artifact publication, including unused callable definitions. Prefix and suffix pairs must additionally resolve to equivalent typed signatures, with no new nominal wrapper or syntax-specific runtime allocations. Existing ownership and shape policy remains unchanged. Do not count unsupported backends as passing. Inline anonymous return annotation is outside this ratified slice. Missing-field controls must fail for the required field, not an unrelated grammar error. No syntax-specific runtime cost claim until code generation is compared.",
   "vectors": [
     {
       "id": "suffix",
       "kind": "accept",
-      "source": "type x = {foo: string};\nfnc make(): x { return {foo: \"hello\"}; }\nfnc main(): int { const x v = make(); return 42; }",
-      "expect": "guest returns 42; typed record result"
+      "source": "type x = {foo: string};\nfnc make(): x { return {foo: \"hello\"}; }\nfnc main(): int { const x v = make(); stdio.out.write(v.foo); return 42; }",
+      "expect": "stdout hello; guest returns 42; equivalent resolved signature and ABI"
     },
     {
       "id": "prefix",
       "kind": "accept",
-      "source": "type x = {foo: string};\nfnc <x> make() { return {foo: \"hello\"}; }\nfnc main(): int { const x v = make(); return 42; }",
-      "expect": "guest returns 42; identical ABI to suffix"
+      "source": "type x = {foo: string};\nfnc <x> make() { return {foo: \"hello\"}; }\nfnc main(): int { const x v = make(); stdio.out.write(v.foo); return 42; }",
+      "expect": "stdout hello; guest returns 42; equivalent resolved signature and ABI"
     },
     {
       "id": "roundtrip",
