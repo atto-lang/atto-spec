@@ -31,7 +31,7 @@ Define normative syntax and semantics; document actor isolation, effects, owners
 
 ## Language contracts
 
-- [Unit, contextual tuples and record literals v3](language/unit-tuple-record-v3.md): owner-directed literal grammar amendment and [65 target vectors](conformance/unit-tuple-record-v3.json); explicit brace-bar Records and patterns, static quoted-equals labels; guest execution NOT_EXECUTED.
+- [Unit, contextual tuples and record literals v3](language/unit-tuple-record-v3.md): owner-directed literal grammar amendment and [89 target vectors](conformance/unit-tuple-record-v3.json); explicit brace-bar Records and patterns, dot-prefix aggregate aliases, static quoted-equals labels; guest execution NOT_EXECUTED.
 
 - [Pipeline-native control-flow subject patterns v1](language/pipeline-control-subject-patterns-v1.md): pipe-delimited unary subject binders, canonical switch case/default and match on, shared destructuring and once-only evaluation; guest execution not verified.
 
