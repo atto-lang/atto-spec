@@ -28,3 +28,7 @@ Class and struct ordinary instance calls require the existing receiver loan and 
 - Future refinement must prove each compiler maps exact source tokens/AST to this model; actual type/borrow checks, duplicate slot resolution, effects, generics, native and Wasm execution, and actor runtime permit/generation fencing remain separate obligations.
 
 References: explicit-callable-return-types-v1, return-first-and-begin-callables-v1, out-of-line-receivers-constructors-and-state-v1, actor-attached-state-and-lifecycle-v1; Java #1690, #1535, #1581 and #2103; spec #327/#328.
+
+## Amendment
+
+See [return-first callable amendment](callable-return-first-v2.md) for the newer user direction. The v1 model remains historical evidence, not the strict target grammar.
