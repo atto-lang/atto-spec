@@ -127,13 +127,13 @@
     {
       "id": "named-pairs-forward",
       "kind": "accept",
-      "source": "fnc foo(int m1,bool m2): int { return if m2 then m1 else 0 fi; } pub fnc main(): int { return foo(m1 := 5,m2 := true); }",
+      "source": "fnc foo(int m1,bool m2): int { if m2 { return m1; } else { return 0; } fi } pub fnc main(): int { return foo(m1 := 5,m2 := true); }",
       "expect": "named scalar args; result 5"
     },
     {
       "id": "named-pairs-reverse",
       "kind": "accept",
-      "source": "fnc foo(int m1,bool m2): int { return if m2 then m1 else 0 fi; } pub fnc main(): int { return foo(m2 := true,m1 := 5); }",
+      "source": "fnc foo(int m1,bool m2): int { if m2 { return m1; } else { return 0; } fi } pub fnc main(): int { return foo(m2 := true,m1 := 5); }",
       "expect": "named scalar args; result 5"
     },
     {
