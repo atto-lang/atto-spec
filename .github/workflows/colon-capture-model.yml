@@ -4,6 +4,7 @@ on:
     paths:
       - 'language/colon-capture-record-v1.md'
       - 'conformance/verify-colon-capture-v1.mjs'
+      - 'conformance/verify-record-unfolded-budget-v1.mjs'
       - '.github/workflows/colon-capture-model.yml'
 permissions:
   contents: read
@@ -24,3 +25,4 @@ jobs:
           test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
           git rev-parse HEAD HEAD^{tree}
           node conformance/verify-colon-capture-v1.mjs
+          node conformance/verify-record-unfolded-budget-v1.mjs
