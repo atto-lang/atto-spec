@@ -392,6 +392,150 @@
       "kind": "accept",
       "source": "pub fnc f(Record r): Record { return r; } const r = f({|foo=5|});",
       "expect": "one positional Record argument"
+    },
+    {
+      "id": "dot-tuple-empty",
+      "kind": "accept",
+      "source": "const t = .();",
+      "expect": "zero-field Tuple"
+    },
+    {
+      "id": "dot-tuple-single",
+      "kind": "accept",
+      "source": "const t = .(5);",
+      "expect": "singleton Tuple"
+    },
+    {
+      "id": "dot-tuple-pair",
+      "kind": "accept",
+      "source": "const t = .(5,6);",
+      "expect": "two-element Tuple"
+    },
+    {
+      "id": "dot-record-empty",
+      "kind": "accept",
+      "source": "const r = .{};",
+      "expect": "zero-field Record"
+    },
+    {
+      "id": "dot-record-colon",
+      "kind": "accept",
+      "source": "const r = .{foo:5};",
+      "expect": "Record foo:int"
+    },
+    {
+      "id": "dot-record-equals",
+      "kind": "accept",
+      "source": "const r = .{foo=5};",
+      "expect": "Record foo:int"
+    },
+    {
+      "id": "dot-record-quoted",
+      "kind": "accept",
+      "source": "const r = .{\"foo\"=5};",
+      "expect": "Record foo:int"
+    },
+    {
+      "id": "dot-no-leading-space",
+      "kind": "accept",
+      "source": "const t=.(5,6);",
+      "expect": "Tuple"
+    },
+    {
+      "id": "dot-mixed-nested",
+      "kind": "accept",
+      "source": "const r = {|signal=(.),coordinates=.(20,22),metadata=.{active=true,count=5},empty=.{}|};",
+      "expect": "nested explicit kinds"
+    },
+    {
+      "id": "dot-record-tuple-context",
+      "kind": "reject",
+      "source": "const Tuple[] t = .{};",
+      "expect": "explicit Record cannot become Tuple"
+    },
+    {
+      "id": "dot-tuple-record-context",
+      "kind": "reject",
+      "source": "const Record r = .();",
+      "expect": "explicit Tuple cannot become Record"
+    },
+    {
+      "id": "dot-map-context",
+      "kind": "reject",
+      "source": "const Map[string,int] m = .{};",
+      "expect": "explicit Record cannot become Map"
+    },
+    {
+      "id": "dot-quoted-colon",
+      "kind": "reject",
+      "source": "const r = .{\"foo\":5};",
+      "expect": "quoted-colon Map entry"
+    },
+    {
+      "id": "dot-duplicate",
+      "kind": "reject",
+      "source": "const r = .{foo=5,\"foo\"=6};",
+      "expect": "duplicate static field"
+    },
+    {
+      "id": "dot-space",
+      "kind": "reject",
+      "source": "const t = . (5,6);",
+      "expect": "dot opener not contiguous"
+    },
+    {
+      "id": "dot-comment",
+      "kind": "reject",
+      "source": "const r = . /* gap */ {};",
+      "expect": "dot opener not contiguous"
+    },
+    {
+      "id": "dot-newline",
+      "kind": "reject",
+      "source": "const t = .\n();",
+      "expect": "dot opener not contiguous"
+    },
+    {
+      "id": "dot-postfix",
+      "kind": "reject",
+      "source": "const r = .{foo=5}; const t = r.(5);",
+      "expect": "not a prefix position"
+    },
+    {
+      "id": "dot-unit-call",
+      "kind": "accept",
+      "source": "pub fnc f(Unit u): Unit { return u; } const u=f(.);",
+      "expect": "one Unit argument"
+    },
+    {
+      "id": "dot-tuple-call",
+      "kind": "accept",
+      "source": "pub fnc f(Tuple[] t): Tuple[] { return t; } const t=f(.());",
+      "expect": "one empty Tuple argument"
+    },
+    {
+      "id": "dot-record-call",
+      "kind": "accept",
+      "source": "pub fnc f(Record r): Record { return r; } const r=f(.{});",
+      "expect": "one empty Record argument"
+    },
+    {
+      "id": "dot-tuple-pattern",
+      "kind": "accept",
+      "source": "const t=.(5,6); const .(a,b) as root=t;",
+      "expect": "positional capture"
+    },
+    {
+      "id": "dot-record-pattern",
+      "kind": "accept",
+      "source": "const r=.{a=5,b=6}; const .{a,b} as root=r;",
+      "expect": "named capture"
+    },
+    {
+      "id": "dot-pattern-kind",
+      "kind": "reject",
+      "source": "const t=.(5,6); const .{a,b} as root=t;",
+      "expect": "kind mismatch"
     }
   ]
 }
