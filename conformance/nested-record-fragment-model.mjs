@@ -120,11 +120,32 @@ for(let i=0;i<4;i++)for(const [a] of atoms)for(const [b] of atoms){
  const x=parse(pair(i,a,b))[0],y=parse(pair(i,a,b,true))[0];
  must(equal(type(x),type(y)),'field-order shape mismatch');order++;
 }
-const bad=['. ()','. {}','(a=1 b=2)','{a:42 b:42}','(a={b:42))','{a:(b=42}}','(a:=42)','{a=>42}','(a=42, b=)','{a:42, b:}'];
+const bad=['. ()','. {}','(a=42 b=42)','{a:42 b:42}','(a={b:42))','{a:(b=42}}','(a:=42)','{a=>42}','(a=42, b=)','{a:42, b:}'];
 for(const s of bad){must(parse(s).length===0,'invalid syntax accepted: '+s);mutations++;}
 for(let i=0;i<4;i++){
  const s=pair(i,'42','42').replace('b'+(i===1?':':'='),'a'+(i===1?':':'='));
  const p=parse(s);
  must(p.length===1&&type(p[0])===null,'duplicate field accepted: '+s);
 }
-console.log(JSON.stringify({scope:'bounded reference fragment only',uniqueParses:syntax,rejectedSyntax:mutations,contextJudgments:contexts,explicitKindChecks:explicit,fieldOrderChecks:order,duplicateFieldRejections:4}));
+// Check recursive propagation into the selected member and non-interference
+// from siblings. Independent judgment for each literal uses its source tag.
+const canonicalContext={Unit:'(.)',Map:'{}',Record0:'.{}',Tuple0:'.()',Tuple1:'.(.)',Int:'42',Array:'[]'};
+let recursive=0,zeroSeparation=0;
+for(let i=0;i<4;i++)for(let j=0;j<4;j++)for(const [source,tag] of atoms)for(const k of closedKinds){
+ const context={record:[['child',{record:[['leaf',k]]}],['sibling','Record0']]};
+ const inner=wrap(j,'leaf',source);
+ const [open,close]=forms[i],sep=i===1?':':'=';
+ const src=open+'child'+sep+inner+',sibling'+sep+'{}'+close;
+ const ast=parse(src);
+ must(ast.length===1,'recursive parse');
+ const expectedLeaf=tag==='AutoParen'?(['Record0','Tuple0'].includes(k)?k:'Unit'):
+  tag==='AutoBrace'?(k==='Record0'?'Record0':'Map'):
+  tag==='AutoBracket'?(k==='Tuple0'?'Tuple0':'Array'):tag;
+ must(equal(type(ast[0],context),{record:[['child',{record:[['leaf',expectedLeaf]]}],['sibling','Record0']]}),'recursive context mismatch '+src);
+ recursive++;
+}
+const zero=['Unit','Map','Record0','Tuple0','Tuple1'];
+for(const a of zero)for(const b of zero){
+ must(equal(type(parse(canonicalContext[a])[0]),type(parse(canonicalContext[b])[0]))===(a===b),'zero kind collision');zeroSeparation++;
+}
+console.log(JSON.stringify({scope:'bounded reference fragment only',uniqueParses:syntax,rejectedSyntax:mutations,contextJudgments:contexts,explicitKindChecks:explicit,fieldOrderChecks:order,duplicateFieldRejections:4,recursiveContextChecks:recursive,zeroKindPairChecks:zeroSeparation}));
