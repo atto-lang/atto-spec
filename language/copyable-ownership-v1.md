@@ -363,13 +363,15 @@ Shallow sharing is not actor transfer: actor-private references must not become 
   permanently immutable values or previously freed/stale references.
 - Cycles matter: if the new root retains a path to the original root itself,
   the original root is also read-only until that shared reachability ends.
+  A restricted backend may instead reject this topology before publication
+  when it cannot prove the required root-slot and loan guarantees.
 - Before publication, verify every required type capability, domain, generation,
   conflicting loan, and budget. Failed copy must leave original rights unchanged.
   Atomic admission/retirement is required; no check-then-write races, no cross-
   actor private heap sharing, no mutation through FFI or indirect callbacks.
   Statically reject known forbidden writes (E_COPY_READONLY); dynamically
   uncertain access requires a verified guarded capability or compile rejection.
-- No implicit copy-on-write. Explicit copy!! of shared backing creates a fresh
+- No implicit copy-on-write or mandatory GC/reference counting; lifetime tracking must respect the backend's verified ownership and allocation contract. Explicit copy!! of shared backing creates a fresh
   mutable graph only if all deep opt-in and ownership proofs are present.
 
 The host oracle `tests/copy-readonly-sharing-v1.test.mjs` independently
@@ -610,7 +612,7 @@ Copying data into another actor's arena requires a **destination-aware allocatio
 
 ## Execution and audit acceptance
 
-1. Parser + formatter round-trip both bang spellings and reject copy! !x as an accidental deep copy, missing operand, and invalid user arguments to the operators.
+1. Parser + formatter round-trip both bang spellings. Separate `copy! !x` tokens must never be interpreted as `copy!! x`; admission of the operand follows ordinary expression grammar and typing. Reject missing operands and invalid user arguments.
 2. Actual compiled guest tests: copy! Array<int> allocates a new outer buffer; copy! Array<Shared<Array<int>>> creates a new outer buffer but retains child references; copy!! Array<Array<int>> duplicates children; nested repeated child pointers remain repeated within the deep result, not shared with source; deep cycles succeed only with verified memoized support.
 3. Actual negative guest tests: copying nested owners without a verified read-only transition, writing shared descendants through either root or earlier aliases, unshareable actor/private handles, @NoCopy, unproved erased types, source-identity copy return, shallow alias in deep result, wrong subtype, unverified custom override, wrong effect, dangling borrowed view, and resource double-drop.
 4. Test custom copy() versus copy_deep() overrides, their independent baselines, zero argument arity, once-only source evaluation, ancestor hook composition, and failure rollback.
