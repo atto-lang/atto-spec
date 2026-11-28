@@ -12,7 +12,10 @@ Status: owner-directed language target (2026-11-28); compiler and guest executio
 | `(|5|)` | singleton Tuple |
 | `(|5, "hi"|)` | two-element Tuple |
 | `(5)` | grouped integer |
-| `{}` | zero-field Record |
+| `{}` | empty `Map<String, Any>` (anonymous default) |
+| `.{}` | explicit zero-field Record |
+| `.()` | explicit zero-element Tuple |
+| `.(.)` | singleton `Tuple[Unit]` |
 | `{||}` | explicit zero-field Record |
 | `{|foo=5|}` | explicit Record with field foo |
 | `{|"foo"=5|}` | explicit Record with quoted static field foo |
@@ -23,7 +26,7 @@ Status: owner-directed language target (2026-11-28); compiler and guest executio
 
 Unit has one value, is distinct from void, Never, None, the empty Tuple and empty Record, and has zero payload. It is immutable and trivially copyable. Implementations may erase physical storage but MUST preserve type, generic, optional-presence, call arity and message semantics. An explicit Unit literal never becomes another aggregate through contextual inference. No wire-format change is admitted by this amendment.
 
-A complete call argument consisting of a single period is shorthand for explicit Unit: `f(.)` and `f((.))` pass one argument; `f()` passes none; `f(5, ., 6)` passes three. Bare period elsewhere is not an expression. Member access, range/spread tokens, decimal lexing and existing call-label syntax remain unchanged. No omitted argument is introduced.
+A complete call argument consisting of a single period is shorthand for explicit Unit: `f(.)` and `f((.))` pass one argument; `f()` passes none; `f(5, ., 6)` passes three. A complete element of an explicitly marked tuple list may also be a bare period, as in `.(.)`, `.(., .)` or `(| . |)`. It means Unit, not an omitted element; outside those two list contexts bare period is not an expression. Member access, range/spread tokens, decimal lexing and existing call-label syntax remain unchanged. No omitted argument is introduced.
 
 ## Contextual tuple construction
 
@@ -50,7 +53,7 @@ Expected type may originate from a declared return, typed initializer, resolved 
 
 For singleton shorthand, preserve an already well-typed tuple expression inside ordinary grouping rather than wrapping it again; use explicit delimiters to force wrapping. If both interpretations remain viable with different semantics, reject and request explicit delimiters. Do not let a speculative overload candidate alone choose a literal kind; if ordinary overload resolution does not give a unique interpretation, diagnose ambiguity. These precedence safeguards are implementation choices subject to owner review.
 
-In definitive empty Tuple context `()`, `[]`, `||`, and `(||)` may all construct an empty tuple. In definitive empty Record context `()`, `{}` and `{||}` may construct an empty Record. Preserve typed empty Map braces; without expected Map type, `{}` means Record. An outer open Record annotation provides no expected tuple or record type for an arbitrary nested field. In all cases `(.)` and argument `.` are explicitly Unit.
+In definitive empty Tuple context `()`, `[]`, `||`, and `(||)` may all construct an empty tuple. In definitive empty Record context `()`, `{}` and `{||}` may construct an empty Record. A bare `Map` annotation and anonymous `{}` select `Map<String, Any>`; an independently resolved `Map<K,V>` expectation selects exactly K and V, with no inference from missing entries. Bare `{}` in a definitive Record context selects an empty Record. No other explicit kind can be overridden. An outer open Record annotation provides no expected tuple, record or map type for an arbitrary nested field: `{| nested = {} |}` contains a Map, not a Record. A known nested Record expectation may select an empty Record. In all cases `(.)` and argument `.` are explicitly Unit.
 
 ## Parenthesized records
 
@@ -60,7 +63,7 @@ A field list is recognized only in expression-primary position at its own delimi
 
 ## Explicit Record delimiters (owner-approved 2026-11-28)
 
-`{| ... |}` is an explicit structural Record literal, independent of any expected type. It must never become a Map, Tuple, block or nominal Struct. `{||}` and the multiline empty form are the same zero-field Record; ordinary anonymous `{}` remains valid. A typed Map or nominal Struct expectation cannot override the explicit Record kind.
+`{| ... |}` is an explicit structural Record literal, independent of any expected type. It must never become a Map, Tuple, block or nominal Struct. `{||}` and the multiline empty form are the same zero-field Record; ordinary anonymous `{}` remains valid but now defaults to Map, not Record. A typed Map or nominal Struct expectation cannot override the explicit Record kind.
 
 ```atto
 const Record r = {|
@@ -106,7 +109,7 @@ f(.{});   // one empty Record argument
 f();      // zero arguments
 ```
 
-The dot form uses ordinary matching parentheses/braces (no required closing bar). It accepts the same named-field and positional-item rules, nesting and checked capture semantics as the preferred form. A dot record never accepts an Entry arrow or a quoted-colon Map item. The dot shorthand does not waive existing constexpr, type, ownership or effect requirements. Formatter must preserve both explicit styles and the dot/opener adjacency, without changing token identity or introducing/removing parentheses. No claim of backend admission until verified.
+The dot form uses ordinary matching parentheses/braces (no required closing bar). `.(.)`, `.((.))`, `(| . |)` and `(| (.) |)` are equivalent singleton Tuple[Unit]; `.(., .)` has two Unit slots. Zero-sized storage never erases arity or nominal kind. Bare `.` is not admitted in a Record field value or anonymous array element; use `(.)`. A bare period in a contextual unmarked tuple list is not introduced by this amendment. It accepts the same named-field and positional-item rules, nesting and checked capture semantics as the preferred form. A dot record never accepts an Entry arrow or a quoted-colon Map item. The dot shorthand does not waive existing constexpr, type, ownership or effect requirements. Formatter must preserve both explicit styles and the dot/opener adjacency, without changing token identity or introducing/removing parentheses. No claim of backend admission until verified.
 
 ## Parser and formatter
 
@@ -114,4 +117,4 @@ Recognize the complete explicit tuple and Record delimiters, including the adjac
 
 ## Evidence and migration
 
-This is a breaking anonymous-literal edition change, not a claim that a parser or backend accepts it today. Migrate legacy anonymous tuples `()`, `(x,)`, `(x,y)` to `(||)`, `(|x|)`, `(|x,y|)` only with old typed AST evidence; never rewrite calls, grouping or patterns blindly. Maintain explicit compatibility edition boundaries where present. The shared [target vectors](../conformance/unit-tuple-record-v3.json) distinguish required examples, the remaining proposed grouped-call extension and negative controls. Run independent parser, typing, formatter, ownership and compiled-guest positive/negative tests on every backend; zero-step CI and host-only tests cannot establish support.
+This is a breaking anonymous-literal edition change, not a claim that a parser or backend accepts it today. Migrate legacy anonymous empty Record `{}` to `{||}` or `.{}` only with old typed AST evidence. Migrate legacy anonymous tuples `()`, `(x,)`, `(x,y)` to `(||)`, `(|x|)`, `(|x,y|)` only with old typed AST evidence; never rewrite calls, grouping or patterns blindly. Maintain explicit compatibility edition boundaries where present. The shared [target vectors](../conformance/unit-tuple-record-v3.json) distinguish required examples, the remaining proposed grouped-call extension and negative controls. Run independent parser, typing, formatter, ownership and compiled-guest positive/negative tests on every backend; zero-step CI and host-only tests cannot establish support.
