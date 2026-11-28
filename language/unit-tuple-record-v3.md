@@ -1,6 +1,6 @@
 # Unit, contextual tuple and record literals — v3
 
-Status: owner-directed language target (2026-11-28); compiler and guest execution NOT_EXECUTED. This amendment supersedes the contradictory literal classification rules in [inline collections v1](inline-collection-literals-v1.md), [aggregate constructor v2](entry-expression-and-record-literals-v1.md) and the singleton literal rules in [tuple destructuring](tuple-destructuring-v1.md). It does not alter unrelated Map, Entry, Pair, nominal Struct, callable, sequence or ownership rules.
+Status: owner-directed language target (2026-11-28); compiler and guest execution NOT_EXECUTED. This amendment supersedes the contradictory literal classification rules in [inline collections v1](inline-collection-literals-v1.md), [aggregate constructor v2](entry-expression-and-record-literals-v1.md) and the singleton literal rules in [tuple destructuring](tuple-destructuring-v1.md). It does not alter unrelated Map, Pair, nominal Struct, sequence or ownership rules; the dotted callable amendment below specifies the new function-type and Entry-type disambiguation.
 
 ## Anonymous expressions
 
@@ -118,3 +118,57 @@ Recognize the complete explicit tuple and Record delimiters, including the adjac
 ## Evidence and migration
 
 This is a breaking anonymous-literal edition change, not a claim that a parser or backend accepts it today. Migrate legacy anonymous empty Record `{}` to `{||}` or `.{}` only with old typed AST evidence. Migrate legacy anonymous tuples `()`, `(x,)`, `(x,y)` to `(||)`, `(|x|)`, `(|x,y|)` only with old typed AST evidence; never rewrite calls, grouping or patterns blindly. Maintain explicit compatibility edition boundaries where present. The shared [target vectors](../conformance/unit-tuple-record-v3.json) distinguish required examples, the remaining proposed grouped-call extension and negative controls. Run independent parser, typing, formatter, ownership and compiled-guest positive/negative tests on every backend; zero-step CI and host-only tests cannot establish support.
+
+## Dotted callable types and Entry disambiguation (owner-approved 2026-11-28)
+
+The postfix dot, not the choice of delimiter, marks a function-type parameter list when followed by a function arrow. All four forms are equally valid and have identical structural type identity:
+
+```atto
+type F1 = |int|. => int;
+type F2 = (int). => int;
+type F3 = (int). -> int;
+type F4 = |int|. -> int;
+```
+
+The rule applies to named aliases and anonymous type positions, not just alias RHSs. Preserve existing alias declaration rules. Types are never runtime values: a dotted callable type in an initializer expression is rejected, not reified or reinterpreted as an Entry or lambda. Neither the dotted delimiter nor either arrow changes effects, ownership, calling convention, parameter count or generic identity. A dot preceding an aggregate opener still has its independently specified prefix meaning.
+
+```ebnf
+dotted_callable_type = [generic_binder], parameter_types, ".", function_arrow, type_expression ;
+parameter_types = "(", [type_list], ")" | "|", [type_list], "|" ;
+function_arrow = "=>" | "->" ;
+type_list = type_expression, {",", type_expression} ;
+```
+
+This is a contextual type production; resolve balanced delimiters and nested type productions before consuming the single postfix period and arrow. Accept whitespace around the arrow and between tokens, including `|int|.=>int`; preserve the single dot and do not split range/spread or decimal tokens. A zero-parameter `||. => int` admits the paired-bar token only at this type-production boundary, not in ordinary boolean expressions. Apply existing recursion and size limits; do not use type-name capitalization or speculative symbol lookup to choose between Entry and function syntax.
+
+```atto
+type A = (int, bool). => String;      // two parameters
+type B = ((|int, bool|)). => String;  // one tuple parameter
+type C = |int|. -> (|int, bool|);     // returns a two-element Tuple
+type D = |int|. -> (|int|);           // returns a singleton Tuple
+type E = (). -> Unit;                 // zero parameters, Unit result
+type F = ||. => (||);                 // zero parameters, empty Tuple result
+type G = (Unit). => int;               // one Unit parameter
+type H = (Tuple[]). => int;            // one empty Tuple parameter
+type Mapper<T,R> = |T|. -> R;
+type Identity = <T>|T|. => T;         // callable-owned generic binder
+type Higher = |int|. -> (|bool|. => int);
+```
+
+A generic alias's type parameters are scoped to the alias; an independently polymorphic callable's binder is scoped to that signature, subject to the existing generic binder and constraint rules. No implicit packing, unpacking, erased arity, dynamic dispatch or runtime type reification is introduced. Explicit tuple delimiters in the examples preserve arity; contextual tuple type spellings remain governed by the aggregate type grammar.
+
+In type context, `(K => V)` is anonymous spelling of nominal `Entry<K,V>`, not a callable. Parenthesize compound Entry types at callable parameter/result boundaries for readability. The dotted callable consumes its complete return type, including nested Entry/tuple/callable types; ambiguous chains of two undotted Entry arrows require explicit grouping.
+
+```atto
+type Swap<K,V> = |(K => V)|. => (V => K);
+type Swap2<K,V> = (Entry<K,V>). -> Entry<V,K>;
+type PairFactory<K,V> = |K,V|. -> (K => V);
+type TupleFactory<K,V> = |K,V|. => (|(K => V),(V => K)|);
+type CallbackEntry<K,V> = (K => (|V|. -> K));
+```
+
+In value contexts, `key => value` constructs Entry using ordinary expression operands; quoted identifiers are string keys, unquoted identifiers resolve as values (unknown names reject), and array/tuple/call expressions can be keys subject to their normal typing/ownership rules. Entry admission alone does not establish eligibility as a hash Map key. `|k,v| -> k => v` is an ordinary lambda returning an Entry, and `{|...|}`, `.(...)`, `(.)`, explicit tuple delimiters, calls and member access retain their own existing rules.
+
+Compatibility/formatting decisions: dotted forms are the guaranteed new syntax. Whether to keep old undotted callable spellings as contextual shorthand or via an explicit compatibility edition is not yet settled. In the new explicit profile `(K) => V` denotes Entry, not Callable; never silently reinterpret a previously callable typed AST as Entry on migration. Preserve all four dotted spellings in formatter round-trips as an initial conservative policy; a single canonical spelling is not required by the owner decision. Parentheses around anonymous Entry types are recommended, not a new runtime representation. Generic and aggregate implementation completeness is independently gated.
+
+See the [58 target vectors](../conformance/dotted-callable-types-v1.json). They specify syntax/typing targets and negative controls, not execution receipts. Cross-backend support requires exact-head parser, type identity, formatter and positive/negative compiled guest results, including rejection of a dotted type in value context and correct preservation of Entry and tuple semantics.
