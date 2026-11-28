@@ -6,6 +6,7 @@ on:
       - 'formal/record-capture-transaction-v3.mjs'
       - 'formal/record-capture-publication-model.mjs'
       - 'formal/record-checked-insertion-induction.smt2'
+      - 'formal/record-capture-expansion-budget.mjs'
       - 'formal/record-capture-transaction-v3.md'
       - 'formal/record-colon-capture-v2.smt2'
       - 'formal/check-record-colon-capture-v2.py'
@@ -49,3 +50,6 @@ jobs:
           actual="$(z3 formal/record-checked-insertion-induction.smt2)"
           printf '%s\n' "$actual"
           test "$actual" = "$(printf 'unsat\nunsat\nunsat\nunsat\nsat\nsat')"
+
+      - name: Check unfolded capture expansion budget
+        run: node formal/record-capture-expansion-budget.mjs
