@@ -92,6 +92,8 @@ Define normative syntax and semantics; document actor isolation, effects, owners
 
 - [Inline collections and nominal Entry/Map mutation (candidate)](language/inline-collection-literals-v1.md): `key => value` Entry literal, `{key => value}` Map literal, checked mutable upserts, `get(): Option<V>`; target only, not guest-certified ([conformance #99](https://github.com/atto-lang/atto-platform-conformance/pull/99)).
 
+- [Named parametric bundles and explicit inference v1](language/parametric-bundles-inference-v1.md): target bundle application, seeded refinement and literal specialization; not guest-verified.
+
 - [Named-generic collection layouts](spec/27-collection-layout-named-generics.md): target layout and nominal struct field initialization; host reference only.
 
 - [Telemetry source identity and tracing](spec/27-telemetry-source-identity-and-tracing.md): target contract; host reference checks do not establish guest execution.
@@ -113,6 +115,8 @@ Define normative syntax and semantics; document actor isolation, effects, owners
 - [Immediate channel probes](spec/27-channel-immediate-probes.md): recoverable `Accepted`/`Full(T)`/`Closed(T)`, no waiter registration and affine ownership; host reference only.
 
 - [Effects and lifetimes](spec/23-effects-and-lifetimes.md): typed CFG loans, latent effects, actor-domain retirement and proof gates; canonical bang ownership syntax and host-only contract evidence.
+
+- [Markers, brands and structural identity v1](language/markers-brands-and-structural-identity-v1.md): proposed nominal tags, brand-preserving structural witnesses, opaque instance identity and [52 target-only cases](conformance/markers-brands-structural-identity-v1.json); no backend certification.
 
 - [Structural tilde shorthand v1](language/structural-tilde-v1.md): candidate `~` synonym for `structural`, typed pattern matching and named/positional delimiter safety (**not guest-verified**).
 
@@ -189,6 +193,8 @@ Define normative syntax and semantics; document actor isolation, effects, owners
 - [Trap-to-Result v1](language/trap-result-v1.md): caller-side `trap` preserves returned `Result`/`Option` layers and catches ordinary `throw` as `Err(original Error)`; unverified backends must fail closed rather than emit legacy Option results.
 
 - [File/module `define const` v1](language/file-module-const-v1.md): unconditional static immutable bindings using `=` or `as`; constexpr folds at compile time, direct `os.read_env("KEY")` is evaluated exactly once at runtime initialization. **Proposal; backend guest execution not yet verified.**
+
+- [Callable aggregate parameter patterns v1](language/callable-aggregate-patterns-v1.md): draft unary tuple and named-field patterns, nominal visibility, nested projections, root arity and ownership gates; compiler parity unverified.
 
 - [Tuple destructuring, mutability and aliasing v1](language/tuple-destructuring-v1.md): accepted target syntax for mixed per-element `let`/`val`/`const`/`mut` bindings, explicit binder lists and `as foo` root aliases; compiler/guest support not yet verified.
 - [Typed std.pattern fragments v1](language/typed-pattern-fragments-v1.md): additive compile-time-only pattern.of<T> proposal, safe literal grammar, contextual typing, borrowed rest captures and separate runtime parse design; host-only reference checks, compiled guest and backend parity NOT_VERIFIED.
