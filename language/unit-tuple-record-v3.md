@@ -271,3 +271,13 @@ const named = (person={name="hello"}, metadata=(count=42, active=true));
 ```
 
 Explicit tuple/record markers and definitive nested type context may be combined at any depth. An inferred Array or open Record alone is not a definitive nested Tuple expectation. Preserve structural field names, slot order, nesting, and once-only evaluation. Reject missing slots and mixed named/positional items rather than guessing field names. See 146 aggregate target vectors and 135 callable/Entry target vectors; neither registry is a compiler or guest execution receipt.
+
+## Pair bindings and canonical key quotation (owner-directed 2026-11-28)
+
+Retain [Pair literals and bindings v3](pair-literals-and-bindings-v3.md). In separate equivalent scopes, `const v := 5;`, `const v = v := 5;`, `const v = "v" := 5;`, and `const v = Pair.of("v", 5);` construct the same nominal Pair<int>. A bare Pair key is the lexical identifier spelling, not a lookup. Only the payload uses ordinary initializer scope; no early binding or implicit unwrapping. Pair<V> remains distinct from Entry<string,V>, Tuple and Record.
+
+Canonicalize a proven explicit same-name initializer `const v = v := 5;` to `const v = "v" := 5;`. Preserve declaration sugar, intrinsic construction, comments and the separate roles of named arguments and Record fields. General rewrites require parser-backed identity, decoded key, payload, effects and ownership preservation. [atto-format #110](https://github.com/atto-lang/atto-format/pull/110) initially covers complete single-line same-name declarations with decimal literal payloads.
+
+At the immediate call delimiter, `foo(v = 5)` and `foo(v: 5)` are named arguments, while `foo(v := 5)` and `foo("v" := 5)` pass a positional Pair. `foo(v = v := 5)` passes a Pair by name, without flattening. Standalone `(v = 5)` is a Record. Retain the unresolved grouped-Record call boundary, static spread rules and explicit tuple/context requirements. Mixed Pair/Entry chains require grouping.
+
+Local Z3 4.13.3.0: 39 counterexample queries UNSAT and six positive controls SAT across the abstract grammar, recursive type and Pair models. The new Pair model contributed 16 UNSAT queries and three SAT controls. These prove modeled properties only; concrete lexer, formatter, evaluation effects, ownership and backend execution remain independent verification gates.
