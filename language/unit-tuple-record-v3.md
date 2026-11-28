@@ -192,7 +192,7 @@ In value contexts, `key => value` constructs Entry using ordinary expression ope
 
 Compatibility/formatting decisions: dotted forms are the guaranteed new syntax. Whether to keep old undotted callable spellings as contextual shorthand or via an explicit compatibility edition is not yet settled. In the new explicit profile `(K) => V` denotes Entry, not Callable; never silently reinterpret a previously callable typed AST as Entry on migration. Preserve all four dotted spellings in formatter round-trips as an initial conservative policy; a single canonical spelling is not required by the owner decision. Parentheses around anonymous Entry types are recommended, not a new runtime representation. Generic and aggregate implementation completeness is independently gated.
 
-See the [105 target vectors](../conformance/dotted-callable-types-v1.json). They specify syntax/typing targets and negative controls, not execution receipts. Cross-backend support requires exact-head parser, type identity, formatter and positive/negative compiled guest results, including rejection of a dotted type in value context and correct preservation of Entry and tuple semantics.
+See the [135 target vectors](../conformance/dotted-callable-types-v1.json). They specify syntax/typing targets and negative controls, not execution receipts. Cross-backend support requires exact-head parser, type identity, formatter and positive/negative compiled guest results, including rejection of a dotted type in value context and correct preservation of Entry and tuple semantics.
 
 ## Slim and fat Entry arrows; callable and tuple precedence (owner-approved 2026-11-28)
 
@@ -223,4 +223,51 @@ The operators share precedence and are nonassociative at a single expression lev
 
 ### Evidence and formatting
 
-Formatter round trips must preserve the chosen arrow, wrapped typed-header distinction, explicit tuple delimiters and structural arrow ownership. Do not introduce or remove a dot, move a lambda arrow across a closing parenthesis, or change grouped Entry associativity. The updated [105 target vectors](../conformance/dotted-callable-types-v1.json) cover the original dotted syntax plus 47 additional slim-arrow, tuple/lambda, numeric and malformed cases. These are contract targets, not compiler execution receipts. Require exact-head parser/type/formatter tests and actual positive/negative guest evidence for every supported backend.
+Formatter round trips must preserve the chosen arrow, wrapped typed-header distinction, explicit tuple delimiters and structural arrow ownership. Do not introduce or remove a dot, move a lambda arrow across a closing parenthesis, or change grouped Entry associativity. The updated [135 target vectors](../conformance/dotted-callable-types-v1.json) cover the original dotted syntax, 47 slim-arrow and related cases, and 30 Fnc constructor cases. These are contract targets, not compiler execution receipts. Require exact-head parser/type/formatter tests and actual positive/negative guest evidence for every supported backend.
+
+## Fnc return and parameter-tuple type constructor (owner-approved 2026-11-28)
+
+`Fnc<R, P>` is another spelling of the structural callable type: first generic argument R is the result type; second argument P is a parameter tuple, not a single runtime tuple argument. Its outer tuple context is definitive. Ordinary parentheses, explicit parenthesis-bar and dot-prefix tuple delimiters are equivalent in that second argument. Preserve ordered parameter arity and exact component types; do not flatten an inner tuple parameter or unpack a tuple argument automatically.
+
+```atto
+type A = Fnc<int, (int)>;
+type B = Fnc<int, (|int|)>;
+type C = Fnc<int, .(int)>;
+type D = (int). -> int;
+type E = |int|. => int;
+
+type Scalar = Fnc<(int), (int)>;          // grouped scalar result
+type Single = Fnc<(|int|), (int)>;        // singleton Tuple result
+type Single2 = Fnc<.(int), (int)>;        // same as Single
+type Two = Fnc<(|int,bool|), (int)>;      // two-slot Tuple result
+type Binary = Fnc<int, (int,bool)>;       // two independent parameters
+type Unary = Fnc<int, ((|int,bool|))>;    // one Tuple parameter
+type Unary2 = Fnc<int, (.(int,bool))>;    // same as Unary
+type Zero = Fnc<int, ()>;                 // no parameters
+type OneUnit = Fnc<int, (Unit)>;           // one Unit parameter
+type OneEmpty = Fnc<int, ((||))>;         // one empty Tuple parameter
+type Mapper<T,R> = Fnc<R, (T)>;
+```
+
+The return argument is an ordinary type context, not a parameter-tuple context; use explicit tuple notation or a named Tuple type when tuple shape is intended. No raw numeric literal parameter, runtime type value, third generic argument, implicit routine-to-fnc conversion, or implicit packing is introduced. Retain the distinction between directly callable routines and first-class fnc identities; static callback specialization does not prove general callable storage or dynamic dispatch. The older scalar `Fnc<int,int>` form is a compatibility question, not a guaranteed spelling in the new profile. A backend may retain it in an explicit legacy profile pending migration; no change of its existing meaning.
+
+## Nested products and ordinary delimiters (clarification 2026-11-28)
+
+Tuples, structural Records, Arrays, Maps and Entries compose recursively, subject to the ordinary type, allocation, ownership, and resource bounds. Nonempty Records with named fields can omit brace bars: `{name="hello", age=5}` and `{|name="hello", age=5|}` have the same shape. Parenthesized named fields such as `(name="hello", age=5)` are Records. An unlabeled positional list without a definitive Tuple expectation does not become an anonymous Record merely because it contains values. Preserve the existing explicit tuple rule; the proposed removal of bars from anonymous positional lists was not adopted. `()` remains Unit by default and can construct an empty Record or Tuple only in the separately specified definitive context.
+
+```atto
+const x = (|
+    {name="hello", age=5},
+    (|{count=42}, {active=true}|)
+|);
+const rows = [
+    (| (|{name="a"}, {name="b"}|), (|{count=5}, {count=6}|) |)
+];
+const Tuple[Record,Tuple[Record,Record]] t =
+    ({name="hello"}, ({count=42}, {active=true}));
+const Array<Tuple[Tuple[Record,Record],Tuple[Record,Record]]> a =
+    [(({name="a"},{name="b"}),({count=5},{count=6}))];
+const named = (person={name="hello"}, metadata=(count=42, active=true));
+```
+
+Explicit tuple/record markers and definitive nested type context may be combined at any depth. An inferred Array or open Record alone is not a definitive nested Tuple expectation. Preserve structural field names, slot order, nesting, and once-only evaluation. Reject missing slots and mixed named/positional items rather than guessing field names. See 146 aggregate target vectors and 135 callable/Entry target vectors; neither registry is a compiler or guest execution receipt.
