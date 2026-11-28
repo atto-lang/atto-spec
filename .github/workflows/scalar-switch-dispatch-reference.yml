@@ -1,0 +1,29 @@
+name: Scalar switch finite dispatch refinement (HOST ONLY)
+on:
+  pull_request:
+    paths:
+      - 'language/scalar-switch-colon-dispatch-v1.md'
+      - 'tests/scalar-switch-dispatch-reference.test.mjs'
+      - '.github/workflows/scalar-switch-dispatch-reference.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  reference:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22'
+      - name: Exact source and finite switch refinement
+        env:
+          EXPECTED_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          test "$(git rev-parse HEAD)" = "$EXPECTED_SHA"
+          git rev-parse HEAD^{tree}
+          git hash-object tests/scalar-switch-dispatch-reference.test.mjs
+          node --test tests/scalar-switch-dispatch-reference.test.mjs
