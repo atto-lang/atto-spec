@@ -1,9 +1,11 @@
 // Reduced candidate grammar, host-only. No lexer or compiler proof.
 function verify(){
  const grammar={
- E:[["id"],["num"],["(","E",")"],["{","F","}"],[".","{","O","}"],["{","|","O","|","}"],["(","F",")"],["(",":",")"],["(",":",",","F",")"],["{","M","}"],["{","}"]],
+ E:[["id"],["num"],["(","E",")"],["{","F","}"],[".","{","O","}"],["{","|","O","|","}"],["(","F",")"],["(",":",")"],["(",":",",","NF",")"],["{","M","}"],["{","}"]],
  O:[[],["F"]],
  F:[["I"],["I",",","F"]],
+ NF:[["NI"],["NI",",","NF"]],
+ NI:[["I"],["id"]],
  I:[[":","id"],["id",":","E"],["id","=","E"]],
  M:[["J"],["J",",","M"]],
  J:[["str","=>","E"]],
@@ -34,7 +36,7 @@ function verify(){
  const vectors=[
  ["E","{ : id }",true],["E","{ : id , : id }",true],
  ["E",". { : id }",true],["E","{ | : id | }",true],
- ["E","( : id )",true],["E","( : , : id )",true],
+ ["E","( : id )",true],["E","( : , : id )",true],["E","( : , id )",true],["E","( : , id , : id )",true],["E","( : , id , id = num )",true],["E","( : , num )",false],["C","id ( ( : , id ) )",true],
  ["E","( : )",true],["E","( : , )",false],["E",": id",false],
  ["E","{ id : : id }",false],["E","{ id : ( : id ) }",true],
  ["E","{ id : { : id } }",true],["E","{ str => id }",true],
@@ -53,9 +55,12 @@ function verify(){
  // A capture always stores the whole value, even if it is a Pair.
  const pair={key:"p",value:5};const env={v:{x:5},p:pair};
  const capture=(name)=>({[name]:env[name]});
+ const markedBare=(name)=>capture(name);
+ ok(markedBare("p").p===pair,"bare identifier in marked record must preserve whole Pair");
+ ok(markedBare("v").v===env.v,"marked identifier capture preserves identity");
  ok(capture("p").p===pair,"capture must not collapse pair");
  ok(capture("v").v===env.v,"capture evaluates whole binding");
  ok(({v:capture("v")}).v.v.x===5,"nested capture adds a layer");
- return {derivations:base.totals,controls:vectors.length,keyDomainChecks:domainChecks,mutantAmbiguity:"( : id )",valueChecks:3};
+ return {derivations:base.totals,controls:vectors.length,keyDomainChecks:domainChecks,mutantAmbiguity:"( : id )",valueChecks:5};
 }
 console.log(JSON.stringify(verify(),null,2));
