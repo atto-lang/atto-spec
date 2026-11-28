@@ -52,7 +52,7 @@ function verifyArrowGrammar() {
   }
   const bound=10;
   const v=enumerate(V,"E",bound),t=enumerate(T,"T",bound);
-  const naive=enumerate({...V,A:[...V.A,["L"]]},"E",7);
+  const naive=enumerate({...V,E:[["A"],["A","AR","A"]],A:[...V.A,["L"]]},"E",7);
   const checks=[
     [v,"num -> num",true],[v,"num => num",true],
     [v,"( | id , id | ) -> num",true],[v,"( | id | ) -> num",true],
