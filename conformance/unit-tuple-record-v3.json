@@ -1,7 +1,7 @@
 {
   "schema": "atto.unit-tuple-record-v3",
   "status": "TARGET_NOT_EXECUTED",
-  "notes": "Source fragments, not executed guests. Proposed cases are not ratified. Negative cases require a typed reason, not merely a syntax failure.",
+  "notes": "Source fragments, not executed guests. Only proposed grouped-call cases are unratified. Negative cases require an appropriate diagnostic, not rejection of an unrelated feature.",
   "vectors": [
     {
       "id": "unit-empty",
@@ -65,19 +65,19 @@
     },
     {
       "id": "record-quoted-label",
-      "kind": "proposed_accept",
+      "kind": "accept",
       "source": "const r = (\"foo\"=5);",
       "expect": "Record foo:int"
     },
     {
       "id": "record-quoted-duplicate",
-      "kind": "proposed_reject",
+      "kind": "reject",
       "source": "const r = (foo=5, \"foo\"=6);",
       "expect": "duplicate decoded field"
     },
     {
       "id": "record-bad-label",
-      "kind": "proposed_reject",
+      "kind": "reject",
       "source": "const r = (\"foo-bar\"=5);",
       "expect": "invalid field label"
     },
@@ -260,6 +260,138 @@
       "kind": "proposed_accept",
       "source": "pub fnc f(Record r): Record { return r; } const r = f((foo=5));",
       "expect": "one positional record"
+    },
+    {
+      "id": "record-explicit-empty",
+      "kind": "accept",
+      "source": "const r = {||};",
+      "expect": "zero-field Record"
+    },
+    {
+      "id": "record-explicit-empty-multiline",
+      "kind": "accept",
+      "source": "const Record r = {|\n\n|};",
+      "expect": "zero-field Record"
+    },
+    {
+      "id": "record-explicit-colon",
+      "kind": "accept",
+      "source": "const r = {|foo:5|};",
+      "expect": "Record foo:int"
+    },
+    {
+      "id": "record-explicit-equals",
+      "kind": "accept",
+      "source": "const r = {|foo=5|};",
+      "expect": "Record foo:int"
+    },
+    {
+      "id": "record-explicit-quoted",
+      "kind": "accept",
+      "source": "const r = {|\"foo\"=5|};",
+      "expect": "Record foo:int"
+    },
+    {
+      "id": "record-explicit-duplicate",
+      "kind": "reject",
+      "source": "const r = {|foo=5, \"foo\"=6|};",
+      "expect": "duplicate decoded field"
+    },
+    {
+      "id": "record-explicit-invalid-key",
+      "kind": "reject",
+      "source": "const r = {|\"foo-bar\"=5|};",
+      "expect": "invalid field name"
+    },
+    {
+      "id": "record-explicit-map-arrow",
+      "kind": "reject",
+      "source": "const r = {|\"foo\"=>5|};",
+      "expect": "Map Entry not Record field"
+    },
+    {
+      "id": "record-explicit-map-colon",
+      "kind": "reject",
+      "source": "const r = {|\"foo\":5|};",
+      "expect": "quoted-colon Map entry not admitted"
+    },
+    {
+      "id": "record-explicit-mixed",
+      "kind": "reject",
+      "source": "const r = {|foo=5,6|};",
+      "expect": "positional item not Record field"
+    },
+    {
+      "id": "record-explicit-crossed",
+      "kind": "reject",
+      "source": "const r = {|foo=5|);",
+      "expect": "wrong closing delimiter"
+    },
+    {
+      "id": "record-explicit-map-context",
+      "kind": "reject",
+      "source": "const Map[string,int] r = {||};",
+      "expect": "explicit Record cannot become Map"
+    },
+    {
+      "id": "record-explicit-tuple-context",
+      "kind": "reject",
+      "source": "const Tuple[] r = {||};",
+      "expect": "explicit Record cannot become Tuple"
+    },
+    {
+      "id": "record-explicit-nested",
+      "kind": "accept",
+      "source": "const r = {|signal=(.), coordinates=(|10,20|), metadata={|active=true,count=5|}, empty={||}|};",
+      "expect": "nested Record and Tuple identities preserved"
+    },
+    {
+      "id": "record-explicit-alias",
+      "kind": "accept",
+      "source": "const r = {|name=5,count=6|}; const {|name,count|} as root = r;",
+      "expect": "named projections anchored in original Record"
+    },
+    {
+      "id": "record-explicit-empty-alias",
+      "kind": "accept",
+      "source": "const r = {||}; const {||} as root = r;",
+      "expect": "empty Record root"
+    },
+    {
+      "id": "tuple-explicit-alias",
+      "kind": "accept",
+      "source": "const t = (|5,6|); const (|x,y|) as root = t;",
+      "expect": "positional projections anchored in original Tuple"
+    },
+    {
+      "id": "tuple-explicit-empty-alias",
+      "kind": "accept",
+      "source": "const t = (||); const (||) as root = t;",
+      "expect": "empty Tuple root"
+    },
+    {
+      "id": "record-explicit-pattern-kind",
+      "kind": "reject",
+      "source": "const t = (|5,6|); const {|x,y|} as root = t;",
+      "expect": "Record pattern cannot bind Tuple"
+    },
+    {
+      "id": "tuple-explicit-pattern-kind",
+      "kind": "reject",
+      "source": "const r = {|x=5,y=6|}; const (|x,y|) as root = r;",
+      "expect": "Tuple pattern cannot bind Record"
+    },
+    {
+      "id": "record-explicit-empty-pattern-nonempty",
+      "kind": "reject",
+      "source": "const r = {|x=5|}; const {||} as root = r;",
+      "expect": "empty capture requires empty Record"
+    },
+    {
+      "id": "record-explicit-call",
+      "kind": "accept",
+      "source": "pub fnc f(Record r): Record { return r; } const r = f({|foo=5|});",
+      "expect": "one positional Record argument"
     }
   ]
 }
