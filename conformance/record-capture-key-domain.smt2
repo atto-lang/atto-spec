@@ -1,5 +1,5 @@
 ; Abstract lexical capture, exact record key identity and proposed normalized-domain guard.
-; Current edition: (:v) is Record; proposed edition: (:v) is Pair. Not both.
+; Current target: (:v) is Record, (:,v) is whole-value Record capture.
 ; No compiler, Unicode, ownership, allocation, effects or logging ABI proof.
 (set-option :produce-models true)
 (declare-datatypes ((Kind 0)) (((Scalar) (Record) (Pair) (MapKind) (Tuple))))
@@ -34,25 +34,30 @@
 (push) (assert normalized) (assert (not (select ident key))) (assert (or (distinct nextFields fields) (distinct nextPresent present))) (check-sat) (pop)
 (echo "07 general-to-normalized exact label admission when valid")
 (push) (assert (select ident key)) (assert (select ready key)) (assert (not (select present key))) (assert (not admit)) (check-sat) (pop)
-; One syntax role per selected edition. Bare :id in RHS/call positions is invalid.
-(declare-datatypes ((Edition 0) (Surface 0) (Role 0))
- (((Legacy) (Candidate)) ((BraceCapture) (ParenCapture) (CommaRecord) (BareRhs) (BareCall) (EmptyBrace))
-  ((RecordExpr) (PairExpr) (MapExpr) (Invalid))))
-(define-fun classify ((e Edition) (s Surface) (recordContext Bool)) Role
-  (ite (= s BraceCapture) RecordExpr
-    (ite (= s ParenCapture) (ite (= e Legacy) RecordExpr PairExpr)
-      (ite (= s CommaRecord) (ite (= e Candidate) RecordExpr Invalid)
+; Current capture profile: no standalone colon expression or implicit Pair.
+(declare-datatypes ((Surface 0) (Role 0))
+ (((BraceCapture) (ParenCapture) (CommaRecord) (MarkedBareItem) (MarkedColonItem) (BareRhs) (BareCall) (EmptyBrace) (EmptyMarked) (CommaOnly) (ExplicitPair))
+  ((RecordExpr) (CaptureItem) (PairExpr) (MapExpr) (Invalid))))
+(define-fun classify ((s Surface) (recordContext Bool)) Role
+  (ite (or (= s BraceCapture) (= s ParenCapture) (= s CommaRecord) (= s EmptyMarked)) RecordExpr
+    (ite (or (= s MarkedBareItem) (= s MarkedColonItem)) CaptureItem
+      (ite (= s ExplicitPair) PairExpr
         (ite (= s EmptyBrace) (ite recordContext RecordExpr MapExpr) Invalid)))))
-(declare-const ed Edition)
 (declare-const ctx Bool)
 (echo "08 brace capture never becomes a Map")
-(push) (assert (distinct (classify ed BraceCapture ctx) RecordExpr)) (check-sat) (pop)
+(push) (assert (distinct (classify BraceCapture ctx) RecordExpr)) (check-sat) (pop)
 (echo "09 bare capture never becomes a value operand")
-(push) (assert (or (distinct (classify ed BareRhs ctx) Invalid) (distinct (classify ed BareCall ctx) Invalid))) (check-sat) (pop)
-(echo "10 editions cannot both give same grouped capture kind")
-(push) (assert (= (classify Legacy ParenCapture ctx) (classify Candidate ParenCapture ctx))) (check-sat) (pop)
+(push) (assert (or (distinct (classify BareRhs ctx) Invalid) (distinct (classify BareCall ctx) Invalid))) (check-sat) (pop)
+(echo "10 parenthesized and comma-marked captures construct Records")
+(push) (assert (or (distinct (classify ParenCapture ctx) RecordExpr) (distinct (classify CommaRecord ctx) RecordExpr))) (check-sat) (pop)
+(echo "10a marked bare and colon items share capture role")
+(push) (assert (or (distinct (classify MarkedBareItem ctx) CaptureItem) (distinct (classify MarkedColonItem ctx) CaptureItem))) (check-sat) (pop)
+(echo "10b explicit Pair remains a separate role")
+(push) (assert (distinct (classify ExplicitPair ctx) PairExpr)) (check-sat) (pop)
+(echo "10c empty marked Record distinct from comma-only syntax")
+(push) (assert (or (distinct (classify EmptyMarked ctx) RecordExpr) (distinct (classify CommaOnly ctx) Invalid))) (check-sat) (pop)
 (echo "11 empty braces obey only resolved context")
-(push) (assert (or (distinct (classify ed EmptyBrace true) RecordExpr) (distinct (classify ed EmptyBrace false) MapExpr))) (check-sat) (pop)
+(push) (assert (or (distinct (classify EmptyBrace true) RecordExpr) (distinct (classify EmptyBrace false) MapExpr))) (check-sat) (pop)
 ; Model conversion permission separately from runtime implementation.
 (declare-const closed Bool)
 (declare-const unique Bool)
