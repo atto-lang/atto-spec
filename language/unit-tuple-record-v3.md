@@ -85,6 +85,29 @@ Explicit destructuring uses `const {|name,count|} as r = source;` and `const (|x
 
 `const (a,b) as t = foo();` binds both elements and the whole tuple when its initializer is known to have tuple shape, subject to the existing const/constexpr eligibility rules (runtime non-rebindable binding uses val under v1). The new user example establishes tuple interpretation; it does not silently waive unrelated const requirements. Extend equivalent delimiters to patterns only with definite tuple shape; explicit tuple pattern is `(|a,b|)`. Preserve existing binding kinds, exact arity, once-only RHS evaluation, single root anchor, checked projection loans and partial moves. Never fabricate a second owner or clone a tuple to satisfy an alias. Nested contextual inference uses only statically proven member expectations.
 
+## Dot-prefix explicit aggregate aliases (owner-approved 2026-11-28)
+
+The preferred explicit forms remain `(|...|)` and `{|...|}`. The alternative `.(...)` is always Tuple and `.{...}` always structural Record in expression-primary or binding-pattern position. They are aliases of the same typed operations, not new types or implicit conversions. `.()` and `.(5)` are zero- and one-element Tuple; `.{}` is zero-field Record; `.{foo=5}` and `.{"foo"=5}` are static Records. Neither expected Map nor nominal Struct type changes the explicit kind.
+
+The period must be immediately adjacent to the opening delimiter. No preceding space is required. `=.(5,6)` is legal; `. (5,6)`, `. /*comment*/ {}` and a newline between period and opener are not. Recognize only at primary/pattern entry; do not consume a postfix dot following a receiver as a new aggregate. Preserve member access, decimal literals, ranges, spreads, pipelines and ordinary function/Unit argument punctuation. If a backend already assigns another meaning to contiguous dot-opener in the same grammar position, report the collision rather than silently reinterpret it.
+
+```atto
+const r = {|
+    signal = (.),
+    coordinates = .(20,22),
+    metadata = .{active=true,count=5},
+    empty = .{}
+|};
+const .(x,y) as t = tuple_source;
+const .{name,count} as root = record_source;
+f(.);     // one Unit argument
+f(.());   // one empty Tuple argument
+f(.{});   // one empty Record argument
+f();      // zero arguments
+```
+
+The dot form uses ordinary matching parentheses/braces (no required closing bar). It accepts the same named-field and positional-item rules, nesting and checked capture semantics as the preferred form. A dot record never accepts an Entry arrow or a quoted-colon Map item. The dot shorthand does not waive existing constexpr, type, ownership or effect requirements. Formatter must preserve both explicit styles and the dot/opener adjacency, without changing token identity or introducing/removing parentheses. No claim of backend admission until verified.
+
 ## Parser and formatter
 
 Recognize the complete explicit tuple and Record delimiters, including the adjacent logical-OR token in `(||)` and `{||}`, only in the proper primary/pattern position. Preserve ordinary logical OR, lambda bars, grouped lambdas, call delimiters, comparisons, pipelines, and `(> ...)` sequences. A grouped lambda such as `(|x| -> x)` is not a tuple; a tuple containing a lambda needs its own tuple delimiters. The existing empty-sequence validity rule is outside this change. No new sequence or comma operator is introduced. Preserve explicit `(.)` where it communicates intent; shortening `f((.))` to `f(.)` is valid only on proven Unit argument ASTs. Formatter changes must round-trip shape and static type, not reclassify text by punctuation alone.
