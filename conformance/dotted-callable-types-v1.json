@@ -350,6 +350,288 @@
       "kind": "accept",
       "source": "const x = (.);",
       "expect": "Unit; not parameter syntax"
+    },
+    {
+      "id": "slim-entry-number",
+      "kind": "accept",
+      "source": "const z = 5 -> 3;",
+      "expect": "Entry<int,int>, key 5, value 3"
+    },
+    {
+      "id": "slim-entry-group",
+      "kind": "accept",
+      "source": "const z = (5) -> 3;",
+      "expect": "Entry<int,int>, key 5, value 3"
+    },
+    {
+      "id": "slim-entry-variable",
+      "kind": "accept",
+      "source": "const m = 5; const z = (m) -> 3;",
+      "expect": "Entry<int,int>, evaluated key 5"
+    },
+    {
+      "id": "slim-entry-map-value",
+      "kind": "accept",
+      "source": "const Map<int,int> m = {5 => 3}; const z = (m) -> 3;",
+      "expect": "Entry<Map<int,int>,int>; not a lambda; no implied Map key eligibility"
+    },
+    {
+      "id": "slim-entry-quoted",
+      "kind": "accept",
+      "source": "const z = \"m\" -> 3;",
+      "expect": "Entry<string,int>, key m"
+    },
+    {
+      "id": "slim-entry-array",
+      "kind": "accept",
+      "source": "const z = [5] -> 3;",
+      "expect": "Entry with collection key; no implicit scalar projection"
+    },
+    {
+      "id": "mixed-map-arrows",
+      "kind": "accept",
+      "source": "const Map m = {5 -> 3, 4 => 3,};",
+      "expect": "Map<int,int> with two entries; identical arrow semantics"
+    },
+    {
+      "id": "mixed-map-duplicate",
+      "kind": "reject",
+      "source": "const Map m = {5 -> 3, 5 => 4};",
+      "expect": "duplicate static Map key across spellings"
+    },
+    {
+      "id": "slim-tuple-key",
+      "kind": "accept",
+      "source": "const m = 5; const v = 6; const z = (|m,v|) -> 3;",
+      "expect": "Entry with Tuple[int,int] key, no lambda"
+    },
+    {
+      "id": "fat-tuple-key",
+      "kind": "accept",
+      "source": "const m = 5; const v = 6; const z = (|m,v|) => 3;",
+      "expect": "same Entry as slim-tuple-key"
+    },
+    {
+      "id": "slim-singleton-tuple-key",
+      "kind": "accept",
+      "source": "const m = 5; const z = (|m|) -> 3;",
+      "expect": "Entry with singleton Tuple key"
+    },
+    {
+      "id": "slim-empty-tuple-key",
+      "kind": "accept",
+      "source": "const z = (||) -> 3;",
+      "expect": "Entry with empty Tuple key"
+    },
+    {
+      "id": "slim-prefix-tuple-key",
+      "kind": "accept",
+      "source": "const z = .(5,6) -> 3;",
+      "expect": "Entry with explicit Tuple key"
+    },
+    {
+      "id": "slim-unit-key",
+      "kind": "accept",
+      "source": "const z = (.) -> 3;",
+      "expect": "Entry with Unit key"
+    },
+    {
+      "id": "slim-float-key",
+      "kind": "accept",
+      "source": "const z = 50.0 -> 3;",
+      "expect": "Entry with floating-point key"
+    },
+    {
+      "id": "fat-float-key",
+      "kind": "accept",
+      "source": "const z = (50.0) => 3;",
+      "expect": "Entry with floating-point key"
+    },
+    {
+      "id": "typed-bare-lambda-type-first",
+      "kind": "accept",
+      "source": "const f = |int v| -> 3;",
+      "expect": "one-parameter typed lambda"
+    },
+    {
+      "id": "typed-bare-lambda-name-first",
+      "kind": "accept",
+      "source": "const f = |v: int| -> 3;",
+      "expect": "one-parameter typed lambda"
+    },
+    {
+      "id": "typed-wrapped-lambda-type-first",
+      "kind": "accept",
+      "source": "const f = (|int v|) -> 3;",
+      "expect": "one-parameter typed lambda"
+    },
+    {
+      "id": "typed-wrapped-lambda-name-first",
+      "kind": "accept",
+      "source": "const f = (|v: int|) -> 3;",
+      "expect": "one-parameter typed lambda"
+    },
+    {
+      "id": "typed-wrapped-lambda-multiple",
+      "kind": "accept",
+      "source": "const f = (|int m,v: int|) -> 3;",
+      "expect": "two-parameter typed lambda"
+    },
+    {
+      "id": "untyped-bare-lambda",
+      "kind": "accept",
+      "source": "const f = |m,v| -> 3;",
+      "expect": "two-parameter lambda syntax; ordinary inference applies"
+    },
+    {
+      "id": "untyped-grouped-lambda",
+      "kind": "accept",
+      "source": "const f = (|m,v| -> 3);",
+      "expect": "grouped two-parameter lambda syntax"
+    },
+    {
+      "id": "empty-bare-lambda",
+      "kind": "accept",
+      "source": "const f = || -> 3;",
+      "expect": "zero-parameter lambda"
+    },
+    {
+      "id": "typed-fat-not-entry",
+      "kind": "reject",
+      "source": "const z = (|int v|) => 3;",
+      "expect": "parameter declaration not a tuple value; fat arrow does not introduce lambda"
+    },
+    {
+      "id": "typed-fat-colon-not-entry",
+      "kind": "reject",
+      "source": "const z = (|v: int|) => 3;",
+      "expect": "parameter declaration not a tuple value"
+    },
+    {
+      "id": "typed-dotted-not-entry",
+      "kind": "reject",
+      "source": "const z = (|int v|). => 3;",
+      "expect": "dotted type marker in value context; no fallback"
+    },
+    {
+      "id": "value-not-parameter-type",
+      "kind": "reject",
+      "source": "const m = 5; const f = (|m v|) -> 3;",
+      "expect": "m resolves to value, not type; no fallback"
+    },
+    {
+      "id": "value-not-colon-type",
+      "kind": "reject",
+      "source": "const m = 5; const f = (|v: m|) -> 3;",
+      "expect": "m resolves to value, not type; no fallback"
+    },
+    {
+      "id": "dotted-number-fat",
+      "kind": "reject",
+      "source": "type F = (50). => int;",
+      "expect": "numeric literal not admitted as raw callable parameter type"
+    },
+    {
+      "id": "dotted-float-fat",
+      "kind": "reject",
+      "source": "type F = (50.0). => int;",
+      "expect": "numeric literal not admitted as raw callable parameter type"
+    },
+    {
+      "id": "dotted-number-slim",
+      "kind": "reject",
+      "source": "type F = |50|. -> int;",
+      "expect": "numeric literal not admitted as raw callable parameter type"
+    },
+    {
+      "id": "dotted-number-value",
+      "kind": "reject",
+      "source": "const z = (50). => 3;",
+      "expect": "dotted type marker in value context"
+    },
+    {
+      "id": "dotted-number-slim-value",
+      "kind": "reject",
+      "source": "const z = (50). -> 3;",
+      "expect": "dotted type marker in value context"
+    },
+    {
+      "id": "named-literal-param",
+      "kind": "accept",
+      "source": "denote type Fifty = 50; type F = (Fifty). => int;",
+      "expect": "named literal type parameter; ordinary literal type support required"
+    },
+    {
+      "id": "slim-chain",
+      "kind": "reject",
+      "source": "const z = 1 -> 2 -> 3;",
+      "expect": "nonassociative Entry arrows"
+    },
+    {
+      "id": "mixed-chain",
+      "kind": "reject",
+      "source": "const z = 1 -> 2 => 3;",
+      "expect": "nonassociative Entry arrows"
+    },
+    {
+      "id": "mixed-chain-other",
+      "kind": "reject",
+      "source": "const z = 1 => 2 -> 3;",
+      "expect": "nonassociative Entry arrows"
+    },
+    {
+      "id": "nested-entry-right",
+      "kind": "accept",
+      "source": "const z = 1 -> (2 => 3);",
+      "expect": "Entry<int,Entry<int,int>>"
+    },
+    {
+      "id": "nested-entry-left",
+      "kind": "accept",
+      "source": "const z = (1 -> 2) => 3;",
+      "expect": "Entry<Entry<int,int>,int>"
+    },
+    {
+      "id": "slim-lambda-entry-body",
+      "kind": "accept",
+      "source": "const f = |k,v| -> k -> v;",
+      "expect": "lambda with Entry body; first arrow structural, second Entry"
+    },
+    {
+      "id": "slim-unbound-key",
+      "kind": "reject",
+      "source": "const z = m -> 3;",
+      "expect": "unbound value identifier; no implicit string"
+    },
+    {
+      "id": "slim-explicit-record-not-map",
+      "kind": "reject",
+      "source": "const z = {|5 -> 3|};",
+      "expect": "explicit Record forbids Entry items"
+    },
+    {
+      "id": "slim-type-not-value",
+      "kind": "reject",
+      "source": "const z = int -> 3;",
+      "expect": "types cannot be Entry operands"
+    },
+    {
+      "id": "slim-tuple-unbound-no-lambda",
+      "kind": "reject",
+      "source": "const z = (|m,v|) -> 3;",
+      "expect": "unbound tuple operands; never fallback to lambda"
+    },
+    {
+      "id": "slim-entry-call-key",
+      "kind": "accept",
+      "source": "pub fnc key(): int { return 5; } val z = key() -> 3;",
+      "expect": "ordinary call expression key, evaluated once"
+    },
+    {
+      "id": "slim-arrow-control-arm",
+      "kind": "accept",
+      "source": "pub fnc f(int x): int { return match x over on 5 -> 3; on _ -> 4; end; }",
+      "expect": "match arm arrows remain structural; existing match syntax profile applies"
     }
   ]
 }
