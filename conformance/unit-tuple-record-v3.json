@@ -878,6 +878,78 @@
       "kind": "reject",
       "source": "const Tuple[int,int] x = (1,2,3);",
       "expect": "definitive tuple context but incorrect arity"
+    },
+    {
+      "id": "recursive-array-pair",
+      "kind": "accept",
+      "source": "const a=[.(.{x=20},\"status\":=true),.(.{x=22},\"status\":=false)];",
+      "expect": "homogeneous Array of Tuple of Record and Pair<bool>"
+    },
+    {
+      "id": "recursive-pair-payload",
+      "kind": "accept",
+      "source": "const v:=.{coordinates=.(20,22)};",
+      "expect": "Pair with Record payload; v.value.coordinates[0] is 20"
+    },
+    {
+      "id": "recursive-pair-factory",
+      "kind": "accept",
+      "source": "const v=Pair.of(\"v\",.(20,22));",
+      "expect": "Pair of Tuple"
+    },
+    {
+      "id": "recursive-pair-duplicate-keys",
+      "kind": "accept",
+      "source": "const t=(|x:=20,x:=22|);",
+      "expect": "two ordered Pair<int> slots; duplicate Pair keys allowed"
+    },
+    {
+      "id": "recursive-pair-chain",
+      "kind": "reject",
+      "source": "const v=x:=y:=42;",
+      "expect": "ungrouped chained Pair operator rejected"
+    },
+    {
+      "id": "recursive-pair-no-unwrapping",
+      "kind": "reject",
+      "source": "const Tuple<infer T> a=.(x:=1);const Tuple<T> b=.(1);",
+      "expect": "Pair type distinct from scalar"
+    },
+    {
+      "id": "recursive-array-heterogeneous",
+      "kind": "reject",
+      "source": "const a=[.(42),.{x=42}];",
+      "expect": "incompatible exact element shapes in inferred homogeneous Array"
+    },
+    {
+      "id": "recursive-array-context",
+      "kind": "accept",
+      "source": "const Record<infer R> r=.{a=[.()]};const Record<R> s=.{a=[(),[]]};",
+      "expect": "independent resolved element context selects empty Tuple"
+    },
+    {
+      "id": "recursive-array-empty-context",
+      "kind": "accept",
+      "source": "const Record<infer R> r=.{a=[.{x=1}]};const Record<R> s=.{a=[]};",
+      "expect": "known Array element type permits empty array"
+    },
+    {
+      "id": "recursive-array-index-range",
+      "kind": "reject",
+      "source": "const a=[.(42)];const x=a[1][0];",
+      "expect": "out-of-bounds static index"
+    },
+    {
+      "id": "recursive-array-sibling-context-probe",
+      "kind": "proposed_accept",
+      "source": "const a=[.(),()];",
+      "expect": "decision probe: whether general inference may unify sibling literals; closed scalar profile rejects speculative reclassification"
+    },
+    {
+      "id": "recursive-array-spread-kind",
+      "kind": "reject",
+      "source": "const a=[.(42)];const r={|...a|};",
+      "expect": "Array does not become Record spread"
     }
   ]
 }
