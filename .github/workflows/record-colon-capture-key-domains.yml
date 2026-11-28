@@ -3,6 +3,8 @@ on:
   pull_request:
     paths:
       - 'formal/record-colon-capture-v2.mjs'
+      - 'formal/record-colon-capture-v2.smt2'
+      - 'formal/check-record-colon-capture-v2.py'
       - 'language/record-colon-capture-key-domains-v2.md'
       - '.github/workflows/record-colon-capture-key-domains.yml'
 permissions:
@@ -23,3 +25,10 @@ jobs:
           test "$(git rev-parse HEAD)" = "$EXPECTED"
           git log -1 --format='%H %T'
           node formal/record-colon-capture-v2.mjs
+
+      - name: Bounded SMT counterexample checks
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y z3
+          z3 --version
+          python3 formal/check-record-colon-capture-v2.py
