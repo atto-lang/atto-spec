@@ -12,8 +12,8 @@ SAT = '''nonvacuity-reversed-named-slots mutant-duplicate-guard-removed
 mutant-empty-resets-named-phase mutant-last-wins-overwrites-identity'''.split()
 EXPECTED = [x for result, names in [('unsat', UNSAT), ('sat', SAT)] for name in names for x in (name, result)]
 if __name__ == '__main__':
-    run = subprocess.run(['z3', '-smt2', str(PROOF)], capture_output=True, text=True, check=True, timeout=30)
-    if run.stderr.strip() or run.stdout.splitlines() != EXPECTED:
-        raise SystemExit(f'Unexpected proof results: {run.stdout!r} {run.stderr!r}')
+    run = subprocess.run(['z3', '-smt2', str(PROOF)], capture_output=True, text=True, check=False, timeout=30)
+    if run.returncode != 0 or run.stderr.strip() or run.stdout.splitlines() != EXPECTED:
+        raise SystemExit(f'Unexpected proof results (exit {run.returncode}): {run.stdout!r} {run.stderr!r}')
     print(run.stdout, end='')
     print(f'PASS: {len(UNSAT)} abstract obligations, {len(SAT)} witnesses; NOT compiler refinement')

@@ -1,6 +1,6 @@
 ; Abstract call-slot planner: one flattened argument projection at a time.
 ; Empty operands are identity transitions. All labels are already resolved.
-(set-logic QF_AUFLIA)
+(set-logic ALL)
 (declare-const n Int)
 (declare-const next Int)
 (declare-const count Int)
