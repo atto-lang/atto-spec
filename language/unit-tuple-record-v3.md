@@ -132,6 +132,10 @@ The dot form uses ordinary matching parentheses/braces (no required closing bar)
 
 Recognize the complete explicit tuple and Record delimiters, including the adjacent logical-OR token in `(||)` and `{||}`, only in the proper primary/pattern position. Preserve ordinary logical OR, lambda bars, grouped lambdas, call delimiters, comparisons, pipelines, and `(> ...)` sequences. A grouped lambda such as `(|x| -> x)` is not a tuple; a tuple containing a lambda needs its own tuple delimiters. The existing empty-sequence validity rule is outside this change. No new sequence or comma operator is introduced. Preserve explicit `(.)` where it communicates intent; shortening `f((.))` to `f(.)` is valid only on proven Unit argument ASTs. Formatter changes must round-trip shape and static type, not reclassify text by punctuation alone.
 
+## Restricted formal safety argument
+
+See [nested Record fragment safety](nested-record-fragment-safety.md) for the independent relational grammar checker, bounded reference typing checks, structural-induction argument and actual JS differential evidence. This is a scoped argument, not a proof of the complete Atto parser, runtime or cross-backend implementation.
+
 ## Evidence and migration
 
 This is a breaking anonymous-literal edition change, not a claim that a parser or backend accepts it today. Migrate legacy anonymous empty Record `{}` to `{||}` or `.{}` only with old typed AST evidence. Migrate legacy anonymous tuples `()`, `(x,)`, `(x,y)` to `(||)`, `(|x|)`, `(|x,y|)` only with old typed AST evidence; never rewrite calls, grouping or patterns blindly. Maintain explicit compatibility edition boundaries where present. The shared [target vectors](../conformance/unit-tuple-record-v3.json) distinguish required examples, the remaining proposed grouped-call extension and negative controls. Run independent parser, typing, formatter, ownership and compiled-guest positive/negative tests on every backend; zero-step CI and host-only tests cannot establish support.
