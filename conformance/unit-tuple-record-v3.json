@@ -734,6 +734,66 @@
       "kind": "reject",
       "source": "const Unit u=.();",
       "expect": "explicit empty Tuple is not Unit"
+    },
+    {
+      "id": "recursive-rtrt",
+      "kind": "accept",
+      "source": "const r=(a=.( {b:(|42|)} ));",
+      "expect": "Record of Tuple of Record of Tuple; r.a[0].b[0] is 42"
+    },
+    {
+      "id": "recursive-trtr",
+      "kind": "accept",
+      "source": "const r=(|{a:.( (b=42) )}|);",
+      "expect": "Tuple of Record of Tuple of Record; r[0].a[0].b is 42"
+    },
+    {
+      "id": "recursive-unit-slot",
+      "kind": "accept",
+      "source": "const r=(|{a:.(.,{b:42})}|);",
+      "expect": "Unit slot remains index 0, record at index 1"
+    },
+    {
+      "id": "recursive-array-products",
+      "kind": "accept",
+      "source": "const a=[.(.(.{x=42})),.(.(.{x=7}))];",
+      "expect": "homogeneous Array of Tuple of Tuple of Record; a[0][0][0].x is 42"
+    },
+    {
+      "id": "recursive-record-array-products",
+      "kind": "accept",
+      "source": "const r=.{a=[.(.(.{x=42}))]};",
+      "expect": "Record containing Array of nested products"
+    },
+    {
+      "id": "recursive-tuple-array-record",
+      "kind": "accept",
+      "source": "const t=.( [.{x=42}] );",
+      "expect": "singleton Tuple of Array of Record"
+    },
+    {
+      "id": "recursive-projection-kind",
+      "kind": "reject",
+      "source": "const r=.(.{a=.(.{b=42})}); const x=r[0].a.b;",
+      "expect": "Tuple cannot be projected as Record"
+    },
+    {
+      "id": "recursive-projection-range",
+      "kind": "reject",
+      "source": "const r=.(.{a=.(.{b=42})}); const x=r[0].a[1].b;",
+      "expect": "static index outside singleton"
+    },
+    {
+      "id": "recursive-leaf-mismatch",
+      "kind": "reject",
+      "source": "const Tuple<infer T> t=.(.{a=.(.{b=1})});const Tuple<T> u=.(.{a=.(.{b=true})});",
+      "expect": "deep scalar mismatch"
+    },
+    {
+      "id": "recursive-slot-mismatch",
+      "kind": "reject",
+      "source": "const Tuple<infer T> t=.(.{a=.(.{b=1})});const Tuple<T> u=.(.{a=.(.,.{b=1})});",
+      "expect": "Unit slot changes nested arity"
     }
   ]
 }
