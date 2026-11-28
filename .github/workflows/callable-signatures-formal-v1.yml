@@ -45,3 +45,6 @@ jobs:
 
       - name: Execute lifecycle transition induction
         run: python3 formal/check-callable-lifecycle-transition-v1.py
+
+      - name: Execute zero-GC arena slot invariants
+        run: python3 formal/check-zero-gc-arena-slot-v1.py
