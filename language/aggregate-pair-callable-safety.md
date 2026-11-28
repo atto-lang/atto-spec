@@ -1,0 +1,43 @@
+# Recursive aggregates, Pair labels and callable arity — verification note
+
+Status: mathematical model and executed bounded/SMT checks, not a verified compiler. The Fnc<R,P> generic encoding (P is the parameter tuple) remains a proposed type-surface contract pending reconciliation with legacy Fnc spellings. No new ownership/ABI claims.
+
+## Owner-requested formatter rule (2026-11-28)
+
+In separate scopes these four declarations denote the same nominal Pair<int> with static key "v" and payload 5:
+
+```atto
+const v := 5;
+const v = v := 5;
+const v = "v" := 5;
+const v = Pair.of("v", 5);
+```
+
+Canonical atto-format output for the second spelling is the third. A bare identifier on the key side of := is lexical text, not a variable read. Quote the repeated identifier only after recognizing the inferred declaration and its Pair initializer; do not quote an ordinary named argument, Record field, or a value operand. Preserve the RHS, source order, initializer scope, decoded key, const eligibility, and nominal type. In particular const v = v := v; still needs an accessible outer value v; formatting must not introduce an early binding. Leave name-derived binding sugar and already quoted keys intact. Initial formatter implementation is conservative: visible single-line prefix, plain ASCII identifier, no intervening comments; other spellings are not certified rewritten. The source language permits other valid identifier/key spellings under its existing rules.
+
+```atto
+fnc consume(Pair<int> x, int y): int {
+    return x.value + y;
+}
+consume(x = v := 5, y = 37); // named arguments; first operand is whole Pair
+consume(v := 5, 37);         // two positional arguments, first is Pair
+consume(x = "v" := 5, y: 37);
+```
+
+The key "v" is not a formal parameter name. A Pair is not implicitly unwrapped. A Tuple of Pairs preserves its ordered slots, including duplicate lexical keys; a Record requires unique field names. The existing inline Pair-to-Record field constructor rule remains local to that explicit Record production. It does not change ordinary positional Pair expressions into named call arguments. General Pair-valued parameter passing is a language target, not implemented by the tested JS scalar profiles.
+
+## Proposed callable encoding and recursive products
+
+In Fnc<R,P>, R is the arbitrary result type and P is the ordered parameter-type tuple. Under this proposal Fnc<int,(int)> has one int parameter; Fnc<(|int|),(int)> returns a singleton Tuple. Fnc<int,(int,bool)> has two parameters, whereas Fnc<int,(| (|int,bool|) |)> has one tuple parameter. Fnc<Unit,()> has zero parameters; Fnc<Unit,(Unit)> has one Unit parameter. The dot-prefix type alias .(int) is a proposed extension to type syntax, not a tested implementation. Resolve compatibility with existing Fnc<int,int> and grouped parameter-type forms explicitly before adoption. Non-first-class routine authority is not granted by an equal scalar signature.
+
+## SMT counterexample checks
+
+Run `z3 conformance/aggregate-pair-callable-model.smt2`. Exact model Git blob c3d158c02969af0e4d80586c19fb4ada7cee4ed5; SHA-256 d80be65f724b106d2cc6c6cd36812591c7f2a9e8c79efb1cccac959fac9433c2. Executed using the installed Z3 shared library and SMT-LIB interface: all 14 queries returned unsat. This is unbounded quantifier-free algebraic reasoning over recursive datatype terms, not bounded enumeration of type depths. Checks cover disjoint kinds and zero-sized values, contextual empty classification, nested type constructor injectivity, nominal Pair separation, scalar vs tuple result, function arity, return/parameter injectivity, four Pair spellings, rewrite key/value/evaluation-count invariance, local separator role discrimination and two-slot named binding.
+
+The model abstracts Record field names as a canonical list of types; it does not prove field-name layout, subtyping, parser refinement or arbitrary evaluation order. Pair evaluation is represented by an explicit increment, not derived from an actual compiler execution trace. The separator function distinguishes local roles and does not model Record-specific inline Pair conversion. The named-slot theorem assumes a valid resolved two-slot permutation; it does not prove full call resolution, defaults, spread, borrow checking, error effects or lexical analysis. The callable algebra is conditional on the proposed generic encoding. Arrays are modeled as recursive type constructors, not physical memory. The separate [nested Record checker](nested-record-fragment-safety.md) tests bounded grammar ambiguity and contextual shape; full grammar and ownership theorems remain open.
+
+## Executed compiler and formatter evidence
+
+- JS #292 exact head 18f59e1f35eab3e5470ce1adc90df377ea97bee5: 44/44 focused adapted V8 groups, 703 equality and 1,067 rejection assertions. The four same-name Pair forms yield the same scalar IR and typed Pair<int> alias .value=5; missing RHS binding, implicit scalar/Record conversion, duplicate binding and slot mutation reject. This does not observe string .key at runtime or an escaping Pair representation. The 128 mixed four-layer Record/Tuple executions remain green.
+- JS program-v2 named-argument suites on a0dce75410537f8db4e7d81fadf451029b30add4: 9/9 groups, 25 equality/deep equality and 24 rejection assertions. Colon/equal calls, lexical evaluation ordering, permutations and malformed plans checked. Pair arguments correctly fenced as unsupported by that profile, not a language prohibition. Adapted V8 execution, not full Node CI.
+- Formatter #109 exact head 3933e24331a1fc795bd26cb9220a714340d48836: source-owned run 46190948355 completed successfully with exact candidate verification, focused Pair regression and full formatter library regression. Recursive product integration run 46190948325 also passed. Narrow rewrite and idempotence tests were included in the library. No full compiler refinement theorem; PR remains draft.
