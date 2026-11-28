@@ -136,6 +136,8 @@ Recognize the complete explicit tuple and Record delimiters, including the adjac
 
 See [nested Record fragment safety](nested-record-fragment-safety.md) for the independent relational grammar checker, bounded reference typing checks, structural-induction argument and actual JS differential evidence. This is a scoped argument, not a proof of the complete Atto parser, runtime or cross-backend implementation.
 
+See also [recursive aggregates, Pair labels and callable arity](aggregate-pair-callable-safety.md) for the owner-requested same-name Pair formatter rule, proposed callable encoding, exact solver model and execution boundaries.
+
 ## Evidence and migration
 
 This is a breaking anonymous-literal edition change, not a claim that a parser or backend accepts it today. Migrate legacy anonymous empty Record `{}` to `{||}` or `.{}` only with old typed AST evidence. Migrate legacy anonymous tuples `()`, `(x,)`, `(x,y)` to `(||)`, `(|x|)`, `(|x,y|)` only with old typed AST evidence; never rewrite calls, grouping or patterns blindly. Maintain explicit compatibility edition boundaries where present. The shared [target vectors](../conformance/unit-tuple-record-v3.json) distinguish required examples, the remaining proposed grouped-call extension and negative controls. Run independent parser, typing, formatter, ownership and compiled-guest positive/negative tests on every backend; zero-step CI and host-only tests cannot establish support.
