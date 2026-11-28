@@ -36,3 +36,10 @@ jobs:
           grep -E '^(sat|unsat|unknown)$' /tmp/atto-transaction-results > /tmp/atto-transaction-actual
           { for i in {1..9}; do echo unsat; done; for i in {1..3}; do echo sat; done; } > /tmp/atto-transaction-expected
           diff -u /tmp/atto-transaction-expected /tmp/atto-transaction-actual
+      - name: Check arbitrary-length staged publication invariant
+        run: |
+          set -euo pipefail
+          z3 formal/open-record-spread-induction.smt2 | tee /tmp/atto-induction-results
+          grep -E '^(sat|unsat|unknown)$' /tmp/atto-induction-results > /tmp/atto-induction-actual
+          { for i in {1..12}; do echo unsat; done; for i in {1..4}; do echo sat; done; } > /tmp/atto-induction-expected
+          diff -u /tmp/atto-induction-expected /tmp/atto-induction-actual
