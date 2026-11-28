@@ -1,0 +1,265 @@
+{
+  "schema": "atto.unit-tuple-record-v3",
+  "status": "TARGET_NOT_EXECUTED",
+  "notes": "Source fragments, not executed guests. Proposed cases are not ratified. Negative cases require a typed reason, not merely a syntax failure.",
+  "vectors": [
+    {
+      "id": "unit-empty",
+      "kind": "accept",
+      "source": "const u = ();",
+      "expect": "Unit"
+    },
+    {
+      "id": "unit-dot",
+      "kind": "accept",
+      "source": "const u = (.);",
+      "expect": "Unit"
+    },
+    {
+      "id": "tuple-zero",
+      "kind": "accept",
+      "source": "const t = (||);",
+      "expect": "Tuple arity 0"
+    },
+    {
+      "id": "tuple-single",
+      "kind": "accept",
+      "source": "const t = (|5|);",
+      "expect": "Tuple arity 1"
+    },
+    {
+      "id": "tuple-pair",
+      "kind": "accept",
+      "source": "const t = (|5, \"hi\"|);",
+      "expect": "Tuple[int,string]"
+    },
+    {
+      "id": "empty-record",
+      "kind": "accept",
+      "source": "const r = {};",
+      "expect": "Record arity 0"
+    },
+    {
+      "id": "empty-array",
+      "kind": "accept",
+      "source": "const a = [];",
+      "expect": "Array literal, element type deferred"
+    },
+    {
+      "id": "group",
+      "kind": "accept",
+      "source": "const n = (5);",
+      "expect": "int 5"
+    },
+    {
+      "id": "sequence",
+      "kind": "accept",
+      "source": "const n = (> 5, 6);",
+      "expect": "int 6"
+    },
+    {
+      "id": "record-bare-label",
+      "kind": "accept",
+      "source": "const r = (foo=5);",
+      "expect": "Record foo:int; no assignment"
+    },
+    {
+      "id": "record-quoted-label",
+      "kind": "proposed_accept",
+      "source": "const r = (\"foo\"=5);",
+      "expect": "Record foo:int"
+    },
+    {
+      "id": "record-quoted-duplicate",
+      "kind": "proposed_reject",
+      "source": "const r = (foo=5, \"foo\"=6);",
+      "expect": "duplicate decoded field"
+    },
+    {
+      "id": "record-bad-label",
+      "kind": "proposed_reject",
+      "source": "const r = (\"foo-bar\"=5);",
+      "expect": "invalid field label"
+    },
+    {
+      "id": "record-computed-label",
+      "kind": "reject",
+      "source": "const r = ((key)=5);",
+      "expect": "not a static label"
+    },
+    {
+      "id": "record-mixed",
+      "kind": "reject",
+      "source": "const r = (foo=5, 6);",
+      "expect": "mixed literal kinds"
+    },
+    {
+      "id": "record-context-empty",
+      "kind": "accept",
+      "source": "const Record r = ();",
+      "expect": "Record arity 0"
+    },
+    {
+      "id": "tuple-context-empty",
+      "kind": "accept",
+      "source": "const Tuple[] t = ();",
+      "expect": "Tuple arity 0"
+    },
+    {
+      "id": "tuple-context-empty-bracket",
+      "kind": "accept",
+      "source": "const Tuple[] t = [];",
+      "expect": "Tuple arity 0"
+    },
+    {
+      "id": "tuple-context-empty-bar",
+      "kind": "accept",
+      "source": "const Tuple[] t = ||;",
+      "expect": "Tuple arity 0"
+    },
+    {
+      "id": "explicit-unit-record",
+      "kind": "reject",
+      "source": "const Record r = (.);",
+      "expect": "Unit is not Record"
+    },
+    {
+      "id": "explicit-unit-tuple",
+      "kind": "reject",
+      "source": "const Tuple[] t = (.);",
+      "expect": "Unit is not Tuple"
+    },
+    {
+      "id": "unit-arg",
+      "kind": "accept",
+      "source": "pub fnc f(Unit u): Unit { return u; } const u = f(.);",
+      "expect": "one Unit argument"
+    },
+    {
+      "id": "unit-arg-group",
+      "kind": "accept",
+      "source": "pub fnc f(Unit u): Unit { return u; } const u = f((.));",
+      "expect": "one Unit argument"
+    },
+    {
+      "id": "unit-no-arg",
+      "kind": "reject",
+      "source": "pub fnc f(Unit u): Unit { return u; } const u = f();",
+      "expect": "missing argument"
+    },
+    {
+      "id": "unit-bare",
+      "kind": "reject",
+      "source": "const u = .;",
+      "expect": "bare period outside call argument"
+    },
+    {
+      "id": "unit-option",
+      "kind": "accept",
+      "source": "const Option[Unit] signal = Some(.);",
+      "expect": "present Unit, not None"
+    },
+    {
+      "id": "unit-result",
+      "kind": "accept",
+      "source": "const Result[Unit, string] r = Ok(.);",
+      "expect": "successful Unit"
+    },
+    {
+      "id": "return-0",
+      "kind": "accept",
+      "source": "pub fnc foo(): Tuple[int, string] { return (5, \"hi\"); }",
+      "expect": "Tuple[int,string] with 5 and hi"
+    },
+    {
+      "id": "return-1",
+      "kind": "accept",
+      "source": "pub fnc foo(): Tuple[int, string] { return [5, \"hi\"]; }",
+      "expect": "Tuple[int,string] with 5 and hi"
+    },
+    {
+      "id": "return-2",
+      "kind": "accept",
+      "source": "pub fnc foo(): Tuple[int, string] { return |5, \"hi\"|; }",
+      "expect": "Tuple[int,string] with 5 and hi"
+    },
+    {
+      "id": "return-3",
+      "kind": "accept",
+      "source": "pub fnc foo(): Tuple[int, string] { return (|5, \"hi\"|); }",
+      "expect": "Tuple[int,string] with 5 and hi"
+    },
+    {
+      "id": "return-4",
+      "kind": "accept",
+      "source": "pub fnc foo(): Tuple[int, string] { return ([5, \"hi\"]); }",
+      "expect": "Tuple[int,string] with 5 and hi"
+    },
+    {
+      "id": "return-wrong-arity",
+      "kind": "reject",
+      "source": "pub fnc foo(): Tuple[int, string] { return [5, \"hi\", 7]; }",
+      "expect": "arity mismatch"
+    },
+    {
+      "id": "return-wrong-type",
+      "kind": "reject",
+      "source": "pub fnc foo(): Tuple[int, string] { return [5, 6]; }",
+      "expect": "second element type mismatch"
+    },
+    {
+      "id": "anonymous-unmarked",
+      "kind": "reject",
+      "source": "const t = (5, 6);",
+      "expect": "explicit tuple marker required"
+    },
+    {
+      "id": "anonymous-trailing",
+      "kind": "reject",
+      "source": "const t = (5,);",
+      "expect": "explicit tuple marker required"
+    },
+    {
+      "id": "anonymous-nested",
+      "kind": "accept",
+      "source": "const r = {a: (), b: (||), c: {}, d: []};",
+      "expect": "Unit, Tuple, Record, Array respectively"
+    },
+    {
+      "id": "alias",
+      "kind": "accept",
+      "source": "const (a,b) as t = (|5,6|);",
+      "expect": "one tuple root, a=5,b=6"
+    },
+    {
+      "id": "lambda",
+      "kind": "accept",
+      "source": "const f = (|x| -> x);",
+      "expect": "grouped lambda, not Tuple"
+    },
+    {
+      "id": "or",
+      "kind": "accept",
+      "source": "const b = true || false;",
+      "expect": "Boolean operator unchanged"
+    },
+    {
+      "id": "member",
+      "kind": "accept",
+      "source": "const r = {foo: 5}; const n = r.foo;",
+      "expect": "member access unchanged"
+    },
+    {
+      "id": "named-call",
+      "kind": "accept",
+      "source": "pub fnc f(int foo): int { return foo; } const n = f(foo=5);",
+      "expect": "one named argument"
+    },
+    {
+      "id": "grouped-record-call",
+      "kind": "proposed_accept",
+      "source": "pub fnc f(Record r): Record { return r; } const r = f((foo=5));",
+      "expect": "one positional record"
+    }
+  ]
+}
