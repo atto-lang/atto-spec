@@ -1,0 +1,28 @@
+name: Zero-GC arena slot SMT invariants
+on:
+  pull_request:
+    paths:
+      - 'formal/zero-gc-arena-slot-v1.smt2'
+      - 'formal/check-zero-gc-arena-slot-v1.py'
+      - '.github/workflows/zero-gc-arena-slot.yml'
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - name: Verify exact source and execute all solver outcomes
+        env:
+          EXPECTED_HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
+          git log -1 --format='%H %T'
+          sudo apt-get update -qq
+          sudo apt-get install -y z3
+          python3 formal/check-zero-gc-arena-slot-v1.py
