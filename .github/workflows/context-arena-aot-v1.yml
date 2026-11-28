@@ -1,0 +1,63 @@
+name: Contextual arena AOT allocation model
+on:
+  pull_request:
+    paths:
+      - 'formal/context-arena-aot-v1.*'
+      - 'formal/context-arena-aot-v2-alignment.smt2'
+      - '.github/workflows/context-arena-aot-v1.yml'
+permissions:
+  contents: read
+jobs:
+  model:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - name: Execute exact source model
+        env:
+          EXPECTED: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$EXPECTED"
+          git log -1 --format='%H %T'
+          sha256sum formal/context-arena-aot-v1.smt2
+          sudo apt-get update
+          sudo apt-get install -y z3
+          z3 formal/context-arena-aot-v1.smt2 | tee /tmp/arena-proof
+          grep -E '^(sat|unsat|unknown)$' /tmp/arena-proof > /tmp/arena-actual
+          { for i in {1..10}; do echo unsat; done; for i in {1..3}; do echo sat; done; } > /tmp/arena-expected
+          diff -u /tmp/arena-expected /tmp/arena-actual
+          sha256sum formal/context-arena-aot-v2-alignment.smt2
+          z3 formal/context-arena-aot-v2-alignment.smt2 | tee /tmp/arena-alignment-actual
+          cat > /tmp/arena-alignment-expected <<'EOF'
+          offset-no-wrap
+          unsat
+          end-no-wrap
+          unsat
+          absolute-alignment
+          unsat
+          minimal-padding
+          unsat
+          prior-prefix-disjoint
+          unsat
+          invalid-alignment-denied
+          unsat
+          misaligned-base-denied
+          unsat
+          denied-cursor-unchanged
+          unsat
+          foreign-or-closed-denied
+          unsat
+          valid-large-alignment-witness
+          sat
+          mutant-unaligned-base-witness
+          sat
+          integer-capacity-bound
+          unsat
+          integer-absolute-end-bound
+          unsat
+          EOF
+          diff -u /tmp/arena-alignment-expected /tmp/arena-alignment-actual
