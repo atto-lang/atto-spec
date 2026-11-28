@@ -39,3 +39,6 @@ jobs:
 
       - name: Execute strengthened abstract-slot SMT obligations
         run: python3 formal/check-callable-trait-abstract-v4.py
+
+      - name: Execute lifecycle authority SMT obligations and mutation witnesses
+        run: python3 formal/check-callable-lifecycle-authority-v1.py
