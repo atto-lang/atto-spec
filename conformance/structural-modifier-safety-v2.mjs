@@ -45,3 +45,40 @@ function oracle(r,a,m){
 let rowChecks=0;
 for(const r of rows(ruleChoices))for(const a of rows(values))for(const m of modes){assert.equal(match(r,a,m),oracle(r,a,m));rowChecks++;}
 console.log(JSON.stringify({guardChecks:checks,omittedGuardMutants:mutants.size,transitionTraces:traces,rowChecks,evidence:'HOST_ONLY'}));
+
+// Bounded transition model with independently maintained historical validity.
+function verifyFencedWitnessTraces(){
+  const events=['capture','release','reacquire','mutate','reuse','switch','suspend','noop'];
+  const fields=['generation','epoch','lease','context'];
+  const mutants=['active',...fields];
+  const killed=new Map();
+  let states=0,reads=0,accepted=0;
+  function admits(s,omit){
+    return s.witness!==null&&(omit==='active'||s.active)&&fields.every(k=>k===omit||s[k]===s.witness[k]);
+  }
+  function visit(s,valid,trace,depth){
+    states++;
+    const oracle=s.witness!==null&&valid;
+    const actual=admits(s,'');
+    if(actual!==oracle)throw Error('witness mismatch '+trace.join('/'));
+    reads++;if(actual)accepted++;
+    for(const m of mutants)if(admits(s,m)&&!oracle&&!killed.has(m))killed.set(m,trace.join('/'));
+    if(depth===0)return;
+    for(const e of events){
+      const n={...s};let v=valid;
+      switch(e){
+        case 'capture':if(s.active){n.witness=Object.fromEntries(fields.map(k=>[k,s[k]]));v=true;}break;
+        case 'release':n.active=false;v=false;break;
+        case 'reacquire':if(!s.active){n.active=true;n.lease++;v=false;}break;
+        case 'mutate':n.epoch++;v=false;break;
+        case 'reuse':n.generation++;v=false;break;
+        case 'switch':case 'suspend':n.context++;v=false;break;
+      }
+      visit(n,v,[...trace,e],depth-1);
+    }
+  }
+  visit({generation:0,epoch:0,lease:0,context:0,active:true,witness:null},false,[],5);
+  if(killed.size!==mutants.length)throw Error('surviving fence mutant');
+  return {states,reads,accepted,mutantsKilled:Object.fromEntries(killed),depth:5,evidence:'HOST_ONLY'};
+}
+console.log(JSON.stringify(verifyFencedWitnessTraces()));
