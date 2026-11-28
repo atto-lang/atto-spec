@@ -3,6 +3,7 @@ on:
   pull_request:
     paths:
       - 'formal/*callable*'
+      - 'formal/lifecycle-receipt-induction-v1.*'
       - '.github/workflows/callable-signatures-formal-v1.yml'
 permissions:
   contents: read
@@ -42,3 +43,10 @@ jobs:
 
       - name: Execute lifecycle authority SMT obligations and mutation witnesses
         run: python3 formal/check-callable-lifecycle-authority-v1.py
+      - name: Execute lifecycle receipt induction
+        run: |
+          set -euo pipefail
+          z3 formal/lifecycle-receipt-induction-v1.smt2 | tee /tmp/lifecycle-induction.log
+          grep -E '^(sat|unsat|unknown)$' /tmp/lifecycle-induction.log > /tmp/lifecycle-actual
+          { for i in {1..14}; do echo unsat; done; for i in {1..6}; do echo sat; done; } > /tmp/lifecycle-expected
+          diff -u /tmp/lifecycle-expected /tmp/lifecycle-actual
