@@ -8,10 +8,11 @@ const Record a = {v: v};
 const Record b = {v: {x: 5}};
 const Record c = {v: (:v)};
 const Record d = {v: {:v}};
+const r = {:v};
 log.info(v, {:v}, {:r, :v});
 ```
 
-a and b have equal field shape/value (not necessarily same object identity). c and d contain an extra record layer v.v.x. Bare {v: :v} rejects; use grouped complete Record, never treat :v as a standalone expression. Anonymous {:v} and {:r,:v} commit Record, not Map. (:v) is capture Record; (:) empty explicit Record; (:, :v) explicit collapsing Record with whole capture. (:,) rejects. (:,v) only admits v if independent static Pair/association rules apply; an ordinary Record value is not a Pair and never implicitly spread. Immediate f(:v) is not an ordinary expression argument in this candidate; f((:v)) and f({:v}) pass one Record. Preserve existing distinct named call and destructuring rules; audit legacy syntax before finalizing.
+a and b have equal field shape/value (not necessarily same object identity). c and d contain an extra record layer v.v.x. Bare {v: :v} rejects; use grouped complete Record, never treat :v as a standalone expression. Anonymous {:v} and {:r,:v} commit Record, not Map. (:v) is capture Record; (:) empty explicit Record; (:, :v) explicit collapsing Record with whole capture. (:,) rejects. The owner-approved normalized constructor amendment in unit-tuple-record-v3.md supersedes the earlier restriction on bare identifier items: in the explicit `(:, ...)` constructor only, an identifier immediately followed by a comma or closing parenthesis captures its lexical binding under its own name. Thus `(:,v)` and `(:, :v)` both store the whole value of v. This rule takes precedence over implicit Pair-item classification for that bare identifier; explicit association items retain their existing collapsing semantics. An ordinary Record value is never implicitly spread. Immediate f(:v) is not an ordinary expression argument in this candidate; f((:v)) and f({:v}) pass one Record. Preserve existing distinct named call and destructuring rules; audit legacy syntax before finalizing.
 
 Typed const Record r = {} and .{} and {||} and (:) are equivalent empty shape; untyped {} remains Map. No speculative overload determines literal kind. Entry arrow selects Map, named capture selects Record; mixing them rejects. At every nesting level commit kind from its own delimiter and item roles.
 
