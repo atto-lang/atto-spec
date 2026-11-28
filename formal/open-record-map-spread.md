@@ -23,3 +23,19 @@ Owner direction: `const Record<any> r = { ...some_map };` must work for a Map wi
 
 ## Formal model
 Run `z3 formal/open-record-map-spread.smt2`. Authoring execution against libz3: 10 UNSAT counterexample queries and 3 SAT witnesses. The model uses arbitrary abstract key/value sorts and pointwise presence/value arrays; string-domain, static shape, formal compatibility and loan admission are assumptions supplied by the checker. It establishes the stated equations, not correct Unicode lexing, actual ownership checking, atomic concurrent snapshot implementation, or parser/IR/guest refinement. All backend statuses are NOT_EXECUTED.
+
+## Owner-directed quotation and computed-key amendment (2026-11-28)
+
+Explicit normalized `(:, ...)` uses identifier-compatible string keys; canonical quoted labels use single quotes. Explicit denormalized `.{...}` uses arbitrary exact string keys; canonical quoted labels use backticks. A definitive Record context on ordinary braces also selects denormalized Record; a formatter without semantic proof must leave ambiguous ordinary braces unchanged. Do not turn ordinary strings, character literals, map keys, Pair keys or named arguments into Record labels. Preserve decoded key identity, including literal backticks, backslashes and literal `${` sequences. The compiler's shared escape grammar must distinguish escaped interpolation from actual interpolation; formatter conversions require a verified decoder/encoder round trip.
+
+```atto
+const Record a = (:, 'foo' = "bar");
+const Record b = .{`foo` = "bar"};
+const foo = "xyz";
+const Record c = .{`${foo}` = "bar"};
+const Record d = .{[foo] = "bar"};
+```
+
+The last two examples produce the exact key `xyz`, not `foo`. A bracket operand must type-check as string, not Symbol, integer or arbitrary object. A template uses existing interpolation semantics and must yield string. A proven compile-time key is a closed structural field even when constructed with a template or bracket expression. A runtime-dependent key requires an open shape (e.g. Record<any>, or inference where supported), never a fabricated static field. Normalized Record rejects computed syntax in this initial profile; no implicit identifier sanitization. Evaluate keys and values exactly once, left-to-right, key before its value, using checked construction; duplicate exact keys reject, statically if provable and otherwise with atomic failure. Runtime failure behavior and rollback remain to be specified. Do not rewrite `[foo]` into a string literal or template, or simplify an interpolated key without semantic proof. This supersedes the delimiter assignment of earlier candidate #326 for Record computed keys; its separate Symbol constructor remains independent.
+
+Formatter companion: atto-format #111. No backend or guest execution claimed by this amendment.
