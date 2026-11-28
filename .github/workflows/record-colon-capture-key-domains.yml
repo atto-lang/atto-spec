@@ -7,6 +7,7 @@ on:
       - 'formal/record-capture-publication-model.mjs'
       - 'formal/record-checked-insertion-induction.smt2'
       - 'formal/record-capture-expansion-budget.mjs'
+      - 'formal/record-key-domain-conversion-model.mjs'
       - 'formal/record-capture-transaction-v3.md'
       - 'formal/record-colon-capture-v2.smt2'
       - 'formal/check-record-colon-capture-v2.py'
@@ -53,3 +54,6 @@ jobs:
 
       - name: Check unfolded capture expansion budget
         run: node formal/record-capture-expansion-budget.mjs
+
+      - name: Verify fixed-shape key-domain conversions
+        run: node formal/record-key-domain-conversion-model.mjs
