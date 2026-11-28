@@ -31,8 +31,8 @@ for(const rest of rests){
     for(const l of keys)for(const w of types){
       const a=[k,v],b=[l,w],t=bulk(s,a,b);verify(t);
       if(!allowed(...a)||!allowed(...b)){assert.equal(t,s);checks++;}
-      if(allowed(...a)&&!allowed(...b)&&put(s,...a)!==s)
-        mutants.set('non-atomic-bulk',{before:s,partial:put(s,...a),invalid:b});
+      if(allowed(...a)&&!allowed(...b)&&s[k]!==v)
+        if(!mutants.has('non-atomic-bulk')) mutants.set('non-atomic-bulk',{before:s,partial:put(s,...a),invalid:b});
     }
    }
   }
