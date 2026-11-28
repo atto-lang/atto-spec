@@ -42,3 +42,6 @@ jobs:
 
       - name: Execute lifecycle authority SMT obligations and mutation witnesses
         run: python3 formal/check-callable-lifecycle-authority-v1.py
+
+      - name: Execute lifecycle transition induction
+        run: python3 formal/check-callable-lifecycle-transition-v1.py
