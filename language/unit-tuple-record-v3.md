@@ -13,10 +13,13 @@ Status: owner-directed language target (2026-11-28); compiler and guest executio
 | `(|5, "hi"|)` | two-element Tuple |
 | `(5)` | grouped integer |
 | `{}` | zero-field Record |
+| `{||}` | explicit zero-field Record |
+| `{|foo=5|}` | explicit Record with field foo |
+| `{|"foo"=5|}` | explicit Record with quoted static field foo |
 | `[]` | empty Array literal; unresolved element type needs context for operations requiring it |
 | `(> 5, 6)` | sequence returning 6 |
 | `(foo=5)` | Record with field foo |
-| `("foo"=5)` | proposed equivalent static Record field spelling |
+| `("foo"=5)` | equivalent static Record field spelling |
 
 Unit has one value, is distinct from void, Never, None, the empty Tuple and empty Record, and has zero payload. It is immutable and trivially copyable. Implementations may erase physical storage but MUST preserve type, generic, optional-presence, call arity and message semantics. An explicit Unit literal never becomes another aggregate through contextual inference. No wire-format change is admitted by this amendment.
 
@@ -47,13 +50,36 @@ Expected type may originate from a declared return, typed initializer, resolved 
 
 For singleton shorthand, preserve an already well-typed tuple expression inside ordinary grouping rather than wrapping it again; use explicit delimiters to force wrapping. If both interpretations remain viable with different semantics, reject and request explicit delimiters. Do not let a speculative overload candidate alone choose a literal kind; if ordinary overload resolution does not give a unique interpretation, diagnose ambiguity. These precedence safeguards are implementation choices subject to owner review.
 
-In definitive empty Tuple context `()`, `[]`, `||`, and `(||)` may all construct an empty tuple. In definitive empty Record context `()` and `{}` may construct an empty Record. Preserve typed empty Map braces; without expected Map type, `{}` means Record. An outer open Record annotation provides no expected tuple or record type for an arbitrary nested field. In all cases `(.)` and argument `.` are explicitly Unit.
+In definitive empty Tuple context `()`, `[]`, `||`, and `(||)` may all construct an empty tuple. In definitive empty Record context `()`, `{}` and `{||}` may construct an empty Record. Preserve typed empty Map braces; without expected Map type, `{}` means Record. An outer open Record annotation provides no expected tuple or record type for an arbitrary nested field. In all cases `(.)` and argument `.` are explicitly Unit.
 
 ## Parenthesized records
 
-The already accepted identifier-equals form `(foo=5)` constructs a Record, not assignment to the local foo. Proposed extension for owner confirmation: permit a decoded string literal label on the left of a single equals token, `("foo"=5)`, using the same static identifier and reserved-name validation as Record.of(Pair.of(...)). Identifiers are literal field labels, not evaluated bindings. Reject dynamic/computed keys, invalid/reserved identifiers and duplicate decoded names before emission. Do not change quoted-colon Map semantics in braces. Preserve existing Record.of and brace records; no old leading colon/comma record or tuple marker.
+The already accepted identifier-equals form `(foo=5)` constructs a Record, not assignment to the local foo. The owner-approved quoted-label extension permits a decoded string literal label on the left of a single equals token, `("foo"=5)`, using the same static identifier and reserved-name validation as Record.of(Pair.of(...)). Identifiers are literal field labels, not evaluated bindings. Reject dynamic/computed keys, invalid/reserved identifiers and duplicate decoded names before emission. Do not change quoted-colon Map semantics in braces. Preserve existing Record.of and brace records; no old leading colon/comma record or tuple marker.
 
-A field list is recognized only in expression-primary position at its own delimiter depth, never in the surrounding function-call argument list. `f(foo=5)` is a named call under the current call-label contract; proposed grouped `f((foo=5))` passes one positional Record, and `f(("foo"=5))` similarly if the quoted extension is accepted. Neither `==` nor nested equals trigger outer record classification. Mixed positional and named record items reject. Evaluate values exactly once in source order; do not mutate existing bindings. The quoted-key extension and explicit resolution of the grouped-call boundary are proposals, not independently ratified requirements.
+A field list is recognized only in expression-primary position at its own delimiter depth, never in the surrounding function-call argument list. `f(foo=5)` is a named call under the current call-label contract; proposed grouped `f((foo=5))` passes one positional Record, and `f(("foo"=5))` similarly if the quoted extension is accepted. Neither `==` nor nested equals trigger outer record classification. Mixed positional and named record items reject. Evaluate values exactly once in source order; do not mutate existing bindings. The quoted-key extension is owner-approved (2026-11-28); the parenthesized grouped-call boundary remains a proposal. The explicit brace-bar form below avoids that unresolved boundary.
+
+## Explicit Record delimiters (owner-approved 2026-11-28)
+
+`{| ... |}` is an explicit structural Record literal, independent of any expected type. It must never become a Map, Tuple, block or nominal Struct. `{||}` and the multiline empty form are the same zero-field Record; ordinary anonymous `{}` remains valid. A typed Map or nominal Struct expectation cannot override the explicit Record kind.
+
+```atto
+const Record r = {|
+    
+|};
+const a = {|foo: 5|};
+const b = {|foo=5|};
+const c = {|"foo"=5|};
+const nested = {|
+    signal = (.),
+    coordinates = (|10,20|),
+    metadata = {|active=true, count=5|},
+    empty = {||}
+|};
+```
+
+The three one-field forms above have the same structural shape and value. Explicit braces admit the existing static Record field syntax, including identifier colon/equals and double-quoted static equals labels; validate labels and decoded duplicates exactly as ordinary records. No dynamic Entry arrow, computed label, or ordinary quoted-colon Map entry is admitted. Existing checked Record capture/spread rules are preserved; no implicit object reflection. Evaluate field expressions once left-to-right. A complete literal can be passed as one positional argument, e.g. `f({|foo=5|})`, without being reinterpreted as named arguments.
+
+Explicit destructuring uses `const {|name,count|} as r = source;` and `const (|x,y|) as t = source;`. These use the existing record name and tuple position projection rules, not a different value representation; the RHS must match the explicit kind. Preserve root alias ownership and all binding/constexpr restrictions. Neither empty pattern admits a nonempty source under the existing exact-empty capture rules. Whitespace and newlines inside the delimiter pair do not change classification. Preserve the explicit marker in formatter output and never treat its closing bar as a lambda or logical OR. Nested forms inherit expected member types only where proven.
 
 ## Destructuring and ownership
 
@@ -61,8 +87,8 @@ A field list is recognized only in expression-primary position at its own delimi
 
 ## Parser and formatter
 
-Recognize the complete explicit tuple delimiters, including the adjacent logical-OR token in `(||)`, only in the proper primary/pattern position. Preserve ordinary logical OR, lambda bars, grouped lambdas, call delimiters, comparisons, pipelines, and `(> ...)` sequences. A grouped lambda such as `(|x| -> x)` is not a tuple; a tuple containing a lambda needs its own tuple delimiters. The existing empty-sequence validity rule is outside this change. No new sequence or comma operator is introduced. Preserve explicit `(.)` where it communicates intent; shortening `f((.))` to `f(.)` is valid only on proven Unit argument ASTs. Formatter changes must round-trip shape and static type, not reclassify text by punctuation alone.
+Recognize the complete explicit tuple and Record delimiters, including the adjacent logical-OR token in `(||)` and `{||}`, only in the proper primary/pattern position. Preserve ordinary logical OR, lambda bars, grouped lambdas, call delimiters, comparisons, pipelines, and `(> ...)` sequences. A grouped lambda such as `(|x| -> x)` is not a tuple; a tuple containing a lambda needs its own tuple delimiters. The existing empty-sequence validity rule is outside this change. No new sequence or comma operator is introduced. Preserve explicit `(.)` where it communicates intent; shortening `f((.))` to `f(.)` is valid only on proven Unit argument ASTs. Formatter changes must round-trip shape and static type, not reclassify text by punctuation alone.
 
 ## Evidence and migration
 
-This is a breaking anonymous-literal edition change, not a claim that a parser or backend accepts it today. Migrate legacy anonymous tuples `()`, `(x,)`, `(x,y)` to `(||)`, `(|x|)`, `(|x,y|)` only with old typed AST evidence; never rewrite calls, grouping or patterns blindly. Maintain explicit compatibility edition boundaries where present. The shared [target vectors](../conformance/unit-tuple-record-v3.json) distinguish required examples, proposed record extensions and negative controls. Run independent parser, typing, formatter, ownership and compiled-guest positive/negative tests on every backend; zero-step CI and host-only tests cannot establish support.
+This is a breaking anonymous-literal edition change, not a claim that a parser or backend accepts it today. Migrate legacy anonymous tuples `()`, `(x,)`, `(x,y)` to `(||)`, `(|x|)`, `(|x,y|)` only with old typed AST evidence; never rewrite calls, grouping or patterns blindly. Maintain explicit compatibility edition boundaries where present. The shared [target vectors](../conformance/unit-tuple-record-v3.json) distinguish required examples, the remaining proposed grouped-call extension and negative controls. Run independent parser, typing, formatter, ownership and compiled-guest positive/negative tests on every backend; zero-step CI and host-only tests cannot establish support.
