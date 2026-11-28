@@ -188,4 +188,35 @@ In value contexts, `key => value` constructs Entry using ordinary expression ope
 
 Compatibility/formatting decisions: dotted forms are the guaranteed new syntax. Whether to keep old undotted callable spellings as contextual shorthand or via an explicit compatibility edition is not yet settled. In the new explicit profile `(K) => V` denotes Entry, not Callable; never silently reinterpret a previously callable typed AST as Entry on migration. Preserve all four dotted spellings in formatter round-trips as an initial conservative policy; a single canonical spelling is not required by the owner decision. Parentheses around anonymous Entry types are recommended, not a new runtime representation. Generic and aggregate implementation completeness is independently gated.
 
-See the [58 target vectors](../conformance/dotted-callable-types-v1.json). They specify syntax/typing targets and negative controls, not execution receipts. Cross-backend support requires exact-head parser, type identity, formatter and positive/negative compiled guest results, including rejection of a dotted type in value context and correct preservation of Entry and tuple semantics.
+See the [105 target vectors](../conformance/dotted-callable-types-v1.json). They specify syntax/typing targets and negative controls, not execution receipts. Cross-backend support requires exact-head parser, type identity, formatter and positive/negative compiled guest results, including rejection of a dotted type in value context and correct preservation of Entry and tuple semantics.
+
+## Slim and fat Entry arrows; callable and tuple precedence (owner-approved 2026-11-28)
+
+In value-expression position, both `key -> value` and `key => value` construct the same nominal Entry<K,V>. Either arrow is legal in Map literals, including a mixture in the same literal. A bare identifier is a value reference, never an implicit string key; quoted keys remain strings. Both operands are ordinary value expressions evaluated once, key first. No change to existing const/constexpr, ownership, duplicate-key, stable hash/equality or Map admission rules. In particular an Entry can contain a key that is not eligible for insertion into a Map. An explicit Record never becomes a Map merely because an Entry arrow occurs inside it.
+
+```atto
+const Map m = {5 -> 3, 4 => 3,};
+const a = 5 -> 3;
+const b = (5) -> 3;
+const c = (m) -> 3;
+const d = (|1,2,3|) -> 5;
+const e = 50.0 -> 3;
+```
+
+The operators share precedence and are nonassociative at a single expression level. Nested Entries need explicit grouping: `1 -> (2 => 3)` and `(1 -> 2) => 3` are distinct; `1 -> 2 => 3`, `1 => 2 -> 3`, and repeated same-arrow chains reject. Existing control-arm, signature, pattern and lambda productions own their structural arrows before parsing their body; use explicit bounded expression-parser stop conditions, never a global token rewrite. For example `|k,v| -> k -> v` is a lambda returning an Entry, and `(|k,v| -> k => v)` groups a lambda. Type-context anonymous Entry spelling remains `K => V`; this amendment does not add undotted slim-arrow Entry types.
+
+### Wrapped lambda headers versus explicit tuple values
+
+- `|m,v| -> 3` is a two-parameter lambda, `|m| -> 3` is a one-parameter lambda, and `|| -> 3` is a zero-parameter lambda. A complete lambda can be grouped: `(|m,v| -> 3)`.
+- `(|m,v|) -> 3` and `(|m,v|) => 3` are Entries with a tuple key; `(|m|)` and `(||)` remain singleton and empty tuple keys. `.(m,v)` retains its explicit tuple meaning. Unknown value references reject; never retry as a lambda based on symbol resolution or expected type.
+- The sole wrapped-header exception is an unmistakable typed parameter declaration at the top-level parameter-list depth: `(|int v|) -> 3`, `(|v: int|) -> 3` and `(|int m,v: int|) -> 3` are typed lambdas. Recognize declaration grammar, not arbitrary adjacent tokens or a colon in a nested expression. Preserve ordinary typed-parameter validation; an identifier resolving only to a value cannot serve as a parameter type. No fallback to tuple or Entry after a malformed declaration.
+- `(|int v|) => 3` and `(|v: int|) => 3` reject: fat arrow cannot introduce a lambda and typed declarations are not tuple value operands. Bare unwrapped fat arrow is not a lambda introducer.
+- `(|int v|). => 3` rejects, not an Entry. The postfix single dot followed by either arrow is reserved for the function-type production; it cannot introduce a runtime value, even with an invalid header. No fallback on failure.
+
+### Numeric literal guard
+
+`50.0` is a numeric token; in `(50). => int` the closing parenthesis separates the integer token from the marker dot. Numeric values are valid Entry keys without the marker. Raw numeric literal parameter types are rejected in dotted signatures for now, e.g. `type F = (50). => int;`, `type F = (50.0). => int;` and `type F = |50|. -> int;`. This does not remove named literal types: `denote type Fifty = 50; type F = (Fifty). => int;` is a target when the backend admits literal types. Dotted signatures in value context reject irrespective of their contents. Type aliases are never runtime values.
+
+### Evidence and formatting
+
+Formatter round trips must preserve the chosen arrow, wrapped typed-header distinction, explicit tuple delimiters and structural arrow ownership. Do not introduce or remove a dot, move a lambda arrow across a closing parenthesis, or change grouped Entry associativity. The updated [105 target vectors](../conformance/dotted-callable-types-v1.json) cover the original dotted syntax plus 47 additional slim-arrow, tuple/lambda, numeric and malformed cases. These are contract targets, not compiler execution receipts. Require exact-head parser/type/formatter tests and actual positive/negative guest evidence for every supported backend.
