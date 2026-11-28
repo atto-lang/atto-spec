@@ -49,7 +49,7 @@ pub fnc grouped(): Tuple[int, string] {
 }
 ```
 
-Expected type may originate from a declared return, typed initializer, resolved parameter or a known nested element type. Check exact arity and each element independently. Lower all spellings to the same typed tuple operation, evaluating source expressions once in order; never allocate an intermediary Array or silently convert an existing Array value into a Tuple. Anonymous tuple literals require `(|...|)`. In particular `(a,b)` and `(a,)` alone no longer infer Tuple. Existing explicitly typed factories remain valid.
+Expected type may originate from a declared return, typed initializer, resolved parameter or a known nested element type. Check exact arity and each element independently. Lower all spellings to the same typed tuple operation, evaluating source expressions once in order; never allocate an intermediary Array or silently convert an existing Array value into a Tuple. Anonymous tuple literals require `(|...|)` or the explicit dot alias `.(...)`. In particular `(a,b)` and `(a,)` alone no longer infer Tuple. Existing explicitly typed factories remain valid.
 
 For singleton shorthand, preserve an already well-typed tuple expression inside ordinary grouping rather than wrapping it again; use explicit delimiters to force wrapping. If both interpretations remain viable with different semantics, reject and request explicit delimiters. Do not let a speculative overload candidate alone choose a literal kind; if ordinary overload resolution does not give a unique interpretation, diagnose ambiguity. These precedence safeguards are implementation choices subject to owner review.
 
@@ -83,6 +83,23 @@ const nested = {|
 The three one-field forms above have the same structural shape and value. Explicit braces admit the existing static Record field syntax, including identifier colon/equals and double-quoted static equals labels; validate labels and decoded duplicates exactly as ordinary records. No dynamic Entry arrow, computed label, or ordinary quoted-colon Map entry is admitted. Existing checked Record capture/spread rules are preserved; no implicit object reflection. Evaluate field expressions once left-to-right. A complete literal can be passed as one positional argument, e.g. `f({|foo=5|})`, without being reinterpreted as named arguments.
 
 Explicit destructuring uses `const {|name,count|} as r = source;` and `const (|x,y|) as t = source;`. These use the existing record name and tuple position projection rules, not a different value representation; the RHS must match the explicit kind. Preserve root alias ownership and all binding/constexpr restrictions. Neither empty pattern admits a nonempty source under the existing exact-empty capture rules. Whitespace and newlines inside the delimiter pair do not change classification. Preserve the explicit marker in formatter output and never treat its closing bar as a lambda or logical OR. Nested forms inherit expected member types only where proven.
+
+### Mixed empty aggregates and recursive context
+
+The following complete literal is an owner-confirmed regression witness. Commas separate fields, including when trailing line comments are present; this does not change the separately specified inline Pair newline rule.
+
+```atto
+const r = {|
+    a = {},      // Map<String, Any>
+    b = .{},     // empty Record
+    c = {||},    // empty Record
+    d = .(),     // empty Tuple
+    e = .(.),    // singleton Tuple[Unit]
+    f = (||)     // empty Tuple
+|};
+```
+
+Fields b/c and d/f have equal structural type identity respectively. Field e retains arity one, and a remains a Map. An independent structural member expectation may select the empty kind recursively: in a known empty Record member, both `()` and `{}` construct Record; in a known empty Tuple member, `()` and `[]` construct Tuple. A known Unit member accepts `()` and `(.)`. An open Record without known fields cannot supply these expectations. Never reinterpret explicit `.()`, `(.)`, `(||)`, `.{ }` (empty interior) or `{||}` to satisfy a different shape; an absent member is not a Unit slot. This recursive rule does not imply a physical aggregate ABI or relaxed ownership.
 
 ## Destructuring and ownership
 
