@@ -331,3 +331,30 @@ The legacy spelling `foo(...(m2 := true, m1 := 5))` is not a new anonymous colla
 Do not interchange collapsing and reflective constructors when Pair items are present. Preserve grouping of positional Pair arguments, explicit markers, declaration sugar, named-Pair call roles, source-order effects, comments and decoded key identity. The same-name Pair key quotation rule remains limited to proven Pair expressions; do not rewrite by guessing call roles. The [new target vectors](../conformance/pair-spread-record-v2.json) supersede incompatible historical call-role fixtures in the new profile. Require real parser/type/formatter/guest tests across all backends, including reverse order, duplicate labels, nested Pair payloads and non-Copy ownership witnesses.
 
 Formal-model evidence: local Z3 4.13.3.0, 24 counterexample queries UNSAT and four positive controls SAT in the new abstract model. This covers constructor distinctions, normalized call roles, symbolic three-slot named binding, fail-stop abstract scheduling and one-layer projections. It does not prove actual expression evaluation, unbounded call planning, full parsing, effects, ownership, or compiler/formatter correctness. The previous Pair model's positional-call rule is historical, not evidence for this revision.
+
+## Record key domains and aggregate factories (owner-directed 2026-11-28)
+
+This amendment supersedes the earlier restrictions requiring all Record labels to be valid identifiers and rejecting mixed Pair/Entry Map items. It preserves static Record shape, ordinary ownership and exact field identity; it does not introduce runtime reflection. `(:)` is an explicit empty Record and `()` is Unit by default; `(.)` always denotes Unit. A named Unit field is written `(:, signal := (.))`. The unlabeled `(:,.)` remains rejected until a field-naming rule is agreed. `const Record r = {};` and `const Record r = (:);` have the same empty structural shape. Untyped `{}` defaults to Map.
+
+### Key domains and kind commitment
+
+Parenthesized Record construction and direct Record.of association items require static identifier-compatible labels. In brace Records (ordinary, bar-delimited or dot-prefixed), quoted ordinary string labels may be arbitrary statically known decoded strings, including whitespace, punctuation and case distinctions; no trimming, case folding or independent Unicode normalization. Bare labels obey existing identifier rules. Static bracket access can use exact nonidentifier keys; ordinary named spread still requires each key to resolve to an actual formal identifier. Duplicate decoded labels reject regardless of source spelling or item form. No second nominal Record type is introduced.
+
+In ordinary braces inspect complete top-level items, independent of their order: named field/capture items select Record, Entry arrows select Map, Pair items are neutral. Named fields mixed with Entry arrows reject. A definitive Map expectation admits Pair-only braces; absent a definitive expectation, Pair-only braces are reflective Records. Explicit Record markers always select Record and reject Entry arrows, even under a Map expectation. An expected type cannot override a committed contradictory kind; no speculative overload decides the meaning. Preserve existing quoted-colon compatibility rules. Pairs in a brace Record retain whole Pair values; in a Map they contribute key and payload, exactly like compatible Entry items.
+
+### Authenticated factory forms
+
+```atto
+const Record a = Record.of("foo" = 5, "bar" := 5,);
+const Record b = Record.of({"foo" = 5, "bar" := 5,});
+const Map c = Map.of("foo" => 5, "bar" := 5,);
+const Map d = Map.of({"foo" => 5, "bar" := 5,});
+```
+
+Direct Record.of arguments are intrinsic constructor items, not ordinary named-Pair call sugar. Consume named fields and Pair operands; Pair keys become field labels and payloads become field values. The single-Record-argument overload preserves existing fields and their complete types, including reflective Pair fields and arbitrary quoted keys; no implicit recursive unwrapping or copy. Do not mix the single aggregate argument with direct field items. A Map operand is not a Record input.
+
+Direct Map.of admits compatible Pair and Entry associations, both arrow spellings, and existing authenticated legacy overloads. The single Map argument form accepts a complete Map, with independently resolved intrinsic context available for Pair-only brace input; preserve existing associations. An explicit Record is not implicitly converted. Resolve actual intrinsic identity before special argument admission; a user-defined/shadowing callable does not inherit the rule.
+
+Map.from_list accepts Array/List of compatible Pair or Entry associations; compatible heterogeneous association element types need a proven common K,V, without silently widening to unchecked Any. Map.from_record accepts a Record with known field shape and produces string-keyed Map entries containing each entire field value. Preserve exact decoded keys and nominal Pair values. Require ordinary Hash/Eq, compatible types, ownership and allocation checks. Statically provable duplicate Map keys reject; runtime duplicates must fail rather than overwrite, with the exact runtime error/API contract pending. All operands evaluate once in source order; no implicit copies, consuming transfers or extra allocations are licensed by the syntax. Formatter must never replace direct factory arguments with a brace operand or vice versa unless typed semantics and effects are proved equivalent.
+
+See [40 new target vectors](../conformance/aggregate-factory-v3.json). Local Z3 4.13.3.0 checks: 24 counterexample queries UNSAT and four positive controls SAT, abstract kind classification, constructor/projection and key-domain rules only. No concrete lexer, Unicode normalization, runtime conversion, hash/equality, ownership, or actual compiler proof is claimed.
