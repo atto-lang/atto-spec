@@ -2,7 +2,7 @@
   "schema": "atto.structural-alias-return-signatures-v1",
   "status": "TARGET_NOT_EXECUTED",
   "authority": "https://github.com/atto-lang/atto-spec/issues/327",
-  "notes": "Each vector is an independent complete source. For accepted vectors require actual compiler-produced guest execution; reject vectors must fail compilation before artifact publication, including unused callable definitions. Prefix and suffix pairs must additionally resolve to equivalent typed signatures, with no new nominal wrapper or syntax-specific runtime allocations. Existing ownership and shape policy remains unchanged. Do not count unsupported backends as passing. Inline anonymous return annotation is outside this ratified slice. Missing-field controls must fail for the required field, not an unrelated grammar error. No syntax-specific runtime cost claim until code generation is compared.",
+  "notes": "Each vector is an independent complete source. For accepted vectors require actual compiler-produced guest execution; reject vectors must fail compilation before artifact publication, including unused callable definitions. Prefix and suffix pairs must additionally resolve to equivalent typed signatures, with no new nominal wrapper or syntax-specific runtime allocations. Existing ownership and shape policy remains unchanged. Do not count unsupported backends as passing. Inline anonymous return annotation is outside this ratified slice. Missing-field controls must fail for the required field, not an unrelated grammar error. No syntax-specific runtime cost claim until code generation is compared. Nonempty wrong-field literals deliberately isolate structural incompatibility from empty-record grammar. Require typed checker rejection after successfully parsing the negative source except for explicitly malformed header cases.",
   "vectors": [
     {
       "id": "suffix",
@@ -37,14 +37,14 @@
     {
       "id": "suffix-missing-field",
       "kind": "reject",
-      "source": "type x = {foo: string};\nfnc make(): x { return {}; }\nfnc main(): int { return 0; }",
-      "expect": "required field missing"
+      "source": "type x = {foo: string};\nfnc make(): x { return {bar: \"hello\"}; }\nfnc main(): int { return 0; }",
+      "expect": "required field foo missing; no unrelated empty-record grammar diagnostic"
     },
     {
       "id": "prefix-missing-field",
       "kind": "reject",
-      "source": "type x = {foo: string};\nfnc <x> make() { return {}; }\nfnc main(): int { return 0; }",
-      "expect": "required field missing"
+      "source": "type x = {foo: string};\nfnc <x> make() { return {bar: \"hello\"}; }\nfnc main(): int { return 0; }",
+      "expect": "required field foo missing; no unrelated empty-record grammar diagnostic"
     },
     {
       "id": "suffix-wrong-type",
