@@ -22,6 +22,12 @@ function verifyContracts(){
   for(const key of keys){
    const r=reqs.filter(x=>slot(x)===key),d=[...new Map(defaults.filter(x=>slot(x)===key).map(x=>[x.origin,x])).values()],l=local.filter(x=>slot(x)===key);
    if(l.length>1)return "duplicate";
+   // An abstract owner may defer a missing implementation, not inconsistent
+   // exact-type requirements in this bounded (no covariance) profile.
+   if(r.some(x=>x.result!==r[0].result||JSON.stringify(x.params)!==JSON.stringify(r[0].params)))return "signature";
+   // Repeated nominal origins must have authenticated identical signatures.
+   const raw=defaults.filter(x=>slot(x)===key);
+   if(raw.some(x=>raw.some(y=>x.origin===y.origin&&JSON.stringify(x)!==JSON.stringify(y))))return "signature";
    const cand=l.length?l:d;
    if(cand.length>1)return "conflict";
    if(!cand.length){if(r.length)missing++;continue;}
@@ -61,6 +67,10 @@ function verifyContracts(){
  ["same arity duplicate",[base],[],[impl,{...impl,params:["bool"],result:"string"}],false,"duplicate"],
  ["distinct arity incomplete",[base,{...base,params:[]}],[],[impl],false,"missing"],
  ["abstract cannot hide conflict",[base],[a,b],[],true,"conflict"],
+ ["abstract cannot defer incompatible return",[base,{...base,result:"string"}],[],[],true,"signature"],
+ ["abstract cannot defer incompatible parameter",[base,{...base,params:["bool"]}],[],[],true,"signature"],
+ ["diamond origin signature substitution",[base],[a,{...a,result:"string"}],[],true,"signature"],
+ ["diamond reverse substitution",[base],[{...a,result:"string"},a],[],true,"signature"],
  ["incompatible default",[base],[{...a,result:"string"}],[],false,"signature"],
  ["incompatible override of default",[],[a],[{...impl,result:"string"}],false,"signature"]
  ];

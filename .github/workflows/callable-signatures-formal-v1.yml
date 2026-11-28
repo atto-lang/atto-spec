@@ -36,3 +36,6 @@ jobs:
 
       - name: Execute trait and abstract-class policy model
         run: node formal/callable-trait-abstract-v3.mjs
+
+      - name: Execute strengthened abstract-slot SMT obligations
+        run: python3 formal/check-callable-trait-abstract-v4.py
