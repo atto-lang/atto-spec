@@ -50,7 +50,7 @@ function verifyArrowGrammar() {
     for(let n=1;n<=bound;n++){const set=expand(start,n);byLength.push(set.size);for(const [s,c] of set)all.set(s,c);}
     return {all,byLength,ambiguous:[...all].filter(([,c])=>c>1).map(([s])=>s)};
   }
-  const bound=10;
+  const bound=12;
   const v=enumerate(V,"E",bound),t=enumerate(T,"T",bound);
   const naive=enumerate({...V,E:[["A"],["A","AR","A"]],A:[...V.A,["L"]]},"E",7);
   const checks=[
