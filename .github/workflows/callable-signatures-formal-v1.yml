@@ -33,3 +33,6 @@ jobs:
 
       - name: Execute amended return-first bounded model
         run: node formal/callable-return-first-v2.mjs
+
+      - name: Execute trait and abstract-class policy model
+        run: node formal/callable-trait-abstract-v3.mjs
