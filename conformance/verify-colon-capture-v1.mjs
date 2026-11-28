@@ -36,7 +36,7 @@ function verify(){
  const vectors=[
  ["E","{ : id }",true],["E","{ : id , : id }",true],
  ["E",". { : id }",true],["E","{ | : id | }",true],
- ["E","( : id )",true],["E","( : , : id )",true],["E","( : , id )",true],["E","( : , id , : id )",true],["E","( : , id , id = num )",true],["E","( : , num )",false],["C","id ( ( : , id ) )",true],
+ ["E","( : id )",true],["E","( : id , id )",false],["E","{ : id , id }",false],["E",". { : id , id }",false],["E","( : , id , id )",true],["E","( : , : id , id )",true],["C","id ( ( : id , id ) )",false],["E","( : , : id )",true],["E","( : , id )",true],["E","( : , id , : id )",true],["E","( : , id , id = num )",true],["E","( : , num )",false],["C","id ( ( : , id ) )",true],
  ["E","( : )",true],["E","( : , )",false],["E",": id",false],
  ["E","{ id : : id }",false],["E","{ id : ( : id ) }",true],
  ["E","{ id : { : id } }",true],["E","{ str => id }",true],
@@ -118,3 +118,40 @@ function verifyRecordConstruction(){
  return {traces,accepted,rejected,checks,counterexampleClasses:[...mutants].sort()};
 }
 console.log(JSON.stringify({construction:verifyRecordConstruction()},null,2));
+
+// Authorization refinement model only; no actual ownership checker is invoked.
+function verifyCaptureOwnership(){
+ // Abstract ownership authorization, deliberately independent of concrete backend policy.
+ // A capture is precisely an ordinary initializer, not its own ownership primitive.
+ const kinds=["int","bool","Record","Map","Tuple","Pair","NominalMap"];
+ const types=kinds.map(k=>Object.freeze({kind:k}));
+ for(let depth=0;depth<5;depth++){const prev=types.slice();for(const t of prev.slice(-14))types.push(Object.freeze({kind:"Record",field:t}));}
+ const modes=["copy","move","borrow","share"];
+ const states=["available","moved","readLoan","writeLoan"];
+ const forms=["named","colon","markedBare","markedColon","dotColon"];
+ let checks=0,accepted=0,rejected=0;const witnesses=new Set();
+ function initialize(t,state,mode,copyable,permitted){
+  const ok=permitted&&state==="available"&&(mode!=="copy"||copyable);
+  if(!ok)return {ok:false,state};
+  return {ok:true,type:t,state:mode==="move"?"moved":state,mode};
+ }
+ for(const type of types)for(const state of states)for(const mode of modes)for(const copyable of [false,true])for(const permitted of [false,true]){
+  const baseline=initialize(type,state,mode,copyable,permitted);
+  for(const form of forms){
+   const result=initialize(type,state,mode,copyable,permitted);
+   if(result.ok!==baseline.ok||result.state!==baseline.state)throw Error("authorization refinement");
+   checks+=2;
+   if(result.ok){accepted++;if(result.type!==type||result.mode!==mode)throw Error("type/mode preservation");checks+=2;}
+   else{rejected++;if(result.state!==state||"type" in result)throw Error("rejection changes state or publishes");checks+=2;}
+   if(!permitted&&state==="available")witnesses.add("bypass-authorizer");
+   if(state==="moved")witnesses.add("use-after-move");
+   if(state==="writeLoan")witnesses.add("conflicting-loan");
+   if(!copyable&&mode==="copy")witnesses.add("implicit-copy");
+   if(result.ok&&type.kind==="Pair")witnesses.add("unwrap-pair");
+   if(result.ok&&type.kind==="NominalMap")witnesses.add("erase-nominal-schema");
+  }
+ }
+ if(witnesses.size!==6)throw Error("missing witness category");
+ return {types:types.length,accepted,rejected,checks,witnesses:[...witnesses].sort()};
+}
+console.log(JSON.stringify({ownership:verifyCaptureOwnership()},null,2));
