@@ -27,7 +27,13 @@ function verifyContracts(){
    if(r.some(x=>x.result!==r[0].result||JSON.stringify(x.params)!==JSON.stringify(r[0].params)))return "signature";
    // Repeated nominal origins must have authenticated identical signatures.
    const raw=defaults.filter(x=>slot(x)===key);
-   if(raw.some(x=>raw.some(y=>x.origin===y.origin&&JSON.stringify(x)!==JSON.stringify(y))))return "signature";
+   // Canonical payload comparison is independent of object insertion order.
+   const payload=x=>JSON.stringify([x.name,x.params,x.result,x.pub,x.mut,x.suspends,x.raises,x.static,x.body,x.bodyArrow,x.explicitAbstract]);
+   if(raw.some(x=>typeof x.origin!=="string"||!x.origin.trim()))return "signature";
+   if(raw.some(x=>raw.some(y=>x.origin===y.origin&&payload(x)!==payload(y))))return "signature";
+   // Resolved executable candidates must actually be instance bodies.
+   // A bodyless local declaration is not an implementation witness.
+   if([...raw,...l].some(x=>!x.body||x.static||x.explicitAbstract))return "signature";
    const cand=l.length?l:d;
    if(cand.length>1)return "conflict";
    if(!cand.length){if(r.length)missing++;continue;}
@@ -71,6 +77,13 @@ function verifyContracts(){
  ["abstract cannot defer incompatible parameter",[base,{...base,params:["bool"]}],[],[],true,"signature"],
  ["diamond origin signature substitution",[base],[a,{...a,result:"string"}],[],true,"signature"],
  ["diamond reverse substitution",[base],[{...a,result:"string"},a],[],true,"signature"],
+ ["diamond payload key order independent",[base],[a,Object.fromEntries(Object.entries(a).reverse())],[],false,"complete"],
+ ["missing default origin",[base],[{...a,origin:undefined}],[],false,"signature"],
+ ["empty default origin",[base],[{...a,origin:" "}],[],false,"signature"],
+ ["static default without requirement",[],[{...a,static:true}],[],false,"signature"],
+ ["bodyless default",[base],[{...a,body:false}],[],false,"signature"],
+ ["bodyless local cannot satisfy requirement",[base],[],[{...impl,body:false}],false,"signature"],
+ ["abstract executable candidate",[base],[],[{...impl,explicitAbstract:true}],false,"signature"],
  ["incompatible default",[base],[{...a,result:"string"}],[],false,"signature"],
  ["incompatible override of default",[],[a],[{...impl,result:"string"}],false,"signature"]
  ];
