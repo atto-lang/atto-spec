@@ -34,10 +34,10 @@
       "expect": "Tuple[int,string]"
     },
     {
-      "id": "empty-record",
+      "id": "empty-map-default",
       "kind": "accept",
-      "source": "const r = {};",
-      "expect": "Record arity 0"
+      "source": "const m = {};",
+      "expect": "Map<String,Any>, size 0"
     },
     {
       "id": "empty-array",
@@ -223,7 +223,7 @@
       "id": "anonymous-nested",
       "kind": "accept",
       "source": "const r = {a: (), b: (||), c: {}, d: []};",
-      "expect": "Unit, Tuple, Record, Array respectively"
+      "expect": "Unit, Tuple, Map<String,Any>, Array respectively"
     },
     {
       "id": "alias",
@@ -536,6 +536,138 @@
       "kind": "reject",
       "source": "const t=.(5,6); const .{a,b} as root=t;",
       "expect": "kind mismatch"
+    },
+    {
+      "id": "map-context-bare",
+      "kind": "accept",
+      "source": "const Map m = {};",
+      "expect": "Map<String,Any>, size 0"
+    },
+    {
+      "id": "map-context-typed",
+      "kind": "accept",
+      "source": "const Map[int,bool] m = {};",
+      "expect": "Map[int,bool], size 0"
+    },
+    {
+      "id": "record-context-braces",
+      "kind": "accept",
+      "source": "const Record r = {};",
+      "expect": "zero-field Record"
+    },
+    {
+      "id": "record-return-empty-parens",
+      "kind": "accept",
+      "source": "pub fnc f(): Record { return (); }",
+      "expect": "zero-field Record"
+    },
+    {
+      "id": "tuple-return-empty-parens",
+      "kind": "accept",
+      "source": "pub fnc f(): Tuple[] { return (); }",
+      "expect": "zero-element Tuple"
+    },
+    {
+      "id": "unit-return-empty-parens",
+      "kind": "accept",
+      "source": "pub fnc f(): Unit { return (); }",
+      "expect": "Unit"
+    },
+    {
+      "id": "unit-tuple-dot",
+      "kind": "accept",
+      "source": "const t = .(.);",
+      "expect": "Tuple[Unit], arity 1"
+    },
+    {
+      "id": "unit-tuple-dot-group",
+      "kind": "accept",
+      "source": "const t = .((.));",
+      "expect": "Tuple[Unit], arity 1"
+    },
+    {
+      "id": "unit-tuple-bars",
+      "kind": "accept",
+      "source": "const t = (| . |);",
+      "expect": "Tuple[Unit], arity 1"
+    },
+    {
+      "id": "unit-tuple-bars-group",
+      "kind": "accept",
+      "source": "const t = (| (.) |);",
+      "expect": "Tuple[Unit], arity 1"
+    },
+    {
+      "id": "unit-tuple-two",
+      "kind": "accept",
+      "source": "const t = .(., .);",
+      "expect": "Tuple[Unit,Unit], arity 2"
+    },
+    {
+      "id": "unit-tuple-mixed",
+      "kind": "accept",
+      "source": "const t = (|5, ., \"hi\"|);",
+      "expect": "Tuple[int,Unit,string], arity 3"
+    },
+    {
+      "id": "unit-tuple-arity-mismatch",
+      "kind": "reject",
+      "source": "const Tuple[] t = .(.);",
+      "expect": "arity mismatch"
+    },
+    {
+      "id": "unit-tuple-shape-mismatch",
+      "kind": "reject",
+      "source": "const Tuple[int] t = .(.);",
+      "expect": "Unit is not int"
+    },
+    {
+      "id": "unit-tuple-missing-slot",
+      "kind": "reject",
+      "source": "const t = .(.,, .);",
+      "expect": "missing element"
+    },
+    {
+      "id": "unit-tuple-member-dot",
+      "kind": "reject",
+      "source": "const t = .(.foo);",
+      "expect": "bare period is not member expression"
+    },
+    {
+      "id": "unit-record-bare-dot",
+      "kind": "reject",
+      "source": "const r = .{x=.};",
+      "expect": "use (.) for field value"
+    },
+    {
+      "id": "unit-array-bare-dot",
+      "kind": "reject",
+      "source": "const a = [.];",
+      "expect": "bare period not anonymous array element"
+    },
+    {
+      "id": "map-record-spread",
+      "kind": "reject",
+      "source": "const m = {}; const r = {|...m|};",
+      "expect": "Map is not Record"
+    },
+    {
+      "id": "nested-empty-map",
+      "kind": "accept",
+      "source": "const r = {|m={},r=.{}|};",
+      "expect": "Map and Record remain distinct"
+    },
+    {
+      "id": "map-context-explicit-unit",
+      "kind": "reject",
+      "source": "const Map m = (.);",
+      "expect": "Unit is not Map"
+    },
+    {
+      "id": "map-context-explicit-record",
+      "kind": "reject",
+      "source": "const Map m = {||};",
+      "expect": "Record is not Map"
     }
   ]
 }
