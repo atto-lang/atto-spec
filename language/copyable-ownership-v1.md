@@ -295,7 +295,7 @@ Copying data into another actor's arena requires a **destination-aware allocatio
 
 ## Execution and audit acceptance
 
-1. Parser + formatter round-trip both bang spellings and preserve copy! !x as shallow copying of a logical negation, never as a deep copy, missing operand, and invalid user arguments to the operators.
+1. Parser + formatter round-trip both bang spellings, preserve `copy! !x` as shallow copying of a logical negation (never a deep copy), and reject missing operands and invalid user arguments.
 2. Actual compiled guest tests: copy! Array<int> allocates a new outer buffer; copy! Array<Shared<Array<int>>> creates a new outer buffer but retains child references; copy!! Array<Array<int>> duplicates children; nested repeated child pointers remain repeated within the deep result, not shared with source; deep cycles succeed only with verified memoized support.
 3. Actual negative guest tests: shallow copying nested owners that cannot safely transition to transitive read-only sharing, unshareable actor/private handles, @NoCopy, unproved erased types, source-identity copy return, shallow alias in deep result, wrong subtype, unverified custom override, wrong effect, dangling borrowed view, and resource double-drop.
 4. Test custom copy() versus copy_deep() overrides, their independent baselines, zero argument arity, once-only source evaluation, ancestor hook composition, and failure rollback.
