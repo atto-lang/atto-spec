@@ -29,6 +29,6 @@ Map literals use braces with entry arrows. Record literals use .{} or {||}; do n
 
 ## Verification
 
-Reference model covers finite tagged scalar states, required and optional keys, rest types, point/bulk mutations, deletion, clearing, read-only view and mutant counterexamples. It is host-only, not compiler guest evidence. Extend to nested values, ownership/borrow lifetimes, hooks, concurrent updates, runtime schema identity, and actual compiler AST/type/IR refinement.
+Reference model covers finite tagged scalar states, required and optional keys, rest types, point/bulk mutations, deletion, clearing, read-union soundness and mutant counterexamples. It is host-only, not compiler guest evidence. Extend to read-only view capability enforcement, nested values, ownership/borrow lifetimes, hooks, concurrent updates, runtime schema identity, and actual compiler AST/type/IR refinement.
 
 Backend acceptance: Java JVM/Graal Native Image, LLVM native, Rust, Wasm browser/Node, .NET NativeAOT, Forge, Cranelift and JS. Report parser-only, admission-negative, compiled guest, and model-only separately. Positive tests require real executable output; negative tests require precise diagnostics and no artifact. Pin compiler head and root tree; no zero-step success or stale SHA receipts. Alternate private carrier requires authorized destination, full root tree equality and destination-local token; no source secrets or cross-org checkout token. Independent review before merge.
