@@ -1,0 +1,20 @@
+# Contextual colon capture and Record key domains (candidate amendment)
+
+Extends unit-tuple-record-v3 (#329) without changing unrelated pattern grammar, Map arrows or Pair nominal identity. `:v` is a named capture item, not a general unary expression. In Record expression item context it resolves lexical v once and stores the complete value under the static identifier v; in binding-pattern context existing checked projection/binding rules apply. These are separate AST roles. No implicit flatten, move, copy or conversion.
+
+```atto
+const v = .{x: 5};
+const Record a = {v: v};
+const Record b = {v: {x: 5}};
+const Record c = {v: (:v)};
+const Record d = {v: {:v}};
+log.info(v, {:v}, {:r, :v});
+```
+
+a and b have equal field shape/value (not necessarily same object identity). c and d contain an extra record layer v.v.x. Bare {v: :v} rejects; use grouped complete Record, never treat :v as a standalone expression. Anonymous {:v} and {:r,:v} commit Record, not Map. (:v) is capture Record; (:) empty explicit Record; (:, :v) explicit collapsing Record with whole capture. (:,) rejects. (:,v) only admits v if independent static Pair/association rules apply; an ordinary Record value is not a Pair and never implicitly spread. Immediate f(:v) is not an ordinary expression argument in this candidate; f((:v)) and f({:v}) pass one Record. Preserve existing distinct named call and destructuring rules; audit legacy syntax before finalizing.
+
+Typed const Record r = {} and .{} and {||} and (:) are equivalent empty shape; untyped {} remains Map. No speculative overload determines literal kind. Entry arrow selects Map, named capture selects Record; mixing them rejects. At every nesting level commit kind from its own delimiter and item roles.
+
+Key domains: recommend exact arbitrary statically known decoded string labels for brace Record (reflective/unnormalized domain), identifier-compatible labels for parenthesized Record (collapsing/normalized domain). “Normalized” means restriction to identifier-compatible names, NOT trimming, case folding, Unicode NFC or coercion. This follows the final key-domain amendment of #329; do not introduce new nominal Record types without owner approval. Ordinary labels and captures preserve complete values in both forms; only explicit Pair items collapse in parentheses. Duplicate decoded labels reject before emission. Never silently convert Map into Record or spread an open Map into a closed Record; a future checked conversion needs proven finite keys, domain admission, collision detection, per-field typing and ownership. Existing Record-to-Map conversion rules remain separate.
+
+Model scope: reduced token grammar counts derivations through 10 tokens (and explicit longer controls), checks capture expansion and abstract key domains. No complete lexer, Pair grammar, ownership, overload, formatter, runtime or production compiler proof. Removing the restriction on bare capture produces two derivations of (: id). Backend tests must distinguish syntax/pattern/type checks, actual guest execution, and model-only evidence.
