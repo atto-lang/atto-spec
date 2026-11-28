@@ -384,3 +384,20 @@ Model evidence: `node conformance/verify-record-capture-candidate-v1.mjs` enumer
 The separate [SMT model](../conformance/record-capture-key-domain.smt2) (Git blob `564b0d85e52655943177244a6b46633f0fa55d73`) was executed with the local Z3 SMT-LIB interface: 13 counterexample queries UNSAT and four positive controls SAT. It models lexical binding availability, exact captured value identity, rejection without state changes, duplicate decoded keys, noninterference between different fields, the candidate identifier-domain guard, edition-specific capture roles, and explicit closed Map conversion admission. Exact strings are not normalized or renamed. The identifier-domain and ownership predicates are assumptions, not proofs of a concrete Unicode lexer, borrow checker, or Map converter. The candidate's grouped Pair meaning and normalized-domain syntax are not adopted by this check.
 
 The independently rerun bounded candidate grammar checker found 1,207 unique expression token strings and 342 unique call strings through ten tokens, zero ambiguous derivations, 30 targeted witnesses, 3,770 shape cases and 944 conversion checks. The intentionally conflicting dual interpretation of `(:v)` yields two derivations. Current-edition compiler tests retain `(:v)` as a Record. In atto-source.js #292 at exact head `a6ec54f068079190a668095d0b7314c8b4adbae7`, 51/51 focused adapted V8 groups executed (814 equality and 1,110 rejection assertions); the new capture matrix includes 82 positive cases and 12 negative cases. The supported profile remains closed constexpr scalar/nested Record metadata, not arbitrary runtime capture or logger execution. .NET #392 adds scalar capture with proven const bindings and authored CoreCLR witnesses, not executed. No syntax migration or full compiler refinement is claimed.
+
+## Approved normalized Record constructor equivalences (2026-11-28)
+
+The owner approved the marked and unmarked normalized Record constructors. This section is the normative target for this subset and supersedes conflicting restrictions on unquoted parenthesized labels in #324. It does **not** resolve the separate proposal to reinterpret legacy `(:v)` as a Pair; preserve its existing Record meaning until explicitly migrated.
+
+```atto
+const r1 = (name: "Alice", age: 30);
+const r2 = (:, name: "Alice", age: 30);
+const r3 = (name = "Alice", age = 30);
+const r4 = (:, name = "Alice", age = 30);
+const name = "Alice";
+const age = 30;
+const r5 = (:, name, age);
+const r6 = (:, :name, :age);
+```
+
+All six produce the same normalized closed Record shape and equal field values, with identical typed lowering for equivalent field expressions. The explicit marker is a parse-time commitment only, not a nominal type, allocation selection, or runtime tag. The parser consumes `(:)` as the empty Record and `(:,` as the nonempty Record prefix before ordinary grouping, tuple or lambda lookahead. `(:,)` is invalid. In marked constructors only, an identifier immediately followed by a comma or closing parenthesis denotes lexical field capture. Unmarked named fields use identifier colon or equals; neither separator may change the meaning or reorder evaluation. Preserve existing explicit colon captures and legacy quoted/Pair forms in their own admitted profiles; the explicit normalized constructor must not silently admit arbitrary nonidentifier keys or positional expressions. All fields use ordinary type/ownership checks, lexical resolution, duplicate detection, and source-order evaluation. No speculative expected-type reclassification, no implicit map conversion, no capture of uninitialized names. The formatter preserves the explicit prefix and chosen field separators. The marker is a constant-lookahead dispatch path; no measured wall-clock compiler speedup is claimed.
