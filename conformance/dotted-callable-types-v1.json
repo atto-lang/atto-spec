@@ -672,8 +672,8 @@
     {
       "id": "fnc-return-pair",
       "kind": "accept",
-      "source": "type F = Fnc<(int,bool), (int)>;",
-      "expect": "Callable([int],Tuple[int,bool])"
+      "source": "type F = Fnc<(|int,bool|), (int)>;",
+      "expect": "Callable([int],Tuple[int,bool]); explicit tuple result"
     },
     {
       "id": "fnc-two-params",
@@ -799,7 +799,7 @@
       "id": "fnc-call-tuple-return",
       "kind": "accept",
       "source": "fnc calc(int v): (|int,int|) { return (v,v*v); } fnc apply(Fnc<(|int,int|),(int)> cb,int v): (|int,int|) { return cb(v); }",
-      "expect": "return Tuple[int,int]"
+      "expect": "return Tuple[int,int]; definitive return context permits ordinary parentheses"
     },
     {
       "id": "fnc-arity-mismatch",
