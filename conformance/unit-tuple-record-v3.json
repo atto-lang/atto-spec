@@ -209,15 +209,15 @@
     },
     {
       "id": "anonymous-unmarked",
-      "kind": "accept",
+      "kind": "reject",
       "source": "const t = (5, 6);",
-      "expect": "Tuple[int,int] inferred without expected type"
+      "expect": "explicit tuple marker or definitive Tuple context required"
     },
     {
       "id": "anonymous-trailing",
-      "kind": "proposed_accept",
+      "kind": "reject",
       "source": "const t = (5,);",
-      "expect": "Proposed singleton comma shorthand; explicit singleton forms remain required until ratified"
+      "expect": "explicit tuple marker or definitive Tuple context required"
     },
     {
       "id": "anonymous-nested",
@@ -796,106 +796,88 @@
       "expect": "Unit slot changes nested arity"
     },
     {
-      "id": "plain-nested-tuple-record",
+      "id": "nested-record-tuple-explicit",
       "kind": "accept",
-      "source": "const x = ({name = \"hello\", age = 5}, ({count = 42}, {active = true}));",
-      "expect": "Tuple[Record{name:string,age:int},Tuple[Record{count:int},Record{active:bool}]]"
+      "source": "const x = (|{name = \"hello\", age = 5}, (|{count = 42}, {active = true}|)|);",
+      "expect": "Tuple of Record and Tuple of two Records; nested ordinary named Records allowed"
     },
     {
-      "id": "plain-array-nested-tuple-record",
+      "id": "array-nested-tuple-explicit",
       "kind": "accept",
-      "source": "const x = [(({name = \"a\"}, {name = \"b\"}), ({count = 5}, {count = 6}))];",
-      "expect": "Array literal of Tuple[Tuple[Record{name:string},Record{name:string}],Tuple[Record{count:int},Record{count:int}]]; ordinary element inference"
+      "source": "const x = [(| (|{name = \"a\"}, {name = \"b\"}|), (|{count = 5}, {count = 6}|) |)];",
+      "expect": "Array literal of recursively typed Tuples of Records"
     },
     {
-      "id": "plain-record-tuple-record",
+      "id": "nested-dot-tuple-record",
       "kind": "accept",
-      "source": "const x = {nested = ({x=1},{y=2}), rows = [({x=3},{y=4})]};",
-      "expect": "Record with tuple and array-of-tuple members"
+      "source": "const x = .({name=\"hello\"}, .({count=42},{active=true}));",
+      "expect": "same recursive Tuple/Record semantics as explicit bars"
     },
     {
-      "id": "plain-record-colon-equals",
+      "id": "nested-definite-tuple-context",
       "kind": "accept",
-      "source": "const x = {a: 1, b = (2,3)};",
-      "expect": "Record with int and tuple fields"
+      "source": "const Tuple[Record,Tuple[Record,Record]] x = ({name=\"hello\"},({count=42},{active=true}));",
+      "expect": "independently resolved nested Tuple shapes permit ordinary parentheses"
     },
     {
-      "id": "plain-nested-explicit-equivalence",
+      "id": "array-definite-tuple-context",
       "kind": "accept",
-      "source": "const a = ({name=\"a\"},({count=5},{active=true})); const b = (|{|name=\"a\"|},(|{|count=5|},{|active=true|}|)|);",
-      "expect": "same recursive static types and values"
+      "source": "const Array<Tuple[Tuple[Record,Record],Tuple[Record,Record]]> x = [(({name=\"a\"},{name=\"b\"}),({count=5},{count=6}))];",
+      "expect": "array element type propagates definitive Tuple shapes recursively"
     },
     {
-      "id": "plain-two-element-trailing",
-      "kind": "accept",
-      "source": "const x = (1,2,);",
-      "expect": "Tuple[int,int], arity 2"
-    },
-    {
-      "id": "plain-tuple-grouping",
-      "kind": "accept",
-      "source": "const x = ((1,2));",
-      "expect": "Tuple[int,int], no extra slot"
-    },
-    {
-      "id": "plain-tuple-empty-member",
-      "kind": "accept",
-      "source": "const x = ((), (||), {}, {||}, []);",
-      "expect": "Tuple with Unit, empty Tuple, empty Map, empty Record and Array literal slots; existing array typing rules"
-    },
-    {
-      "id": "plain-array-of-tuples",
-      "kind": "accept",
-      "source": "const x = [(1,2),(3,4)];",
-      "expect": "Array literal of Tuple[int,int]"
-    },
-    {
-      "id": "plain-record-of-map-and-tuple",
-      "kind": "accept",
-      "source": "const x = {a = {1 -> 2}, b = (3,4)};",
-      "expect": "Record with Map and Tuple; nested arrow does not reclassify outer Record"
-    },
-    {
-      "id": "plain-tuple-entry-key",
-      "kind": "accept",
-      "source": "const x = (1,2) -> 3;",
-      "expect": "Entry with Tuple[int,int] key"
-    },
-    {
-      "id": "plain-record-duplicate",
+      "id": "nested-plain-no-context",
       "kind": "reject",
-      "source": "const x = {a = 1, a = 2};",
-      "expect": "duplicate Record field"
+      "source": "const x = ({name=\"hello\"},({count=42},{active=true}));",
+      "expect": "positional parenthesized list without definitive Tuple context or explicit marker; never infer unnamed Record"
     },
     {
-      "id": "plain-record-mixed-entry",
+      "id": "nested-plain-array-no-context",
       "kind": "reject",
-      "source": "const x = {a = 1, 2 -> 3};",
-      "expect": "mixed Record/Map items"
+      "source": "const x = [(({name=\"a\"},{name=\"b\"}),({count=5},{count=6}))];",
+      "expect": "outer Array does not establish a definitive nested Tuple shape"
     },
     {
-      "id": "plain-tuple-missing",
+      "id": "nested-named-paren-record",
+      "kind": "accept",
+      "source": "const x = (person={name=\"hello\"}, metadata=(count=42, active=true));",
+      "expect": "Record with two named nested Record fields; not a Tuple"
+    },
+    {
+      "id": "nested-plain-brace-record",
+      "kind": "accept",
+      "source": "const x = {name=\"hello\", age=5};",
+      "expect": "Record with named fields"
+    },
+    {
+      "id": "nested-named-record-tuple",
+      "kind": "accept",
+      "source": "const x = (person={name=\"hello\"}, metadata=(|{count=42},{active=true}|));",
+      "expect": "Record with a named Tuple member"
+    },
+    {
+      "id": "nested-record-mixed",
       "kind": "reject",
-      "source": "const x = (1,,2);",
-      "expect": "missing tuple slot"
+      "source": "const x = (name=5, 6);",
+      "expect": "mixed named and positional parenthesized items"
     },
     {
-      "id": "plain-tuple-shape-mismatch",
+      "id": "nested-unit-and-empty",
+      "kind": "accept",
+      "source": "const x = (|(), (||), {}, {||}|);",
+      "expect": "Unit, empty Tuple, empty Map, empty Record; four distinct slots"
+    },
+    {
+      "id": "nested-grouped-tuple",
+      "kind": "accept",
+      "source": "const x = ((|1,2|));",
+      "expect": "grouping preserves one tuple of arity two; no automatic wrapping"
+    },
+    {
+      "id": "nested-tuple-arity-error",
       "kind": "reject",
       "source": "const Tuple[int,int] x = (1,2,3);",
-      "expect": "tuple arity mismatch"
-    },
-    {
-      "id": "plain-argument-not-tuple",
-      "kind": "reject",
-      "source": "pub fnc f(Tuple[int,int] t): int { return 0; } const x = f(1,2);",
-      "expect": "two arguments, no automatic tuple packing"
-    },
-    {
-      "id": "plain-tuple-positional-call",
-      "kind": "accept",
-      "source": "pub fnc f(Tuple[int,int] t): int { return 0; } const x = f((1,2));",
-      "expect": "one tuple argument"
+      "expect": "definitive tuple context but incorrect arity"
     }
   ]
 }
