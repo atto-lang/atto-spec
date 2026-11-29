@@ -1,6 +1,6 @@
 # Control-flow delimited subjects and pipeline subject patterns v1
 
-Status: language-owner-approved syntax direction; implementation and guest execution not verified.
+Status: owner-approved flat-pattern and prefix-only registration target; implementation and guest execution not verified.
 
 ## Syntax
 
@@ -56,7 +56,7 @@ fnc combine(int a, int b): int {
 - Determine the header mode from the immediate syntactic relationship to the pipe, never name resolution or the presence of a pipeline elsewhere in the enclosing callable. A match inside a piped lambda body is standalone unless that match itself is the immediate pipeline stage.
 - In explicit-subject mode, one expression retains its original type and identity. Two or more comma-separated expressions form an ordered logical product with one component per expression. Evaluate left to right exactly once, even on default-only dispatch; stop on an exceptional or diverging evaluation and clean up already-initialized owned components according to normal rules.
 - Neither form spreads arguments, changes a callable's arity, implicitly flattens nested products, or creates a new callable. A product may be represented by typed slots rather than a heap tuple, but ordinary tuple type, ownership and lifetime semantics must be preserved. Arm patterns destructure the product with ordinary pattern rules. Existing outer names remain in scope; explicit headers do not introduce names. Computed expressions do not acquire invented names.
-- In pipeline mode, `value |> match |(x, y)| over` destructures one input, whereas `value |> match |x, y| over` remains invalid (two root formals). This differs intentionally from standalone `match |x, y| over`, which reads two existing expressions. No implicit spreading in either mode.
+- In pipeline mode, `value |> match |(x, y)| over` destructures one input, and `value |> match |x, y| over` is its flat shorthand for the same product. This differs intentionally from standalone `match |x, y| over`, which reads two existing expressions. No implicit spreading in either mode.
 - Parse the standalone list with grammar-aware comma/bar delimiters; nested parentheses preserve grouping. For v1, an unparenthesized top-level single bar closes the header; group bitwise OR explicitly, e.g. `match |(a | b)| over`. Logical OR tokens and nested expression grammar are preserved. Reject empty lists, unresolved names and patterns used as standalone declarations. Formatter must preserve the semantic header mode and grouping.
 - This extension covers standalone match/switch only; the existing standalone if grammar remains unchanged. Pipeline-native if bindings and ordinary lambdas retain their existing rules.
 
@@ -102,7 +102,7 @@ Use separate source fixtures, not a single aggregate smoke test that can hide an
 - Once-only: an effectful subject increments an observable counter; assert counter == 1 even with default-only, multiple failed guards, repeated reads and a discarded root. A trapping subject must not reach the fallback.
 - Dispatch: tuple subject (10, 32), case (0, 0) versus default, and a distinct matching non-default case. Test guard order with a false first guard and true second guard, and prove unselected bodies execute zero times.
 - Ownership: reject non-Copy destructive projections used again by dispatch, escaping stage-local loans, conflicting mutable loans and illegal live loans across suspension. Verify destructor/cleanup counts in supported owned cases.
-- Grammar/formatter: round trip typed switch, typed arm result, nested patterns, comments, logical OR in conditions, nested stages, canonical case/default and legacy aliases; reject unresolved standalone subject names, empty/malformed bars, extra root formals in a pipeline binding, extra explicit subject in a pipeline binding, duplicate pattern names and incompatible types. Confirm unrelated callable and actor pipeline behavior is unchanged.
+- Grammar/formatter: round trip typed switch, typed arm result, nested patterns, comments, logical OR in conditions, nested stages, canonical case/default and legacy aliases; reject unresolved standalone subject names, empty/malformed bars, flat patterns with incompatible subject shape, extra explicit subject in a pipeline binding, duplicate pattern names and incompatible types. Confirm unrelated callable and actor pipeline behavior is unchanged.
 - Recursive named lambda: input 10 gives 55, using an explicit return type; test both ordinary match and native pipeline match. Avoid naive Fibonacci(55) as a CI fixture (overflow for int and excessive recursion).
 
 ## Conformance targets (not executed)
@@ -222,3 +222,57 @@ An incoming rebind changes only its local slot; it never writes back to a caller
 Dispatch uses the original evaluated subject. Pre-guard names are tentative read-only views during the guard; no rebind, mutable borrow, write or consuming action through those names until successful selection. Post-guard aliases do not exist in the guard. On a false guard release tentative loans; a winning arm may establish the requested capability only after proof. Header bindings visible during dispatch likewise cannot change the original subject used for matching; defer conflicting writes or reject. The winning select operation commits its payload once before creating its lexical binding; losing arms have no payload alias, transfer, drop or binding effect. Never extend a borrowed lifetime because a name is rebindable. Keep whole-subject/field alias conflicts, partial moves, closure escape, cancellation and sealed actor-state gates. Lower scalar rebind as ordinary SSA/frame-local slots; no heap box or tracing caused by the modifier.
 
 Required conformance: independent read/write and rebind matrix in each incoming context; runtime contextual const/val equivalence; typed inferred equivalence and incompatible type rejection; no caller/scrutinee/field writeback; mutable referent visible only with authorized exclusive access; fixed assignment and readonly field write rejection; duplicate modifiers and binder collisions; failed guard leaves original unchanged; alias not visible in its own post-guard predicate or sibling arm; select winning read exactly once, losing arm zero acquisitions; replacement with live reborrow rejects; cleanup exactly once on failure/return/cancellation; immutable and mutable loan escape checks; format/parse equivalence including existing local declarations and lifetime apostrophes. Positive guests require actual outputs/effect counts, negatives relevant diagnostics and no artifact. All new cases NOT_EXECUTED pending compiler-specific evidence.
+
+## Approved revision: flat control-flow binders and typed/relative conditional headers (2026-11-28)
+
+Owner requested audit of `|x,y,z|`, `|int x|`, `|x: int|`, `if |int x| > 3 then ... else ... end`, and typed match/switch examples. This section is an **owner-approved language target**, not a compiler or guest receipt. It supersedes the earlier native multi-root rejection only for direct control-flow stages; standalone explicit subjects and ordinary callable arity are unchanged.
+
+- A direct pipeline still takes one subject. A flat header with two or more patterns is shorthand for exactly one tuple root: `|(x,y,z)|`. Bind fixed read-only names by default; apply shared capability, typing, lifetime and irrefutability rules recursively. No flattening, spreading, hidden tuple construction, implicit copy or implicit conversion. Scalar input, wrong arity, duplicate names, empty elements, trailing comma and refutable patterns reject. A nested tuple remains nested. Standalone `match |a,b| over` still evaluates existing expressions once each, and bare lambda `|a,b| -> ...` retains existing callable arity.
+- Explicit `|int x|` and `|x: int|` both constrain the incoming binding type, never the result type. Keep `match<int> |x: long| over` distinct. Parse nested generic types and record-field colons structurally; no fallback reinterpretation.
+- A direct if stage with exactly one simple named root may begin its condition with a supported comparison token (`< <= > >= == != eq`, other tokens only if already specified). Insert the bound name as left operand of that initial comparison only, respecting ordinary precedence. No implicit repeated insertion after boolean operators, no scalar truthiness, no shorthand for multi-field or discard roots. Explicit `if |x| x > 3 then` stays valid. Require ordinary bool checking and single subject evaluation. The approved `end` alias for `fi` is restricted to completed direct pipeline-if grammar, including nested delimiters, with formatter preserving or canonicalizing only after equivalence is proven; no global change to standalone if.
+- Use existing switch `case/default` (legacy `on` compatibility) and match `on/on _` (existing default compatibility). Empty value switch/match remains invalid; no fallback invented. Exhaustiveness, arm order, no fallthrough, result joins, lexical return boundaries and ownership checks remain unchanged.
+- Lower to a typed subject slot plus projections and CFG; no hidden closure, managed allocation or runtime reflection. Preserve the original complete subject during dispatch, and release loans/owned temporaries exactly once, including exceptional/early exit and cancellation. Do not introduce a heap tuple to implement the shorthand.
+- Other constructs: ordinary lambda and ternary-via-lambda are already separate grammar. Candidate future direct `guard`, `while` and scoped resource binding require separate contracts for control-flow exit, condition reevaluation and lifetime; select/readch already binds each winning operation rather than one global subject. No expansion of those grammars in this revision.
+
+### Independent acceptance gates (NOT_EXECUTED)
+
+| Source/scenario | Expected |
+| --- | --- |
+| `5 |> switch |int x| over case 5 -> x-2, default -> 4 end` | 3 |
+| `5 |> match |x: int| over on 5 -> 3, on _ -> 4 end` | 3 |
+| `5 |> if |int x| > 3 then 3 else 4 end` | 3 |
+| `2 |> if |x: int| x > 3 then 3 else 4 fi` | 4 |
+| `(10,20,12) |> match |x,y,z| over on _ -> x+y+z end` | 42 |
+| Same input with `|(x,y,z)|` and typed leaves | equivalent typed binding plan/guest |
+| `(10,20,12) |> switch |x,y,z| over case (10,20,12) -> x+y+z, default -> 0 end` | 42 |
+| `(10,20,12) |> if |x,y,z| x < y then x+y+z else 0 fi` | 42 |
+| `((10,20),12) |> match |(x,y),z| over on _ -> x+y+z end` | 42 |
+| standalone `match |a,b,c| over` | existing lexical expression list, no declaration |
+| scalar with flat triple, tuple arity/type mismatch, duplicate, discard-relative condition, empty value arms, leaked binder | relevant positioned rejection, no artifact |
+| effectful input / default-only / unused names / false first guard / selected nonlocal return | one input eval, zero unselected effects, no continuation after return |
+| nested if end/fi + match end, outer continuation vs grouped branch pipeline, bitwise OR/lambda collision | unambiguous AST and parse-format-parse |
+| non-Copy projections and escaped loans / exceptional exits / cancellation | checked rejection or exactly-once cleanup |
+
+Prove flat-to-parenthesized normalization preserves the binding tree, subject identity, typed projections, dispatch and evaluation trace by structural induction on the tuple pattern, not merely parser acceptance. Add bounded differential tests for arity, nesting, signed comparison boundaries and scope; require native/guest AOT execution, no implicit GC/closure allocation in lowered IR, and per-backend exact-head evidence. Unsupported vs semantic rejection vs infrastructure failure must remain separate. Existing conformance #633/#714 and Java #1914, LLVM #941/#1071, Rust #752, Forge #297 and JS #176 cover related slices, not complete support of this candidate.
+
+### Owner follow-up: keep unwind registration separate (2026-11-28)
+
+The owner affirmed the preceding control-flow direction (flat binding patterns, typed headers, relative conditional and proposed other-construct direction). Guard/while/resource contracts remain separate before implementation. Do not extend native control-flow binding headers to defer or recover. Instead admit the direct, unparenthesized **ordinary factory** spelling:
+
+```atto
+defer 5 |> |int x| -> || -> {
+    // registration-time x, unwind-time body
+};
+
+recover 5 |> |int x| -> |err, context| -> {
+    // registration-time x, recovery-time err and context
+};
+```
+
+This is an approved spelling extension to the existing parenthesized factory forms in #77 and Rust #693, not a new unwind mechanism. The entire RHS is the factory; registration consumes its resulting callback, not its execution result. Evaluate input/factory once at registration, commit registration only after capture succeeds, execute the callback only at the existing unwind/recovery point. Inner parameters are zero-argument for defer and ErrorView/RecoveryCursor for recover (context is a lexical name, not a new type). Preserve existing error eligibility, handler ordering, ownership, effect bounds, lifetime, and cancellation contracts. No new recovery capability or implicit heap closure. Statically lower nonescaping captures into checked unwind frame slots where possible, with deterministic destruction; reject unsupported escapes or storage requirements instead of falling back to managed allocation. No general unparenthesized multi-stage registration chains implied. Test both balanced parenthesized and direct spellings, registration timing, nested lambda association, callback arity, failed registration, LIFO, no normal-path recover, nonescaping recovery views and exact capture destruction. No compiler tests executed for this spelling.
+
+### Lexical unwind scope decision (2026-11-29)
+
+Supersedes the earlier proposed input-first aliases. Both bare `5 |> defer` / `5 |> recover` and complete input-first factory registration are invalid. A function or lambda stage owns its own lexical frame. Its successful return runs local deferred cleanups and retires its recovery handlers; later caller errors cannot reactivate them. A keyword-first registration may evaluate a stage as its capture input and installs a callback only after the stage completes successfully. No implicit parent-scope registration, dynamic registration transfer, managed closure, or extra runtime allocation is implied. Native match/switch/if stages instead use lexical CFG regions (not synthetic function frames). Keep guard/while/resource syntax as separate proposals. See defer-recover-unwind-v1.md for full exception dispatch, cancellation, and ownership rules.
+
+Require actual guest traces for local cleanup before caller resumes, retired recovery, failed capture, nested lexical cleanup and no artifact on prohibited input-first forms. A bounded reference model does not certify emitted code.
