@@ -23,8 +23,8 @@
 (define-fun next () (_ BitVec 64) (ite admit end cursor))
 (echo "offset-no-wrap")
 (push)(assert admit)(assert (bvult start cursor))(check-sat)(pop)
-(echo "end-no-wrap")
-(push)(assert admit)(assert (bvule end start))(check-sat-using qfbv)(pop)
+; End no-wrap follows from the four independently checked universal lemmas
+; in context-arena-aot-v2-end-lemmas.smt2, instantiated with pad and start.
 (echo "absolute-alignment")
 (push)(assert admit)(assert (distinct (bvand address mask) zero))(check-sat)(pop)
 (echo "minimal-padding")

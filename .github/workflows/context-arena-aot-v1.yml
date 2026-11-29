@@ -3,7 +3,7 @@ on:
   pull_request:
     paths:
       - 'formal/context-arena-aot-v1.*'
-      - 'formal/context-arena-aot-v2-alignment.smt2'
+      - 'formal/context-arena-aot-v2-*.smt2'
       - '.github/workflows/context-arena-aot-v1.yml'
 permissions:
   contents: read
@@ -35,8 +35,6 @@ jobs:
           cat > /tmp/arena-alignment-expected <<'EOF'
           offset-no-wrap
           unsat
-          end-no-wrap
-          unsat
           absolute-alignment
           unsat
           minimal-padding
@@ -61,3 +59,18 @@ jobs:
           unsat
           EOF
           diff -u /tmp/arena-alignment-expected /tmp/arena-alignment-actual
+          sha256sum formal/context-arena-aot-v2-end-lemmas.smt2
+          z3 formal/context-arena-aot-v2-end-lemmas.smt2 | tee /tmp/arena-end-actual
+          cat > /tmp/arena-end-expected <<'EOF'
+          padding-capacity-bridge
+          unsat
+          remaining-capacity-bridge
+          unsat
+          remaining-never-exceeds-machine-headroom
+          unsat
+          nonzero-addition-within-headroom
+          unsat
+          mutant-missing-size-guard
+          sat
+          EOF
+          diff -u /tmp/arena-end-expected /tmp/arena-end-actual
