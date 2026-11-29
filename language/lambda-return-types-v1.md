@@ -98,11 +98,33 @@ const d = |int x| -> <int> x + 1;
 After a lambda arrow, an initial `<T>` declares its result type, not a cast.
 This is the preferred uniform explicit annotation for expression, braced and
 imperative bodies. A type immediately followed by a brace remains the legacy
-typed-block spelling, including for the zero-arity prefix arrow. The alternative
-`-> (T) do ...` is an annotation only when the closing parenthesis is immediately
-followed by a recognized imperative `do` body; otherwise ordinary grouped
-expressions and their postfix calls remain unchanged. No capitalization or
-symbol-table heuristic may select a parse.
+typed-block spelling, including for the zero-arity prefix arrow. The parenthesized spelling `-> (T) body` is equally admitted for zero-arity
+and parameterized lambdas. All five explicit styles are supported, not deprecated:
+
+```atto
+const a = |int x| : int -> x + 1;
+const b = |int x| => int -> x + 1;
+const c = |int x| -> <int> x + 1;
+const d = |int x| -> (int) x + 1;
+const e = |int x| -> int { return x + 1; };
+const f = -> (int) 42;
+const g = -> (int) { return 42; };
+```
+
+A parenthesized annotation is selected when the matching `)` is followed by
+an unambiguous body start: a block, a recognized imperative body, or a new
+expression operand that cannot continue the grouped expression. Preserve
+existing postfix calls/index/member access, infix operators, arm delimiters,
+and implicit statement boundaries. For example `-> (x + y)`,
+`-> (factory)(42)`, `-> (x) + 1`, and `-> (items)[0]` remain inferred expressions.
+Use `<T>` when a body starts with a token that could continue a grouped value
+(such as `(`, `[` or unary `-`), or where an implicit statement boundary
+would otherwise intervene. Once the annotation production is selected, parse
+its contents as a type, and diagnose malformed types rather than silently
+falling back. No capitalization or symbol-table heuristic may select a parse.
+The annotation constrains the entire body, not its first operand. Preserve
+each annotation style in formatting; only normalize semantically equivalent
+forms after parsing.
 
 ```atto
 xyz(-> <int> match value over
@@ -204,7 +226,7 @@ lambda            = "|", [parameters], "|", [":", result_type], "->", lambda_bod
                   | "->", block
                   | "->", result_type, block
                   | [pipe_head], "->", "<", result_type, ">", annotated_body
-                  | [pipe_head], "->", "(", result_type, ")", imperative_body
+                  | [pipe_head], "->", "(", result_type, ")", annotated_body (* unambiguous body start *)
                   | [pipe_head], "->", imperative_body
                   | "||", block
                   | "{", "->", {statement}, "}" ;
