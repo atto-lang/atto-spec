@@ -6,7 +6,7 @@ function verify(){
  F:[["I"],["I",",","F"]],
  NF:[["NI"],["NI",",","NF"]],
  NI:[["I"],["id"]],
- BF:[["BI"],["BI",",","BF"]],
+ BF:[["BI"],["BI",","],["BI",",","BF"]],
  BI:[["NI"],["str","=","E"]],
  I:[[":","id"],["id",":","E"],["id","=","E"]],
  M:[["J"],["J",",","M"]],
@@ -36,7 +36,7 @@ function verify(){
  const base=derive(grammar,10);
  ok(base.totals.E.ambiguous===0&&base.totals.C.ambiguous===0,"grammar overlap");
  const vectors=[
- ["E","{ : }",true],["E","{ : , }",false],["E","{ : , id }",true],["E","{ : , : id }",true],["E","{ : , id , id }",true],["E","{ : , : id , id }",true],["E","{ : , id , id = num }",true],["E","{ : , str = num }",true],["E","{ : , str => num }",false],["E","{ : , str : num }",false],["E","{ : , num }",false],["E","{ : , id : { : } }",true],["E","{ : , id : { : , id } }",true],["E","{ id : { : } }",true],["E","{ | : , id | }",false],["E",". { : , id }",false],["E","{ : id , id }",false],["C","id ( { : } )",true],["C","id ( { : , id , : id } )",true],["C","id ( : , id )",false],
+ ["E","{ : }",true],["E","{ : , id , }",true],["E","{ : , : id , }",true],["E","{ : , id , : id , }",true],["E","{ : , , }",false],["E","{ : , id , , }",false],["E","{ : , id : { : , id , } , }",true],["C","id ( { : , id , } )",true],["E","{ : , str = num , }",true],["E","{ : , }",false],["E","{ : , id }",true],["E","{ : , : id }",true],["E","{ : , id , id }",true],["E","{ : , : id , id }",true],["E","{ : , id , id = num }",true],["E","{ : , str = num }",true],["E","{ : , str => num }",false],["E","{ : , str : num }",false],["E","{ : , num }",false],["E","{ : , id : { : } }",true],["E","{ : , id : { : , id } }",true],["E","{ id : { : } }",true],["E","{ | : , id | }",false],["E",". { : , id }",false],["E","{ : id , id }",false],["C","id ( { : } )",true],["C","id ( { : , id , : id } )",true],["C","id ( : , id )",false],
  ["E","{ : id }",true],["E","{ : id , : id }",true],
  ["E",". { : id }",true],["E","{ | : id | }",true],
  ["E","( : id )",true],["E","( : id , id )",false],["E","{ : id , id }",false],["E",". { : id , id }",false],["E","( : , id , id )",true],["E","( : , : id , id )",true],["C","id ( ( : id , id ) )",false],["E","( : , : id )",true],["E","( : , id )",true],["E","( : , id , : id )",true],["E","( : , id , id = num )",true],["E","( : , num )",false],["C","id ( ( : , id ) )",true],
