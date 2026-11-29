@@ -1,11 +1,13 @@
 // Reduced candidate grammar, host-only. No lexer or compiler proof.
 function verify(){
  const grammar={
- E:[["id"],["num"],["(","E",")"],["{","F","}"],[".","{","O","}"],["{","|","O","|","}"],["(","F",")"],["(",":",")"],["(",":",",","NF",")"],["{","M","}"],["{","}"]],
+ E:[["id"],["num"],["(","E",")"],["{","F","}"],[".","{","O","}"],["{","|","O","|","}"],["(","F",")"],["(",":",")"],["{",":","}"],["{",":",",","BF","}"],["(",":",",","NF",")"],["{","M","}"],["{","}"]],
  O:[[],["F"]],
  F:[["I"],["I",",","F"]],
  NF:[["NI"],["NI",",","NF"]],
  NI:[["I"],["id"]],
+ BF:[["BI"],["BI",",","BF"]],
+ BI:[["NI"],["str","=","E"]],
  I:[[":","id"],["id",":","E"],["id","=","E"]],
  M:[["J"],["J",",","M"]],
  J:[["str","=>","E"]],
@@ -34,6 +36,7 @@ function verify(){
  const base=derive(grammar,10);
  ok(base.totals.E.ambiguous===0&&base.totals.C.ambiguous===0,"grammar overlap");
  const vectors=[
+ ["E","{ : }",true],["E","{ : , }",false],["E","{ : , id }",true],["E","{ : , : id }",true],["E","{ : , id , id }",true],["E","{ : , : id , id }",true],["E","{ : , id , id = num }",true],["E","{ : , str = num }",true],["E","{ : , str => num }",false],["E","{ : , str : num }",false],["E","{ : , num }",false],["E","{ : , id : { : } }",true],["E","{ : , id : { : , id } }",true],["E","{ id : { : } }",true],["E","{ | : , id | }",false],["E",". { : , id }",false],["E","{ : id , id }",false],["C","id ( { : } )",true],["C","id ( { : , id , : id } )",true],["C","id ( : , id )",false],
  ["E","{ : id }",true],["E","{ : id , : id }",true],
  ["E",". { : id }",true],["E","{ | : id | }",true],
  ["E","( : id )",true],["E","( : id , id )",false],["E","{ : id , id }",false],["E",". { : id , id }",false],["E","( : , id , id )",true],["E","( : , : id , id )",true],["C","id ( ( : id , id ) )",false],["E","( : , : id )",true],["E","( : , id )",true],["E","( : , id , : id )",true],["E","( : , id , id = num )",true],["E","( : , num )",false],["C","id ( ( : , id ) )",true],
