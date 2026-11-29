@@ -150,6 +150,78 @@
       "source": "fnc xyz(): int { return 42; } fnc xyz(int n): int { return n; } denote type R = ReturnOf<xyz>;",
       "kind": "reject",
       "expect": "ambiguous overload set"
+    },
+    {
+      "id": "colon-result",
+      "source": "const v = |int x| : int -> x + 1;",
+      "kind": "accept",
+      "expect": "same callable as angle annotation"
+    },
+    {
+      "id": "fat-result",
+      "source": "const v = |int x| => int -> x + 1;",
+      "kind": "accept",
+      "expect": "same callable as angle annotation"
+    },
+    {
+      "id": "paren-result",
+      "source": "const v = |int x| -> (int) x + 1;",
+      "kind": "accept",
+      "expect": "annotation of whole expression"
+    },
+    {
+      "id": "typed-pipe-block",
+      "source": "const v = |int x| -> int { return x + 1; };",
+      "kind": "accept",
+      "expect": "equivalent explicit return"
+    },
+    {
+      "id": "paren-nullary-int",
+      "source": "const v = -> (int) 42;",
+      "kind": "accept",
+      "expect": "zero-arity int"
+    },
+    {
+      "id": "paren-nullary-string",
+      "source": "const v = -> (String) \"foo\";",
+      "kind": "accept",
+      "expect": "zero-arity String"
+    },
+    {
+      "id": "paren-block",
+      "source": "const v = -> (int) { return 42; };",
+      "kind": "accept",
+      "expect": "zero-arity typed block"
+    },
+    {
+      "id": "paren-infix",
+      "source": "val v = -> (x) + 1;",
+      "kind": "accept",
+      "expect": "grouping, not result annotation"
+    },
+    {
+      "id": "paren-index",
+      "source": "val v = -> (items)[0];",
+      "kind": "accept",
+      "expect": "grouping and indexing"
+    },
+    {
+      "id": "paren-member",
+      "source": "val v = -> (item).value;",
+      "kind": "accept",
+      "expect": "grouping and member access"
+    },
+    {
+      "id": "paren-wrong-result",
+      "source": "const v = -> (int) \"foo\";",
+      "kind": "reject",
+      "expect": "type mismatch, not unchecked cast"
+    },
+    {
+      "id": "paren-invalid-type",
+      "source": "const v = -> (1 + 2) 42;",
+      "kind": "reject",
+      "expect": "invalid annotation type"
     }
   ]
 }
