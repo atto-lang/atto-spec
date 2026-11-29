@@ -86,6 +86,10 @@ A backend must independently establish that all feasible source/runtime outcomes
 
 Checking only the transitions supplied by a backend is insufficient: the witness must cover every feasible outcome of the selected endpoint contract. For example, an immediate nonblocking admission may return full or closed without publishing; a waiting admission may retry, be cancelled, close or commit. Distinct outcome causes must not be silently collapsed into an unchecked success path. A backend may omit an outcome only with independently checked evidence that it is impossible in that profile. Each rejected prepared owner must follow the actual typed recovery/disposal contract exactly once; unregistered cleanup carries no admission ticket. A structural coverage oracle may conservatively require all listed outcomes, but it does not independently prove their feasibility, completeness of source correspondence, runtime linearization or progress.
 
+## Paired settlement identity
+
+Every checked settlement edge must identify the prepared owner and its admission ticket as one validated association. A mismatched pair is rejected before altering ownership or admission state, even when both identities independently name live objects. An unregistered cleanup does not settle any ticket. A committed or aborted ticket cannot be reused as authority for another prepared payload. Logical compiler identities do not authenticate runtime capabilities; runtime generation and endpoint authorization remain separate obligations.
+
 ## Required evidence
 
 Run typed AST/IR equivalence, positive and negative compiled guest tests, allocation counters and bounded admission/cancellation models (including deliberately unsafe counterexamples). Test static string remains usable, explicit move use-after-move, failure identity recovery, share/freeze alias safety, copy depth, ordinary borrowed payload rejection, active-loan rejection, select loser, stale incarnation, and direction/shift disambiguation. Each backend must provide exact-head executed evidence or explicit unsupported status; model results alone are not compiler proof.
