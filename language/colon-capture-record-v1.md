@@ -49,3 +49,24 @@ All three nonempty Records have identical static shape and value. Ordinary `{:na
 The new marker uses the existing brace key domain: exact decoded static labels, including arbitrary strings with equals and admitted constexpr computed labels. It does not switch to the parenthesized identifier restriction or change existing explicit association/spread semantics. For example `{:, "first-name" = name, age}` is a Record; a quoted-colon Map item or Entry arrow does not become a Record field. A marker does not authorize implicit flattening, copying, ownership transfer or runtime reflection.
 
 Recognize a leading colon followed by comma or closing brace only at the literal's own primary-expression delimiter depth; a leading colon followed by an identifier remains the existing capture item. The marker is not an item and does not contribute a field or arity. Commas separate items, including multiline input; trailing comma after a real item follows existing Record rules. Preserve the explicit marker in formatter round-trips; do not extend bare identifier capture to unmarked braces, dot braces or bar braces. Pattern syntax is unchanged by this expression amendment. Evaluate ordinary field initializers once in source order with the same type/ownership checks as explicit named initializers. No extra runtime Map, allocation, or reflective lookup is implied by the spelling. Backend and formatter admission requires independent execution evidence.
+
+
+## Record kind marker, empty arity and None — clarification candidate (2026-11-29)
+
+The standalone leading colon in `(:)`, `(:, items...)`, `{:}` and `{:, items...}` is a contextual **Record kind marker**. It is delimiter syntax, not an expression, field, type, sentinel, placeholder, wildcard, omission or value of Unit, void, Never, Nothing or Option. It consumes no field slot, produces no initializer, performs no evaluation or ownership operation and requires no representation in the value layout or wire encoding. The parser may retain its source location/style for diagnostics and formatting; the typed builder receives only the actual items.
+
+A colon immediately followed by an identifier in a Record item position is instead the capture introducer: `:v` names a field and resolves the complete lexical value of v. A colon separating a field name from its initializer is an association delimiter. These roles are distinct from the standalone marker.
+
+```atto
+const empty = (:);                 // Record, zero fields
+const brace_empty = {:};           // same empty Record
+const missing: Option<int> = None; // typed absence (illustrative annotation)
+const r = (:, missing);            // one field missing: Option<int>
+const s = (:, missing: missing);   // same field and whole value
+```
+
+Proposed clarification for owner review: `(:, None)` does not mean an empty Record and does not create an anonymous or omitted field. Bare identifiers in a marked constructor are lexical captures, not arbitrary unnamed expressions. If None resolves to the builtin absence constructor/value rather than an eligible lexical binding, reject with a named-field diagnostic; require an explicit field label and independently resolved Option payload type (e.g. `(:, missing: None)` under a known member expectation). If the language permits a lexical binding named None in a particular scope, apply the existing binding/reserved-name rules rather than inventing a special Record exception. No new shadowing rule is proposed. A named absent Option occupies one logical field; `None` and `Some(None)` remain distinct. An explicit Unit-valued field likewise occupies one field, not zero. Empty Record is a value of Record type, not absence or Unit.
+
+The marker is recognized only at its own primary-expression delimiter depth, followed by a comma or its closing delimiter. A comma after a marker requires at least one actual field. Do not admit standalone colon as an expression or broaden bare identifier capture in unmarked/dot/bar constructors. No change to constructor evaluation order, association collapse, ownership, key domain, or expected-type rules is intended.
+
+Reference model `conformance/verify-record-kind-marker-v1.mjs` checks the logical field builder and identity rules, not actual tokenization, Option inference, formatter, ownership checking, allocation or compiler emission. The rule for bare builtin None is a clarification candidate, not a claim of existing backend acceptance.
