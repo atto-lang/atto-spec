@@ -53,3 +53,14 @@ The explicit return-first arrow is the declaration discriminator; `fnc` and `def
 ## Evidence and diagnostics
 
 Proposed stable diagnostics E_NOALLOC / E_NOCOPY for proven violations or unproven obligations; ordinary syntax/type/ownership failures retain their own diagnostics. Annotated functions cannot silently fall back to unverified code. Unannotated functions may retain a safe baseline when optimization cannot be proven. Exact source tree, compiler artifact, emitted guest or rejection, and proof scope are required; counters corroborate but do not prove all paths. Runtime counters distinguish guest allocations/bytes and payload copies/bytes from host-only activity. No counter data means NOT_MEASURED, not zero. HDL requires separate synthesis-specific equivalence. All 11 backend profiles remain unverified for this amendment.
+
+
+## Finite direct-call rank certificate (proposed refinement)
+
+For a finite directed call graph G = (V,E), assume every edge is known and local eligibility is already soundly established for the checked IR. A root witness assigns a positive integer rank to each vertex reachable from the root. The checker requires local eligibility, valid vertex identities, ranks at most |V|, and r(v) = 1 + max{r(w) : (v,w) in E}, with max of the empty set equal to zero. Unreachable vertices need not be certified.
+
+**Soundness:** Induction on the positive rank proves that every reachable vertex is locally eligible and that every path from v has at most r(v) vertices. Each edge strictly decreases rank, so no reachable cycle exists. The recurrence also gives a path of exactly r(v) vertices, by choosing a maximum-ranked successor whenever one exists. Thus the witness equals the maximum path length in vertices.
+
+**Completeness for this restricted profile:** If the reachable graph is locally eligible and acyclic, assign each vertex its longest path length in vertices, computed in reverse topological order. The recurrence holds and the length is at most |V|. Conversely, a reachable cycle or ineligible vertex cannot have a valid witness. This equivalence holds for arbitrary finite graphs under the assumptions, not merely the enumerated graphs.
+
+Rank counts call nesting, not stack bytes or termination of loops. A separate target-specific frame bound and accounting for runtime helpers are required for stack certification. This conservative certificate does not certify recursive SCCs, indirect or incomplete dispatch, or unverified local effects. Production IR correspondence and machine lowering remain independent obligations. The companion model checks a root-local witness against the three-node exhaustive census, rejects forged ranks, and exercises a 100,000-node chain without recursive verifier calls. The mathematical argument is not a mechanized proof.

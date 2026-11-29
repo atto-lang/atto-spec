@@ -107,4 +107,51 @@ if(fourNodeRanks.graphs!==1048576 || fourNodeRanks.checks!==4194304 ||
    fourNodeRanks.rankSum!==162160 ||
    Object.keys(fourNodeRanks.killed).length!==5 ||
    Object.values(fourNodeRanks.killed).some(x=>x<=0)) throw Error("four-node receipt mismatch");
-console.log(JSON.stringify({...threeNode,fourNodeRanks}));
+function rankWitnessChecks(){
+ // A certificate covers the root's reachable finite graph. Zero means unproved.
+ function verify(adj,local,rank,root){
+  const n=adj.length;
+  if(local.length!==n||rank.length!==n||!Number.isSafeInteger(root)||root<0||root>=n)return false;
+  const seen=new Set(), todo=[root];
+  while(todo.length){
+   const i=todo.pop();
+   if(seen.has(i))continue;
+   seen.add(i);
+   if(local[i]!==true||!Number.isSafeInteger(rank[i])||rank[i]<1||rank[i]>n)return false;
+   let max=0;
+   for(const j of adj[i]){
+    if(!Number.isSafeInteger(j)||j<0||j>=n||!Number.isSafeInteger(rank[j])||rank[j]<1||rank[j]>=rank[i])return false;
+    max=Math.max(max,rank[j]);
+    if(!seen.has(j))todo.push(j);
+   }
+   if(rank[i]!==max+1)return false;
+  }
+  return true;
+ }
+ // Independent synchronous construction, used only for the exhaustive small model.
+ let checks=0,accepted=0,rejected=0,forgeries=0;
+ const n=3;
+ for(let edges=0;edges<512;edges++)for(let mask=0;mask<8;mask++){
+  const adj=Array.from({length:n},(_,i)=>Array.from({length:n},(_,j)=>j).filter(j=>edges&(1<<(i*n+j))));
+  const local=Array.from({length:n},(_,i)=>!!(mask&(1<<i)));
+  let rank=[0,0,0];
+  for(let k=1;k<=n;k++)rank=rank.map((r,i)=>r||((local[i]&&adj[i].every(j=>rank[j]>0))?k:0));
+  for(let i=0;i<n;i++){
+   const pass=verify(adj,local,rank,i);checks++;
+   if(pass!==(rank[i]>0))throw Error("rank witness disagreement");
+   if(pass){accepted++;const bad=rank.slice();bad[i]++;if(verify(adj,local,bad,i))throw Error("forged root rank");forgeries++;}
+   else rejected++;
+  }
+ }
+ // Iterative verification supports deep chains without using recursive host calls.
+ const size=100000,adj=Array.from({length:size},(_,i)=>i===0?[]:[i-1]),local=Array(size).fill(true),rank=Array.from({length:size},(_,i)=>i+1);
+ if(!verify(adj,local,rank,size-1))throw Error("long chain");
+ rank[0]=0;if(verify(adj,local,rank,size-1))throw Error("missing leaf");
+ rank[0]=1;local[0]=false;if(verify(adj,local,rank,size-1))throw Error("ineligible leaf");
+ local[0]=true;adj[0]=[size-1];if(verify(adj,local,rank,size-1))throw Error("cycle");
+ if(verify([[]],[true],[1.5],0)||verify([[1]],[true],[1],0)||verify([[]],[true],[1],1))throw Error("invalid input");
+ if(checks!==12288||accepted!==879||rejected!==11409||forgeries!==879)throw Error("rank witness census");
+ return {checks,accepted,rejected,forgeries,chainNodes:size,negativeControls:6};
+}
+const rankWitness = rankWitnessChecks();
+console.log(JSON.stringify({...threeNode,fourNodeRanks,rankWitness}));
