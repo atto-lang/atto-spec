@@ -83,6 +83,82 @@ Normalize these heads to the same empty-parameter closure AST and typed HIR;
 capture, effect, lifetime, destruction and strict full-AOT rules are unchanged.
 The formatter must preserve each admitted spelling and be idempotent.
 
+## Explicit result annotations and imperative bodies
+
+The following target forms extend the zero-arity shorthand without changing
+the semantics of ordinary expressions or imperative constructs:
+
+```atto
+const a = -> <int> 42;
+const b = -> int { return 42; };
+const c = -> <int> { return 42; };
+const d = |int x| -> <int> x + 1;
+```
+
+After a lambda arrow, an initial `<T>` declares its result type, not a cast.
+This is the preferred uniform explicit annotation for expression, braced and
+imperative bodies. A type immediately followed by a brace remains the legacy
+typed-block spelling, including for the zero-arity prefix arrow. The parenthesized spelling `-> (T) body` is equally admitted for zero-arity
+and parameterized lambdas. All five explicit styles are supported, not deprecated:
+
+```atto
+const a = |int x| : int -> x + 1;
+const b = |int x| => int -> x + 1;
+const c = |int x| -> <int> x + 1;
+const d = |int x| -> (int) x + 1;
+const e = |int x| -> int { return x + 1; };
+const f = -> (int) 42;
+const g = -> (int) { return 42; };
+```
+
+A parenthesized annotation is selected when the matching `)` is followed by
+an unambiguous body start: a block, a recognized imperative body, or a new
+expression operand that cannot continue the grouped expression. Preserve
+existing postfix calls/index/member access, infix operators, arm delimiters,
+and implicit statement boundaries. For example `-> (x + y)`,
+`-> (factory)(42)`, `-> (x) + 1`, and `-> (items)[0]` remain inferred expressions.
+Use `<T>` when a body starts with a token that could continue a grouped value
+(such as `(`, `[` or unary `-`), or where an implicit statement boundary
+would otherwise intervene. Once the annotation production is selected, parse
+its contents as a type, and diagnose malformed types rather than silently
+falling back. No capitalization or symbol-table heuristic may select a parse.
+The annotation constrains the entire body, not its first operand. Preserve
+each annotation style in formatting; only normalize semantically equivalent
+forms after parsing.
+
+```atto
+xyz(-> <int> match value over
+    on 1 -> 10
+    on _ -> 20
+end);
+xyz(-> <void> do match value over
+    on 1 -> { stdio.println("one"); }
+    on _ -> { stdio.println("other"); }
+end);
+```
+
+An imperative `do match`, `do switch` or `do if` is a statement body,
+not a value expression. Both `-> <T> do ...` and `-> (T) do ...` declare
+the enclosing lambda result; they do not cast the imperative construct.
+An inferred `-> do ...` uses the same statement-body rules. Preserve all
+existing arm-local versus callable-return targets. A nonvoid lambda requires
+a proven callable-return path on every normally completing path; a value
+returned from an arm is not automatically a lambda return. Divergent paths
+need no invented result. In particular a bare imperative construct that
+can fall through cannot satisfy a nonvoid annotation. Explicitly typed
+expression bodies use ordinary assignability and contextual inference,
+not unchecked casts or implicit narrowing. Task expressions return the
+actual Task carrier, not an implicitly awaited payload.
+
+Angle-bracket parsing operates in the type grammar, including nested generic
+closers and dotted callable types; it must not absorb an enclosing call
+separator, infix comparison, Entry arrow, or match-arm delimiter. Reject
+missing type/body/closing delimiter and incompatible annotations. Preserve
+all approved spellings and source mappings on formatting. All forms normalize
+to the existing typed closure representation with the same effects, ownership,
+capture lifetime and strict AOT allocation rules. Backend admission is gated
+on real compiler and guest tests.
+
 ## Accepted forms
 
 ```atto
@@ -148,8 +224,15 @@ lambda            = "|", [parameters], "|", [":", result_type], "->", lambda_bod
                   | "|", [parameters], "|", "=>", result_type, "->", lambda_body
                   | "->", expression
                   | "->", block
+                  | "->", result_type, block
+                  | [pipe_head], "->", "<", result_type, ">", annotated_body
+                  | [pipe_head], "->", "(", result_type, ")", annotated_body (* unambiguous body start *)
+                  | [pipe_head], "->", imperative_body
                   | "||", block
                   | "{", "->", {statement}, "}" ;
+pipe_head         = "|", [parameters], "|" ;
+annotated_body    = expression | block | imperative_body ;
+imperative_body   = do_match_statement | do_switch_statement | do_if_statement ;
 parameters        = parameter, {",", parameter} ;
 parameter         = identifier | type_reference, identifier | identifier, ":", type_reference ;
 result_type       = type_reference ;
