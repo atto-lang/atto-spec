@@ -1,0 +1,18 @@
+name: Context factory identity lifecycle v2
+on:
+  pull_request:
+    paths:
+      - 'formal/context-factory-identity-v2.js'
+      - '.github/workflows/context-factory-identity-v2.yml'
+permissions:
+  contents: read
+jobs:
+  model:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Explore lifecycle state graph and reject mutation controls
+        run: node formal/context-factory-identity-v2.js
