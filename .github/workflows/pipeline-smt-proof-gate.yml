@@ -21,6 +21,8 @@ jobs:
         env:
           EXPECTED_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
         run: test "$(git rev-parse HEAD)" = "$EXPECTED_SHA"
+      - name: Verify gate rejection behavior
+        run: python3 tests/formal/test_verify_smt.py
       - name: Install Z3
         run: |
           sudo apt-get update
