@@ -90,6 +90,10 @@ Checking only the transitions supplied by a backend is insufficient: the witness
 
 Every checked settlement edge must identify the prepared owner and its admission ticket as one validated association. A mismatched pair is rejected before altering ownership or admission state, even when both identities independently name live objects. An unregistered cleanup does not settle any ticket. A committed or aborted ticket cannot be reused as authority for another prepared payload. Logical compiler identities do not authenticate runtime capabilities; runtime generation and endpoint authorization remain separate obligations.
 
+## Strict adapter admission
+
+A backend claiming the paired-settlement profile must verify its complete typed event inventory using a checker that rejects unpaired commit/abort and legacy direct-send events. Compatibility entry points that admit those events are not evidence for this profile. This restriction applies to the checked inventory even when an event is not reached by the tested guest execution. The checker still requires independently established correspondence between source operations, typed MIR, runtime events and feasible outcomes; a restricted inventory checker cannot certify omitted events or a bypass through unrelated ownership operations.
+
 ## Required evidence
 
 Run typed AST/IR equivalence, positive and negative compiled guest tests, allocation counters and bounded admission/cancellation models (including deliberately unsafe counterexamples). Test static string remains usable, explicit move use-after-move, failure identity recovery, share/freeze alias safety, copy depth, ordinary borrowed payload rejection, active-loan rejection, select loser, stale incarnation, and direction/shift disambiguation. Each backend must provide exact-head executed evidence or explicit unsupported status; model results alone are not compiler proof.
