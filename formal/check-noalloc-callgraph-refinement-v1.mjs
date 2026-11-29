@@ -154,4 +154,59 @@ function rankWitnessChecks(){
  return {checks,accepted,rejected,forgeries,chainNodes:size,negativeControls:6};
 }
 const rankWitness = rankWitnessChecks();
-console.log(JSON.stringify({...threeNode,fourNodeRanks,rankWitness}));
+function weightedStackChecks(){
+ // Abstract sequential synchronous calls; frame weights are assumed sound.
+ // A null result means uncertified or above the chosen representable budget.
+ function bound(adj,local,weights,rank,limit){
+  const n=adj.length;
+  if(local.length!==n||weights.length!==n||rank.length!==n||!Number.isSafeInteger(limit)||limit<0)throw Error("invalid domain");
+  const result=Array(n).fill(null);
+  const order=Array.from({length:n},(_,i)=>i).filter(i=>Number.isSafeInteger(rank[i])&&rank[i]>=1&&rank[i]<=n).sort((a,b)=>rank[a]-rank[b]);
+  for(const i of order){
+   if(local[i]!==true||!Number.isSafeInteger(weights[i])||weights[i]<0||weights[i]>limit)continue;
+   let max=0,maxRank=0,ok=true;
+   for(const j of adj[i]){
+    if(!Number.isSafeInteger(j)||j<0||j>=n||result[j]===null||rank[j]>=rank[i]){ok=false;break;}
+    max=Math.max(max,result[j]);maxRank=Math.max(maxRank,rank[j]);
+   }
+   if(ok&&rank[i]===maxRank+1&&max<=limit-weights[i])result[i]=weights[i]+max;
+  }
+  return result;
+ }
+ const n=3, nodes=[0,1,2];let checks=0,certified=0,rejected=0;
+ for(let edges=0;edges<512;edges++)for(let mask=0;mask<8;mask++){
+  const adj=nodes.map(i=>nodes.filter(j=>edges&(1<<(i*n+j))));
+  const local=nodes.map(i=>!!(mask&(1<<i)));
+  let rank=[0,0,0];
+  for(let k=1;k<=n;k++)rank=rank.map((r,i)=>r||((local[i]&&adj[i].every(j=>rank[j]>0))?k:0));
+  for(let w=0;w<8;w++){
+   const weights=nodes.map(i=>1+(w>>i&1));
+   function paths(i,seen){
+    if(!local[i]||seen.includes(i))return null;
+    const children=adj[i].map(j=>paths(j,[...seen,i]));
+    if(children.some(x=>x===null))return null;
+    return weights[i]+Math.max(0,...children);
+   }
+   const want=nodes.map(i=>paths(i,[]));
+   for(const limit of [0,2,4,6]){
+    const got=bound(adj,local,weights,rank,limit);
+    for(const i of nodes){
+     const expected=want[i]===null||want[i]>limit?null:want[i];checks++;
+     if(got[i]!==expected)throw Error("weighted bound mismatch");
+     if(expected===null)rejected++;else certified++;
+    }
+   }
+  }
+ }
+ const max=Number.MAX_SAFE_INTEGER;
+ if(bound([[1],[]],[true,true],[max,1],[2,1],max)[0]!==null)throw Error("overflow");
+ if(bound([[1],[]],[true,true],[max-1,1],[2,1],max)[0]!==max)throw Error("exact boundary");
+ if(bound([[1],[]],[true,true],[0,0],[2,1],0)[0]!==0)throw Error("zero frames");
+ if(bound([[1],[]],[true,true],[1,1],[1,1],10)[0]!==null)throw Error("invalid rank");
+ if(bound([[]],[true],[-1],[1],10)[0]!==null)throw Error("negative frame");
+ if(checks!==393216||certified+rejected!==checks)throw Error("incomplete weighted census");
+ return {checks,certified,rejected,boundaryControls:5};
+}
+const weightedStack = weightedStackChecks();
+if(weightedStack.certified!==20355||weightedStack.rejected!==372861)throw Error("weighted stack receipt mismatch");
+console.log(JSON.stringify({...threeNode,fourNodeRanks,rankWitness,weightedStack}));
