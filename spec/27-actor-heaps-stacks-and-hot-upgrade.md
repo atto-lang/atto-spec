@@ -9,7 +9,9 @@ and what happens to that memory when the actor's code is replaced.
 
 1. Every actor incarnation owns exactly one **actor heap**. This includes SHARED actors:
    SHARED changes dispatch and shared-domain eligibility, never heap aliasing.
-   Supervisors are actors and own heaps too.
+   Supervisors own heaps too. They are not actors: a supervisor is a distinct
+   nominal type with a private CONTROL lane and no DATA inbox (chapter 13;
+   decision D1 in `proposals/control-loop-owner-decisions-v1.md`).
 2. The heap is addressed by **unsigned 32-bit actor-relative offsets** on every host,
    including 64-bit hosts. An offset:
    - is not a host pointer, a JVM reference or a CLR reference, and grants no authority;

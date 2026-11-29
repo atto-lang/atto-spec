@@ -1,7 +1,8 @@
 # Runtime control loop v1
 
-**Status: PROPOSED normative contract (2026-11-29). Not evidence of compiler,
-runtime or guest parity on any backend.** This document gathers, in one place,
+**Status: TARGET. The conflicting points were decided by the language owner on
+2026-11-29 (decisions D1–D7). Not evidence of compiler, runtime or guest parity
+on any backend.** This document gathers, in one place,
 the control-loop rules that are currently spread across chapters 06, 13, 18, 25
 and 27, [actor scheduler domains v1](actor-scheduler-domains-v1.md),
 [actor scheduling policy v1](actor-scheduling-policy-v1.md),
@@ -11,7 +12,7 @@ and 27, [actor scheduler domains v1](actor-scheduler-domains-v1.md),
 [control and actor unmanaged memory v1](control-and-actor-unmanaged-memory-v1.md),
 [runtime dispatch v1](../spec/runtime-realtime-dispatch-v1.md) and the
 conformance contract `NIO_ACTOR_EXECUTION_V1`. It does not replace them. Where
-they disagree, see
+they disagreed, the accepted resolutions are in
 [control-loop owner decisions v1](../proposals/control-loop-owner-decisions-v1.md).
 
 ## 1. The loop
@@ -92,9 +93,26 @@ Three different things are called `select`, and they must not be confused:
 - A **continuation** resumes an existing logical stack. It is one-shot, keeps
   the same ExecutionContext ID and gets a new dispatch ID. It may resume on
   another carrier, but only one of the same pool.
-- Ordinary actors admit several live receive invocations, each on its own
-  stack (bounded receive concurrency, atto-spec#151). `define serial actor`
-  admits one live receive, including while suspended.
+- Ordinary and serial actors differ in what the loop may admit; see §4.1.
+
+### 4.1 Serial versus ordinary actors in the loop (decision D4)
+
+| Loop decision | Ordinary actor (default) | `define serial actor` |
+|---|---|---|
+| DATA dispatch eligibility | eligible while live receives < receive limit and running carriers < `max_parallelism` | eligible only when it has **no live receive**; a suspended receive blocks further DATA |
+| A receive suspends (`await`, `sleep`, I/O, `select`, mailbox backpressure) | carrier released; the next DATA for the same actor may start on a new stack | carrier released; later DATA stays queued |
+| WAKE (timer, I/O, reply, explicit completion) | resumes the waiting invocation's own stack, on any carrier of the pool | resumes the one live receive; never creates a second receive stack |
+| Physical carriers at once | up to `max_parallelism` (default `PoolSize`) | at most one, including method and Task segments |
+| Non-receive methods and child Tasks | own stacks, independently admitted | may run on the actor's one carrier while the receive is suspended, never simultaneously on another carrier |
+| `rt cooperate` | yields the invocation; peers of the same actor may run | yields the invocation; only CONTROL, WAKE or method/Task work of this actor (one carrier) or other actors may run |
+| STOP | seals DATA; cancels or drains each live invocation | seals DATA; cancels or drains the one live receive |
+| Mutable state | `critical-read`/`critical-write` loans only; no loan crosses suspension | same; serial does not replace loans |
+
+Neither kind grants thread affinity: successive turns may run on different
+carriers of the actor's pool (soft affinity is a placement preference). A
+backend that cannot run ordinary actors concurrently reports
+`receive_concurrency = 1` and fails the ordinary-actor conformance case. It
+must not silently treat ordinary actors as serial.
 
 ## 5. Domains and threads
 
@@ -162,6 +180,9 @@ Each `run()` backend must pass the same host-level scenario matrix:
 - the keeper woken by readiness;
 - read-with-deadline, both outcomes;
 - cancel versus readiness and cancel versus expiry, in both orders;
+- serial actor: DATA B stays queued while receive A is suspended on a timer or
+  socket, and A's wake resumes A; ordinary actor: B starts on a new stack while
+  A is suspended, and each wake resumes its own invocation;
 - STOP releasing armed loans;
 - a single busy carrier still delivering readiness and expiry;
 - N concurrent timers and watches;

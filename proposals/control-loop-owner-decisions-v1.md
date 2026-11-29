@@ -1,14 +1,14 @@
-# Control-loop owner decisions v1 (proposal)
+# Control-loop owner decisions v1
 
-**Status: PROPOSAL awaiting the language owner (2026-11-29). Nothing here is
-decided until the owner accepts it.** Each item records a conflict found by a
+**Status: ACCEPTED. The language owner accepted all seven recommendations as
+written on 2026-11-29.** The cited chapters are amended in the same change. Each item records a conflict found by a
 survey of the spec, the conformance repo and all 6,853 PRs across 22
 `atto-lang` repositories. It gives a recommended resolution and its
 consequences. The companion contract is
 [runtime control loop v1](../language/runtime-control-loop-v1.md).
 
-For each item the owner may accept, reject or amend. Accepted items should
-then be applied to the cited chapters in separate, focused PRs.
+Each item below records the conflict, the accepted resolution and its
+consequences. Code follow-ups are listed per item.
 
 ---
 
@@ -19,7 +19,7 @@ private CONTROL executor/turn lane, no ordinary DATA inbox, and is not
 castable to or from `ActorRef`. Chapter 27 §1 says "Supervisors are actors and
 own heaps too."
 
-**Recommendation.** Keep chapter 13 and amend chapter 27 to say "Supervisors
+**Decision (accepted 2026-11-29).** Keep chapter 13 and amend chapter 27 to say "Supervisors
 own heaps too; they are not actors." A supervisor has its own heap (u32
 offsets, arena, quiescent retirement) and its own CONTROL execution contexts.
 It has no DATA mailbox and no `ActorRef`. Application traffic for a supervised
@@ -39,7 +39,7 @@ mechanism, not a normal mailbox message." The LLVM scheduler (#1149, #1192)
 publishes timer and I/O expiry on the WAKE class (CONTROL > WAKE > DATA), and
 Java #1800 routes continuation wakeups through OresScheduler.
 
-**Recommendation.** Use **WAKE**. Amend the timers spec to read "use a
+**Decision (accepted 2026-11-29).** Use **WAKE**. Amend the timers spec to read "use a
 scheduler-owned wake (the WAKE class), never a normal mailbox message and never
 the supervisor CONTROL lane."
 
@@ -58,7 +58,7 @@ threads: "one reactor/event loop and one supervisor/main control path."
 Scheduler domains v1 says reactor ownership is "a temporary role on an
 existing worker, not a required dedicated thread."
 
-**Recommendation.** Make the reactor a **carrier role** by default: the keeper
+**Decision (accepted 2026-11-29).** Make the reactor a **carrier role** by default: the keeper
 protocol in the control-loop contract §6. Amend chapter 06 so the bootstrap is
 the caller plus a lazily populated shared pool (2 carriers on multicore, 1 on a
 single CPU), with no dedicated reactor thread. A dedicated reactor or timer
@@ -85,21 +85,40 @@ default, with bounded receive concurrency and separate invocation stacks, and
 default. LLVM #517's ledger keeps every compiled actor non-reentrant across
 suspension.
 
-**Recommendation.** Adopt atto-spec#151 everywhere:
+**Decision (accepted 2026-11-29).** Adopt atto-spec#151 everywhere, with
+serial and ordinary (non-serial) actors kept strictly distinct:
+
+| | Ordinary actor (default) | `define serial actor` |
+|---|---|---|
+| Live DATA receive invocations | several, bounded (logical receive limit; Java default 32) | exactly one, **including while suspended** |
+| DATA B while A is suspended | B is admitted on its own stack | B stays queued until A retires |
+| Wake of a suspended receive | resumes that invocation's stack | resumes the same single invocation; never starts a second receive |
+| Physical carriers at once | up to `max_parallelism` (default `PoolSize`) | at most **one** (`Fixed(1)`); `max_parallelism != 1` is rejected |
+| Non-receive methods and child Tasks | independently admitted, own stacks | may interleave on the one carrier while the receive is suspended; never simultaneously on another carrier |
+| Mutable state | only through `critical-read` / `critical-write` loans | same; serial is mutual exclusion of execution, not a substitute for loans |
+| Thread affinity | soft (sticky) by default | soft (sticky) by default; successive turns may run on different carriers of the same pool |
 
 - Retire `MaxActorThreads` as a default-setting enum in favour of scheduling
-  policy v1 (`max_parallelism`, a physical cap) plus a bounded logical receive
-  limit. Java's default is 32.
+  policy v1 (`max_parallelism`, a physical cap) plus the bounded logical receive
+  limit.
 - A backend that can only run one live receive per actor must report capability
-  `receive_concurrency = 1`. It must fail the "B enters while A is suspended"
-  conformance case honestly. It must not claim parity, and it must not
-  silently relabel ordinary actors as serial.
+  `receive_concurrency = 1`. It must fail the ordinary-actor "B enters while A
+  is suspended" conformance case honestly. It must not claim parity, and it
+  must not silently relabel ordinary actors as serial.
+- The loop treats the two kinds differently at DATA dispatch. A serial actor
+  whose receive is suspended is **not DATA-eligible**; only its WAKE, CONTROL
+  and eligible method or Task work can run. An ordinary actor stays
+  DATA-eligible while it is under its receive limit and physical cap.
 
 **Why.** It is decided spec, and Java already implements it.
 
 **Affects.** atto-platform-conformance `contracts/v1/NIO_ACTOR_EXECUTION_V1.md`
-§4 (follow-up PR). LLVM ledger: it is correct for `serial` actors; ordinary
-actors need per-invocation stacks before they are concurrent.
+§4 (follow-up PR). Scheduling policy v1's open reconciliation (resolved here:
+serial has a one-running-carrier ceiling).
+
+- LLVM #517 ledger: correct for `serial` actors. Compiled ordinary actors must
+  report `receive_concurrency = 1` until per-invocation stacks land.
+- Java: ordinary 32 (#574) and serial gate (#612) already match.
 
 ## D5. Is `Duration` signed or unsigned?
 
@@ -107,7 +126,7 @@ actors need per-invocation stacks before they are concurrent.
 **unsigned** u64 nanosecond value. Java std/time (#1785) and the LLVM
 `arm_after_atto` adapter use signed i64.
 
-**Recommendation.** Make it **unsigned u64 ns** everywhere in guest-visible
+**Decision (accepted 2026-11-29).** Make it **unsigned u64 ns** everywhere in guest-visible
 types. Signed i64 is allowed only at a host boundary, with explicit range
 checks: reject negatives, never wrap. Java std/time migrates when it is ported
 to the current ownership checker. The timer engines already use non-negative
@@ -123,7 +142,7 @@ comments, rs duration bridge (#226). The spec is unchanged.
 engine (`TIMER_ENGINE_V1`) and the LLVM I/O watch table use 64-bit
 `(generation32 << 32) | (index + 1)` handles.
 
-**Recommendation.** Ratify both, by scope:
+**Decision (accepted 2026-11-29).** Ratify both, by scope:
 
 - **`ControlRef32`** for control references that cross an ABI or compiler
   boundary, or can reach guest-adjacent metadata.
@@ -150,7 +169,7 @@ UNTRUSTED), and Java #617 has one PRIVATE and one UNTRUSTED dispatcher. Both
 default to 5 carriers per domain. The owner has stated a default of 2–10
 threads per memory space.
 
-**Recommendation.**
+**Decision (accepted 2026-11-29).**
 
 1. Keep the spec granularity as the target.
    - Per-isolated-actor private pools and per-tenant pools are lazily created
