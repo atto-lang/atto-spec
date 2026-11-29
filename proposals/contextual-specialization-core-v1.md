@@ -69,3 +69,28 @@ Additional acceptance targets: direct-with operand ordering with side effects; p
 | CTX-15 | unsupported profile, including dynamic hardware allocation | precise rejection and no artifact |
 
 Evidence must include exact source head/tree, actual stepful compiler and guest results, expected diagnostic/no-artifact results and profile limitations. No parser-only or zero-step run counts as guest parity.
+
+## Allocation and placement integration — candidate hardening contract
+
+Keep context binding, typed storage reservation, object construction and physical placement independent. The owner examples `alloc! Particle`, `new Particle(...) at s`, `new Foo(...) with heap`, and `Particle::(arena).make(...)` must not be collapsed into one untyped allocation operation. The exact reservation result type, placement grammar, and destructor API remain subject to reconciliation with the existing allocation/struct proposals; this section does not admit new syntax or relax the current struct restriction.
+
+- **Binding:** resolving and capturing a context cannot reserve instance storage or publish an instance. Capture expressions can have their own declared effects; optimizing away the bound representation must preserve those effects, order, failure, and quota observations. No runtime reflection, guest JIT, or mandatory managed allocation.
+- **Reservation:** a successful typed reservation has an allocator/domain identity, generation, size, alignment, and unique ownership or equivalent verified provenance. A failed reservation publishes no storage token. Placement must consume or exclusively borrow a compatible valid reservation under the checked ownership contract; wrong type/layout, stale generation, already-initialized storage, and foreign ownership deny before construction. The exact post-placement ownership API is a proposal, not a newly approved language spelling.
+- **Construction:** track reserved, initializing, live, cleaning, and released states distinctly. Publish only after complete initialization. Failure and cancellation before publication clean exactly the initialized fields in reverse initialization order and release the reservation once. Normal destruction uses the same ownership-aware cleanup machinery. A partially initialized or released location is never an ordinary usable value.
+- **Allocator capability:** bind-time capture is not a promise that an allocation will succeed later. Revalidate region lifetime, generation, revocation, ownership and quota at use; no fallback to an ambient, process-wide, or managed heap. Normal arena closure cannot invalidate a live loan; forced retirement must quiesce operations and complete cleanup before retiring the generation. A stale captured capability cannot initiate new storage use. Reuse and transfer follow the capture's actual ownership rules.
+- **AOT:** keep BindContext, InvokeBoundStatic, reservation, construction and placement distinct through typed IR until a verified optimization proves equivalence. Reject unsupported allocator/placement profiles before artifact emission; scalar or host-only execution cannot certify allocator-backed native guests.
+
+### Additional acceptance gates (general implementation NOT_EXECUTED)
+
+| ID | Required observation |
+|---|---|
+| ALLOC-CTX-01 | Bind a factory and drop it without a call: no instance reservation or constructor execution. |
+| ALLOC-CTX-02 | Reuse a factory for two allocations: one context evaluation, separate reservation and construction effects. |
+| ALLOC-CTX-03 | Explicit placement: correct storage size/alignment/type/owner; no second implicit reservation. |
+| ALLOC-CTX-04 | Inject failure at reservation and each initialization boundary: no publication, exact reverse cleanup, one release for each successful reservation. |
+| ALLOC-CTX-05 | Reject stale, foreign, moved or already-initialized storage/capability; no artifact for static denials. |
+| ALLOC-CTX-06 | Normal close with a live loan denied; forced retirement quiesces and cleans before generation invalidation. |
+| ALLOC-CTX-07 | Quota denial cannot fall back to any other allocator; compare optimized and unoptimized observable effects. |
+| ALLOC-CTX-08 | Run identical typed guests across backends, record allocator counters, artifact provenance and strict AOT evidence; distinguish host GC from Atto-owned storage. |
+
+The bounded executable reference model [context-factory-lifecycle-v1.js](../formal/context-factory-lifecycle-v1.js) explores one allocator generation, one storage slot, at most two reservations, and two initialized fields. It checks reservation/release accounting, field cleanup counts, publication eligibility, binding without storage acquisition, loan-close denial, retirement fencing, and foreign/quota denial. Negative controls must fail the transition invariants. This is a design-model check, not a production implementation proof: it does not establish reverse field identity order, real pointer/ABI validity, concurrent linearizability, liveness, cancellation delivery, compiler refinement, or general backend parity. Those require separate evidence.
