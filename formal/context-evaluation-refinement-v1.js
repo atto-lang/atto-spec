@@ -41,7 +41,8 @@ function verifyContextOrder() {
     return {trace,out,count,instanceReservations};
   }
   let orders=0,cases=0,denials=0;
-  for(let n=1;n<=5;n++)for(const order of permutations(Array.from({length:n},(_,i)=>i))){
+  // Match the bounded production profile (1..8 Copy scalar captures).
+  for(let n=1;n<=8;n++)for(const order of permutations(Array.from({length:n},(_,i)=>i))){
     orders++;
     for(const stored of [false,true]){
       const calls=stored?2:1;
@@ -54,6 +55,9 @@ function verifyContextOrder() {
   }
   const mutants=[["reorder",[1,0],"c1",false,1],["recapture",[1,0],null,true,2],["wrong_slots",[1,0],null,false,1],["hoist_argument",[1,0],"c1",false,1],["allocate",[0],null,true,2]];
   for(const [m,o,f,s,c] of mutants)if(equal(oracle(o,f,s,c),lowered(o,f,s,c,m)))throw Error("mutation survived "+m);
+  // Independent combinatorial census: sum n!, n!*(2n+5), n!*(2n+3).
+  // Guard the traversal itself against incomplete exploration.
+  if(orders!==46233||cases!==956923||denials!==864457)throw Error('incomplete full-arity traversal');
   return {permutations:orders,trace_cases:cases,failure_cases:denials,rejected_mutants:mutants.length};
 }
 console.log(JSON.stringify(verifyContextOrder()));
