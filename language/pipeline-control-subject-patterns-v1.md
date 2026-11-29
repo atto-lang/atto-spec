@@ -270,3 +270,20 @@ recover 5 |> |int x| -> |err, context| -> {
 ```
 
 This is a candidate spelling extension to the existing parenthesized factory forms in #77 and Rust #693, not a new unwind mechanism. The entire RHS is the factory; registration consumes its resulting callback, not its execution result. Evaluate input/factory once at registration, commit registration only after capture succeeds, execute the callback only at the existing unwind/recovery point. Inner parameters are zero-argument for defer and ErrorView/RecoveryCursor for recover (context is a lexical name, not a new type). Preserve existing error eligibility, handler ordering, ownership, effect bounds, lifetime, and cancellation contracts. No new recovery capability or implicit heap closure. Statically lower nonescaping captures into checked unwind frame slots where possible, with deterministic destruction; reject unsupported escapes or storage requirements instead of falling back to managed allocation. No general unparenthesized multi-stage registration chains implied. Test both balanced parenthesized and direct spellings, registration timing, nested lambda association, callback arity, failed registration, LIFO, no normal-path recover, nonescaping recovery views and exact capture destruction. No compiler tests executed for this spelling.
+
+### Owner-approved input-first unwind registration aliases (2026-11-28)
+
+Both keyword-first and input-first registration spellings are valid language targets. Prefer keyword-first in documentation and style guidance, but do not reject the input-first form or require a warning.
+
+```atto
+5 |> defer |int x| -> || -> {
+    stdio.out.println(x);
+};
+
+5 |> recover |int x| -> |err, context| -> {
+    stdio.out.println(x);
+    stdio.out.println(err);
+};
+```
+
+Normalize each input-first statement to the same checked registration IR as its keyword-first equivalent, including the balanced parenthesized factory form. The registration keyword is contextual at the direct pipeline RHS; the two arrows retain ordinary right-nested factory/callback meaning. Evaluate the incoming value once at registration, register only on successful capture, and invoke the inner callback only at the existing unwind/recovery point. The callback's return is not a pipeline result. Preserve the existing statement-only registration contract; this approval does not imply arbitrary chaining after registration, use as an expression producing a value, or new unwind/error capabilities. Formatter should preserve either valid orientation by default; an explicit style lint may recommend keyword-first without changing semantics or making the alternative a compile error. Require equivalent checked IR, exact trace comparisons (capture timing, LIFO, failed registration, normal exit, eligible recovery, cleanup once), negative callback arity/effect/escape tests, and no synthetic managed allocations across supported AOT backends. No compiler implementation or executed tests claimed by this amendment.
