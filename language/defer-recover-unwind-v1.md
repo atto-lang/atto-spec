@@ -94,6 +94,52 @@ recover (|int fallback| -> |err, cursor| -> {
 })(9);
 ```
 
+## Pipeline factory registration (keyword-first preferred; direct statement alias)
+
+The approved direct-statement alias supersedes the previous blanket
+input-first retraction. Prefer the keyword-first spelling:
+
+```atto
+defer 5 |> |int x| -> || -> {
+  stdio.println(x);
+};
+
+recover 5 |> |int x| -> |e,c| -> {
+  return x;
+};
+```
+
+These direct input-first registration statements are also valid:
+
+```atto
+5 |> defer |int x| -> || -> {
+  stdio.println(x);
+};
+
+5 |> recover |int x| -> |e,c| -> {
+  return x;
+};
+```
+
+The parenthesized factory stage and immediately invoked factory forms
+remain admitted. Both orientations lower to the same checked
+lexical registration statement, not an ordinary value-producing stage.
+Evaluate captures once in source order and install the handler only
+after successful capture evaluation. A failed capture must leave
+prior registrations intact without installing a partial handler.
+Capture ownership and scope lifetimes remain checked.
+
+The input-first alias is contextual to a direct statement. Reject it
+inside initializers, return expressions, nested call arguments or
+after an ungrouped preceding functional pipeline stage. Registration
+cannot feed a following pipeline stage. This limited alias does not
+authorize arbitrary pipeline expressions to mutate their caller's
+unwind context. Grouped input expressions retain ordinary type,
+effect and ownership checks. Preserve either valid orientation in
+the formatter; an optional style lint may prefer keyword-first.
+No new closure representation or runtime allocation requirement is
+introduced.
+
 The inferred handler parameters are compiler-issued `ErrorView` and
 `RecoveryCursor`; explicit annotations must use these respective special
 types. The formatter should prefer `defer { ... };` and
