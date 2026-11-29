@@ -35,3 +35,11 @@ jobs:
           z3 -smt2 conformance/formal/aggregate-arena-bounds-v1.smt2 | tee /tmp/arena-proof
           printf '%s\n' unsat unsat unsat unsat unsat sat sat > /tmp/expected
           diff -u /tmp/expected /tmp/arena-proof
+      - name: Ordered ownership staging proof and bounded reference (HOST_ONLY)
+        run: |
+          set -euo pipefail
+          node conformance/formal/ordered-owned-staging-v1.mjs
+          z3 -smt2 conformance/formal/ordered-owned-staging-v1.smt2 | tee /tmp/staging-proof
+          printf '%s\n' unsat unsat unsat unsat unsat unsat unsat unsat sat sat sat > /tmp/staging-expected
+          grep -E '^(sat|unsat|unknown)$' /tmp/staging-proof > /tmp/staging-status
+          diff -u /tmp/staging-expected /tmp/staging-status
