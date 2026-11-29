@@ -14,6 +14,10 @@ The adopted platform names are **Atto Theater** (OTP-style application platform)
 
 - [Atto Theater v1 — canonical naming, layering, safety boundaries and conformance plan](architecture/atto-theater-v1.md)
 
+## AttoLang 1.0 release acceptance
+
+- [AttoIndex semantic indexing and local SQLite MCP](architecture/atto-index-release-v1.md): mandatory release gate for every Tier 1 compiler; implementation and executable evidence independently gated.
+
 ## Purpose
 
 Define normative syntax and semantics; document actor isolation, effects, ownership, and portability requirements.
