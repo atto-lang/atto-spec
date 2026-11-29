@@ -4,6 +4,7 @@ on:
     paths:
       - 'language/first-class-pattern-values-v1.md'
       - 'tests/first-class-pattern-values-reference.test.mjs'
+      - 'tests/pattern-closed-layout-bounds.smt2'
       - '.github/workflows/first-class-pattern-values-reference.yml'
   workflow_dispatch:
 permissions:
@@ -27,3 +28,15 @@ jobs:
           git rev-parse HEAD^{tree}
           git hash-object tests/first-class-pattern-values-reference.test.mjs
           node --test tests/first-class-pattern-values-reference.test.mjs
+      - name: Install SMT solver
+        run: sudo apt-get update && sudo apt-get install -y z3
+      - name: Exact descriptor layout arithmetic obligations
+        shell: bash
+        run: |
+          set -euo pipefail
+          git hash-object tests/pattern-closed-layout-bounds.smt2
+          z3 -version
+          z3 tests/pattern-closed-layout-bounds.smt2 > /tmp/pattern-proof.out
+          cat /tmp/pattern-proof.out
+          printf 'unsat\nunsat\nunsat\nunsat\nunsat\nsat\nsat\nsat\n' > /tmp/pattern-proof.expected
+          diff -u /tmp/pattern-proof.expected /tmp/pattern-proof.out
