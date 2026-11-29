@@ -32,3 +32,12 @@ jobs:
           "$CC" --version
           "$CC" -std=c11 -Wall -Wextra -Werror -O"$OPT" -g -fsanitize=address,undefined -fno-sanitize-recover=all -no-pie conformance/formal/checked-array-stride-v1.c -o "$RUNNER_TEMP/checked-array-stride"
           "$RUNNER_TEMP/checked-array-stride"
+      - name: Execute exact solver obligations
+        if: matrix.cc == 'gcc' && matrix.opt == '0'
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq && sudo apt-get install -y z3
+          z3 -smt2 conformance/formal/checked-array-stride-v1.smt2 | tee /tmp/stride-proof
+          grep -E '^(sat|unsat|unknown)$' /tmp/stride-proof > /tmp/actual
+          printf '%s\n' unsat unsat unsat unsat unsat unsat sat sat sat > /tmp/expected
+          diff -u /tmp/expected /tmp/actual
