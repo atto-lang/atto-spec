@@ -156,7 +156,8 @@ function verifyContextCallPrefixes() {
     ["implicit_allocation",[],[[]],null]
   ];
   for(const [m,c,a,f] of controls) if(equal(reference(c,a,f),lowered(c,a,f,m))) throw Error("call-prefix mutation survived "+m);
-  if(!zeroCapturePlans||!zeroActualPlans) throw Error("missing zero-arity coverage");
+  // Independent census: 10 capture permutations x 10 first-actual permutations x 11 second-call choices.
+  if(plans!==1100||cases!==10560||failures!==9460||zeroCapturePlans!==110||zeroActualPlans!==200) throw Error("incomplete multi-actual traversal");
   return {plans,cases,failures,zeroCapturePlans,zeroActualPlans,rejectedMutants:controls.length};
 }
 console.log(JSON.stringify(verifyContextCallPrefixes()));
