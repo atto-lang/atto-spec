@@ -140,6 +140,27 @@ the formatter; an optional style lint may prefer keyword-first.
 No new closure representation or runtime allocation requirement is
 introduced.
 
+**Ordinary function pipeline scope boundary:** `5 |> defer` and
+`5 |> recover` are invalid, even as standalone statements. A named
+or anonymous function invoked as a stage owns its own lexical
+registrations. Its normal exit runs its own defers and retires its
+unused recovery handlers before the caller resumes. Any later caller
+failure cannot invoke a retired stage recovery handler. An escaping
+failure uses the existing caller-chain exception dispatch rules; it
+does not transplant registration ownership. A keyword-first caller
+registration may evaluate such a stage as a capture input, but
+registers only after that stage completes successfully.
+
+The proposed complete input-first statement alias is an explicitly
+contextual parser exception, not a function pipeline stage. It would
+register in the containing statement scope by desugaring; treating it
+as an actual child-scope operation would NOT be equivalent. Keep that
+exception unmerged pending resolution of this scope distinction.
+Do not encourage it or silently lift ordinary pipeline registration
+into a parent context. Required guest traces distinguish stage
+cleanup, caller continuation, caller cleanup and later caller errors.
+
+
 The inferred handler parameters are compiler-issued `ErrorView` and
 `RecoveryCursor`; explicit annotations must use these respective special
 types. The formatter should prefer `defer { ... };` and
