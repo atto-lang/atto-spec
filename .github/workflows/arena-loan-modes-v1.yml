@@ -1,0 +1,31 @@
+name: Arena shared exclusive loan induction
+on:
+  pull_request:
+    paths:
+      - 'formal/arena-loan-modes-v1.*'
+      - '.github/workflows/arena-loan-modes-v1.yml'
+permissions:
+  contents: read
+jobs:
+  model:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - name: Execute exact-head model
+        env:
+          EXPECTED: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$EXPECTED"
+          git log -1 --format='%H %T'
+          sha256sum formal/arena-loan-modes-v1.smt2
+          sudo apt-get update -qq
+          sudo apt-get install -y z3
+          z3 formal/arena-loan-modes-v1.smt2 | tee /tmp/modes-proof
+          grep -E '^(sat|unsat|unknown)$' /tmp/modes-proof > /tmp/actual
+          { for i in {1..14}; do echo unsat; done; for i in {1..6}; do echo sat; done; } > /tmp/expected
+          diff -u /tmp/expected /tmp/actual
