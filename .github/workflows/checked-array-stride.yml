@@ -1,0 +1,34 @@
+name: Checked array layout host reference
+on:
+  pull_request:
+    paths:
+      - 'conformance/formal/checked-array-stride-v1.*'
+      - 'language/aggregate-aot-layout-admission-v1.md'
+      - '.github/workflows/checked-array-stride.yml'
+permissions:
+  contents: read
+jobs:
+  reference:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    strategy:
+      fail-fast: false
+      matrix:
+        cc: [gcc, clang]
+        opt: ['0', '2']
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - name: Verify exact source and execute HOST_ONLY reference
+        env:
+          EXPECTED: ${{ github.event.pull_request.head.sha }}
+          CC: ${{ matrix.cc }}
+          OPT: ${{ matrix.opt }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$EXPECTED"
+          "$CC" --version
+          "$CC" -std=c11 -Wall -Wextra -Werror -O"$OPT" -g -fsanitize=address,undefined -fno-sanitize-recover=all -no-pie conformance/formal/checked-array-stride-v1.c -o "$RUNNER_TEMP/checked-array-stride"
+          "$RUNNER_TEMP/checked-array-stride"
