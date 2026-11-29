@@ -60,7 +60,7 @@ A colon immediately followed by an identifier in a Record item position is inste
 ```atto
 const empty = (:);                 // Record, zero fields
 const brace_empty = {:};           // same empty Record
-const missing: Option<int> = None; // typed absence (illustrative annotation)
+const Option<int> missing = None; // typed absence
 const r = (:, missing);            // one field missing: Option<int>
 const s = (:, missing: missing);   // same field and whole value
 ```
