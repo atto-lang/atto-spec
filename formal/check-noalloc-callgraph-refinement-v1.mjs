@@ -38,7 +38,7 @@ function checkCallGraph() {
  if(Object.values(killed).some(x=>x===0))throw Error("surviving mutant");
  return {graphs,checks,certified,rejected,killed};
 }
-console.log(JSON.stringify(checkCallGraph()));
+const threeNode = checkCallGraph();
 
  // Independent four-node strengthening: rank is the minimum synchronous
  // certification round, equivalently longest locally safe acyclic call path.
@@ -99,4 +99,12 @@ function checkFourNodeRanks() {
  if(graphs!==1048576||checks!==4194304||certified+rejected!==checks||Object.values(killed).some(x=>x===0))throw Error("rank census or mutation coverage");
  return {graphs,checks,certified,rejected,rankSum,killed};
 }
-console.log(JSON.stringify(checkFourNodeRanks()));
+const fourNodeRanks = checkFourNodeRanks();
+// Preserve the existing single-object CI receipt and all original fields.
+// Independently pin the expanded census so an incomplete traversal cannot pass.
+if(fourNodeRanks.graphs!==1048576 || fourNodeRanks.checks!==4194304 ||
+   fourNodeRanks.certified!==145596 || fourNodeRanks.rejected!==4048708 ||
+   fourNodeRanks.rankSum!==162160 ||
+   Object.keys(fourNodeRanks.killed).length!==5 ||
+   Object.values(fourNodeRanks.killed).some(x=>x<=0)) throw Error("four-node receipt mismatch");
+console.log(JSON.stringify({...threeNode,fourNodeRanks}));
