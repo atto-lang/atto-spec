@@ -27,5 +27,5 @@ jobs:
           sudo apt-get install -y z3
           z3 formal/arena-loan-modes-v1.smt2 | tee /tmp/modes-proof
           grep -E '^(sat|unsat|unknown)$' /tmp/modes-proof > /tmp/actual
-          { for i in {1..14}; do echo unsat; done; for i in {1..6}; do echo sat; done; } > /tmp/expected
+          { for i in {1..14}; do echo unsat; done; for i in {1..6}; do echo sat; done; for i in {1..6}; do echo unsat; done; for i in {1..2}; do echo sat; done; } > /tmp/expected
           diff -u /tmp/expected /tmp/actual
