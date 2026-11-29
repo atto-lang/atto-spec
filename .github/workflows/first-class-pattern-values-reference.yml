@@ -5,6 +5,7 @@ on:
       - 'language/first-class-pattern-values-v1.md'
       - 'tests/first-class-pattern-values-reference.test.mjs'
       - 'tests/pattern-closed-layout-bounds.smt2'
+      - 'tests/pattern-lifetime-state-model.test.mjs'
       - '.github/workflows/first-class-pattern-values-reference.yml'
   workflow_dispatch:
 permissions:
@@ -40,3 +41,7 @@ jobs:
           cat /tmp/pattern-proof.out
           printf 'unsat\nunsat\nunsat\nunsat\nunsat\nsat\nsat\nsat\n' > /tmp/pattern-proof.expected
           diff -u /tmp/pattern-proof.expected /tmp/pattern-proof.out
+      - name: Closed Pattern finite lifetime reachability
+        run: |
+          git hash-object tests/pattern-lifetime-state-model.test.mjs
+          node --test tests/pattern-lifetime-state-model.test.mjs
