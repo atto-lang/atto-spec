@@ -280,3 +280,9 @@ Require actual guest traces for local cleanup before caller resumes, retired rec
 ### Bounded lexical-frame verification (NOT compiler evidence)
 
 `tests/pipeline-unwind-scope-model-v1.mjs` compares an operational frame stack against an independent closed-form trace oracle for every pair of parent/child registration sequences of length zero through four, three parent exit modes, and three prefix capture outcomes. Executed in the authoring JavaScript runtime: 8,649 cases; 8,370 transfer-mutant discrepancies and 2,883 partial-install-mutant discrepancies. The child returns normally; the parent may return, raise or cancel, or fail capture. This is not a proof of arbitrary exceptional child exits, recovery delegation, suspension or production code generation. Preserve static frame ownership, no transferred child slot, and no partial registration after capture failure.
+
+### Exception dispatch and ordering verification
+
+The corrected `tests/pipeline-unwind-scope-model-v1.mjs` separates defer and recovery phases, with a deliberate interleaving mutant. Executed bounded counts: 8,649 cases, 8,370 registration-transfer discrepancies, 2,883 partial-registration discrepancies, 2,480 interleaving discrepancies. The previous reference incorrectly permitted interleaving and is superseded.
+
+`tests/pipeline-exception-dispatch-model-v1.mjs` models three frames, zero through two registrations per frame, safe synchronous cleanup, unhandled throw, catches at two depths, and cancellation. An independent trace oracle checks pinned recovery lifetime and original error identity; 8,788 cases passed, with 3,770 eager-recovery, 1,085 cursor-replay and 2,170 error-replacement mutation discrepancies. These bounded host models do not certify continuation resumption, raise dispatch, arbitrary nested scopes, fatal cleanup failures, production compiler output, or allocation behavior. No backend status promoted.
