@@ -254,3 +254,19 @@ Owner requested audit of `|x,y,z|`, `|int x|`, `|x: int|`, `if |int x| > 3 then 
 | non-Copy projections and escaped loans / exceptional exits / cancellation | checked rejection or exactly-once cleanup |
 
 Prove flat-to-parenthesized normalization preserves the binding tree, subject identity, typed projections, dispatch and evaluation trace by structural induction on the tuple pattern, not merely parser acceptance. Add bounded differential tests for arity, nesting, signed comparison boundaries and scope; require native/guest AOT execution, no implicit GC/closure allocation in lowered IR, and per-backend exact-head evidence. Unsupported vs semantic rejection vs infrastructure failure must remain separate. Existing conformance #633/#714 and Java #1914, LLVM #941/#1071, Rust #752, Forge #297 and JS #176 cover related slices, not complete support of this candidate.
+
+### Owner follow-up: keep unwind registration separate (2026-11-28)
+
+The owner affirmed the preceding control-flow direction (flat binding patterns, typed headers, relative conditional and proposed other-construct direction). Guard/while/resource contracts remain separate before implementation. Do not extend native control-flow binding headers to defer or recover. Instead consider the direct, unparenthesized **ordinary factory** spelling:
+
+```atto
+defer 5 |> |int x| -> || -> {
+    // registration-time x, unwind-time body
+};
+
+recover 5 |> |int x| -> |err, context| -> {
+    // registration-time x, recovery-time err and context
+};
+```
+
+This is a candidate spelling extension to the existing parenthesized factory forms in #77 and Rust #693, not a new unwind mechanism. The entire RHS is the factory; registration consumes its resulting callback, not its execution result. Evaluate input/factory once at registration, commit registration only after capture succeeds, execute the callback only at the existing unwind/recovery point. Inner parameters are zero-argument for defer and ErrorView/RecoveryCursor for recover (context is a lexical name, not a new type). Preserve existing error eligibility, handler ordering, ownership, effect bounds, lifetime, and cancellation contracts. No new recovery capability or implicit heap closure. Statically lower nonescaping captures into checked unwind frame slots where possible, with deterministic destruction; reject unsupported escapes or storage requirements instead of falling back to managed allocation. No general unparenthesized multi-stage registration chains implied. Test both balanced parenthesized and direct spellings, registration timing, nested lambda association, callback arity, failed registration, LIFO, no normal-path recover, nonescaping recovery views and exact capture destruction. No compiler tests executed for this spelling.
