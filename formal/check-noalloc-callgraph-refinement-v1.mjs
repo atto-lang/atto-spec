@@ -209,4 +209,96 @@ function weightedStackChecks(){
 }
 const weightedStack = weightedStackChecks();
 if(weightedStack.certified!==20355||weightedStack.rejected!==372861)throw Error("weighted stack receipt mismatch");
-console.log(JSON.stringify({...threeNode,fourNodeRanks,rankWitness,weightedStack}));
+function decreasingMeasureChecks(){
+ // Abstract guarded synchronous calls: edge [callee, decrement] is enabled
+ // only when m >= decrement, and transfers exactly m - decrement.
+ // Local eligibility includes all non-call paths for every admitted m.
+ const MAX_STATES=100000;
+ function certify(adj,local,weights,maxMeasure,budget){
+  const n=adj.length;
+  if(!Number.isSafeInteger(n)||n<1||local.length!==n||weights.length!==n||
+     !Number.isSafeInteger(maxMeasure)||maxMeasure<0||
+     maxMeasure>=MAX_STATES||n>Math.floor(MAX_STATES/(maxMeasure+1))||
+     !Number.isSafeInteger(budget)||budget<0)return null;
+  for(const row of adj){
+   if(!Array.isArray(row))return null;
+   for(const edge of row){
+    if(!Array.isArray(edge)||edge.length!==2)return null;
+    const [j,d]=edge;
+    if(!Number.isSafeInteger(j)||j<0||j>=n||!Number.isSafeInteger(d)||d<=0)return null;
+   }
+  }
+  const table=[];
+  for(let m=0;m<=maxMeasure;m++){
+   const row=Array(n).fill(null);
+   for(let i=0;i<n;i++){
+    const w=weights[i];
+    if(local[i]!==true||!Number.isSafeInteger(w)||w<0||w>budget)continue;
+    let peak=0,valid=true;
+    for(const [j,d] of adj[i]){
+     if(m<d)continue;
+     const child=table[m-d][j];
+     if(child===null){valid=false;break;}
+     peak=Math.max(peak,child);
+    }
+    if(valid&&peak<=budget-w)row[i]=w+peak;
+   }
+   table.push(row);
+  }
+  return table;
+ }
+ const n=2, nodes=[0,1], maxMeasure=5;
+ let checks=0,accepted=0,rejected=0;
+ for(let graph=0;graph<81;graph++){
+  let q=graph;
+  const adj=nodes.map(()=>[]);
+  for(const i of nodes)for(const j of nodes){const d=q%3;q=Math.floor(q/3);if(d)adj[i].push([j,d]);}
+  for(let mask=0;mask<4;mask++){
+   const local=nodes.map(i=>!!(mask&(1<<i)));
+   for(let weightCode=0;weightCode<9;weightCode++){
+    const weights=[weightCode%3,Math.floor(weightCode/3)];
+    // Independent recursive enumeration with exact integer arithmetic.
+    function oracle(i,m){
+     if(!local[i])return null;
+     let peak=0n;
+     for(const [j,d] of adj[i]){
+      if(m<d)continue;
+      const child=oracle(j,m-d);
+      if(child===null)return null;
+      if(child>peak)peak=child;
+     }
+     return BigInt(weights[i])+peak;
+    }
+    const expected=Array.from({length:maxMeasure+1},(_,m)=>nodes.map(i=>oracle(i,m)));
+    for(const budget of [0,2,5,12]){
+     const got=certify(adj,local,weights,maxMeasure,budget);
+     for(let m=0;m<=maxMeasure;m++)for(const i of nodes){
+      const x=expected[m][i],want=x===null||x>BigInt(budget)?null:Number(x);
+      if(got[m][i]!==want)throw Error("decreasing measure refinement mismatch");
+      checks++;if(want===null)rejected++;else accepted++;
+     }
+    }
+   }
+  }
+ }
+ const max=Number.MAX_SAFE_INTEGER;
+ const must=(condition,label)=>{if(!condition)throw Error(label);};
+ must(certify([[[0,0]]],[true],[1],3,10)===null,"nondecreasing measure");
+ must(certify([[[0,-1]]],[true],[1],3,10)===null,"increasing measure");
+ must(certify([[[1,1]]],[true],[1],3,10)===null,"unknown target");
+ must(certify([[[0,0.5]]],[true],[1],3,10)===null,"fractional measure");
+ must(certify([[]],[true],[1],100000,10)===null,"state cap");
+ must(certify([[],[]],[true,true],[1,1],50000,10)===null,"product cap");
+ must(certify([[[0,1]]],[true],[max],1,max)[1][0]===null,"overflow");
+ must(certify([[[0,1]]],[true],[max],0,max)[0][0]===max,"exact max");
+ must(certify([[[0,1]]],[true],[0],4,0)[4][0]===0,"zero weight");
+ must(certify([[[1,1]],[]],[true,false],[1,1],1,10)[1][0]===null,"ineligible child");
+ must(certify([[[1,1]],[]],[true,false],[1,1],0,10)[0][0]===1,"disabled child");
+ const chain=certify([[[0,1]]],[true],[1],99999,100000);
+ must(chain[99999][0]===100000,"deep iterative recursion");
+ if(checks!==139968||accepted+rejected!==checks)throw Error("recursion census");
+ return {checks,accepted,rejected,boundaryControls:11,deepMeasureStates:100000};
+}
+const decreasingMeasure = decreasingMeasureChecks();
+if(decreasingMeasure.accepted!==36262||decreasingMeasure.rejected!==103706)throw Error("decreasing measure receipt mismatch");
+console.log(JSON.stringify({...threeNode,fourNodeRanks,rankWitness,weightedStack,decreasingMeasure}));
