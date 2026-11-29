@@ -49,7 +49,43 @@ function verifyContextIdentityV2() {
     return n;
   }
   const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+  // Independently derive the complete expected state, including denied actions.
+  // Do not call transition() here: missing transitions and no-op substitutions
+  // must fail just as unauthorized admissions and unrelated mutations do.
+  function expected(s,a){
+    const t=JSON.parse(JSON.stringify(s));
+    const empty=s.slots.every(q=>q.phase==="empty");
+    if(typeof a==="string"){
+      const rules={
+        bind:[s.mode==="open"&&s.cap===null,{cap:s.generation}],
+        drop_cap:[s.cap!==null,{cap:null}],
+        close:[s.mode==="open"&&s.cap===null&&empty&&s.generation<2,{mode:"closed",generation:s.generation+1}],
+        start_retire:[s.mode==="open"&&s.generation<2,{mode:"draining"}],
+        finish_retire:[s.mode==="draining"&&empty,{mode:"closed",generation:s.generation+1}],
+        reopen:[s.mode==="closed"&&s.generation===1,{mode:"open"}]
+      };
+      if(!Object.hasOwn(rules,a)||!rules[a][0])return null;
+      return Object.assign(t,rules[a][1]);
+    }
+    const q=s.slots[a.slot];
+    if(!q)return null;
+    const open=s.mode==="open", remaining=q.init.length-q.drop.length;
+    const rules={
+      reserve:[open&&s.cap===s.generation&&q.phase==="empty"&&q.ticket<2,{phase:"reserved",ticket:q.ticket+1}],
+      placement:[open&&q.phase==="reserved",{phase:"building"}],
+      init:[open&&q.phase==="building"&&q.init.length<3,{init:[...q.init,q.init.length]}],
+      publish:[open&&q.phase==="building"&&q.init.length===3,{phase:"live"}],
+      cancel:[q.phase==="reserved"||q.phase==="building",{phase:"cleanup"}],
+      destroy:[q.phase==="live",{phase:"cleanup"}],
+      drop:[q.phase==="cleanup"&&remaining>0&&a.field===q.init[remaining-1],{drop:[...q.drop,a.field]}],
+      release:[q.phase==="cleanup"&&remaining===0,{phase:"empty",released:q.released+1,init:[],drop:[]}]
+    };
+    if(!Object.hasOwn(rules,a.op)||!rules[a.op][0])return null;
+    Object.assign(t.slots[a.slot],rules[a.op][1]);return t;
+  }
   function edge(s,a,n){
+    if(!same(expected(s,a),n))return false;
+    if(n===null)return true;
     if(!invariant(n))return false;
     if(typeof a==="string"){
       if(!same(s.slots,n.slots))return false;
@@ -89,8 +125,9 @@ function verifyContextIdentityV2() {
     }
     for(const a of actions){
       const n=transition(s,a);
+      if(!edge(s,a,n))throw Error("admission/effect mismatch "+JSON.stringify(a));
       if(!n){denied++;if(typeof a!=="string"&&a.op==="reserve"&&s.mode==="open"&&s.cap!==null&&s.cap!==s.generation&&s.slots[a.slot].phase==="empty"&&s.slots[a.slot].ticket<2)witness.add("stale_cap_denied");continue;}
-      accepted++;if(!edge(s,a,n))throw Error("edge invariant "+JSON.stringify(a));
+      accepted++;
       if(typeof a!=="string"&&a.op==="cancel")witness.add("cancel_"+s.slots[a.slot].init.length);
       if(n.slots.every(q=>q.phase!=="empty"))witness.add("two_live_reservations");
       if(typeof a!=="string"&&a.op==="reserve"&&n.slots[a.slot].ticket===2)witness.add("reuse");
@@ -113,6 +150,19 @@ function verifyContextIdentityV2() {
     [bound,{op:"wrong_layout",slot:0},reserved],
     [cleaning,{op:"drop",slot:0,field:1},mutate(mutate(cleaning,0,{drop:[1]}),1,{phase:"reserved",ticket:1})]
   ];
+  bad.push(
+    [build,{op:"init",slot:0},build],
+    [reserved,{op:"placement",slot:0},reserved],
+    [reserved,{op:"cancel",slot:0},reserved],
+    [initial,"reopen",initial],
+    [initial,"start_retire",initial],
+    [initial,"bind",null],
+    [bound,{op:"reserve",slot:0},null],
+    [reserved,{op:"placement",slot:0},null],
+    [build,{op:"init",slot:0},null],
+    [reserved,{op:"cancel",slot:0},null],
+    [initial,"start_retire",null]
+  );
   for(const [s,a,n] of bad)if(edge(s,a,n))throw Error("negative control survived "+JSON.stringify(a));
   return {states:states.length,accepted,denied,drain_witnesses:drains,required_witnesses:witness.size,negative_controls:bad.length};
 }
