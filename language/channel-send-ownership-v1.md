@@ -66,6 +66,14 @@ Use one checked send IR with explicit payload action, operand evaluation order, 
 
 Static immutable strings may reuse valid static backing; scalar/descriptor copies may be inline. No mandatory boxing, tracing GC, deep copy or allocation for immediately admitted scalar/static values. Shared handles may use proven deterministic reclamation (including bounded refcount/arena policies); no implicit mutable sharing, cross-domain pointer portability or process-heap fallback. Charge pending frames and owned storage to the contextual allocator, reclaim exactly once. Separate host-runtime GC from guest-owned memory evidence. Cross-worker/native/tenant sharing is profile-specific, not guaranteed by syntax.
 
+## Shared ownership lifetime and retirement
+
+An ordinary admitted frozen shared payload owns its own strong retain in an independently compatible lifetime domain. Dropping the original sender's ordinary shared handle must not revoke another owner's access. A pending shared send retains exactly once before admission; rejection releases that pending retain once; successful admission transfers it into queue/receiver ownership. Receipt transfers an existing retain, not a second implicit retain. No graph clone is implied. Physical payload reclamation occurs exactly once after the final strong ownership and active read lease retire; weak handles neither retain the payload nor resurrect it.
+
+A revocable actor-owned region is a distinct capability/lifetime profile. Explicit retirement may block new admission, read or retain while existing physical storage is retained until all references and active leases quiesce. A host model whose exclusive region owner automatically revokes on drop is not evidence of independent shared-owner lifetime. A compiler must prove an independently compatible lifetime domain or reject that send; do not silently reinterpret ordinary sharing as borrowing from a revocable sender arena.
+
+Bounded reference counts must prevent overflow, zero-to-live resurrection and double release. Static immutable storage may omit reference counting when lifetime is independently proved. Real native atomicity, allocator placement, cross-domain admissibility and active-reader quiescence require separate backend evidence. These rules do not prescribe tracing GC or a universal refcount representation.
+
 ## Required evidence
 
 Run typed AST/IR equivalence, positive and negative compiled guest tests, allocation counters and bounded admission/cancellation models (including deliberately unsafe counterexamples). Test static string remains usable, explicit move use-after-move, failure identity recovery, share/freeze alias safety, copy depth, ordinary borrowed payload rejection, active-loan rejection, select loser, stale incarnation, and direction/shift disambiguation. Each backend must provide exact-head executed evidence or explicit unsupported status; model results alone are not compiler proof.
