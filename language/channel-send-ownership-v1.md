@@ -23,6 +23,37 @@ chy << x;
 ```
 For an ordinary unique runtime buffer use `take! buffer >> chy` or `chy << take! buffer`, or explicitly choose copy/share. An unqualified non-Copy unique graph is a compile-time ownership error. All operations must independently satisfy the endpoint payload predicate, isolation and serialization rules. Neither share nor copy launders an inadmissible capability.
 
+## Operator precedence and observable evaluation order (normative)
+
+Ownership bang operators are prefix unary expressions. Their operands include tighter postfix member/index/call expressions according to the ownership grammar. They bind more tightly than either binary channel direction operator. In particular:
+
+| Source | Required grouping |
+| --- | --- |
+| `copy! x >> foo` | `(copy! x) >> foo` |
+| `foo << copy! x` | `foo << (copy! x)` |
+| `copy!! x >> foo` | `(copy!! x) >> foo` |
+| `take! x >> foo` | `(take! x) >> foo` |
+| `share! x >> foo` | `(share! x) >> foo` |
+| `borrow! mut x >> foo` | `(borrow! mut x) >> foo` (ordinary channel rejects the loan) |
+| `copy! x.field >> foo` | `(copy! (x.field)) >> foo` |
+
+Never implicitly parse the first example as `copy! (x >> foo)`. Explicit parentheses around an I/O outcome express a different AST and are checked on that outcome's own type/effects. Do not require or insert parentheses to change the grouping. Preserve the exact distinction between copy! and copy!!, required bang whitespace, numeric shifts, generic closing tokens and receive declarations.
+
+For an ordinary standalone send, evaluate operands once, in written left-to-right order. Ownership preparation is part of evaluating the payload expression, **not a post-send operation**. The prepared value must exist before any send attempt, waiter registration, queue/rendezvous admission or publication can occur. Static type/effect validation is not a runtime send attempt.
+
+- `copy! payload() >> endpoint()`: evaluate payload(), complete the shallow copy (or report its failure), evaluate endpoint(), then attempt one write with the copied value.
+- `endpoint() << copy! payload()`: evaluate endpoint(), evaluate payload(), complete the shallow copy (or report its failure), then attempt one write with the copied value.
+- `copy!!` completes its graph snapshot; `take!` consumes its source into owned temporary storage; `share!` completes authorized freezing/retention before the send attempt. An ordinary queued send of a borrowed value is rejected before codegen.
+- In the forward form, a failed payload evaluation or ownership operation prevents endpoint evaluation and all send effects. In the reverse form, a failed endpoint evaluation prevents payload evaluation. A failure evaluating the endpoint after a forward payload was prepared must retire/recover that temporary under ordinary ownership/unwind rules, not undo a completed take or freeze or pretend a write was attempted.
+- Runtime closure, full capacity, immediate probes and backpressure are send outcomes, not permission to skip an earlier observable ownership operation. Retain the same prepared snapshot/owner through pending, wakeup, re-probe and cancellation; never repeat the operand evaluation or copy on retry. A precommit failure cannot publish a message; dispose or recover the temporary exactly once per the endpoint contract.
+- Optimizations may fuse or elide physical copying only under a proof of equivalent observable values, ownership, failures, effect ordering and lifetime; no admission of the original mutable graph followed by a later copy.
+
+For example, the conceptual expansion of `copy! x >> foo` is `val tmp = copy! x; val sink = foo; send_prepared(sink, tmp);` with compiler-generated ownership-aware temporaries and no implied extra copy. This is pseudocode for lowering, not a new public function or spelling. Reverse syntax evaluates the endpoint first.
+
+**Select-specific exception:** a select guard is a conditional reservation, not a standalone send expression. Preserve the existing selected-only take rule: a losing arm must not consume its source; no irreversible ownership change during speculative registration. A selected arm must finish ownership preparation before message publication. Any non-consuming snapshot prepared speculatively must be permitted by the select contract, be evaluated at most once, and be released if it loses. Reject unproved effectful or irreversible preparation rather than silently change ordering. This rule does not authorize a late copy after publication, even for rendezvous or immediate writes.
+
+Compiler AST, formatter, typed IR, and runtime event traces must independently witness this ordering. For ordinary sends the required trace is payload evaluation / ownership preparation / endpoint evaluation / send attempt in value-first order, or endpoint evaluation / payload evaluation / ownership preparation / send attempt in sink-first order, followed by at most one commit. An early error truncates the trace; a pending retry cannot repeat its preparation prefix.
+
 ## Admission, cancellation and failure
 
 Distinguish source-place consumption from channel admission. Evaluate an explicit take once: the source place becomes unavailable and its ownership enters a pending send/operation-owned escrow. Only one successful admission transfers escrow into the queue or rendezvous receiver. On a precommit rejection, cancellation, timeout or close, recover the original owned payload through the existing typed failure contract (or defined owner-teardown disposal if no surviving claimant); never silently resurrect the moved variable. A recoverable immediate probe must preserve Full/Closed original payload identity. For select, losing guards must not commit a move: reserve the place while selecting and consume it only if the arm wins; reject ambiguous simultaneous reservations or unsafe operand effects. No success-before-admission, postcommit rollback, duplicate disposal or stale-generation completion. Preserve ordinary checked outcomes and report unsupported recovery semantics rather than silently drop a move-only payload.
