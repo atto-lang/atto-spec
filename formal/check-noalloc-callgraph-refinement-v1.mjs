@@ -359,4 +359,58 @@ function continuationReservationChecks(){
 }
 const continuationReservation = continuationReservationChecks();
 if(continuationReservation.states!==9504||continuationReservation.checks!==142560||continuationReservation.accepted!==38880||continuationReservation.rejected!==103680)throw Error("continuation reservation receipt mismatch");
-console.log(JSON.stringify({...threeNode,fourNodeRanks,rankWitness,weightedStack,decreasingMeasure,continuationReservation}));
+function generationReservationChecks(){
+ const cap=3;
+ const acts=["admit","park","resume","cleanup","release"];
+ function transition(s,i,op,g,weights,budget){
+  const slot=s.slots[i],w=weights[i];
+  let next={...slot},charge=s.charge;
+  if(op==="admit"){
+   if(slot.phase!==0||slot.g===cap||g!==slot.g+1||w>budget-charge)return null;
+   next={phase:1,g};charge+=w;
+  }else{
+   if(g!==slot.g)return null;
+   if(op==="park"&&slot.phase===1)next.phase=2;
+   else if(op==="resume"&&slot.phase===2)next.phase=1;
+   else if(op==="cleanup"&&(slot.phase===1||slot.phase===2))next.phase=3;
+   else if(op==="release"&&slot.phase===3){next.phase=0;charge-=w;}
+   else return null;
+  }
+  const slots=s.slots.map((x,j)=>i===j?next:x);
+  return {slots,charge};
+ }
+ function oracle(s,i,op,g,weights,budget){
+  const old=s.slots[i];
+  const permitted=op==="admit"?(old.phase===0&&g===old.g+1&&g<=cap):g===old.g;
+  if(!permitted)return null;
+  const phase={admit:{0:1},park:{1:2},resume:{2:1},cleanup:{1:3,2:3},release:{3:0}}[op][old.phase];
+  if(phase===undefined)return null;
+  const slots=s.slots.map((v,j)=>i===j?{phase,g}:v);
+  const charge=slots.reduce((a,v,j)=>a+(v.phase===0?0:weights[j]),0);
+  return charge<=budget?{slots,charge}:null;
+ }
+ let configurations=0,states=0,checks=0,accepted=0,rejected=0,stale=0,exhausted=0;
+ for(const a of [1,2])for(const b of [1,2])for(let budget=0;budget<=4;budget++){
+  configurations++;const weights=[a,b];const initial={slots:[{phase:0,g:0},{phase:0,g:0}],charge:0};
+  const q=[initial],seen=new Set([JSON.stringify(initial)]);
+  for(let k=0;k<q.length;k++){
+   const s=q[k];states++;
+   if(s.charge!==s.slots.reduce((v,x,i)=>v+(x.phase?weights[i]:0),0)||s.charge>budget||s.charge<0)throw Error("charge invariant");
+   for(let i=0;i<2;i++)for(const op of acts)for(let g=0;g<=cap+1;g++){
+    checks++;const actual=transition(s,i,op,g,weights,budget),want=oracle(s,i,op,g,weights,budget);
+    if(JSON.stringify(actual)!==JSON.stringify(want))throw Error("generation refinement disagreement");
+    if(op!=="admit"&&g<s.slots[i].g){stale++;if(actual)throw Error("old generation accepted");}
+    if(op==="admit"&&s.slots[i].g===cap&&s.slots[i].phase===0){exhausted++;if(actual)throw Error("generation wrapped");}
+    if(!actual){rejected++;continue;}
+    accepted++;
+    if(actual.slots[i].g<s.slots[i].g)throw Error("generation decreased");
+    const key=JSON.stringify(actual);if(!seen.has(key)){seen.add(key);q.push(actual);}
+   }
+  }
+ }
+ if(checks!==states*50||accepted+rejected!==checks||configurations!==20||stale===0||exhausted===0)throw Error("generation census");
+ return {configurations,states,checks,accepted,rejected,stale,exhausted};
+}
+const generationReservation = generationReservationChecks();
+if(generationReservation.states!==1823||generationReservation.checks!==91150||generationReservation.accepted!==4500||generationReservation.rejected!==86650)throw Error("generation reservation receipt mismatch");
+console.log(JSON.stringify({...threeNode,fourNodeRanks,rankWitness,weightedStack,decreasingMeasure,continuationReservation,generationReservation}));
