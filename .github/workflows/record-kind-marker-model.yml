@@ -1,0 +1,30 @@
+name: Record kind marker model (HOST_ONLY)
+on:
+  pull_request:
+    paths:
+      - 'language/colon-capture-record-v1.md'
+      - 'conformance/verify-record-kind-marker-v1.mjs'
+      - '.github/workflows/record-kind-marker-model.yml'
+permissions:
+  contents: read
+jobs:
+  reference:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22'
+      - name: Verify exact head and model
+        env:
+          EXPECTED: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$EXPECTED"
+          test "$(git hash-object conformance/verify-record-kind-marker-v1.mjs)" = 02a25cf774cde178aa9848a62cc9fe4b7f61e756
+          node conformance/verify-record-kind-marker-v1.mjs | tee /tmp/marker
+          grep -Fx '{"accepted":1266,"rejected":8098,"shapeChecks":4432,"mutationsDetected":2}' /tmp/marker
