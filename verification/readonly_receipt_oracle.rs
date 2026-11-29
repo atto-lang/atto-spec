@@ -39,6 +39,31 @@ fn check(backend: &str, fixture: &str, text: &str) -> Result<(), String> {
             return Err("LLVM fixture stack-object shape disagrees with receipt".into());
         }
     }
+    // Narrow CLIF structural check: one explicit stack slot with the
+    // expected payload size. This is not a complete CLIF parser.
+    if backend == "cranelift" {
+        let slots: Vec<_> = text.lines().filter_map(|line| {
+            let (name, decl) = line.trim().split_once(" = explicit_slot ")?;
+            Some((name, decl))
+        }).collect();
+        if slots.len() != 1 {
+            return Err("Cranelift fixture must contain one explicit stack slot".into());
+        }
+        let (slot, decl) = slots[0];
+        let size = decl.split(|ch: char| ch == ',' || ch.is_whitespace()).next()
+            .and_then(|n| n.parse::<usize>().ok());
+        if !slot.starts_with("ss") || !slot[2..].bytes().all(|b| b.is_ascii_digit())
+            || slot.len() == 2 || size != Some(payload) {
+            return Err("Cranelift fixture stack slot disagrees with receipt".into());
+        }
+        if !text.lines().any(|line| {
+            line.split_once(" = stack_addr.").is_some_and(|(_, operands)| {
+                operands.split(|ch: char| ch == ',' || ch.is_whitespace()).any(|word| word == slot)
+            })
+        }) {
+            return Err("Cranelift fixture does not reference the expected stack slot".into());
+        }
+    }
     Ok(())
 }
 fn read_text(path: &Path) -> Result<String, String> {
@@ -77,6 +102,8 @@ mod tests {
                 let receipt = line(prefix(b).unwrap(), payload, depth);
                 let text = if b == "llvm" {
                     format!("  %v0 = alloca [{} x i64], align 8\n{receipt}\n", payload / 8)
+                } else if b == "cranelift" {
+                    format!("    ss0 = explicit_slot {payload}, align = 8\n    v0 = stack_addr.i64 ss0\n{receipt}\n")
                 } else { format!("{receipt}\n") };
                 assert!(check(b, fixture, &text).is_ok());
             }
@@ -94,6 +121,17 @@ mod tests {
         }
         assert!(check("unknown", "ordinary", &good).is_err());
         assert!(check("forge-x86_64", "unknown", &good).is_err());
+    }
+    #[test]
+    fn clif_comment_is_not_sufficient_structural_evidence() {
+        let receipt = line("; ", 16, 3);
+        for wrong in [
+            receipt.clone(),
+            format!("ss0 = explicit_slot 24\nv0 = stack_addr.i64 ss0\n{receipt}"),
+            format!("ss0 = explicit_slot 16\nss1 = explicit_slot 16\nv0 = stack_addr.i64 ss0\n{receipt}"),
+            format!("ss0 = explicit_slot 16\nv0 = stack_addr.i64 ss1\n{receipt}"),
+            format!("ss0 = explicit_slot 16\n{receipt}"),
+        ] { assert!(check("cranelift", "ordinary", &wrong).is_err()); }
     }
     #[test]
     fn llvm_comment_is_not_sufficient_structural_evidence() {
