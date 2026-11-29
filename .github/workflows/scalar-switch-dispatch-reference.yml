@@ -6,6 +6,7 @@ on:
       - 'tests/scalar-switch-dispatch-reference.test.mjs'
       - 'tests/scalar-switch-table-bounds.smt2'
       - 'tests/scalar-switch-two-word-membership.smt2'
+      - 'tests/scalar-switch-mask-construction.smt2'
       - '.github/workflows/scalar-switch-dispatch-reference.yml'
   workflow_dispatch:
 permissions:
@@ -49,3 +50,11 @@ jobs:
           cat /tmp/switch-two-word.actual
           printf '%s\n' unsat unsat unsat unsat sat sat sat > /tmp/switch-two-word.expected
           diff -u /tmp/switch-two-word.expected /tmp/switch-two-word.actual
+      - name: Constant mask construction induction
+        run: |
+          set -euo pipefail
+          git hash-object tests/scalar-switch-mask-construction.smt2
+          z3 -smt2 tests/scalar-switch-mask-construction.smt2 > /tmp/switch-construction.actual
+          cat /tmp/switch-construction.actual
+          printf '%s\n' unsat unsat unsat unsat sat sat > /tmp/switch-construction.expected
+          diff -u /tmp/switch-construction.expected /tmp/switch-construction.actual
