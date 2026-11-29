@@ -10,6 +10,7 @@ on:
       - 'formal/record-key-domain-conversion-model.mjs'
       - 'formal/record-aot-cleanup-model.mjs'
       - 'formal/record-static-layout.smt2'
+      - 'formal/record-static-stride.smt2'
       - 'language/record-aot-zero-gc-qualification.md'
       - 'formal/record-capture-transaction-v3.md'
       - 'formal/record-colon-capture-v2.smt2'
@@ -68,5 +69,12 @@ jobs:
         run: |
           set -euo pipefail
           actual="$(z3 formal/record-static-layout.smt2)"
+          printf '%s\n' "$actual"
+          test "$actual" = "$(printf 'unsat\nunsat\nunsat\nsat\nsat')"
+
+      - name: Prove aggregate trailing padding and stride
+        run: |
+          set -euo pipefail
+          actual="$(z3 formal/record-static-stride.smt2)"
           printf '%s\n' "$actual"
           test "$actual" = "$(printf 'unsat\nunsat\nunsat\nsat\nsat')"
