@@ -57,6 +57,16 @@ This chapter adds where the frames live and who pays for them.
    that generation's code and that generation's state layout. A stack is never
    rewritten to new code (see section 3).
 
+### 2.1 Fixed continuation reservation profile (proposed)
+
+For a restricted execution profile, associate each live invocation or child task i with a conservative fixed reservation R(i), covering its maximum simultaneously live stack/continuation bytes and cleanup reserve. R(i) must include any temporary coexistence of native and materialized frames, alignment, metadata and runtime overhead charged by the profile. Do not infer R(i) from source call depth alone. If a backend cannot bound or account for any of these bytes, this profile cannot certify it.
+
+Maintain charged bytes C = sum of R(i) over all admitted, not physically released invocations, including running, suspended and cleanup phases. Admit a new reservation only when R(i) <= budget - C, using checked arithmetic. Parking, resuming and entering cleanup preserve the reservation: carrier release is not frame release. Refund exactly once, after cleanup and physical frame quiescence. A rejected admission changes neither live reservations nor charge. These rules apply independently of whether the backing storage is preallocated or dynamically admitted; zero allocation requires a separate proof of reuse.
+
+Induction over these abstract transitions proves 0 <= C <= budget and equality to the live reservation sum: admission adds one fitting reservation, phase changes preserve it, and release removes exactly one existing reservation. Since every live invocation's charged physical footprint is at most its reservation by assumption, the sum bounds simultaneously retained bytes. A runtime must separately prove identity/generation binding, atomic accounting, pin and cleanup quiescence, and target-specific footprint correspondence. The sequential model assumes valid invocation identities and quiescence before the release action; it is not a concurrent scheduler proof.
+
+The executable companion exhaustively explores all reachable states for three slots, independent weights 1 through 3, and budgets 0 through 9. It compares incremental accounting against recomputation from live slots after every permitted or rejected transition. It explicitly exercises parking, resuming, cleanup, release and exact-budget admission. This is an abstract bounded model plus an informal inductive argument, not compiler or runtime qualification.
+
 ## 3. Hot upgrade
 
 A hot upgrade replaces an actor incarnation's code generation `N` with `N+1`. The
