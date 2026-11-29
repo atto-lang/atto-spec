@@ -6,6 +6,7 @@ on:
       - 'tests/first-class-pattern-values-reference.test.mjs'
       - 'tests/pattern-closed-layout-bounds.smt2'
       - 'tests/pattern-lifetime-state-model.test.mjs'
+      - 'tests/pattern-multi-loan-induction.smt2'
       - '.github/workflows/first-class-pattern-values-reference.yml'
   workflow_dispatch:
 permissions:
@@ -45,3 +46,12 @@ jobs:
         run: |
           git hash-object tests/pattern-lifetime-state-model.test.mjs
           node --test tests/pattern-lifetime-state-model.test.mjs
+      - name: Multi-loan inductive conservation and reclaim accounting
+        shell: bash
+        run: |
+          set -euo pipefail
+          git hash-object tests/pattern-multi-loan-induction.smt2
+          z3 tests/pattern-multi-loan-induction.smt2 > /tmp/pattern-multi-loan.out
+          cat /tmp/pattern-multi-loan.out
+          printf 'unsat\nunsat\nunsat\nunsat\nunsat\nunsat\nunsat\nunsat\nunsat\nunsat\nsat\nsat\nsat\nsat\n' > /tmp/pattern-multi-loan.expected
+          diff -u /tmp/pattern-multi-loan.expected /tmp/pattern-multi-loan.out
