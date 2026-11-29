@@ -1,11 +1,13 @@
-# Scalar switch colon dispatch — proposed extension (2026-11-28)
+# Scalar switch colon dispatch — verification supplement (2026-11-28)
 
 Owner direction: switch should support concise grouped case labels and predicate cases and be easier to parse/optimize than general match. This is a proposed additive fast profile, not removal of the existing typed pattern-switch syntax in typed-match-switch-arms-v1.md or pipeline-control-subject-patterns-v1.md.
 
-## Statement syntax (candidate)
+## Statement syntax (aligned with candidate #352)
+
+The surface grammar is specified by the companion candidate #352; this supplement supplies independent dispatch refinement, SMT arithmetic and AOT evidence gates, not a second normative grammar. The procedural colon form uses `do switch subject over ... end` or `switch subject over { ... }`; bare unbraced colon arms without `do` are not admitted.
 ```atto
 fnc classify(int v): bool {
-    switch v over
+    do switch v over
         case 7, 8:
             return true;
         case v < 5:
@@ -32,7 +34,7 @@ const (fnc(int) => bool) f = 5 |> |int v| -> switch over
 end;
 const result: bool = f();
 ```
-Retain as a target pending owner decision on deferred/partial application. Existing eager value pipe invokes the unary lambda once with 5 and produces bool, not a callable; unary f cannot be called with zero args. The nested switch is not the immediate pipeline stage and cannot acquire an implicit subject from a distant pipe. Do not silently bind a missing subject or change callable arity or type. Canonical current semantic alternatives: use `switch v over` inside the lambda with a statement body, bind a unary callable and call `f(5)`, or use the immediate stage `5 |> switch |int v| over case 7 -> true, case 8 -> true, default -> v >= 5 end` (value arms). In the latter form a block return exits the enclosing callable; it is NOT a local value yield. A deferred zero-argument closure, if approved, must capture the input according to the ordinary ownership/effect rules and have zero-argument type; construction versus invocation effects must be explicit. Do not silently relax the accepted function-type signature delimiters.
+Retain as a target pending owner decision on deferred/partial application. Existing eager value pipe invokes the unary lambda once with 5 and produces bool, not a callable; unary f cannot be called with zero args. The nested switch is not the immediate pipeline stage and cannot acquire an implicit subject from a distant pipe. Do not silently bind a missing subject or change callable arity or type. Canonical current semantic alternatives: use `do switch v over ... end` inside the lambda with a statement body, bind a unary callable and call `f(5)`, or use the immediate stage `5 |> switch |int v| over case 7 -> true, case 8 -> true, default -> v >= 5 end` (value arms). In the latter form a block return exits the enclosing callable; it is NOT a local value yield. A deferred zero-argument closure, if approved, must capture the input according to the ordinary ownership/effect rules and have zero-argument type; construction versus invocation effects must be explicit. Do not silently relax the accepted function-type signature delimiters.
 
 ## Typed dispatch and optimization
 Use a restricted scalar switch AST and checked dispatch plan; do not implement by string rewrites or runtime eval. Evaluate the subject once, even on default-only dispatch. A contiguous block of fixed, side-effect-free, same-domain scalar labels can be lowered to a comparison chain, balanced search, jump table, Wasm br_table or JS switch as appropriate, but never move tests across a predicate/guard/effect barrier. A table must check signed bounds and use checked index arithmetic before indexing; a sparse range must not allocate a dense table. Duplicate/overlap and nominal equality checks precede optimization. No table for unproved equality, unknown dynamic values, or effectful comparisons. Preserve selected arm identity, not just the final scalar (the example has multiple true cases), ordered predicate trace, default, scope and cleanup. Rich structural/ADT/destructuring and reusable Pattern descriptors remain match capabilities; existing typed switch compatibility is not removed. A simpler grammar and potentially faster scalar dispatch do not imply measured parsing or runtime speedup. Benchmark parser and guest separately with dense/sparse labels, negative and extreme values, cold/warm execution, and report code size.
@@ -50,7 +52,7 @@ Lemma 1: sequentially visiting B either returns T_B(s) with no predicate observa
 
 Lemma 2: a singleton predicate barrier is evaluated once on the same snapshot/environment; on true it selects the identical arm; on false it yields the identical observable continuation. If it diverges or throws, neither implementation reaches a later block.
 
-Theorem: induct over the number of blocks. Empty suffix selects the same default or no-match. For a nonempty suffix, Lemma 1 or 2 gives identical selection or identical continuation state and trace. On continuation apply the induction hypothesis. Subject evaluation precedes both dispatch paths exactly once. The original checked lexical arm body and cleanup remain unchanged. This proves abstract dispatch equivalence under the stated assumptions, not purity, bounds, source legality or production compiler refinement. The finite model checks a restricted instantiation; no SMT solver was executed.
+Theorem: induct over the number of blocks. Empty suffix selects the same default or no-match. For a nonempty suffix, Lemma 1 or 2 gives identical selection or identical continuation state and trace. On continuation apply the induction hypothesis. Subject evaluation precedes both dispatch paths exactly once. The original checked lexical arm body and cleanup remain unchanged. This proves abstract dispatch equivalence under the stated assumptions, not purity, bounds, source legality or production compiler refinement. The finite model checks a restricted instantiation; the separate arithmetic model below was executed by Z3.
 
 ## Zero-GC and full-AOT implementation gate
 
