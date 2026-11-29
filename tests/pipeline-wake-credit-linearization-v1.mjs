@@ -7,12 +7,12 @@ function verifyWakeCreditReuse(){
   let t={...s},admitted=false;
   if(e==="reserve"&&s.phase==="empty"&&!s.closed&&s.g<2){t.g++;t.phase="reserved";t.issued|=1<<t.g;}
   else if(e==="transfer"&&s.phase==="reserved"&&!s.closed)t.phase="transferred";
-  else if(e==="close"&&!s.closed){t.closed=true;if(s.phase==="reserved"||s.phase==="ready")t.phase="empty";}
-  else if(e==="consume"&&s.phase==="ready"&&(!s.closed||mut==="callback-after-close")){t.phase="running";t.callbacks|=1<<s.g;admitted=true;}
+  else if(e==="close"&&!s.closed){t.closed=true;if(s.phase==="reserved"||(s.phase==="ready"&&mut!=="retain-ready-after-close"))t.phase="empty";}
+  else if(e==="consume"&&s.phase==="ready"&&!s.closed){t.phase="running";t.callbacks|=1<<s.g;admitted=true;}
   else if(e==="recycle"&&s.phase==="running")t.phase="empty";
   else if(e.includes(":")){
    const [kind,raw]=e.split(":"),g=Number(raw);
-   if((g===s.g||mut==="ignore-generation")&&(s.phase==="transferred"||(mut==="duplicate-publication"&&s.phase==="ready"))){
+   if((s.issued&(1<<g))&&(g===s.g||mut==="ignore-generation")&&(s.phase==="transferred"||(mut==="duplicate-publication"&&s.phase==="ready"))){
     admitted=true;
     if(kind==="abort"||s.closed)t.phase="empty";
     else {t.phase="ready";t.published|=1<<s.g;}
@@ -40,7 +40,7 @@ function verifyWakeCreditReuse(){
   }return {states:q.length,checks,bad:null};
  }
  const baseline=explore("");if(baseline.bad)throw Error(JSON.stringify(baseline));
- const mutants={};for(const m of ["ignore-generation","duplicate-publication"]){mutants[m]=explore(m);if(!mutants[m].bad)throw Error(m);}
+ const mutants={};for(const m of ["ignore-generation","duplicate-publication","retain-ready-after-close"]){mutants[m]=explore(m);if(!mutants[m].bad)throw Error(m);}
  return {baseline,mutants};
 }
 console.log(JSON.stringify(verifyWakeCreditReuse(),null,2));
