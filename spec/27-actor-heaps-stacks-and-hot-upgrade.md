@@ -67,6 +67,14 @@ Induction over these abstract transitions proves 0 <= C <= budget and equality t
 
 The executable companion exhaustively explores all reachable states for three slots, independent weights 1 through 3, and budgets 0 through 9. It compares incremental accounting against recomputation from live slots after every permitted or rejected transition. It explicitly exercises parking, resuming, cleanup, release and exact-budget admission. This is an abstract bounded model plus an informal inductive argument, not compiler or runtime qualification.
 
+### 2.2 Invocation generation refinement (proposed)
+
+A reservation slot may be reused only after the preceding invocation has completed cleanup and physical release. Each admission advances a nonwrapping generation. A phase transition or refund applies only to the live slot and its matching generation. The identity is part of the runtime's checked invocation record, not a guest-supplied authority. At generation exhaustion a slot cannot be admitted again within this profile; a separately verified incarnation/identity transition is required. Do not reuse a counter by wrapping it.
+
+Induction on linearized abstract transitions preserves both the charge invariant in section 2.1 and monotonic generation. Admission advances the generation while adding exactly one fitting reservation. Other valid transitions preserve the generation, and release removes precisely the matching live reservation. Rejected transitions leave the abstract state unchanged. Consequently a previously released generation cannot affect a later reservation, and a slot never receives two concurrent reservations. This assumes atomic transitions, independent identity admission and physical quiescence before release. It does not prove lock-free memory ordering, asynchronous I/O cancellation, or target frame byte bounds.
+
+The executable reference compares an incremental transition implementation with an independent phase-indexed relation and recomputed charge for all reachable states with two slots, weights 1/2, budgets 0 through 4, and generation cap 3. The finite cap is a verification parameter, not a production generation width.
+
 ## 3. Hot upgrade
 
 A hot upgrade replaces an actor incarnation's code generation `N` with `N+1`. The
