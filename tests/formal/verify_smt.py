@@ -9,6 +9,7 @@ import sys
 
 # Git blob identity, number of UNSAT proof obligations, SAT negative controls.
 MANIFEST = {
+    'pipeline-cfg-join-identity-v1.smt2': ('64fbbfd1d1235c6e76d6966dc4fef03604654039', 4, 2),
     'native-array-return-transaction-v1.smt2': ('9b42ab78bb134c58764183ffea882d637fc1318d', 4, 3),
     'pipeline-capture-linearity-v1.smt2': ('f2f8adc26019ec513185d2ec84b6233ef500d46b', 4, 2),
     'pipeline-generation-exhaustion-v1.smt2': ('773eb8d5cedb04124544adbf6893cc41f0297697', 4, 2),
