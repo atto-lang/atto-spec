@@ -51,6 +51,40 @@ function verifyCaptureLifetimes() {
     }
     throw Error("unknown action");
   }
+  // Independent admission table: validity is necessary but not sufficient;
+  // every legal transition must also be present, including scalar actions during retirement.
+  function admitted(s,a) {
+    const v=s.slots[a.i], owned=v!=null&&v.actor===a.actor;
+    const open=s.phase==="open", local=a.actor===0;
+    const held=s.slots.filter(x=>x?.kind==="shared"||x?.kind==="unique");
+    const empty=v===null, scalar=v?.kind==="scalar";
+    const localLive=owned&&local&&open&&v.generation===s.generation;
+    switch(a.op) {
+      case "begin_retire": return local&&open;
+      case "finish_retire": return local&&s.phase==="retiring"&&held.length===0;
+      case "close": return local&&open&&held.length===0;
+      case "reopen": return local&&s.phase==="closed"&&s.generation===0;
+      case "bind_scalar": return empty;
+      case "bind_shared": return empty&&local&&open&&held.every(x=>x.kind==="shared");
+      case "bind_unique": return empty&&local&&open&&held.length===0;
+      case "drop": return owned;
+      case "invoke_read": return owned&&scalar||localLive;
+      case "invoke_write": return localLive&&v.kind==="unique";
+      case "copy": return owned&&s.slots[a.j]===null&&(scalar||localLive&&v.kind==="shared"&&a.dest===a.actor);
+      case "move": return owned&&s.slots[a.j]===null&&(scalar||localLive&&a.dest===a.actor);
+      default: throw Error("unknown admission action");
+    }
+  }
+  function checkedEdge(s,a,r) {
+    return admitted(s,a)===(r!==null)&&(r===null||edge(s,a,r));
+  }
+  function observe(s,a,implementation=transition) {
+    const before=JSON.stringify(s);
+    const result=implementation(s,a);
+    if(JSON.stringify(s)!==before)throw Error("source state mutation "+JSON.stringify(a));
+    if(!checkedEdge(s,a,result))throw Error("admission/edge mismatch "+JSON.stringify({s,a}));
+    return result;
+  }
   function edge(s,a,result){
     const n=result.state;
     if(!valid(n))return false;
@@ -70,11 +104,12 @@ function verifyCaptureLifetimes() {
     if(a.op==="copy"||a.op==="move")return result.event===a.op&&s.slots[a.j]===null&&same(n.slots[a.j],{...v,actor:a.dest})&&(v.kind==="scalar"||a.dest===v.actor&&s.phase==="open")&&(a.op==="move"?w===null:v.kind!=="unique"&&same(v,w));
     return false;
   }
-  const states=[initial],seen=new Set([JSON.stringify(initial)]),witness=new Set();let accepted=0,denied=0;
+  const states=[initial],seen=new Set([JSON.stringify(initial)]),witness=new Set();let accepted=0,denied=0; const missing=new Map();
   for(let index=0;index<states.length;index++){
     const s=states[index];if(!valid(s))throw Error("invalid state");
     for(const a of actions){
-      const r=transition(s,a),v=s.slots[a.i];
+      const r=observe(s,a),v=s.slots[a.i];
+      if(r!==null&&!missing.has(a.op))missing.set(a.op,[s,a]);
       if(r===null){
         denied++;
         if(a.op==="copy"&&v?.kind==="unique"&&v.actor===a.actor&&a.dest===a.actor&&s.slots[a.j]===null&&s.phase==="open")witness.add("unique_copy_denied");
@@ -110,6 +145,20 @@ function verifyCaptureLifetimes() {
     [unique,{op:"bind_shared",actor:0,i:1},{state:{...unique,slots:[unique.slots[0],shared.slots[0],null]},event:"bind"}]
   ];
   for(const [s,a,r] of mutations)if(edge(s,a,r))throw Error("mutation survived "+JSON.stringify(a));
-  return {reachable_states:seen.size,accepted,denied,required_witnesses:witness.size,negative_controls:mutations.length};
+  if(missing.size!==12)throw Error("missing action-family coverage");
+  for(const [s,a] of missing.values())if(checkedEdge(s,a,null))throw Error("missing transition survived "+JSON.stringify(a));
+  const clone=s=>JSON.parse(JSON.stringify(s));
+  const purityControls=[
+    [initial,{op:"begin_retire",actor:1},(s,a)=>{s.phase="retiring";return null;}],
+    [shared,{op:"invoke_read",actor:1,i:0},(s,a)=>{s.slots[0].actor=1;return null;}],
+    [shared,{op:"drop",actor:0,i:0},(s,a)=>{const r=transition(s,a);s.slots[0]=null;return r;}],
+    [unique,{op:"invoke_write",actor:0,i:0},(s,a)=>{const r=transition(s,a);s.slots[0].generation=1;return r;}]
+  ];
+  for(const [s,a,mutant] of purityControls){
+    let caught=false;
+    try{observe(clone(s),a,mutant);}catch(e){if(!String(e).includes("source state mutation"))throw e;caught=true;}
+    if(!caught)throw Error("source mutation survived "+JSON.stringify(a));
+  }
+  return {reachable_states:seen.size,accepted,denied,required_witnesses:witness.size,negative_controls:mutations.length+missing.size+purityControls.length,missing_transition_controls:missing.size,source_mutation_controls:purityControls.length};
 }
 console.log(JSON.stringify(verifyCaptureLifetimes()));
