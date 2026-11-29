@@ -1,6 +1,6 @@
 # Control-flow delimited subjects and pipeline subject patterns v1
 
-Status: language-owner-approved syntax direction; implementation and guest execution not verified.
+Status: language-owner-approved syntax direction, including flat control-flow patterns and input-first unwind aliases below; implementation and guest execution not verified. Earlier v1 rejection of flat direct control-flow headers is historical and superseded by the 2026-11-28 revision.
 
 ## Syntax
 
@@ -287,3 +287,7 @@ Both keyword-first and input-first registration spellings are valid language tar
 ```
 
 Normalize each input-first statement to the same checked registration IR as its keyword-first equivalent, including the balanced parenthesized factory form. The registration keyword is contextual at the direct pipeline RHS; the two arrows retain ordinary right-nested factory/callback meaning. Evaluate the incoming value once at registration, register only on successful capture, and invoke the inner callback only at the existing unwind/recovery point. The callback's return is not a pipeline result. Preserve the existing statement-only registration contract; this approval does not imply arbitrary chaining after registration, use as an expression producing a value, or new unwind/error capabilities. Formatter should preserve either valid orientation by default; an explicit style lint may recommend keyword-first without changing semantics or making the alternative a compile error. Require equivalent checked IR, exact trace comparisons (capture timing, LIFO, failed registration, normal exit, eligible recovery, cleanup once), negative callback arity/effect/escape tests, and no synthetic managed allocations across supported AOT backends. No compiler implementation or executed tests claimed by this amendment.
+
+### Bounded reference verification receipt
+
+`tests/pipeline-binding-unwind-model-v1.mjs` enumerates all registration sequences of length 0–5 over defer/recover and capture success/failure, with three terminal modes (normal, raise, cancel). An operational slot-stack machine is compared to an independently computed maximal-success-prefix trace oracle for each of the three spellings. It also compares static tuple projection paths to recursive traversal for flat, discarded and nested patterns over integer triples in [-3,3]. Local JavaScript isolate execution: 4,095 schedules, 12,285 orientation checks, 1,029 projection comparisons; 9,018 mutant/schedule pairs detected across early invocation, partial registration, FIFO and missing release. This is a bounded abstract model of consuming recovery and cleanup, not a complete error-effect semantics, solver proof, parser, guest execution or zero-allocation measurement. Mixed recovery delegation, failed callbacks, arbitrary ownership graphs, suspension and actual compiler lowering remain separate obligations.
