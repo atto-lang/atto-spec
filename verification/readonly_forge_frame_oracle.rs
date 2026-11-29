@@ -49,6 +49,6 @@ mod tests{
     use super::*;
     const X:&str="oresforge_entry:\npushq %r12\npushq %r13\nsubq $24, %rsp\nmovq %rsp, %r12\ncall .Lro_0\naddq $24, %rsp\npopq %r13\npopq %r12\nret\n.Lro_overflow:\nud2\n";
     const A:&str="oresforge_entry:\nstp x29, x30, [sp, #-16]!\nstp x19, x20, [sp, #-16]!\nsub sp, sp, #16\nmov x19, sp\nbl .Lro_0\nadd sp, sp, #16\nldp x19, x20, [sp], #16\nldp x29, x30, [sp], #16\nret\n.Lro_overflow:\nbrk #0\n";
-    #[test]fn known_patterns(){assert_eq!(check("x86_64","ordinary",X),Ok(48));assert_eq!(check("arm64","leaf",A),Ok(48));assert_eq!(check("arm64","wide",&A.replace("#16\nmov","#32\nmov").replace("#16\nldp","#32\nldp")),Ok(64));}
+    #[test]fn known_patterns(){assert_eq!(check("x86_64","ordinary",X),Ok(48));assert_eq!(check("arm64","leaf",A),Ok(48));assert_eq!(check("arm64","wide",&A.replace("sub sp, sp, #16","sub sp, sp, #32").replace("add sp, sp, #16","add sp, sp, #32")),Ok(64));}
     #[test]fn inconsistent_patterns(){for x in [X.replace("subq $24","subq $16"),X.replace("addq $24","addq $16"),format!("{X}\noresforge_entry:")]{assert!(check("x86_64","ordinary",&x).is_err())}assert!(check("arm64","ordinary",X).is_err());assert!(check("x86_64","unknown",X).is_err());}
 }
