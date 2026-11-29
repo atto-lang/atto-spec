@@ -1,11 +1,13 @@
 // Reduced candidate grammar, host-only. No lexer or compiler proof.
 function verify(){
  const grammar={
- E:[["id"],["num"],["(","E",")"],["{","F","}"],[".","{","O","}"],["{","|","O","|","}"],["(","F",")"],["(",":",")"],["(",":",",","NF",")"],["{","M","}"],["{","}"]],
+ E:[["id"],["num"],["(","E",")"],["{","F","}"],[".","{","O","}"],["{","|","O","|","}"],["(","F",")"],["(",":",")"],["{",":","}"],["{",":",",","BF","}"],["(",":",",","NF",")"],["{","M","}"],["{","}"]],
  O:[[],["F"]],
  F:[["I"],["I",",","F"]],
  NF:[["NI"],["NI",",","NF"]],
  NI:[["I"],["id"]],
+ BF:[["BI"],["BI",","],["BI",",","BF"]],
+ BI:[["NI"],["str","=","E"]],
  I:[[":","id"],["id",":","E"],["id","=","E"]],
  M:[["J"],["J",",","M"]],
  J:[["str","=>","E"]],
@@ -31,9 +33,11 @@ function verify(){
   return {d,totals};
  }
  const ok=(v,msg)=>{if(!v)throw Error(msg)};
- const base=derive(grammar,10);
+ const base=derive(grammar,12);
  ok(base.totals.E.ambiguous===0&&base.totals.C.ambiguous===0,"grammar overlap");
  const vectors=[
+ ["E","{ : , id : { : , : id , id } }",true],["E","{ : , id : { : id , id } }",false],["E","{ : , id : { str => num } }",true],["E","{ : , id , str => num }",false],["E","{ : , id , , id }",false],["E","{ : , id , id : { : } , }",true],["C","id ( { : } , { } )",true],["C","id ( { : , id } , num )",true],["C","id ( { : , } )",false],
+ ["E","{ : }",true],["E","{ : , id , }",true],["E","{ : , : id , }",true],["E","{ : , id , : id , }",true],["E","{ : , , }",false],["E","{ : , id , , }",false],["E","{ : , id : { : , id , } , }",true],["C","id ( { : , id , } )",true],["E","{ : , str = num , }",true],["E","{ : , }",false],["E","{ : , id }",true],["E","{ : , : id }",true],["E","{ : , id , id }",true],["E","{ : , : id , id }",true],["E","{ : , id , id = num }",true],["E","{ : , str = num }",true],["E","{ : , str => num }",false],["E","{ : , str : num }",false],["E","{ : , num }",false],["E","{ : , id : { : } }",true],["E","{ : , id : { : , id } }",true],["E","{ id : { : } }",true],["E","{ | : , id | }",false],["E",". { : , id }",false],["E","{ : id , id }",false],["C","id ( { : } )",true],["C","id ( { : , id , : id } )",true],["C","id ( : , id )",false],
  ["E","{ : id }",true],["E","{ : id , : id }",true],
  ["E",". { : id }",true],["E","{ | : id | }",true],
  ["E","( : id )",true],["E","( : id , id )",false],["E","{ : id , id }",false],["E",". { : id , id }",false],["E","( : , id , id )",true],["E","( : , : id , id )",true],["C","id ( ( : id , id ) )",false],["E","( : , : id )",true],["E","( : , id )",true],["E","( : , id , : id )",true],["E","( : , id , id = num )",true],["E","( : , num )",false],["C","id ( ( : , id ) )",true],
@@ -47,6 +51,16 @@ function verify(){
  for(const [sym,s,want] of vectors){const n=s.split(" ").length;const result=base.d(sym,n).get(s)||0;ok(result===Number(want),s);}
  const mutant={...grammar,E:[...grammar.E,[":","id"]]};
  const bad=derive(mutant,7);ok(bad.d("E",4).get("( : id )")===2,"missing ambiguity witness");
+ // Countermodels: each weakening must admit a known forbidden token string.
+ const weakenings=[
+  [{...grammar,F:[...grammar.F,["id"]]},"{ : id , id }"],
+  [{...grammar,BF:[...grammar.BF,[]]},"{ : , }"],
+  [{...grammar,BI:[...grammar.BI,["str","=>","E"]]},"{ : , str => num }"]
+ ];
+ for(const [g,s] of weakenings){
+  const n=s.split(" ").length;
+  ok(!base.d("E",n).has(s)&&derive(g,n).d("E",n).has(s),"missing weakening witness "+s);
+ }
  // Abstract normalized key = identifier-domain admission, not key rewriting.
  const id=/^[A-Za-z_][A-Za-z0-9_]*$/;
  const keys=["x","X","first-name"," first ","é","e\u0301","return"];
@@ -61,7 +75,7 @@ function verify(){
  ok(capture("p").p===pair,"capture must not collapse pair");
  ok(capture("v").v===env.v,"capture evaluates whole binding");
  ok(({v:capture("v")}).v.v.x===5,"nested capture adds a layer");
- return {derivations:base.totals,controls:vectors.length,keyDomainChecks:domainChecks,mutantAmbiguity:"( : id )",valueChecks:5};
+ return {derivations:base.totals,controls:vectors.length,keyDomainChecks:domainChecks,mutantAmbiguity:"( : id )",valueChecks:5,braceWeakeningWitnesses:weakenings.length};
 }
 console.log(JSON.stringify(verify(),null,2));
 
