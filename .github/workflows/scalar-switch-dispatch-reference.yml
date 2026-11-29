@@ -6,6 +6,7 @@ on:
       - 'tests/scalar-switch-dispatch-reference.test.mjs'
       - 'tests/scalar-switch-table-bounds.smt2'
       - 'tests/scalar-switch-two-word-membership.smt2'
+      - 'tests/scalar-switch-native-mask.c'
       - 'tests/scalar-switch-mask-construction.smt2'
       - '.github/workflows/scalar-switch-dispatch-reference.yml'
   workflow_dispatch:
@@ -58,3 +59,14 @@ jobs:
           cat /tmp/switch-construction.actual
           printf '%s\n' unsat unsat unsat unsat sat sat > /tmp/switch-construction.expected
           diff -u /tmp/switch-construction.expected /tmp/switch-construction.actual
+      - name: Native C11 mask refinement (host only)
+        run: |
+          set -euo pipefail
+          git hash-object tests/scalar-switch-native-mask.c
+          for cc in gcc clang; do
+            for opt in 1 2; do
+              "$cc" -std=c11 -Wall -Wextra -Werror -O"$opt" -fsanitize=address,undefined -fno-sanitize-recover=all tests/scalar-switch-native-mask.c -o "$RUNNER_TEMP/native-mask"
+              "$RUNNER_TEMP/native-mask" | tee "$RUNNER_TEMP/native-mask.log"
+              grep -Fx 'NATIVE_MASK_REFINEMENT groups=8200 checks=573602 range_mutants=3208 word_mutants=16917 rejected=5' "$RUNNER_TEMP/native-mask.log"
+            done
+          done
