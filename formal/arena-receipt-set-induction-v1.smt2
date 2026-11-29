@@ -1,6 +1,7 @@
 ; Arbitrary finite active receipt set, no fixed slot count.
 ; Linearized single-incarnation model; no memory-order or liveness claim.
-(set-logic QF_AUFLIA)
+; Z3 4.8.12 requires ALL for constant-array syntax.
+(set-logic ALL)
 (declare-const live (Array Int Bool))
 (declare-const next Int)
 (declare-const writer Int)
