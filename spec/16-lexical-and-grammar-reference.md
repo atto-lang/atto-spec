@@ -222,6 +222,10 @@ Only the first two forms run on free functions today. See [chapter 19](19-observ
 
 **PROPOSED** formatter rule: the formatter keeps the form the author wrote and does not rewrite one into another.
 
+### Zero-arity lambda expressions
+
+In expression-start position, `-> expression`, `-> { statements; }`, `|| { statements; }`, and `{ -> statements; }` denote zero-parameter lambdas. Infix arrows and boolean OR retain their existing grammar. `const v = -> "foo";` infers the callable result type; `const ((). -> String) v = -> "foo";` groups the explicit callable type. See [normative lambda grammar](../language/lambda-return-types-v1.md#zero-arity-lambda-shorthand-393).
+
 ### Candidate comma and inline lambda forms
 
 The versioned comma-body candidate is documented in [chapter 03](03-functions-and-effects.md#comma-callable-bodies-versioned-candidate). In the existing profile `::` remains a header delimiter, including after return-first effects. In a separately admitted profile, name-first `-> T :: ... end` sequences top-level comma items and returns its final expression; unmarked semicolon bodies require explicit return. Reject empty/trailing items, terminal declarations in non-void bodies and ambiguous inline argument commas.
