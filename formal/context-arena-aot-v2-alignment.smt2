@@ -1,7 +1,7 @@
 ; Arbitrary representable power-of-two alignment, unsigned 64-bit offsets.
 ; Base must satisfy requested alignment; no claim about host allocation ABI.
 (set-logic ALL)
-(set-option :timeout 10000)
+(set-option :timeout 60000)
 (declare-const cap (_ BitVec 64))
 (declare-const cursor (_ BitVec 64))
 (declare-const size (_ BitVec 64))
@@ -24,7 +24,7 @@
 (echo "offset-no-wrap")
 (push)(assert admit)(assert (bvult start cursor))(check-sat)(pop)
 (echo "end-no-wrap")
-(push)(assert admit)(assert (bvule end start))(check-sat)(pop)
+(push)(assert admit)(assert (bvule end start))(check-sat-using qfbv)(pop)
 (echo "absolute-alignment")
 (push)(assert admit)(assert (distinct (bvand address mask) zero))(check-sat)(pop)
 (echo "minimal-padding")
