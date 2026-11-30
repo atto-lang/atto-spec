@@ -410,6 +410,60 @@
       "disposition": "rejected",
       "expected": "invalid explicit selector; no silent omission",
       "execution": "NOT_EXECUTED"
+    },
+    {
+      "id": "GV046",
+      "policy": "auto",
+      "scenario": "nonnegative_index_less_than_same_ssa_length",
+      "proof_result": "proved",
+      "disposition": "elided",
+      "expected": "valid source-bound proof may remove index check",
+      "execution": "NOT_EXECUTED"
+    },
+    {
+      "id": "GV047",
+      "policy": "auto",
+      "scenario": "transitive_strict_index_order",
+      "proof_result": "proved",
+      "disposition": "elided",
+      "expected": "nonnegative index with i <= j < length",
+      "execution": "NOT_EXECUTED"
+    },
+    {
+      "id": "GV048",
+      "policy": "auto",
+      "scenario": "nonstrict_index_upper_bound",
+      "proof_result": "unknown",
+      "disposition": "retained",
+      "expected": "equality at length remains invalid",
+      "execution": "NOT_EXECUTED"
+    },
+    {
+      "id": "GV049",
+      "policy": "auto",
+      "scenario": "relational_fact_wrong_length_identity",
+      "proof_result": "unknown",
+      "disposition": "retained",
+      "expected": "new length SSA identity cannot reuse proof",
+      "execution": "NOT_EXECUTED"
+    },
+    {
+      "id": "GV050",
+      "policy": "strict",
+      "scenario": "relational_strict_cycle_vacuity",
+      "proof_result": "unknown",
+      "disposition": "rejected",
+      "expected": "contradiction is not proof coverage; separate reachability proof required",
+      "execution": "NOT_EXECUTED"
+    },
+    {
+      "id": "GV051",
+      "policy": "auto",
+      "scenario": "relational_fact_on_only_one_incoming_edge",
+      "proof_result": "unknown",
+      "disposition": "retained",
+      "expected": "no proof from incomplete incoming edges",
+      "execution": "NOT_EXECUTED"
     }
   ]
 }
