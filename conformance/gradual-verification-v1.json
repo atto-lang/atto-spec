@@ -2,7 +2,7 @@
   "schema": "atto.gradual-verification.target.v1",
   "status": "TARGET_ONLY",
   "guest_execution": "NOT_EXECUTED",
-  "note": "Consolidated #424/#425 target expectations. Surface policy spellings are provisional; report, search and enforcement are independent internal axes. Certification is a separate stronger evidence requirement, not a v1 CLI promise. Not executable guest fixtures.",
+  "note": "Consolidated target expectations; not executable compiler guest fixtures. Loop termination is a separately selected future property, not required by ordinary v1.",
   "cases": [
     {
       "id": "GV001",
@@ -463,6 +463,78 @@
       "proof_result": "unknown",
       "disposition": "retained",
       "expected": "no proof from incomplete incoming edges",
+      "execution": "NOT_EXECUTED"
+    },
+    {
+      "id": "GV052",
+      "policy": "auto",
+      "scenario": "counted_loop_inductive_index_and_increment",
+      "proof_result": "proved",
+      "disposition": "elided",
+      "expected": "only after source-bound initiation, preservation, checked increment, and all incoming/backedge proofs",
+      "execution": "NOT_EXECUTED"
+    },
+    {
+      "id": "GV053",
+      "policy": "auto",
+      "scenario": "loop_inclusive_upper_guard",
+      "proof_result": "unknown",
+      "disposition": "retained",
+      "expected": "index equal to length is invalid",
+      "execution": "NOT_EXECUTED"
+    },
+    {
+      "id": "GV054",
+      "policy": "strict",
+      "scenario": "loop_invariant_not_preserved",
+      "proof_result": "unknown",
+      "disposition": "rejected",
+      "expected": "increment by two can violate the proposed invariant",
+      "execution": "NOT_EXECUTED"
+    },
+    {
+      "id": "GV055",
+      "policy": "strict",
+      "scenario": "loop_initialization_fails_invariant",
+      "proof_result": "unknown",
+      "disposition": "rejected",
+      "expected": "negative length invalidates initiation",
+      "execution": "NOT_EXECUTED"
+    },
+    {
+      "id": "GV056",
+      "policy": "auto",
+      "scenario": "loop_length_identity_changed",
+      "proof_result": "unknown",
+      "disposition": "retained",
+      "expected": "old invariant cannot prove a new collection length",
+      "execution": "NOT_EXECUTED"
+    },
+    {
+      "id": "GV057",
+      "policy": "strict",
+      "scenario": "loop_rank_not_decreasing",
+      "proof_result": "unknown",
+      "disposition": "rejected",
+      "expected": "if termination is selected and supported, no proof credit for nondecreasing rank",
+      "execution": "NOT_EXECUTED"
+    },
+    {
+      "id": "GV058",
+      "policy": "auto",
+      "scenario": "loop_analysis_budget_exhausted",
+      "proof_result": "timeout",
+      "disposition": "retained",
+      "expected": "bounded analysis must preserve checks",
+      "execution": "NOT_EXECUTED"
+    },
+    {
+      "id": "GV059",
+      "policy": "strict",
+      "scenario": "loop_backedge_missing_from_proof",
+      "proof_result": "unknown",
+      "disposition": "rejected",
+      "expected": "all reachable backedges must be covered",
       "execution": "NOT_EXECUTED"
     }
   ]
