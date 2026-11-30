@@ -1,0 +1,82 @@
+# Gradual formal verification v1 — adoption and soundness contract
+
+**Status:** owner-directed design requirement (2026-11-30): verification is a first-class capability but must be incrementally adoptable in an existing project. Concrete syntax and CLI spelling below are proposals, not ratified grammar or implementation claims. All backend execution remains NOT_EXECUTED for this change.
+
+## 1. Non-negotiable semantic floor
+
+Ordinary checked AttoLang remains a supported default indefinitely. No user is required to annotate every function, module or dependency to start a project. Existing typing, definite initialization, ownership/borrow checking, actor isolation, capability/effect checks and checked arithmetic are not optional. Preserve the existing numeric error identities and evaluation order in [checked i64](../language/checked-i64-arithmetic-v1.md) and [failure semantics](../spec/07-errors-and-failure.md). A proof may eliminate a check only for executions on which it is established impossible to fail; it must not change observable effects, exception ordering or cleanup. No proof annotation grants host authority, makes unsafe code safe, or changes ownership rules.
+
+A verifier runs at build time; AOT artifacts need no solver or GC merely because verification was used. Debug and release modes preserve the same admitted language semantics. Unsupported proof features must not be silently ignored.
+
+## 2. Independent policy axes
+
+Do not confuse the selection scope, the required properties, the enforcement policy and evidence strength.
+
+- Scope: expression/assertion, callable, actor handler, type invariant, module, package, or project. Selection may be configured externally with stable compiler-resolved identities; no new source keywords required for the first release.
+- Properties: arithmetic/bounds/conversions first, then explicit contracts, effects, resources, ownership-linked facts, protocol/liveness and termination as separately admitted.
+- Policy: checked (default; optionally prove and optimize), report (audit, no new proof-based rejection), require (specified obligations must be proved), certify (require authenticated evidence plus any separately specified independent proof checking). No blanket theorem of correctness is implied.
+- Evidence: distinguish proven, disproven (counterexample), unknown, timeout, unsupported, not attempted, and assumed. Distinguish unreachable/vacuous obligations from nonvacuous proofs, and mathematical proof from backend refinement and executed conformance.
+
+Package defaults may be tightened at narrower scopes. A weaker local policy cannot silently waive a required release/profile guarantee. Explicit exceptions must be visible in policy and evidence; they never weaken baseline safety. A project can gradually ratchet selected scopes/properties, not only increase a global percentage.
+
+Illustrative configuration (not a final manifest schema):
+```toml
+[verification]
+default = "checked"
+
+[[verification.rules]]
+scope = "payments::calculate_total"
+policy = "require"
+properties = ["arithmetic", "bounds"]
+
+[[verification.rules]]
+scope = "protocol"
+policy = "report"
+```
+
+An ordinary function may contain no verification annotations at all. Existing proof-capable frontends should establish cheap obligations from typed CFG/SSA and inferred facts before using a solver. A timeout or unknown is never a proof. In checked/report code preserve existing checked behavior, including caught failures; in require/certify, unresolved required obligations reject admission with a diagnostic. Missing analysis is not proof coverage.
+
+## 3. Mixed-mode interoperability
+
+Verification policies are not different language editions or different calling conventions. A checked caller may call a verified callee and vice versa. A checked caller entering a callee whose proof relies on a precondition must establish it statically or enforce it at the boundary under the eventual contract semantics; otherwise reject the boundary. A verified caller must not assume an unchecked callee's advertised postcondition/effect/resource property without an admissible proof or an adequate checked boundary. For FFI, reflection, dynamic dispatch and imported artifacts use conservative summaries, explicit trusted assumptions or verified wrappers. Unknown transitive effects invalidate a corresponding required proof, not an unrelated ordinary checked call. Runtime validation may establish a fact for the normal continuation only, not absence of the boundary failure itself. Contracts must not be silently discarded at linking, optimization or hot reload.
+
+Example (existing syntax, no new annotations needed):
+```atto
+pub fnc divide(int a, int b): int {
+    return a / b;
+}
+```
+Checked mode retains zero divisor and signed-min / -1 overflow behavior. A require rule demanding total arithmetic safety rejects this unconstrained function, but a function with sufficient guards can be admitted after proof. Deliberately handled arithmetic failure is legal ordinary behavior; a proof of correct handling is distinct from a proof that failure cannot occur.
+
+## 4. Implementation and evidence
+
+Reuse [research tracker #271](https://github.com/atto-lang/atto-spec/issues/271), existing refinement descriptors, [shared checked arithmetic proof contract #148](https://github.com/atto-lang/atto-common-source/pull/148), [LLVM source-derived division obligations #955](https://github.com/atto-lang/atto-source.llvm/pull/955), [pinned solver replay #263](https://github.com/atto-lang/atto-platform-conformance/pull/263) and [authenticated assurance ledger #169](https://github.com/atto-lang/atto-platform-conformance/issues/169). These are coordination anchors, not assertions of merge or implementation status. Audit their exact implementations before extending; do not fork a competing proof IR or approval ledger.
+
+Rust-first shared proof services (possibly a future atto-verify.rs repository) should consume versioned typed facts, preserve finite-width and exceptional semantics, and emit stable obligation IDs, source spans, assumptions, result, counterexample if valid, solver/tool identity and dependency fingerprints. Reuse incremental declaration identities and semantic index facts; cache keys must include target semantics, trusted interfaces, compiler/solver identities, verification policy, and relevant typed IR/assumptions. Stale, partial or contradictory evidence cannot promote proof or artifact status. Explicitly identify unsupported portions and the trusted computing base. AttoIndex should expose proof queries; AttoCoverage reports proof coverage separately from execution coverage; AttoDebugger consumes counterexamples; AttoProfiler reports compile-time solver cost and measured runtime check-elision impact.
+
+A receipt is not itself an independently checkable proof. Source-level proof does not establish backend lowering correctness. For removed checks, tie the proven condition and exact operands to the emitted operation, validate transformations, and compare optimized/unoptimized guest effects. A proof that never executes a function because of inconsistent assumptions must be diagnosed; no arbitrary assumptions to make strict mode green.
+
+## 5. First acceptance vectors (target only)
+
+| ID | Scenario | Required result |
+|---|---|---|
+| GV-01 | Existing unannotated program | ordinary checked compilation unchanged |
+| GV-02 | Dynamic overflow, zero divisor, signed-min/-1 | preserve checked guest throws and handling |
+| GV-03 | Proven bounded arithmetic/index | same result, no observable extra failure; check elimination only with sound proof |
+| GV-04 | Required unconstrained division | counterexample or unresolved diagnostic; no strict artifact |
+| GV-05 | SMT timeout/unknown | checked fallback; required property rejects |
+| GV-06 | One selected callable in large unchecked package | verify selected obligations; unrelated code remains checked |
+| GV-07 | Checked caller violates verified callee precondition | appropriate checked boundary or admission rejection, never assume |
+| GV-08 | Verified caller relies on unproved callee guarantee | unresolved obligation, checked boundary or rejection; no false proof |
+| GV-09 | Import/FFI/dynamic dispatch unknown effects | conservative summary; require rejects dependent guarantee |
+| GV-10 | Changed callee contract or target width | dependent cached proofs invalidated |
+| GV-11 | Contradictory assumptions / vacuity | diagnosed; no misleading proof coverage |
+| GV-12 | Local override tries to relax required package guarantee | reject or explicit authorized policy exception; no silent waiver |
+| GV-13 | Optimization with effectful operands and intermediate overflow | left-to-right once-only effects and intermediate failures preserved |
+| GV-14 | Missing proof feature on backend | explicit unsupported/not attempted; required profile rejects |
+| GV-15 | Zero-step CI / receipt without actual execution | NOT_EXECUTED; no parity claim |
+| GV-16 | Solver-free AOT artifact and mixed-policy linking | no runtime solver or mandatory GC; actual target-specific guest evidence |
+
+First deliver a small typed arithmetic/bounds slice on existing reference proof producers, negative controls, checked fallback and selection; then add portable fixture IDs and exact-tree executed receipts across applicable compilers. Contract syntax/refinements and advanced actor/resource proofs follow after existing work is reconciled. AttoLang 1.0 should provide useful gradual verification infrastructure, not require every application to be fully verified. Release qualification of the compiler/runtime remains separate from a user's choice of verification policy.
+
+Research inspiration: [Pia](https://pia-lang.dev/) (automatic proof obligations, interval analysis, SMT, counterexamples and proof-driven check elimination). AttoLang retains its own checked semantics and incremental adoption policy.
