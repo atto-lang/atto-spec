@@ -2,7 +2,7 @@
   "schema": "atto.gradual-verification.target.v1",
   "status": "TARGET_ONLY",
   "guest_execution": "NOT_EXECUTED",
-  "note": "Semantic expectations; not executable guest fixtures or compiler proof evidence.",
+  "note": "Consolidated #424/#425 target expectations. Surface policy spellings are provisional; report, search and enforcement are independent internal axes. Certification is a separate stronger evidence requirement, not a v1 CLI promise. Not executable guest fixtures.",
   "cases": [
     {
       "id": "GV001",
@@ -326,6 +326,89 @@
       "proof_result": "unknown",
       "disposition": "rejected",
       "expected": "no fake runtime boundary",
+      "execution": "NOT_EXECUTED"
+    },
+    {
+      "id": "GV037",
+      "policy": "strict",
+      "scenario": "model_safe_without_authenticated_evidence",
+      "proof_result": "proved",
+      "disposition": "rejected",
+      "expected": "no certification without independently admissible evidence",
+      "execution": "NOT_EXECUTED",
+      "evidence_requirement": "certified"
+    },
+    {
+      "id": "GV038",
+      "policy": "strict",
+      "scenario": "contradictory_unvalidated_assumptions",
+      "proof_result": "unknown",
+      "disposition": "rejected",
+      "expected": "diagnose vacuity; no proof coverage credit",
+      "execution": "NOT_EXECUTED"
+    },
+    {
+      "id": "GV039",
+      "policy": "checked",
+      "scenario": "proof_search_disabled",
+      "proof_result": "not_attempted",
+      "disposition": "retained",
+      "expected": "ordinary checked compilation without solver",
+      "execution": "NOT_EXECUTED"
+    },
+    {
+      "id": "GV040",
+      "policy": "strict",
+      "scenario": "authenticated_proof_wrong_target_width",
+      "proof_result": "unknown",
+      "disposition": "rejected",
+      "expected": "reject mismatched semantics fingerprint",
+      "execution": "NOT_EXECUTED",
+      "evidence_requirement": "certified"
+    },
+    {
+      "id": "GV041",
+      "policy": "checked",
+      "scenario": "unselected_sibling",
+      "proof_result": "not_attempted",
+      "disposition": "retained",
+      "expected": "unselected callable remains checked",
+      "execution": "NOT_EXECUTED"
+    },
+    {
+      "id": "GV042",
+      "policy": "strict",
+      "scenario": "property_specific_arithmetic_scope",
+      "proof_result": "proved",
+      "disposition": "elided",
+      "expected": "only selected arithmetic obligation; unrelated bounds remain checked",
+      "execution": "NOT_EXECUTED"
+    },
+    {
+      "id": "GV043",
+      "policy": "strict",
+      "scenario": "child_audit_inherits_parent_enforcement",
+      "proof_result": "unknown",
+      "disposition": "rejected",
+      "expected": "reporting cannot weaken parent requirement",
+      "execution": "NOT_EXECUTED"
+    },
+    {
+      "id": "GV044",
+      "policy": "strict",
+      "scenario": "duplicate_scope_property_rule",
+      "proof_result": "not_attempted",
+      "disposition": "rejected",
+      "expected": "reject ambiguous duplicate rule",
+      "execution": "NOT_EXECUTED"
+    },
+    {
+      "id": "GV045",
+      "policy": "checked",
+      "scenario": "ambiguous_or_unresolved_scope_identity",
+      "proof_result": "not_attempted",
+      "disposition": "rejected",
+      "expected": "invalid explicit selector; no silent omission",
       "execution": "NOT_EXECUTED"
     }
   ]
