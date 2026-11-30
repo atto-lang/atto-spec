@@ -2,17 +2,45 @@
 
 **Status: DRAFT; this document certifies no backend today.**
 
-## Required backends
+## Compiler, execution-engine and platform scope (proposed clarification)
 
-All five implementations target the **same language-level semantics**:
+The historical five-family lane and additive six-target semantic-floor lane below remain versioned gates; do not retroactively expand their denominators. For new claims the declared scope includes eleven source repositories and six platform adapters. Repository count, independent compiler count, target count and verified-feature count are distinct. This scope map is not a feature-support declaration.
 
-| Backend | Execution family | Target |
+| Source repository | Role | Required distinction |
 | --- | --- | --- |
-| `oreslang-source.java` | Java/Truffle/GraalVM | JVM plus Native Image/full guest AOT progression |
-| `oreslang-source.llvm` | Native LLVM/C++ OresVM | Native AOT; qualified hard-RT profile |
-| `oreslang-source.wasm` | WebAssembly/browser/host workers | Explicit guest linear-memory and host isolation |
-| `oreslang-source.forge` | Forge independent JIT/AOT | Same language and actor contract |
-| `oreslang-source.net` | .NET/CIL | Full Native AOT deployment target |
+| `atto-source.java` | JVM/GraalVM compiler/runtime | JVM execution is not Native Image or full guest AOT evidence |
+| `atto-source.llvm` | Native LLVM compiler/runtime | Native code is not hard-real-time certification |
+| `atto-source.net` | CIL/Native AOT compiler | CIL execution is not native AOT; distinguish OS and ABI |
+| `atto-source.forge` | Independent engine | JIT, interpreter and AOT receipts are distinct |
+| `atto-source.cranelift` | Native code-generation compiler | Cranelift execution is not LLVM evidence |
+| `atto-source.rs` | Rust-authored compiler | Identify emitted artifact and execution host |
+| `atto-source.wasm` | Wasm runtime/integration | When consuming Rust/LLVM output, do not count as another independent compiler |
+| `atto-source.js` | JavaScript lowering/runtime | Exact integer, failure and async semantics require guest checks |
+| `atto-source.hdl` | Synthesizable subset | RTL simulation, synthesis, board and silicon evidence differ |
+| `atto-source.realtime` | Planned real-time compiler | Bootstrap scope is not timing or compiler support |
+| `atto-source.atto` | Atto-authored compiler | External Stage-0 bootstrap is not Stage-1/2/3 self-hosting or fixed-point proof |
+
+| Platform repository | Platform-specific obligations |
+| --- | --- |
+| `atto-platform.desktop` | OS lifecycle, UI affinity, packaging and permissions |
+| `atto-platform.mobile` | Android/iOS lifecycle, suspension, permissions, main-thread admission |
+| `atto-platform.embedded` | Board/MCU, interrupts, memory and scheduling bounds |
+| `atto-platform.iot` | Edge lifecycle, provisioning, protocol and resource limits |
+| `atto-platform.fpga` | Synthesis, clock/reset constraints, board execution |
+| `atto-platform.asic` | Physical constraints, equivalence, timing/signoff and silicon evidence |
+
+A profile composes a compiler, execution engine/mode, target triple or hardware target, platform adapter (if applicable), ABI, toolchain and capability contract revision. It is not a synonym for a repository. Record each component's identity independently.
+
+### Semantic equality and permitted differences
+
+- All profiles admitting a feature must preserve its versioned observable semantics: typed results, evaluation and ownership rules, error classes, observable side effects and applicable actor/channel ordering. Compare allowed traces rather than identical thread interleavings where nondeterminism is specified.
+- IR, layout, allocator, scheduler, codegen, operating system integration and internal representation may differ if observable semantics and specified ABI/wire boundaries are preserved.
+- Capability restrictions (e.g. no dynamic allocation in a bounded hardware subset) must be declared by an immutable profile. Unsupported features must fail closed at the prescribed admission phase. Rejection of a valid positive fixture is never positive execution parity. Unsupported, unknown and not executed are distinct outcomes; exclusions must not silently shrink a required denominator.
+- Bind evidence to stable feature/case ID, accepted spec revision, fixture blob and oracle, compiler identity and artifact digest, runtime identity/mode, target, adapter identity or explicit not-applicable, profile revision and toolchain. Pin repository IDs, commits and trees for participating components. Authenticate runner, workflow, attempt, step and result identities before promotion. A changed component invalidates its receipt unless an independently reviewed equivalence rule explicitly permits reuse.
+- Record parser, static rejection, guest execution, model/proof, RTL simulation, synthesis, emulator, device and physical/signoff evidence separately. A semantic negative must reach its specified rejection phase and have a paired admitted positive control; syntax rejection, compiler crash or infrastructure failure does not prove a later semantic rule.
+- Count independent compiler implementations once per defined comparison; extra hosts and adapters give additional profile coverage, not compiler independence. For an all-profiles claim every required row must be independently verified. Missing rows, stale evidence, host models and zero-step jobs are not passes.
+
+Authority remains with [atto-spec](https://github.com/atto-lang/atto-spec) for language semantics, [atto-target-profiles](https://github.com/atto-lang/atto-target-profiles) for capability declarations, [atto-common-source](https://github.com/atto-lang/atto-common-source) for shared versioned contracts, [atto-platform-conformance](https://github.com/atto-lang/atto-platform-conformance) for fixtures and receipts, and [atto-compilers-parity-testing](https://github.com/atto-lang/atto-compilers-parity-testing) for differential comparisons. Historic examples below retain their original identities; never reinterpret their receipts as current AttoLang execution.
 
 A source feature is not "five-backend parity" because a parser recognizes it, one backend passes a host-unit test, or different backends execute different reduced fixtures. The [nested functor/ADT return-type gate](23-functors-and-nested-adts.md) likewise requires actual guest execution and negative semantic checks on immutable heads; a source-free algebraic model is not guest evidence. Hierarchical `define supervisor` is **TARGET / NOT_VERIFIED** across all five until equivalent nested guest trees, CONTROL events and restarts execute in exact-head builds. The [source-free topology model](13-supervisor-hierarchies.md) checks invariants but is not guest proof.
 
