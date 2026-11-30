@@ -31,6 +31,15 @@ The historical five-family lane and additive six-target semantic-floor lane belo
 
 A profile composes a compiler, execution engine/mode, target triple or hardware target, platform adapter (if applicable), ABI, toolchain and capability contract revision. It is not a synonym for a repository. Record each component's identity independently.
 
+### Versioned claim denominators and compatibility
+
+- Legacy five-family claims cover Java, LLVM, Wasm, Forge and .NET, not all current repositories.
+- The additive [semantic-floor v1 contract](../contracts/attolang-semantic-floor-v1/contract.json) names `llvm`, `java`, `wasm`, `dotnet`, `forge` and `cranelift`. Preserve those historical lane identifiers and pinned repository mappings; `dotnet` is the lane label, not a new repository name.
+- A new profile registry is a scope declaration only. A comparison must list its required profile IDs and comparison producers before execution, including any unsupported or not-executed cells. Do not infer a new denominator from the number of repositories, emitted formats or adapters.
+- A shared portable source fixture must retain its exact bytes across compared profiles. Production core/alloc/std implementations may differ where the accepted profile permits independent implementation; a historical contract that explicitly requires byte-identical modules retains that requirement until separately amended. Report source-identity compliance separately from behavioral equivalence.
+
+For example, a Rust-produced Wasm module executed in a browser and in Node represents two host profiles but only one source producer. A native LLVM-produced Wasm module can add independent compiler evidence only when its source-to-artifact provenance is actually established. Neither host can replace a native AOT execution receipt.
+
 ### Semantic equality and permitted differences
 
 - All profiles admitting a feature must preserve its versioned observable semantics: typed results, evaluation and ownership rules, error classes, observable side effects and applicable actor/channel ordering. Compare allowed traces rather than identical thread interleavings where nondeterminism is specified.
