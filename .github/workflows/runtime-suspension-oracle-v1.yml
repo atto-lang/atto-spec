@@ -25,3 +25,4 @@ jobs:
         run: |
           node conformance/runtime-suspension-reasons-v1-model.mjs
           node conformance/runtime-suspension-reasons-v1-registry.test.mjs
+          node conformance/runtime-suspension-reasons-v1-lifecycle.mjs
