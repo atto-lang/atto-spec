@@ -128,3 +128,61 @@ function releaseRace(){
  return {splitSnapshotCounterexamples:broken,atomicLinearizations:cases};
 }
 console.log(JSON.stringify({releaseRace:releaseRace()}));
+
+// Independent two-generation callback-claim/delivery model.
+function callbackReuse(){
+ // Two bounded wait generations. Claiming a producer callback and delivering
+ // its payload are separate steps. Cancellation can retire the logical wait
+ // while a callback is already claimed. Payload storage belongs to the
+ // registration; stale delivery cannot touch a reused scheduler slot.
+ const initial={epoch:0,active:false,released:false,winner:0,payload:0,dispatched:false,callbacks:[0,0]};
+ const events=["begin","release","cancel","dispatch","retire","claim1","deliver1","claim2","deliver2"];
+ function step(s,e,checkEpoch=true){
+  if(e==="begin"&&!s.active&&s.epoch<2)return {...s,epoch:s.epoch+1,active:true,released:false,winner:0,payload:0,dispatched:false};
+  if(e==="release"&&s.active&&!s.released)return {...s,released:true};
+  if(e==="cancel"&&s.active&&!s.winner)return {...s,winner:2};
+  if(e==="dispatch"&&s.active&&s.released&&s.winner===1&&!s.dispatched)return {...s,dispatched:true};
+  if(e==="retire"&&s.active&&s.released&&(s.winner===2||s.dispatched))return {...s,active:false};
+  if(e.startsWith("claim")){
+   const g=Number(e.slice(-1));
+   if(s.active&&s.epoch===g&&s.callbacks[g-1]===0&&!s.winner){
+    const callbacks=s.callbacks.slice();callbacks[g-1]=1;return {...s,callbacks};
+   }
+  }
+  if(e.startsWith("deliver")){
+   const g=Number(e.slice(-1));
+   if(s.callbacks[g-1]===1){
+    const callbacks=s.callbacks.slice();callbacks[g-1]=2;
+    // A claimed callback may still finish after detach/cancellation.
+    // Only an authenticated current generation may publish its payload.
+    if(s.active&&!s.winner&&(!checkEpoch||s.epoch===g))return {...s,callbacks,winner:1,payload:g};
+    return {...s,callbacks};
+   }
+  }
+  return s;
+ }
+ const assert=(ok,msg)=>{if(!ok)throw Error(msg)};
+ const seen=new Set(),q=[initial];let transitions=0,stale=0;
+ while(q.length){
+  const s=q.pop(),k=JSON.stringify(s);if(seen.has(k))continue;seen.add(k);
+  for(const e of events){
+   const n=step(s,e);transitions++;
+   assert(n.winner!==1||n.payload===n.epoch,"foreign payload published");
+   assert(!n.dispatched||(n.released&&n.winner===1&&n.payload===n.epoch),"dispatch before authenticated payload");
+   if(s.epoch===n.epoch&&s.winner)assert(n.winner===s.winner&&n.payload===s.payload,"terminal publication rewritten");
+   if(e==="deliver1"&&s.epoch===2&&s.callbacks[0]===1){
+    stale++;
+    for(const key of ["epoch","active","released","winner","payload","dispatched"])assert(s[key]===n[key],"old callback changed current wait");
+   }
+   q.push(n);
+  }
+ }
+ const witness=["begin","claim1","release","cancel","retire","begin","deliver1"];
+ const unsafe=witness.reduce((s,e)=>step(s,e,false),initial);
+ const safe=witness.reduce((s,e)=>step(s,e,true),initial);
+ assert(unsafe.winner===1&&unsafe.payload===1&&unsafe.epoch===2,"negative control not reachable");
+ assert(safe.epoch===2&&safe.winner===0&&safe.payload===0,"generation fence failed");
+ assert(stale>0,"stale delivery untested");
+ return {states:seen.size,transitions,staleDeliveryEdges:stale,unfencedCounterexample:witness};
+}
+console.log(JSON.stringify({callbackReuse:callbackReuse()}));
