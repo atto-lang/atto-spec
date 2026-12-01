@@ -2,7 +2,8 @@ name: Runtime suspension reference model
 on:
   pull_request:
     paths:
-      - 'conformance/runtime-suspension-reasons-v1-model.mjs'
+      - 'conformance/runtime-suspension-reasons-v1-*'
+      - 'conformance/runtime-suspension-reasons-v1.json'
       - 'language/runtime-suspension-reasons-v1.md'
       - '.github/workflows/runtime-suspension-oracle-v1.yml'
 permissions:
@@ -21,4 +22,6 @@ jobs:
           EXPECTED_HEAD: ${{ github.event.pull_request.head.sha }}
         run: test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
       - name: Execute bounded abstract model (not guest parity)
-        run: node conformance/runtime-suspension-reasons-v1-model.mjs
+        run: |
+          node conformance/runtime-suspension-reasons-v1-model.mjs
+          node conformance/runtime-suspension-reasons-v1-registry.test.mjs
