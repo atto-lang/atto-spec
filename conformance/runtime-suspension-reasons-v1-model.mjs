@@ -186,3 +186,55 @@ function callbackReuse(){
  return {states:seen.size,transitions,staleDeliveryEdges:stale,unfencedCounterexample:witness};
 }
 console.log(JSON.stringify({callbackReuse:callbackReuse()}));
+
+// Bounded WAITING-cancellation preparation model; queued cancellation,
+// native revocation and Java weak memory are outside this abstraction.
+function cleanupPreparation(){
+ const initial={phase:"waiting",lease:true,epoch:1,payload:0,preparing:false,debt:0,cleanup:false,revoked:false,retired:false,oldClaimed:false};
+ const events=["claim_old","deliver_old","release","cancel_prepare","revoke_done","dispatch","enter_cleanup","cleanup_publish","terminate","retire"];
+ function step(s,e){
+  if(s.retired)return s;
+  switch(e){
+   case "claim_old": if(s.epoch===1&&s.phase==="waiting"&&!s.oldClaimed)return {...s,oldClaimed:true};break;
+   case "deliver_old": if(s.oldClaimed&&s.epoch===1&&s.phase==="waiting"&&!s.preparing&&!s.payload)return {...s,oldClaimed:false,payload:1};if(s.oldClaimed)return {...s,oldClaimed:false};break;
+   case "release": if(s.lease)return {...s,lease:false};break;
+   case "cancel_prepare": if(s.phase==="waiting"&&!s.preparing&&!s.cleanup&&!s.revoked)return {...s,epoch:0,payload:0,preparing:true,debt:s.debt+1};break;
+   case "revoke_done": if(s.preparing)return {...s,preparing:false,debt:s.debt-1,revoked:true,payload:s.phase==="waiting"?2:0};break;
+   case "dispatch": if(s.phase==="waiting"&&!s.lease&&!s.preparing&&s.payload)return {...s,phase:"queued",debt:s.debt+1};break;
+   case "enter_cleanup": if(s.phase==="queued"&&s.payload===2&&s.revoked)return {...s,phase:"waiting",epoch:2,payload:0,cleanup:true,debt:s.debt-1};break;
+   case "cleanup_publish": if(s.cleanup&&s.phase==="waiting"&&!s.payload)return {...s,payload:3};break;
+   case "terminate": if(s.phase!=="terminal")return {...s,phase:"terminal",payload:0,debt:s.debt-(s.phase==="queued"?1:0)};break;
+   case "retire": if(s.phase==="terminal"&&!s.lease&&s.debt===0)return {...s,retired:true};break;
+  }
+  return s;
+ }
+ const check=(ok,msg)=>{if(!ok)throw Error(msg)};
+ let q=[initial],seen=new Set(),transitions=0,stale=0;
+ while(q.length){
+  let s=q.pop(),k=JSON.stringify(s);if(seen.has(k))continue;seen.add(k);
+  for(const e of events){let n=step(s,e);transitions++;
+   check(n.debt>=0,"retirement debt underflow");
+   check(!n.preparing||(n.debt>0&&n.epoch===0&&n.payload===0),"preparation without debt or epoch revocation");
+   check(!n.retired||(!n.lease&&!n.preparing&&n.debt===0),"premature retirement");
+   if(s.preparing&&e==="dispatch")check(n===s,"dispatch during revocation");
+   if(s.cleanup&&e==="cancel_prepare")check(n===s,"old cancellation entered shielded cleanup");
+   if(s.epoch===2&&s.oldClaimed&&e==="deliver_old"){stale++;check(n.payload===s.payload&&n.epoch===s.epoch,"stale payload mutation");}
+   if(!s.cleanup&&n.cleanup)check(s.revoked&&!s.preparing,"cleanup before revocation");
+   q.push(n);
+  }
+ }
+ const trace=(...es)=>es.reduce(step,initial);
+ let terminal=trace("claim_old","cancel_prepare","release","terminate","retire");
+ check(!terminal.retired&&terminal.debt===1,"terminal cancellation lost outstanding revoker debt");
+ terminal=["revoke_done","retire"].reduce(step,terminal);
+ check(terminal.retired,"retirement after revoker completion unreachable");
+ let cleanup=trace("claim_old","cancel_prepare","release","revoke_done","dispatch","enter_cleanup","deliver_old","cleanup_publish");
+ check(cleanup.epoch===2&&cleanup.payload===3,"shielded cleanup failed");
+ // Deliberately omit the debt fence to verify the negative control.
+ let unsafe=trace("cancel_prepare","release","terminate");
+ unsafe={...unsafe,debt:0};
+ check(step(unsafe,"retire").retired&&unsafe.preparing,"missing-debt counterexample not reproduced");
+ check(stale>0,"stale edge unreachable");
+ return {states:seen.size,transitions,staleCleanupEdges:stale,directedTraces:2,negativeControls:1};
+}
+console.log(JSON.stringify({cleanupPreparation:cleanupPreparation()}));
