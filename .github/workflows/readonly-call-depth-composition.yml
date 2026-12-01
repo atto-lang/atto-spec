@@ -1,0 +1,33 @@
+name: Readonly logical call-depth proof
+on:
+  pull_request:
+    paths:
+      - 'formal/readonly-call-depth-composition-v1.smt2'
+      - 'formal/readonly-call-depth-composition-v1.md'
+      - '.github/workflows/readonly-call-depth-composition.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  prove:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - name: Verify exact source and solver outcomes
+        env:
+          EXPECTED_HEAD: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
+          git rev-parse HEAD HEAD^{tree}
+          test "$(git hash-object formal/readonly-call-depth-composition-v1.smt2)" = "$(git rev-parse HEAD:formal/readonly-call-depth-composition-v1.smt2)"
+          sudo apt-get update -qq
+          sudo apt-get install -y z3
+          actual="$(z3 -T:30 formal/readonly-call-depth-composition-v1.smt2)"
+          printf '%s\n' "$actual"
+          test "$actual" = "$(printf 'unsat\nunsat\nunsat\nunsat\nunsat\nsat\nsat\nsat')"
+          git diff --exit-code HEAD --

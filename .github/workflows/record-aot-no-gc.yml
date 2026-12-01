@@ -1,0 +1,25 @@
+name: Record AOT zero-GC abstract qualification
+on:
+  pull_request:
+    paths:
+      - 'language/record-aot-no-gc-v1.md'
+      - 'conformance/verify-record-aot-no-gc-v1.mjs'
+      - '.github/workflows/record-aot-no-gc.yml'
+permissions:
+  contents: read
+jobs:
+  model:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - name: Verify exact head and model
+        env:
+          EXPECTED_HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
+          git rev-parse HEAD HEAD^{tree}
+          node conformance/verify-record-aot-no-gc-v1.mjs

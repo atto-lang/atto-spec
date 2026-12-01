@@ -1,0 +1,32 @@
+name: Weighted stack alignment proof
+on:
+  pull_request:
+    paths:
+      - 'formal/weighted-stack-alignment-v1.smt2'
+      - '.github/workflows/weighted-stack-alignment.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  prove:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - name: Execute exact weighted stack proof
+        env:
+          EXPECTED_HEAD: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
+          git rev-parse HEAD HEAD^{tree}
+          sudo apt-get update -qq
+          sudo apt-get install -y z3
+          z3 -version
+          actual="$(z3 -T:30 formal/weighted-stack-alignment-v1.smt2)"
+          printf '%s\n' "$actual"
+          test "$actual" = "$(printf 'unsat\nunsat\nunsat\nunsat\nunsat\nunsat\nsat\nsat')"
+          git diff --exit-code HEAD --

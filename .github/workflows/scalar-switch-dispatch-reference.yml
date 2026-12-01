@@ -1,0 +1,72 @@
+name: Scalar switch finite dispatch refinement (HOST ONLY)
+on:
+  pull_request:
+    paths:
+      - 'language/scalar-switch-colon-dispatch-v1.md'
+      - 'tests/scalar-switch-dispatch-reference.test.mjs'
+      - 'tests/scalar-switch-table-bounds.smt2'
+      - 'tests/scalar-switch-two-word-membership.smt2'
+      - 'tests/scalar-switch-native-mask.c'
+      - 'tests/scalar-switch-mask-construction.smt2'
+      - '.github/workflows/scalar-switch-dispatch-reference.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  reference:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22'
+      - name: Exact source and finite switch refinement
+        env:
+          EXPECTED_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          test "$(git rev-parse HEAD)" = "$EXPECTED_SHA"
+          git rev-parse HEAD^{tree}
+          git hash-object tests/scalar-switch-dispatch-reference.test.mjs
+          node --test tests/scalar-switch-dispatch-reference.test.mjs
+      - name: Install SMT solver
+        run: sudo apt-get update && sudo apt-get install -y z3
+      - name: Exact full-width table arithmetic proof
+        shell: bash
+        run: |
+          set -euo pipefail
+          git hash-object tests/scalar-switch-table-bounds.smt2
+          z3 -version
+          z3 tests/scalar-switch-table-bounds.smt2 > /tmp/switch-proof.out
+          cat /tmp/switch-proof.out
+          printf 'unsat\nunsat\nunsat\nunsat\nunsat\nunsat\nsat\nsat\nsat\n' > /tmp/switch-proof.expected
+          diff -u /tmp/switch-proof.expected /tmp/switch-proof.out
+      - name: Two-word arbitrary-mask refinement
+        run: |
+          set -euo pipefail
+          git hash-object tests/scalar-switch-two-word-membership.smt2
+          z3 -smt2 tests/scalar-switch-two-word-membership.smt2 > /tmp/switch-two-word.actual
+          cat /tmp/switch-two-word.actual
+          printf '%s\n' unsat unsat unsat unsat sat sat sat > /tmp/switch-two-word.expected
+          diff -u /tmp/switch-two-word.expected /tmp/switch-two-word.actual
+      - name: Constant mask construction induction
+        run: |
+          set -euo pipefail
+          git hash-object tests/scalar-switch-mask-construction.smt2
+          z3 -smt2 tests/scalar-switch-mask-construction.smt2 > /tmp/switch-construction.actual
+          cat /tmp/switch-construction.actual
+          printf '%s\n' unsat unsat unsat unsat sat sat > /tmp/switch-construction.expected
+          diff -u /tmp/switch-construction.expected /tmp/switch-construction.actual
+      - name: Native C11 mask refinement (host only)
+        run: |
+          set -euo pipefail
+          git hash-object tests/scalar-switch-native-mask.c
+          for cc in gcc clang; do
+            for opt in 1 2; do
+              "$cc" -std=c11 -Wall -Wextra -Werror -O"$opt" -fsanitize=address,undefined -fno-sanitize-recover=all tests/scalar-switch-native-mask.c -o "$RUNNER_TEMP/native-mask"
+              "$RUNNER_TEMP/native-mask" | tee "$RUNNER_TEMP/native-mask.log"
+              grep -Fx 'NATIVE_MASK_REFINEMENT groups=8200 checks=573602 range_mutants=3208 word_mutants=16917 rejected=5' "$RUNNER_TEMP/native-mask.log"
+            done
+          done
