@@ -90,3 +90,41 @@ function lifecycle(){
  return {states:seen.size,transitions:edges,directedTraces:5};
 }
 console.log(JSON.stringify({lifecycle:lifecycle()}));
+
+// Independent release/publication interleaving negative controls.
+function releaseRace(){
+ // Exhaust all order-preserving interleavings of observer reads and producer.
+ function permutations(threads){let result=[];function visit(prefix,rest){if(rest.every(t=>t.length===0)){result.push(prefix);return}for(let i=0;i<rest.length;i++)if(rest[i].length){let next=rest.map(t=>t.slice());let e=next[i].shift();visit([...prefix,e],next)}}visit([],threads);return result}
+ function check(ok,msg){if(!ok)throw Error(msg)}
+ const broken=[];
+ for(const observer of [["read","release"],["release","read"]]){
+  for(const trace of permutations([observer,["publish"]])){
+   let pending=true,observed=null,truth=null;
+   for(const event of trace){
+    if(event==="read")observed=pending;
+    if(event==="release")truth=pending;
+    if(event==="publish")pending=false;
+   }
+   if(observed!==truth)broken.push(trace.join(" -> "));
+  }
+ }
+ check(broken.length===2,"negative controls failed to expose both snapshot races");
+ let cases=0;
+ // Proposed abstract authority word: release and publication are indivisible
+ // operations on the same state; cancel/fail arbitrate the same winner slot.
+ // This is SC linearization, not a proof of a Java/C memory-order implementation.
+ for(const trace of permutations([["release"],["ready"],["cancel"],["fail"]])){
+  let winner=null,released=false,parked=false;let winnerAtRelease=null;
+  for(const e of trace){
+   if(e==="release"){winnerAtRelease=winner;released=true;parked=winner===null}
+   else if(winner===null)winner=e;
+  }
+  check(released&&winner!==null,"missing release or winner");
+  check(parked===(winnerAtRelease===null),"incorrect atomic classification");
+  check(winner===trace.find(e=>e!=="release"),"terminal winner rewritten");
+  cases++;
+ }
+ check(cases===24,"incomplete permutation enumeration");
+ return {splitSnapshotCounterexamples:broken,atomicLinearizations:cases};
+}
+console.log(JSON.stringify({releaseRace:releaseRace()}));
