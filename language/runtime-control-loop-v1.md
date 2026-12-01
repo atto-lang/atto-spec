@@ -8,6 +8,8 @@ and 27, [actor scheduler domains v1](actor-scheduler-domains-v1.md),
 [actor scheduling policy v1](actor-scheduling-policy-v1.md),
 [runtime threading mode v1](runtime-threading-mode-v1.md),
 [timers and sleep v1](timers-and-sleep-v1.md),
+[shared ownership and guards v1](shared-ownership-and-guards-v1.md),
+[mutex async leases v1](mutex-async-lease-and-suspension-v1.md),
 [mailman actor delivery v1](mailman-actor-delivery-v1.md),
 [control and actor unmanaged memory v1](control-and-actor-unmanaged-memory-v1.md),
 [runtime dispatch v1](../spec/runtime-realtime-dispatch-v1.md) and the
@@ -68,6 +70,41 @@ subject to the applicable effect, ownership and cleanup contracts. Debugger
 pauses, runtime coordination safepoints, quota waits and internal contention
 are candidate transparent parks. A generalized `yield` outside generators
 would need its own contract.
+
+#### Borrow checking and synchronization
+
+- The compiler proves ownership, aliasing and lifetime for guest data. An
+  exclusive value or a deeply frozen shared value needs no application data
+  lock. Runtime queues, timer and I/O registrations, claims and shared arena
+  metadata still need synchronization wherever host threads can reach them.
+  Start with short per-domain mutexes or acquire/release atomics. Release
+  internal mutexes before executing guest code or callbacks, waiting in the
+  poller, or parking a carrier. Publish a fully initialized frame before
+  signaling, then acquire its publication before dispatch.
+- Derive `Send` (ownership may move to an eligible carrier) and `Sync`
+  (shared access is thread-safe) from resolved types and trusted intrinsics.
+  Domain admission remains separate. `Arc<T>` controls shared lifetime.
+  Concurrent mutation requires an admitted `Atomic<T>` operation with
+  specified memory ordering or a checked `Mutex<T>` / `RwLock<T>` guard.
+  An actor or tenant boundary grants no additional access to guarded data.
+- On contended acquisition, enqueue a generation-checked waiter and park the
+  continuation before the guard starts. Handoff publishes an eligible wake.
+  The resumed execution must claim the grant before borrowing the protected
+  value. Cancellation may remove a waiter or revoke an unclaimed grant.
+  A claimed guard remains exclusive through lexical cleanup or physical
+  retirement, even after STOP. A read guard continues to exclude writers
+  through the same boundary.
+- A held guard may not cross `await`, generator `yield`, cooperation, or
+  transparent parking such as a capacity wait in stdio. The compiler applies
+  this check to transitive effects even for ordinary functions without
+  `susp`. A checkpoint inside a bounded guarded region can observe
+  cancellation or fuel exhaustion and unwind safely, or defer a soft
+  handoff until guard exit. The saved frame carries no live guarded borrow.
+- Single-threaded debug mode enforces the same ownership and guard checks.
+  A Wasm target whose guest memories are Worker-local may rely on that
+  confinement for private guest state. Sharing across Workers requires
+  an admitted shared-memory implementation. Lock elision requires the
+  independent proof in the mutex contract.
 
 #### Proposed trace reasons
 
