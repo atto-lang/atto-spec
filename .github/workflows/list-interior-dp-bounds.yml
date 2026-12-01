@@ -1,0 +1,36 @@
+name: Bounded List suffix DP arithmetic lemmas (HOST ONLY)
+on:
+  pull_request:
+    paths:
+      - 'formal/list-interior-dp-bounds.smt2'
+      - '.github/workflows/list-interior-dp-bounds.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  arithmetic:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - name: Verify exact source
+        env:
+          EXPECTED: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$EXPECTED"
+          test -z "$(git status --porcelain)"
+          git log -1 --format='%H %T'
+      - name: Replay arithmetic proof obligations and counterexamples
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y z3
+          z3 --version
+          actual="$(timeout 60s z3 -smt2 formal/list-interior-dp-bounds.smt2)"
+          printf '%s\n' "$actual"
+          test "$actual" = "$(printf '%s\n' unsat unsat unsat unsat unsat unsat unsat sat sat)"
+          echo 'LIST_DP_ARITHMETIC=PASS obligations=7 controls=2 scope=HOST_ONLY'
