@@ -22,8 +22,8 @@ jobs:
           set -euxo pipefail
           test "$(git rev-parse HEAD)" = "$EXPECTED"
           git rev-parse HEAD 'HEAD^{tree}'
-          test "$(git hash-object verification/conditional-return-typed-payload-slots.smt2)" = 752801051ef6fbb8b18a54c6599a0e94ff982ea7
-          z3 verification/conditional-return-typed-payload-slots.smt2 > actual.txt
+          test "$(git hash-object verification/conditional-return-typed-payload-slots.smt2)" = 58cadf9f2c72f96b5bc5c77faccf98fb014cc5e3
+          z3 verification/conditional-return-typed-payload-slots.smt2 > actual.txt || { cat actual.txt; exit 1; }
           printf 'unsat\nunsat\nunsat\nunsat\nunsat\nsat\nsat\nsat\n' > expected.txt
           diff -u expected.txt actual.txt
           cat actual.txt
