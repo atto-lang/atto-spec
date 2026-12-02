@@ -37,5 +37,6 @@ jobs:
           python3 formal/check-conditional-return-selector-tree-v1.py
           python3 formal/check-conditional-return-selector-concrete.py
           python3 formal/check-conditional-return-selector-depth.py
-          echo 'MODEL_ONLY: 218 UNSAT obligations and 71 SAT witnesses; no compiler refinement or guest execution'
+          python3 formal/check-conditional-return-lowering-parity.py
+          echo 'MODEL_ONLY: 346 UNSAT obligations and 199 SAT witnesses; no compiler refinement or guest execution'
           git diff --exit-code HEAD --
