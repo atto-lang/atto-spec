@@ -9,6 +9,7 @@ on:
       - 'tests/theater-registered-slot-v1-model.mjs'
       - 'tests/theater-atomic-try-publish-v1-model.mjs'
       - 'tests/theater-multikey-shard-v1-model.mjs'
+      - 'tests/theater-shard-index-v1.smt2'
       - 'proposals/theater-keyed-placement-v1.md'
       - '.github/workflows/theater-keyed-placement-v1.yml'
 permissions:
@@ -39,3 +40,14 @@ jobs:
           node tests/theater-atomic-try-publish-v1-model.mjs
           node tests/theater-multikey-shard-v1-model.mjs
           echo 'HOST_MODEL_ONLY; compiled guest targets NOT_EXECUTED'
+      - name: Execute portable shard arithmetic proof
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git hash-object tests/theater-shard-index-v1.smt2)" = bf26704983aa5bfbe1a62d1cee831c626f74163e
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends z3
+          z3 --version
+          timeout 60s z3 -smt2 tests/theater-shard-index-v1.smt2 | tee "$RUNNER_TEMP/shard-proof.txt"
+          test "$(paste -sd ' ' "$RUNNER_TEMP/shard-proof.txt")" = 'unsat unsat unsat sat sat'
+          echo 'SHARD_INDEX_REFERENCE_PASS; guest parity NOT_EXECUTED'
