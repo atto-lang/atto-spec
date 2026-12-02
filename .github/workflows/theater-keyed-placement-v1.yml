@@ -1,0 +1,29 @@
+name: Theater keyed placement model (host only)
+on:
+  pull_request:
+    paths:
+      - 'tests/theater-keyed-placement-v1-model.mjs'
+      - 'proposals/theater-keyed-placement-v1.md'
+      - '.github/workflows/theater-keyed-placement-v1.yml'
+permissions:
+  contents: read
+jobs:
+  bounded-model:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Reject foreign source head
+        env:
+          HEAD_REPO: ${{ github.event.pull_request.head.repo.full_name }}
+        run: test "$HEAD_REPO" = "$GITHUB_REPOSITORY"
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - name: Verify exact head and run bounded model
+        env:
+          EXPECTED_HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
+          node tests/theater-keyed-placement-v1-model.mjs
+          echo 'HOST_MODEL_ONLY; compiled guest targets NOT_EXECUTED'
