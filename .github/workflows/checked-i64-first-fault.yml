@@ -1,0 +1,36 @@
+name: Checked i64 inverse arithmetic first fault (model only)
+on:
+  pull_request:
+    paths:
+      - 'formal/checked-i64-first-fault.*'
+      - '.github/workflows/checked-i64-first-fault.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  prove:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq z3
+      - name: Check exact model and complete solver transcript
+        env:
+          EXPECTED_HEAD: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
+          test "$(git write-tree)" = "$(git rev-parse HEAD^{tree})"
+          test -z "$(git status --porcelain)"
+          git rev-parse HEAD HEAD^{tree}
+          z3 --version
+          printf '%s\n' '4712c18ac489caaf78a0172a1facb480c43ba8567b08cedad60d276587b12ba1  formal/checked-i64-first-fault.smt2' 'bbffd0240c16455c8dc8b3b74dc0ecb57cc2c6ed0c33011163a8c3266d053de4  formal/checked-i64-first-fault.expected' | sha256sum -c -
+          z3 -smt2 formal/checked-i64-first-fault.smt2 > "$RUNNER_TEMP/first-fault.out" 2> "$RUNNER_TEMP/first-fault.err"
+          test ! -s "$RUNNER_TEMP/first-fault.err"
+          diff -u formal/checked-i64-first-fault.expected "$RUNNER_TEMP/first-fault.out"
+          cat "$RUNNER_TEMP/first-fault.out"
+          echo 'FIRST_FAULT_MODEL_PASS queries=12 unsat=6 sat=6 MODEL_ONLY'
+          git diff --exit-code HEAD --
