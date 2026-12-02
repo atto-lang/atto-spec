@@ -4,6 +4,7 @@ on:
     paths:
       - 'tests/theater-keyed-placement-v1-model.mjs'
       - 'tests/theater-keyed-local-lifecycle-v1-model.mjs'
+      - 'tests/theater-sharded-rate-limit-v1-model.mjs'
       - 'proposals/theater-keyed-placement-v1.md'
       - '.github/workflows/theater-keyed-placement-v1.yml'
 permissions:
@@ -28,4 +29,5 @@ jobs:
           test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
           node tests/theater-keyed-placement-v1-model.mjs
           node tests/theater-keyed-local-lifecycle-v1-model.mjs
+          node tests/theater-sharded-rate-limit-v1-model.mjs
           echo 'HOST_MODEL_ONLY; compiled guest targets NOT_EXECUTED'
