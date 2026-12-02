@@ -11,3 +11,7 @@ This is an abstract model, not proof of any backend's emitted code, sorting impl
 ## Concrete-tree symbolic input controls
 
 Run `python3 formal/check-conditional-return-selector-concrete.py` with the Z3 executable or shared library. The deterministic seed 437 generates two distinct-key signed lists at each length 1..64, including signed endpoints and zero as applicable. For each of the 128 concrete lists, check flat membership against the actual recursively generated median tree with an unconstrained symbolic i64 input. All 128 inequivalence queries returned UNSAT locally; this is exhaustive in the input bits for each chosen list, not in the possible selector lists. The checker Git blob is 09ba53a23229403ecfca8825f1878b7395751045. This complements the abstract inductive step; it is not production compiler refinement.
+
+## Median-tree pivot bound
+
+Run `python3 formal/check-conditional-return-selector-depth.py` to check every admitted length 1..64 with abstract rank 0..2n (odd ranks are keys, even ranks are gaps). For each length, Z3 checks that no rank exceeds floor(log2(n))+1 pivot visits and that a rank reaches the bound. All 64 upper-bound queries were UNSAT and 64 tightness queries SAT locally. The largest bound is seven pivot visits. This rank abstraction does not require every gap to contain an actual i64 and is not a proof of emitted instruction counts or compiler performance. Checker blob: 594258f28da458b6bb0ef36528a182696df5ab2a.
