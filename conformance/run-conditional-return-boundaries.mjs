@@ -8,14 +8,16 @@ import {resolve,join} from 'node:path';
 import {tmpdir} from 'node:os';
 import {pathToFileURL} from 'node:url';
 import {spawnSync} from 'node:child_process';
+import {selectorCases} from './conditional-return-selector-corpus.mjs';
 const [kind,arg,...rest]=process.argv.slice(2);
-assert.ok(['js','rust_wasm'].includes(kind)&&arg&&!rest.length,
-  'usage: node conformance/run-conditional-return-boundaries.mjs js <program-v2.mjs> | rust_wasm <attoc>');
+const selectors = rest.length===1 && rest[0]==='--selectors';
+assert.ok(['js','rust_wasm'].includes(kind)&&arg&&(!rest.length||selectors),
+  'usage: node conformance/run-conditional-return-boundaries.mjs js <program-v2.mjs> | rust_wasm <attoc> [--selectors]');
 const compiler=resolve(arg);
 assert.ok((await lstat(compiler)).isFile(),'compiler must exist');
-const {cases}=JSON.parse(await readFile(new URL('./conditional-return-boundaries-v1.json',import.meta.url),'utf8'));
-assert.equal(cases.length,20);
-assert.equal(new Set(cases.map(c=>c.id)).size,20);
+const cases=selectors ? selectorCases() : JSON.parse(await readFile(new URL('./conditional-return-boundaries-v1.json',import.meta.url),'utf8')).cases;
+assert.equal(cases.length,selectors ? 318 : 20);
+assert.equal(new Set(cases.map(c=>c.id)).size,cases.length);
 const js=kind==='js'?await import(pathToFileURL(compiler)):null;
 const tmp=await mkdtemp(join(tmpdir(),'atto-boundary-'));
 try{
@@ -55,4 +57,4 @@ try{
     console.log('PASS '+c.id);
   }
 }finally{await rm(tmp,{recursive:true,force:true});}
-console.log('PASS '+kind+': 10 actual guest executions, 10 diagnostic rejections');
+console.log('PASS '+kind+': '+cases.filter(c=>c.expect==='accept').length+' actual guest executions, '+cases.filter(c=>c.expect==='reject').length+' diagnostic rejections');
