@@ -37,7 +37,7 @@
        (= requested-slot failure-slot) (distinct error-type #b11)
        (= requested-type error-type)))
 ; Real arm selection determines the active scope before projection.
-(define-fun lowered-return () Bool (and success (read-success)))
+(define-fun lowered-return () Bool (and success read-success))
 (push)
 (assert admitted)
 (assert (= current-arm success))
