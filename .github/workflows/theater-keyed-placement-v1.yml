@@ -8,6 +8,7 @@ on:
       - 'tests/theater-durable-commit-v1-model.mjs'
       - 'tests/theater-registered-slot-v1-model.mjs'
       - 'tests/theater-atomic-try-publish-v1-model.mjs'
+      - 'tests/theater-multikey-shard-v1-model.mjs'
       - 'proposals/theater-keyed-placement-v1.md'
       - '.github/workflows/theater-keyed-placement-v1.yml'
 permissions:
@@ -36,4 +37,5 @@ jobs:
           node tests/theater-durable-commit-v1-model.mjs
           node tests/theater-registered-slot-v1-model.mjs
           node tests/theater-atomic-try-publish-v1-model.mjs
+          node tests/theater-multikey-shard-v1-model.mjs
           echo 'HOST_MODEL_ONLY; compiled guest targets NOT_EXECUTED'
