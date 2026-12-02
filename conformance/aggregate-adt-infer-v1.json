@@ -1884,6 +1884,87 @@
       "kind": "reject",
       "profile": "TARGET",
       "evidence": "NOT_EXECUTED"
+    },
+    {
+      "id": "structural-0-forward",
+      "group": "structural",
+      "kind": "accept",
+      "profile": "TARGET",
+      "evidence": "NOT_EXECUTED",
+      "source": "fnc probe(): int { const name = \"foo\"; const a = {:, :'name'}; const b = (:, :name); return match<int> a over on ~b -> 42, on _ -> 0 end; }",
+      "expect": "guest result 42; equivalent closed Record shape/value"
+    },
+    {
+      "id": "structural-0-reverse",
+      "group": "structural",
+      "kind": "accept",
+      "profile": "TARGET",
+      "evidence": "NOT_EXECUTED",
+      "source": "fnc probe(): int { const name = \"foo\"; const a = (:, :'name'); const b = {:, :name}; return match<int> a over on ~b -> 42, on _ -> 0 end; }",
+      "expect": "guest result 42; equivalent closed Record shape/value"
+    },
+    {
+      "id": "structural-0-empty",
+      "group": "structural",
+      "kind": "accept",
+      "profile": "TARGET",
+      "evidence": "NOT_EXECUTED",
+      "source": "fnc probe(): int { const name = \"foo\"; const a = {:}; const b = (:); return match<int> a over on ~b -> 42, on _ -> 0 end; }",
+      "expect": "guest result 42; equivalent closed Record shape/value"
+    },
+    {
+      "id": "structural-1-forward",
+      "group": "structural",
+      "kind": "accept",
+      "profile": "TARGET",
+      "evidence": "NOT_EXECUTED",
+      "source": "fnc probe(): int { const name = \"foo\"; const a = {:, :'name'}; const b = (:, :name); return match<int> a over on structural b -> 42, on _ -> 0 end; }",
+      "expect": "guest result 42; equivalent closed Record shape/value"
+    },
+    {
+      "id": "structural-1-reverse",
+      "group": "structural",
+      "kind": "accept",
+      "profile": "TARGET",
+      "evidence": "NOT_EXECUTED",
+      "source": "fnc probe(): int { const name = \"foo\"; const a = (:, :'name'); const b = {:, :name}; return match<int> a over on structural b -> 42, on _ -> 0 end; }",
+      "expect": "guest result 42; equivalent closed Record shape/value"
+    },
+    {
+      "id": "structural-1-empty",
+      "group": "structural",
+      "kind": "accept",
+      "profile": "TARGET",
+      "evidence": "NOT_EXECUTED",
+      "source": "fnc probe(): int { const name = \"foo\"; const a = {:}; const b = (:); return match<int> a over on structural b -> 42, on _ -> 0 end; }",
+      "expect": "guest result 42; equivalent closed Record shape/value"
+    },
+    {
+      "id": "structural-type-0",
+      "group": "structural",
+      "kind": "accept",
+      "profile": "TARGET",
+      "evidence": "NOT_EXECUTED",
+      "source": "fnc probe(): int { const name = \"foo\"; const a = {:, :'name'}; const b = (:, :name); type R = typeof b; return match<int> a over on is ~R -> 42, on _ -> 0 end; }",
+      "expect": "guest result 42; same inferred structural type"
+    },
+    {
+      "id": "structural-type-1",
+      "group": "structural",
+      "kind": "accept",
+      "profile": "TARGET",
+      "evidence": "NOT_EXECUTED",
+      "source": "fnc probe(): int { const name = \"foo\"; const a = {:, :'name'}; const b = (:, :name); type R = typeof b; return match<int> a over on is structural R -> 42, on _ -> 0 end; }",
+      "expect": "guest result 42; same inferred structural type"
+    },
+    {
+      "id": "value-equality-captures",
+      "group": "structural",
+      "kind": "accept",
+      "profile": "TARGET",
+      "evidence": "NOT_EXECUTED",
+      "source": "fnc probe(): bool { const name = \"foo\"; const a = {:, :'name'}; const b = (:, :name); return a eq b; }",
+      "expect": "true; value equality not identity"
     }
   ]
 }
