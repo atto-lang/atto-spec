@@ -57,3 +57,7 @@ Future compliance reports must bind rule, profile revision, exact workspace/sour
 4. Run same admitted fixtures across each supported backend with exact-head receipts; unsupported is NOT_VERIFIED, not PASS. Index-on/off guest artifact independence and zero added guest runtime/GC remain required.
 
 No production qualification until these integration gates execute. Catalog discovery itself is host-only.
+
+### Structured compiler diagnostics transport
+
+See [structured compiler diagnostics v1](structured-compiler-diagnostics-v1.md). Rejected source uses a separate diagnostic receipt lane; accepted-only index snapshots must not erase rejected compiler results. No diagnostics-to-rule attribution without a compiler-owned mapping.
