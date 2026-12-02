@@ -23,6 +23,10 @@ Baseline: [Atto Theater v1](../architecture/atto-theater-v1.md) remains authorit
 
 Stage is a logical application scope, not by itself a new tenant, sandbox, worker, heap, or scheduler. A stage binds to an authenticated existing tenant/runtime and cannot weaken that boundary. Director is not a synonym or replacement for Supervisor. Ensemble membership and topic subscription are distinct. Conductor never gains permission to send privileged CONTROL merely by orchestrating an application. All names beyond v1 are proposals. Do not reserve them globally, create competing engine implementations or rename repositories as a result of this RFC.
 
+## Built-in namespace alignment (owner direction 2026-12-01)
+
+The exact `std.theatre` module hierarchy and repository ownership are defined in [the updated architecture](../architecture/atto-theater-v1.md#built-in-standard-library-layout-and-repository-ownership-owner-direction-2026-12-01). All production implementations live in the existing `atto-source.*` repositories. Stage, Director, Ensemble and the other component names are architectural labels, not independent packages or repositories. Use `std.theatre.ensemble.pubsub` for PubSub/Chorus, `std.theatre.ensemble.registry` for discovery/Cast, `std.theatre.cluster` for cluster coordination, and `std.theatre.telemetry` for runtime telemetry/Spotlight. Additional vocabulary in this RFC does not add namespace paths. No new declaration grammar or import syntax is ratified by this decision.
+
 ## Candidate source composition (not accepted grammar)
 
 The following sketches explore contextual declarations. They must be compared against a library-only ApplicationSpec/ActorGroup design before a grammar change is accepted. Existing identifiers called theatre, theater, stage, ensemble, director, cue, etc. must remain legal unless a separately approved compatibility rule changes this.
