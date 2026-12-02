@@ -4,6 +4,7 @@ on:
     paths:
       - 'formal/*conditional-return*'
       - 'formal/*conditional-selector-bitmask*'
+      - 'formal/*conditional-selector-mask-construction*'
       - 'language/conditional-return-v1.md'
       - 'conformance/*conditional-return*'
       - '.github/workflows/conditional-return-formal.yml'
@@ -41,7 +42,8 @@ jobs:
           python3 formal/check-conditional-return-selector-depth.py
           python3 formal/check-conditional-return-lowering-parity.py
           python3 formal/check-conditional-selector-bitmask.py
+          python3 formal/check-conditional-selector-mask-construction.py
           node --version
           node --test conformance/conditional-return-selector-corpus.test.mjs
-          echo 'MODEL_ONLY: 413 UNSAT obligations and 202 SAT witnesses; no compiler refinement or guest execution'
+          echo 'MODEL_ONLY: 418 UNSAT obligations and 204 SAT witnesses; no compiler refinement or guest execution'
           git diff --exit-code HEAD --
