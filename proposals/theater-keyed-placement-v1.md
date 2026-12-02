@@ -2,6 +2,10 @@
 
 Status: proposed extension of [Theater v1](../architecture/atto-theater-v1.md), not accepted grammar, production distribution, or guest evidence. Theater remains the adopted spelling; Theatre is owner-proposed branding. This contract is separate from the composition RFC (#319); no additional scheduler, no duplicate ActorRegistry or pub/sub engine.
 
+## Built-in module alignment (owner direction 2026-12-01)
+
+The canonical namespace is `std.theatre`, per the [architecture amendment in #319](https://github.com/atto-lang/atto-spec/pull/319). Keyed actors, sharding, registry, router and placement live under `std.theatre.ensemble.keyed`, `.sharding`, `.registry`, `.router` and `.placement` respectively; distributed membership and durable recovery belong to `std.theatre.cluster` and `std.theatre.persistence`. All production code belongs inside existing `atto-source.*` repositories; no standalone component repositories or second scheduler. Existing API spellings and historical filenames remain compatible pending audited migration. This mapping is a layout target, not implemented module resolution or accepted import grammar.
+
 ## Identity and ownership
 
 A logical identity is (authenticated tenant namespace, nominal actor type, versioned canonical key bytes). A stable logical reference resolves or requests activation; it is not a physical ActorRef. A physical reference is scoped to the runtime, logical identity, shard, authoritative placement epoch and activation generation. It never silently becomes a reference to a new incarnation. A registry does not become a lifecycle owner; exactly one Director owns each admitted incarnation. ActorGroup membership and topic subscriptions remain independent.
