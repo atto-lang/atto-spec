@@ -5,6 +5,7 @@ on:
       - 'language/pattern-enums-v1.md'
       - 'tests/pattern-enums-reference.test.mjs'
       - 'tests/pattern-enum-i64.smt2'
+      - 'tests/pattern-enum-composition.smt2'
       - '.github/workflows/pattern-enums-reference.yml'
 permissions:
   contents: read
@@ -38,3 +39,11 @@ jobs:
           cat /tmp/pattern-i64.actual
           printf 'unsat\nunsat\nunsat\nunsat\nunsat\nunsat\nsat\nsat\nsat\n' > /tmp/pattern-i64.expected
           diff -u /tmp/pattern-i64.expected /tmp/pattern-i64.actual
+      - name: Predicate composition and nested Option proof (HOST ONLY)
+        run: |
+          set -euo pipefail
+          git hash-object tests/pattern-enum-composition.smt2
+          z3 tests/pattern-enum-composition.smt2 > /tmp/pattern-composition.actual
+          cat /tmp/pattern-composition.actual
+          printf 'unsat\nunsat\nunsat\nunsat\nunsat\nunsat\nunsat\nsat\nsat\nsat\n' > /tmp/pattern-composition.expected
+          diff -u /tmp/pattern-composition.expected /tmp/pattern-composition.actual
