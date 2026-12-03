@@ -255,6 +255,53 @@ leading_result_lambda = ("<", result_type, ">" | result_type, "•"), pipe_head,
 
 The result type precedes the entire pipe-delimited lambda head. `•` is U+2022 BULLET, not a multiplication operator or middle dot. Recognize these productions only in expression-start context with a complete type and pipe head, using bounded syntactic lookahead rather than capitalization or symbol-table guesses. Once a prefix production is selected, malformed parameters, missing body arrow or invalid types must fail; do not silently reinterpret them. Existing comparison, infix pipe/OR, declaration and stream/move productions retain their meaning. Qualified and nested generic result types use the ordinary type grammar. The annotation statically constrains every reachable result, including expression and braced bodies; duplicates on the same lambda are rejected. The prefix is not a cast, does not change arity, capture, effects, ownership, const admission or ABI, and introduces no allocation. Preserve source spelling in the formatter. The left-arrow prefix remains a proposal; this approval does not relax the mandatory pipe head. Require paired positive/negative compiler controls and exact-tree guest receipts before claiming backend support. TARGET_NOT_EXECUTED.
 
+
+### Leading result annotation versus parenthesized conversion (December 3 proposal)
+
+The approved leading result forms remain unchanged. Reserve an independently
+reviewed grammar boundary for a possible prefix conversion of a whole value:
+
+```atto
+const f = <int> |int x| -> x * 2;       // declared result int
+const g = int • |int x| -> x * 2;       // declared result int
+const h = <(int) => int> (|int x| -> x * 2); // proposed whole-value conversion
+const bad = <int> (|int x| -> x * 2);   // proposed incompatible conversion
+```
+
+At expression start, after a complete angle-delimited type, the immediate
+pipe opener selects the existing leading-result production. A parenthesized
+operand is a different syntactic category, reserved for a prospective
+whole-expression conversion. Do not strip grouping and reinterpret it as a
+result annotation. Neither alternative may relax mandatory parameter pipes.
+A result annotation constrains the lambda body's result; a whole-value
+conversion targets the callable value and uses independently defined
+conversion/assignability rules. No unchecked cast, implicit thunk,
+arity adapter, effects erasure, ownership transfer, allocation, or
+numeric narrowing is implied. The conversion's operand is evaluated once.
+
+```ebnf
+(* Proposed only; not part of the required compiler acceptance grammar. *)
+prefix_conversion = "<", type, ">", "(", expression, ")" ;
+```
+
+The canonical signature candidate is `(int) => int`. The two proposed
+return-first aliases `Fnc<int,(int).>` and `Fnc<int,(int)>` require separate
+grammar and compatibility review, especially against existing Fnc generic
+ordering and tuple/group syntax. Neither is declared equivalent yet.
+The presence of a callable type inside angle brackets alone does not select
+conversion: `<(int) => int> |int x| -> |int y| -> x + y` declares a callable
+result on the outer lambda. A conversion wrapping an independently annotated
+lambda has two distinct nodes, not duplicate result annotations.
+
+Conformance must separate parse classification, static rejection of an
+incompatible target, successful compatible conversion, guest behavior,
+and effects/ownership/AOT correspondence. The new registry rows are proposals,
+not backend qualification or permission to add a general conversion feature.
+No new cast execution is claimed. The approved leading forms have a focused
+Java implementation receipt at
+https://github.com/fiducia-cloud/fiducia-e2e/actions/runs/47136279028/job/144359144678
+(Java #2547, 24 JUnit passed); this is not evidence for the cast proposal.
+
 ### Remaining shared-chat syntax candidates (not admitted by this amendment)
 
 Source discussion: https://chatgpt.com/share/6b10b290-a214-83e8-9a05-7466ad9c4573 (2026-12-02). The following spellings are explicitly tracked for grammar review, not silently enabled by the grouped-clause extension:
