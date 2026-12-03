@@ -5,6 +5,8 @@ on:
       - 'language/direct-pattern-match-arms-v2.md'
       - 'tests/direct-pattern-match-arms-reference.test.mjs'
       - 'tests/pattern-admission-refinement.smt2'
+      - 'tests/direct-pattern-lowering-refinement.smt2'
+      - 'tests/direct-pattern-lowering-refinement.test.mjs'
       - '.github/workflows/direct-pattern-match-arms-reference.yml'
 permissions:
   contents: read
@@ -38,3 +40,12 @@ jobs:
           cat /tmp/pattern-admission.actual
           printf 'unsat\nunsat\nunsat\nunsat\nunsat\nunsat\nunsat\nsat\nsat\nsat\nsat\n' > /tmp/pattern-admission.expected
           diff -u /tmp/pattern-admission.expected /tmp/pattern-admission.actual
+      - name: Candidate MIR trace and loan refinement (HOST ONLY)
+        run: |
+          set -euo pipefail
+          git hash-object tests/direct-pattern-lowering-refinement.smt2 tests/direct-pattern-lowering-refinement.test.mjs
+          node --test tests/direct-pattern-lowering-refinement.test.mjs
+          z3 tests/direct-pattern-lowering-refinement.smt2 > /tmp/pattern-lowering.actual
+          cat /tmp/pattern-lowering.actual
+          printf 'unsat\nunsat\nunsat\nunsat\nunsat\nunsat\nunsat\nunsat\nunsat\nsat\nsat\nsat\nsat\nsat\nsat\n' > /tmp/pattern-lowering.expected
+          diff -u /tmp/pattern-lowering.expected /tmp/pattern-lowering.actual
