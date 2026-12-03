@@ -344,6 +344,49 @@ a grouped whole-value conversion; explicit grouping of the complete
 conversion expression is the conservative boundary until covered by
 paired grammar tests.
 
+### Callable signature spelling: compatibility decision under review
+
+The existing comma form is parameter-first/result-last. In particular,
+`Fnc<int, (string)>` means `(int) => string`, because parentheses around a
+single type are grouping, not a parameter-list marker. The existing
+`Fnc<int, (string, bool)>` represents a single int parameter returning a
+tuple. Reinterpreting either undotted form as return-first would change
+existing source semantics. Preserve both meanings. The existing signature
+in generics `Fnc<int(string)>` already means `(string) => int`.
+
+The explicit dotted list is a separately reviewable candidate:
+`Fnc<R, (P1, P2).>` normalizes to `(P1, P2) => R` and to the existing
+parameter-first internal signature. Empty and singleton lists have arity
+zero and one respectively. The dot must be after the complete balanced
+parameter list, not inside a nested signature. A dot followed by an arrow
+belongs to the existing callable-arrow type grammar. The alias must not
+change the type-checker, ownership, effect or runtime contract, or confer
+admission of a previously unsupported operand. Require heterogeneous
+parameter/result tests, tuple-result legacy controls, nested-signature
+controls, malformed suffix rejection and actual guest execution.
+
+Java candidate #2600 (https://github.com/atto-lang/atto-source.java/pull/2600)
+implements this parser proposal on top of merged #2576. The first carrier
+attempt stopped at a stale file hash before Maven: NOT_EXECUTED, not a
+compiler failure. Corrected candidate f615cbe2932fd051920b8c715f6f7aaf34bacd46
+is being qualified; no admission or successful alias execution is claimed.
+
+### Next callable conversion profile: provenance before widening
+
+A resolved Function type alone cannot prove exact source numeric widths:
+the existing Java primitive representation erases distinctions such as
+i8 and int. For a named operand require a binding-identity-scoped witness
+from a checked initializer, preserving the actual source parameter/result
+signature rather than trusting a widened declared type. Shadowing,
+reassignment, uncertain inference, generic substitution, borrowed or moved
+values and effects must remain rejected unless independently proven.
+For direct factories require checked callee identity and source result
+signature; evaluate once under the existing capability and ownership
+checks. A syntactic callable type match is insufficient. Add negative
+controls for erased-width mismatch, shadowing and lost ownership before
+enabling these profiles. This is an implementation requirement, not
+admission of arbitrary callable operands.
+
 ### Remaining shared-chat syntax candidates (not admitted by this amendment)
 
 Source discussion: https://chatgpt.com/share/6b10b290-a214-83e8-9a05-7466ad9c4573 (2026-12-02). The following spellings are explicitly tracked for grammar review, not silently enabled by the grouped-clause extension:
