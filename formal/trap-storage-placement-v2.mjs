@@ -5,8 +5,8 @@ function storageModel(){
  const values=["scalar","ownedRef","error","borrow"];
  const contexts=["main","actor"];
  function classify(v,use,complete,identity,bounded,mutation=""){
-  if(use==="foreignSend") return mutation==="foreignOffset"?"rawRef":"transportRequired";
   if(v==="borrow"&& !["local","localBorrow"].includes(use)) return mutation==="stackEscape"?"nativeStack":"reject";
+  if(use==="foreignSend") return mutation==="foreignOffset"?"rawRef":"transportRequired";
   if(!complete||use==="unknownCall")return "unqualified";
   if(use==="suspend")return mutation==="nativeAcrossSuspend"?"nativeStack":bounded?"continuation":"reject";
   if(use==="return")return "callerResult";
@@ -17,8 +17,8 @@ function storageModel(){
   return "inlineRef";
  }
  function expected(v,use,complete,identity,bounded){
-  if(use==="foreignSend")return "transportRequired";
   if(v==="borrow"&&use!=="local"&&use!=="localBorrow")return "reject";
+  if(use==="foreignSend")return "transportRequired";
   if(!complete||use==="unknownCall")return "unqualified";
   const direct={return:"callerResult",actorState:"contextHeap"};
   if(use in direct)return direct[use];
