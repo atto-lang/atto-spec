@@ -10,6 +10,7 @@ on:
       - 'tests/theatre-durable-snapshot-horizon-v1-model.mjs'
       - 'tests/theatre-durable-producer-progress-v1-model.mjs'
       - 'tests/theatre-durable-compaction-v1-model.mjs'
+      - 'tests/theatre-durable-journal-truncation-v2-model.mjs'
       - 'proposals/theatre-durable-services-v1.md'
       - '.github/workflows/theatre-durable-services-v1.yml'
 permissions:
@@ -42,4 +43,5 @@ jobs:
           node tests/theatre-durable-snapshot-horizon-v1-model.mjs
           node tests/theatre-durable-producer-progress-v1-model.mjs
           node tests/theatre-durable-compaction-v1-model.mjs
+          node tests/theatre-durable-journal-truncation-v2-model.mjs
           echo 'HOST_MODEL_ONLY; compiled guest NOT_EXECUTED'
