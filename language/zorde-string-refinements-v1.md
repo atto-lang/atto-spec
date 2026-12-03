@@ -29,6 +29,28 @@ Normalize the exclusive integer comparison bounds of Z to the closed interval [2
 
 `Z.try_from(raw)` should return a real checked Result. A constant proven valid may elide the check; an unknown value must take a genuine error path on refusal. Borrowed validation alone does not mint an owned Z. Mutation/replacement is allowed only with invariant-preserving operations or a fresh checked construction. Unchecked casts, raw imports, deserialization, actor DATA, FFI, reflection and hot reload may not forge a refinement. Supervisor CONTROL remains a separately sealed runtime protocol.
 
+
+## Compiler-to-core logical projection (first candidate slice)
+
+The following is a logical contract, **not a new serialized wire ABI**. Preserve the existing Java `oreslang.refinement.v1` digest encoding, existing runtime `zorde.scalar/v1` descriptors, and the separately scoped `ores.type-constraint.v1` integer catalog unchanged.
+
+| Logical field | Admitted representation |
+| --- | --- |
+| base / metric | string / Unicode scalar length |
+| minimum / maximum | inclusive exact signed-i64 values, 0 <= minimum <= maximum |
+| character policy | 0 any; 1 ASCII letters; 2 ASCII uppercase; 3 ASCII lowercase |
+| exclusions | empty for this first interval-only character-policy projection |
+| type identity | structural predicate or compiler-resolved nominal identity |
+| policy revision | explicit, fixed by the compiler contract |
+
+Use a distinct versioned, domain-separated compiler fingerprint for the extended predicate when its ABI is ratified. A length-only digest cannot authenticate an ASCII predicate. The runtime preflight receives only the interval, policy and actual borrowed-input byte count/budget. The byte budget is not part of the semantic type fingerprint. Existing length-only descriptors with holes must retain those holes through their existing path; do not project them to an interval-only character validator. Unknown versions, policies, nonempty holes in this slice, arbitrary where clauses, and unrepresentable constraints refuse admission. Han remains on its existing separately qualified path; Unicode policy numbers 4 and 5 remain reserved.
+
+Normalize by intersecting inclusive bounds with [0, INT64_MAX]. For exclusive comparisons, check the signed-i64 endpoint before adding/subtracting one. Negative shorthand is invalid; ordinary comparisons against negative constants may be redundant or contradictory. No floating-point narrowing. For the first slice, eq/gt/gte/lt/lte and min_length/max_length lower mechanically; ne is not silently erased. The compiler may conservatively prove structural entailment via interval containment and policy inclusion (uppercase/lowercase subset of ASCII letters subset of any). For an empty-only source interval [0,0], all admitted character policies hold vacuously; no special optimization is required. A nominal value may not change identity just because its predicate entails another.
+
+Checked construction must be tied to the exact validated stable payload, exact compiler-resolved type, admitted descriptor and error/success path. A public descriptor, metric, host reference result or runtime status is never construction authority. Unknown provenance cannot be repaired by rehashing metadata. Keep executable admission closed until compiler/linker and guest tests prove the complete bridge.
+
+The companion host-only test `conformance/zorde-string-projection-reference.mjs` exercises normalization and policy entailment; it does not establish parser admission, wire compatibility, compiler proof, or actual guest execution.
+
 ## Evidence and rollout
 
 Use [the string refinement corpus](../conformance/zorde-string-refinement-v1.json) for independent guest admission checks. Measure scanner and predicate host references separately from guest execution. Native tests must cover constant proof/refusal, dynamic Result success and failure, exact Unicode decoding, mutation and alias invalidation, forged schema and wire inputs, wrong-type handling, AOT and freestanding target limits. Require exact SHA/toolchain, actual executed steps and negative oracles. No browser promotion until real guest Wasm supports the feature.
