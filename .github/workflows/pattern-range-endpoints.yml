@@ -1,0 +1,29 @@
+name: Named range endpoint refinement (HOST ONLY)
+on:
+  pull_request:
+    paths:
+      - 'tests/pattern-range-endpoints.smt2'
+      - '.github/workflows/pattern-range-endpoints.yml'
+permissions:
+  contents: read
+jobs:
+  proof:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - name: Install solver
+        run: sudo apt-get update && sudo apt-get install -y z3
+      - name: Check all eleven exact outcomes
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "${{ github.event.pull_request.head.sha }}"
+          git hash-object tests/pattern-range-endpoints.smt2
+          z3 -version
+          z3 tests/pattern-range-endpoints.smt2 > /tmp/endpoints.actual
+          cat /tmp/endpoints.actual
+          printf 'unsat\nunsat\nunsat\nunsat\nunsat\nunsat\nunsat\nunsat\nsat\nsat\nsat\n' > /tmp/endpoints.expected
+          diff -u /tmp/endpoints.expected /tmp/endpoints.actual
