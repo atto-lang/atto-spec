@@ -240,6 +240,23 @@ ambiguity. Formatter must preserve every admitted spelling and reach a
 fixed point. All new forms remain TARGET_NOT_EXECUTED until actual exact-tree
 compiler and guest receipts exist.
 
+### Remaining shared-chat syntax candidates (not admitted by this amendment)
+
+Source discussion: https://chatgpt.com/share/6b10b290-a214-83e8-9a05-7466ad9c4573 (2026-12-02). The following spellings are explicitly tracked for grammar review, not silently enabled by the grouped-clause extension:
+
+| Candidate | Example | Admission boundary |
+| --- | --- | --- |
+| Parenthesized named result | `fnc double(int x) (: int) { return x * 2; }` | Named callable header; also `(=> int)`; preserves mandatory result including void/infer. |
+| Whole value match result | `match x over (: int) ... end` | Alternative `match x (=> int) over ... end`; constrain all value arms, not subject. |
+| Whole value select result | `select (: int) over ... end` | Result payload only; existing select carrier, readiness and return scope remain unchanged. |
+| Parenthesized lambda parameters | `(int x) (: int) -> x * 2` | Would amend mandatory pipes; require owner resolution of #393, no implicit adoption. |
+| Prefix return type | `<int> [pipe head] -> body`, `int • [pipe head] -> body`, `int <- [pipe head] -> body` | Expression-start ambiguity with comparison, type, stream and declaration syntax. |
+| Pre-arrow angle and arm colon/prefix | `on pattern <int> -> value`, `on pattern: int -> value` | Must not alter typed patterns, bindings or guards. |
+
+Use the established named-callable `-> T`, lambda `=> T ->`, and dispatch `<ret=T>` preferences until a separate formatter policy is accepted. No syntactic spelling creates a distinct overload or callable ABI. An outer dispatch result constraint and a local arm annotation have different scopes and may agree; they are not duplicate annotations on the same node. Contradictions must fail statically. Keep an explicitly grouped inner ascription such as `(x as <int>) + 1` separate from a trailing body annotation. Do not infer a cast or narrow an existing aggregate merely from its annotation.
+
+Required ambiguity witnesses include `(:)`, `(:v)`, `(.)`, `(||)`, `||` as boolean OR, `(factory)(42)`, `(items)[0]`, `a < b`, nested generic closers, and a record/tuple pattern followed by a guard and a grouped result clause. A malformed grouped result clause may not backtrack into an ordinary expression after its signature production is selected. Named or whole-dispatch proposals remain separately gated and must not be counted as passing the admitted subset.
+
 ## Accepted forms
 
 ```atto
