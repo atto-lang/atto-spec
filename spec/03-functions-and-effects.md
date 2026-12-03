@@ -24,7 +24,7 @@ See [canonical lambdas and AOT closure semantics](../language/canonical-lambdas-
 
 ## Callable invocation intrinsics (v1 target)
 
-Statically typed callable values expose `.call(args...)` and `.apply(product)` through compiler intrinsic lowering, not runtime methods. `.call` preserves ordinary argument boundaries. `.apply` accepts a fixed Tuple positionally or a closed Record by statically verified formal names; no spread is required. No intrinsic `bind`, receiver substitution or implicit partial application. See the [callable invocation and runtime footprint contract](../language/callable-invocation-intrinsics-v1.md). Backend execution and allocation evidence remain separately gated.
+Statically typed callable values expose `.call(args...)` and `.apply(product)` through compiler intrinsic lowering, not runtime methods. `.call` preserves ordinary argument boundaries. `.apply` accepts a fixed Tuple positionally or a closed Record by statically verified formal names; no spread is required. No ordinary argument-binding intrinsic, receiver substitution or implicit partial application. The separate [callable metadata binding proposal](../proposals/callable-metadata-binding-v1.md) defines a candidate schema-bound `::bind(...)` / `::(...)` operation that does not alter invocation formals; unsupported profiles reject. See the [callable invocation and runtime footprint contract](../language/callable-invocation-intrinsics-v1.md). Backend execution and allocation evidence remain separately gated.
 
 ## Flexible inline callable contracts
 
