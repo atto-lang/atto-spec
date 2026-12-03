@@ -4,13 +4,14 @@ on:
     paths:
       - 'language/pattern-enums-v1.md'
       - 'tests/pattern-enums-reference.test.mjs'
+      - 'tests/pattern-enum-i64.smt2'
       - '.github/workflows/pattern-enums-reference.yml'
 permissions:
   contents: read
 jobs:
   model:
     runs-on: ubuntu-24.04
-    timeout-minutes: 5
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
@@ -26,3 +27,14 @@ jobs:
           git hash-object tests/pattern-enums-reference.test.mjs
           node tests/pattern-enums-reference.test.mjs | tee /tmp/pattern-enums.json
           node -e 'const r=require("/tmp/pattern-enums.json"); const e={"membership":544,"cases":13882,"unknownCoverageControls":1731,"nameDisjointControls":2564,"dropZeroControls":78,"deadFallbackControls":5}; for(const k of Object.keys(e)) if(r[k]!==e[k]) process.exit(1)'
+      - name: Install SMT solver
+        run: sudo apt-get update && sudo apt-get install -y z3
+      - name: Full-width interval proof and weakened-rule controls (HOST ONLY)
+        run: |
+          set -euo pipefail
+          z3 -version
+          git hash-object tests/pattern-enum-i64.smt2
+          z3 tests/pattern-enum-i64.smt2 > /tmp/pattern-i64.actual
+          cat /tmp/pattern-i64.actual
+          printf 'unsat\nunsat\nunsat\nunsat\nunsat\nunsat\nsat\nsat\nsat\n' > /tmp/pattern-i64.expected
+          diff -u /tmp/pattern-i64.expected /tmp/pattern-i64.actual
