@@ -5,6 +5,7 @@ on:
       - 'conformance/stdio-static-display-v1.mjs'
       - 'conformance/stdio-static-display-v1.json'
       - 'conformance/stdio-admission-model-v1.mjs'
+      - 'conformance/stdio-flush-model-v1.mjs'
       - 'language/stdio-channel-endpoints-v1.md'
       - '.github/workflows/stdio-static-display-v1.yml'
   workflow_dispatch:
@@ -25,6 +26,7 @@ jobs:
           node --version
           node conformance/stdio-static-display-v1.mjs
           node conformance/stdio-admission-model-v1.mjs
+          node conformance/stdio-flush-model-v1.mjs
       - name: Validate guest target fixture status and shape
         run: |
           node --input-type=module - <<'JS'
