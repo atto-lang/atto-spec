@@ -67,3 +67,5 @@ jobs:
         run: node conformance/supervisor-control-wire-v1-settlement-model.mjs
       - name: Two-party lost ACK and revocation recovery model
         run: node conformance/supervisor-control-wire-v1-recovery-model.mjs
+      - name: Concurrent child failure and parent handoff model
+        run: node conformance/supervisor-control-wire-v1-hierarchy-model.mjs
