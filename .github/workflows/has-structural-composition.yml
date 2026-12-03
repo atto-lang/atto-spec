@@ -1,0 +1,23 @@
+name: Has structural composition reference (HOST ONLY)
+on:
+  pull_request:
+    paths: ['language/has-structural-composition-v1.md','tests/has-structural-composition.test.mjs','.github/workflows/has-structural-composition.yml']
+permissions:
+  contents: read
+jobs:
+  model:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - name: Verify exact source and run bounded model
+        env:
+          EXPECTED: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$EXPECTED"
+          git log -1 --format='%H %T'
+          node tests/has-structural-composition.test.mjs
