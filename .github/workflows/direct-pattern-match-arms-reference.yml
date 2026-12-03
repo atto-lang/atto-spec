@@ -1,0 +1,28 @@
+name: Direct Pattern arms reference (HOST ONLY)
+on:
+  pull_request:
+    paths:
+      - 'language/direct-pattern-match-arms-v2.md'
+      - 'tests/direct-pattern-match-arms-reference.test.mjs'
+      - '.github/workflows/direct-pattern-match-arms-reference.yml'
+permissions:
+  contents: read
+jobs:
+  model:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - name: Exact-head finite ordered match model
+        env:
+          EXPECTED: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$EXPECTED"
+          git log -1 --format='%H %T'
+          git hash-object tests/direct-pattern-match-arms-reference.test.mjs
+          node tests/direct-pattern-match-arms-reference.test.mjs | tee /tmp/direct-pattern.json
+          node -e 'const r=require("/tmp/direct-pattern.json"); if(r.cases!==23872 || Object.keys(r.mutants).length!==5 || Object.values(r.mutants).some(n=>n<=0)) process.exit(1)'
