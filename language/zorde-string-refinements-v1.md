@@ -56,3 +56,30 @@ The companion host-only test `conformance/zorde-string-projection-reference.mjs`
 Use [the string refinement corpus](../conformance/zorde-string-refinement-v1.json) for independent guest admission checks. Measure scanner and predicate host references separately from guest execution. Native tests must cover constant proof/refusal, dynamic Result success and failure, exact Unicode decoding, mutation and alias invalidation, forged schema and wire inputs, wrong-type handling, AOT and freestanding target limits. Require exact SHA/toolchain, actual executed steps and negative oracles. No browser promotion until real guest Wasm supports the feature.
 
 Reuse Java [#792](https://github.com/atto-lang/atto-source.java/pull/792) and [#1092](https://github.com/atto-lang/atto-source.java/pull/1092), rather than duplicating descriptor and proof work. Runtime follow-up [Zorde #101](https://github.com/atto-lang/atto-serialization-and-validation/pull/101) extracts a bounded predicate; it is not a nominal-construction proof or certified core module. All guest backends remain NOT_EXECUTED for this combined candidate.
+
+
+### Symbolic proof and cross-backend qualification
+
+Run `z3 conformance/zorde-string-projection.smt2` with a pinned solver version; require exactly nine `unsat` results followed by two `sat` controls, with no errors or unknowns. The model abstracts a valid Unicode scalar string by its length and three presence bits (ASCII upper, ASCII lower, other). Each occupied category contributes at least one scalar; every admissible shape has a representative. It establishes sound interval/policy entailment and constructive counterexamples for interval mismatch or positive-length policy mismatch, plus the empty-only conservative gap and exclusive signed-i64 normalization. It does not prove the UTF-8 scanner, AST parser, backend lowering, representation limits, resource handling, or checked-value authority.
+
+Each compiler must independently qualify the following cells against the same pinned corpus and solver model. Reference-only and source inspection receipts are not guest receipts.
+
+| Backend | Parser/metadata | Predicate/entailment implementation | Actual checked guest | Physical allocation evidence |
+| --- | --- | --- | --- | --- |
+| Java | Candidate #2713 | Candidate #2713 | NOT_EXECUTED | NOT_EXECUTED |
+| Rust | Unqualified | Unqualified | NOT_EXECUTED | NOT_EXECUTED |
+| LLVM | Unqualified | Unqualified | NOT_EXECUTED | NOT_EXECUTED |
+| Forge | Unqualified | Unqualified | NOT_EXECUTED | NOT_EXECUTED |
+| Cranelift | Unqualified | Unqualified | NOT_EXECUTED | NOT_EXECUTED |
+| .NET | Unqualified | Unqualified | NOT_EXECUTED | NOT_EXECUTED |
+| Wasm | Unqualified | Unqualified | NOT_EXECUTED | NOT_EXECUTED |
+| JS | Unqualified | Unqualified | NOT_EXECUTED | Target-specific, unqualified |
+
+For each backend record source SHA/tree, exact spec corpus and solver blob, compiler binary/profile, generated artifact hash, real positive and negative guest outcomes, and allocation instrumentation scope. Require length and policy mismatches to refuse conversion; preserve original payload identity where applicable; disallow a raw descriptor from minting a refined value. Check proof-elided and dynamic conversions against the same oracle. Record supported target/AOT modes individually; never infer native AOT parity from a host interpreter or Wasm success.
+
+
+### Executed core-only guest and scan arithmetic proof
+
+The earlier exact common-source snapshot `6cf0cae17284fe99432dd1ec50c53eeebb79090b` (tree `2c98ba2e32351fa6843dc779681d6c5fadcf7d5c`, 1245 tracked blobs) and Rust compiler `788b1a71e74c9624cbee2c1bf115b183d3d4dbbb` (tree `357c767dfb31e3e41847fb09634197b9e0fca57f`, 1927 tracked blobs) have a core-only Rust-to-Wasm receipt: [carrier run 47187284836](https://github.com/athlet-o/atto-ci/actions/runs/47187284836), job 144542720855, five successful recorded steps, rustc 1.100.1 and Node 24.22.3. The 47-assertion generated guest returned 0; a separately compiled deliberately false oracle returned 1. Guest SHA-256s: `4ec700a419f2f51348674f742b45360812bf98a1fa6b1f3060682f4afad7340b` and `eb2e73400b7ed28ccc6f6a0a2add4e3cbdd786674c1c701684f2d105853e11d8`. Source SHA-256s: `594ffafa8a3bc23d5d280d008c7b7d0c73b3dc58f6d6b55b024bcad5da6dcccb` and `3fda8d78bc9ca272fd461b8a15c98ee0dc5a17d9c3b5af8178a3e8cda5fe5895`. Runner ID is not exposed by the connector, so complete runner provenance remains incomplete. This is observed executed core behavior on an older exact snapshot, not current-head CI, typed checked construction, independent Wasm compiler parity or noalloc proof. The checked-guest column above remains unchanged.
+
+The arithmetic companion `conformance/zorde-borrow-count.smt2` proves five scan obligations: initial invariant, in-bounds representable read, preservation of count/index bounds, final representability and representable one-past-end. Two SAT controls show that a count increment of two or omitting remaining-storage admission breaks the corresponding guarantee. Require five UNSAT followed by two SAT results. Executed locally with libZ3 4.13.3; exact blob `ba1151056bac2554879eb6addd84deedd0bc5040`. Mathematical signed-i64 bounds are proven subject to admitted storage, stable extent and at most one completion per byte; alias exclusion, actual memory layout and machine-code equivalence remain separate proof obligations.
