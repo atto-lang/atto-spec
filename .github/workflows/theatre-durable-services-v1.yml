@@ -11,6 +11,7 @@ on:
       - 'tests/theatre-durable-producer-progress-v1-model.mjs'
       - 'tests/theatre-durable-compaction-v1-model.mjs'
       - 'tests/theatre-durable-journal-truncation-v2-model.mjs'
+      - 'tests/theatre-durable-activation-lifecycle-v1.smt2'
       - 'proposals/theatre-durable-services-v1.md'
       - '.github/workflows/theatre-durable-services-v1.yml'
 permissions:
@@ -45,3 +46,14 @@ jobs:
           node tests/theatre-durable-compaction-v1-model.mjs
           node tests/theatre-durable-journal-truncation-v2-model.mjs
           echo 'HOST_MODEL_ONLY; compiled guest NOT_EXECUTED'
+      - name: Execute lifecycle SMT obligations and negative controls
+        run: |
+          set -eu
+          sudo apt-get update
+          sudo apt-get install -y z3
+          z3 --version
+          z3 -smt2 tests/theatre-durable-activation-lifecycle-v1.smt2 > "$RUNNER_TEMP/lifecycle-smt.log"
+          cat "$RUNNER_TEMP/lifecycle-smt.log"
+          test "$(grep -cx unsat "$RUNNER_TEMP/lifecycle-smt.log")" -eq 12
+          test "$(grep -cx sat "$RUNNER_TEMP/lifecycle-smt.log")" -eq 4
+          test "$(grep -cx unknown "$RUNNER_TEMP/lifecycle-smt.log" || true)" -eq 0
