@@ -1,7 +1,7 @@
 name: Has structural composition reference (HOST ONLY)
 on:
   pull_request:
-    paths: ['language/has-structural-composition-v1.md','tests/has-structural-composition.test.mjs','.github/workflows/has-structural-composition.yml']
+    paths: ['language/has-structural-composition-v1.md','tests/has-structural-composition.test.mjs','tests/has-structural-projection.smt2','.github/workflows/has-structural-composition.yml']
 permissions:
   contents: read
 jobs:
@@ -21,3 +21,14 @@ jobs:
           test "$(git rev-parse HEAD)" = "$EXPECTED"
           git log -1 --format='%H %T'
           node tests/has-structural-composition.test.mjs
+      - name: Replay exact abstract structural projection proof
+        run: |
+          set -euo pipefail
+          test "$(git hash-object tests/has-structural-projection.smt2)" = 63a0724d0c20c1729dc958fe30455c6776d313ee
+          sudo apt-get update -qq
+          sudo apt-get install -y z3
+          z3 -version
+          z3 tests/has-structural-projection.smt2 > /tmp/has.actual
+          cat /tmp/has.actual
+          printf 'unsat\nunsat\nunsat\nunsat\nunsat\nunsat\nsat\nsat\nsat\n' > /tmp/has.expected
+          diff -u /tmp/has.expected /tmp/has.actual
