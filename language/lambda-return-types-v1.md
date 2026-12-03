@@ -302,6 +302,48 @@ Java implementation receipt at
 https://github.com/fiducia-cloud/fiducia-e2e/actions/runs/47136279028/job/144359144678
 (Java #2547, 24 JUnit passed); this is not evidence for the cast proposal.
 
+### Executed Java implementation profile (December 3)
+
+The prototype implements the parenthesized conversion production using an
+independent static callable conversion node/mode. This is evidence for a
+closed implementation profile, not blanket admission of the proposed
+general conversion grammar. It accepts a fresh explicitly typed lambda
+with a resolved exact scalar callable signature, including zero or multiple
+parameters. Target scalar spellings are int, bool, string and void,
+subject to the usual type validity rules. The checker compares resolved
+parameter/result contracts, mutability, async and effects metadata, and
+requires exact parameter source types and matching explicit result
+annotations. Unresolved contracts, scalar targets, incompatible signatures
+and unsupported operand shapes fail closed. It is not a runtime callable
+type test; existing checked/optional runtime-reifiable casts are unchanged.
+The evaluator returns the evaluated callable value rather than creating an
+adapter. Capability admission validates the target, callable types and
+entire fresh lambda under the existing policy.
+
+Exact Java receipt: 1a266a790756de671c2a6b5f0f428871f00be0bc,
+tree d1c515341ccf9d4bea7c6c8aaa40a3250c9ed6ab,
+79 JUnit tests in 15 suites, zero errors/failures/skips, four finite
+reference models and three SMT models (29 expected outcomes).
+https://github.com/fiducia-cloud/fiducia-e2e/actions/runs/47143519960/job/144385166072
+This is a historical exact-tree receipt; #2576 remains subject to
+current-main qualification and review. Actual guest tests exercise
+fresh-lambda conversion and paired capability controls. The abstract
+identity/evaluation reference is not a proof of actual factory invocation
+counts or full compiler refinement. General factory/variable operands,
+numeric width provenance beyond the tested slice, effect and lifetime
+correspondence, AOT, zero-GC and backend parity remain separate gates.
+
+The existing Java `Ast.TypeRef.functionType` stores parameter types followed
+by the result. Consequently a bare reordering of existing `Fnc<...>`
+arguments would be incompatible. The two return-first, tuple-like spellings
+must be separately disambiguated and tested; neither is admitted by this
+receipt. The signature spelling `(int) => int` is the tested conversion
+target. When an angle prefix directly follows a lambda body arrow, the
+existing post-arrow result annotation context must remain distinct from
+a grouped whole-value conversion; explicit grouping of the complete
+conversion expression is the conservative boundary until covered by
+paired grammar tests.
+
 ### Remaining shared-chat syntax candidates (not admitted by this amendment)
 
 Source discussion: https://chatgpt.com/share/6b10b290-a214-83e8-9a05-7466ad9c4573 (2026-12-02). The following spellings are explicitly tracked for grammar review, not silently enabled by the grouped-clause extension:
