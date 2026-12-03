@@ -65,3 +65,5 @@ function tests() {
  return assertions
 }
 console.log(`PASS ${tests()} reference assertions`);
+
+export { encode, decode };
