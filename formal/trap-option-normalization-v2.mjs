@@ -1,6 +1,6 @@
 function reference(preserve, outcome, absent) {
   switch(outcome.kind){
-    case "throw": return {kind:"result",tag:"err",payload:outcome.value};
+    case "throw": return {type:"Result",tag:"Err",payload:outcome.value};
     case "raise": case "panic": case "cancel": case "host": return outcome;
     case "return": {
       let v=outcome.value;
@@ -17,7 +17,7 @@ function reference(preserve, outcome, absent) {
 }
 
 function lowering(preserve, outcome, absent, mutant="") {
-  if(outcome.kind==="throw")return {kind:"result",tag:"err",payload:mutant==="replaceThrow"?{...outcome.value}:outcome.value};
+  if(outcome.kind==="throw")return {type:"Result",tag:"Err",payload:mutant==="replaceThrow"?{...outcome.value}:outcome.value};
   if(outcome.kind!=="return")return mutant==="catchTerminal"?{type:"Result",tag:"Err",payload:outcome.value}:outcome;
   const original=outcome.value;
   let payload=original;
@@ -59,7 +59,9 @@ function verify() {
     const same=(candidate,actual,count)=>eq(candidate,actual)&&count===n&&
       (outcome.kind!=="return"&&outcome.kind!=="throw"?candidate===outcome:
       outcome.kind==="return"&&outcome.value.type==="Result"&&outcome.value.tag==="Err"?candidate===outcome.value:true);
-    assert(same(got,want,m),"reference/implementation disagreement");cases++;
+    assert(same(got,want,m),"reference/implementation disagreement");
+    if(outcome.kind==="throw")assert(got.type==="Result"&&got.tag==="Err"&&got.payload===outcome.value,"throw must use canonical Err");
+    cases++;
     for(const mutation of mutants){let k=0;const candidate=lowering(preserve,outcome,()=>{k++;return marker},mutation);if(!same(candidate,want,k))killed.add(mutation);}
   }
   assert(killed.size===mutants.length,"surviving mutations: "+mutants.filter(m=>!killed.has(m)));
