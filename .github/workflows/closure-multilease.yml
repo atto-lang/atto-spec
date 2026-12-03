@@ -5,6 +5,7 @@ on:
       - 'formal/check-closure-multilease-v1.mjs'
       - 'formal/check-closure-admission-interleaving-v1.mjs'
       - 'formal/closure-inline-layout.smt2'
+      - 'formal/closure-scalar-replacement.smt2'
       - 'formal/check-closure-inline-return-v1.mjs'
       - 'language/closure-multilease-v1.md'
       - '.github/workflows/closure-multilease.yml'
@@ -37,3 +38,9 @@ jobs:
           test "$(git hash-object formal/closure-inline-layout.smt2)" = 88e175d1085d0206606b28b481ee92dae5d02582
           z3 -smt2 formal/closure-inline-layout.smt2 | tee "$RUNNER_TEMP/layout.out"
           node -e 'const l=require("node:fs").readFileSync(process.argv[1],"utf8").trim().split(/\r?\n/);if(l.length!==22)throw Error("count");for(let i=0;i<l.length;i+=2){const expected=i<16?"unsat":"sat";if(!l[i].endsWith(" "+expected.toUpperCase())||l[i+1]!==expected)throw Error(l[i]+" "+l[i+1]);}' "$RUNNER_TEMP/layout.out"
+      - name: Scalar replacement proof and negative witnesses
+        run: |
+          set -euo pipefail
+          test "$(git hash-object formal/closure-scalar-replacement.smt2)" = 61b725d9b2ef78cbd078de56a552217a389e0809
+          z3 -smt2 formal/closure-scalar-replacement.smt2 | tee "$RUNNER_TEMP/replacement.out"
+          node -e 'const l=require("node:fs").readFileSync(process.argv[1],"utf8").trim().split(/\r?\n/);if(l.length!==16)throw Error("count");for(let i=0;i<l.length;i+=2){if(!["sat","unsat"].includes(l[i+1])||!l[i].endsWith(" "+l[i+1].toUpperCase()))throw Error(l[i]+" "+l[i+1]);}' "$RUNNER_TEMP/replacement.out"
