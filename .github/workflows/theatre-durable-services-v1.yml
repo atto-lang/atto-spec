@@ -5,6 +5,7 @@ on:
       - 'tests/theatre-durable-timer-v1-model.mjs'
       - 'tests/theatre-durable-wake-reservation-v1-model.mjs'
       - 'tests/theatre-durable-activation-generation-v1-model.mjs'
+      - 'tests/theatre-durable-outbox-v1-model.mjs'
       - 'proposals/theatre-durable-services-v1.md'
       - '.github/workflows/theatre-durable-services-v1.yml'
 permissions:
@@ -32,4 +33,5 @@ jobs:
           node tests/theatre-durable-timer-v1-model.mjs
           node tests/theatre-durable-wake-reservation-v1-model.mjs
           node tests/theatre-durable-activation-generation-v1-model.mjs
+          node tests/theatre-durable-outbox-v1-model.mjs
           echo 'HOST_MODEL_ONLY; compiled guest NOT_EXECUTED'
