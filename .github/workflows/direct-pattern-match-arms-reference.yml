@@ -7,6 +7,7 @@ on:
       - 'tests/pattern-admission-refinement.smt2'
       - 'tests/direct-pattern-lowering-refinement.smt2'
       - 'tests/static-pattern-index.smt2'
+      - 'tests/adt-selection-flag.smt2'
       - 'tests/direct-pattern-lowering-refinement.test.mjs'
       - '.github/workflows/direct-pattern-match-arms-reference.yml'
 permissions:
@@ -58,3 +59,11 @@ jobs:
           cat /tmp/pattern-index.actual
           printf 'unsat\nunsat\nunsat\nunsat\nunsat\nsat\nsat\nsat\n' > /tmp/pattern-index.expected
           diff -u /tmp/pattern-index.expected /tmp/pattern-index.actual
+      - name: ADT selection flag induction and lazy projection (HOST ONLY)
+        run: |
+          set -euo pipefail
+          git hash-object tests/adt-selection-flag.smt2
+          z3 tests/adt-selection-flag.smt2 > /tmp/adt-selection.actual
+          cat /tmp/adt-selection.actual
+          printf 'unsat\nunsat\nunsat\nunsat\nunsat\nunsat\nunsat\nsat\nsat\nsat\n' > /tmp/adt-selection.expected
+          diff -u /tmp/adt-selection.expected /tmp/adt-selection.actual
