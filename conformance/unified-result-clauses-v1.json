@@ -1,7 +1,7 @@
 {
   "schema": "atto.unified-result-clauses-v1",
   "status": "TARGET_NOT_EXECUTED",
-  "notes": "Design target source and fragments, not executable receipts. Existing profile, binding, select carrier and delimiter rules apply; compile complete guests before marking supported.",
+  "notes": "Design target source and fragments, not executable receipts. Existing profile, binding, select carrier and delimiter rules apply; compile complete guests before marking supported. Proposal rows are tracked separately and must never qualify a backend; existing preserve rows require paired lexical/semantic controls.",
   "vectors": [
     {
       "id": "lambda-inferred",
@@ -206,6 +206,138 @@
       "source": "on channel.receive() as x -> x as <int>",
       "kind": "target-fragment",
       "expect": "use actual backend value-select head grammar; result payload int"
+    },
+    {
+      "id": "nested-ascription-distinct",
+      "source": "val f = |int x| (: int) -> (x as <int>) + 1;",
+      "kind": "accept",
+      "expect": "inner expression ascription is distinct from signature"
+    },
+    {
+      "id": "postfix-arithmetic-scope",
+      "source": "val f = |int x| -> x + 1 as <int>;",
+      "kind": "accept",
+      "expect": "whole arithmetic body is ascribed"
+    },
+    {
+      "id": "postfix-incompatible-whole",
+      "source": "val f = |int x| -> (x + 1) as <string>;",
+      "kind": "reject",
+      "expect": "static type mismatch, not cast"
+    },
+    {
+      "id": "postfix-block-fallthrough",
+      "source": "val f = |int x| -> { if (x > 0) { return x; } } as <int>;",
+      "kind": "reject",
+      "expect": "nonvoid normal fallthrough"
+    },
+    {
+      "id": "group-colon-nested",
+      "source": "val f = |int x| (: Result<List<int>, Error>) -> Ok([x]);",
+      "kind": "accept",
+      "expect": "nested generic closers in type context"
+    },
+    {
+      "id": "guard-clause-malformed",
+      "source": "on _ as n when n > 0 (=> ) -> n",
+      "kind": "reject",
+      "expect": "selected result clause has no type"
+    },
+    {
+      "id": "record-empty-boundary",
+      "source": "val r = (:);",
+      "kind": "preserve",
+      "expect": "existing empty record grammar, no result clause"
+    },
+    {
+      "id": "unit-boundary",
+      "source": "val u = (.);",
+      "kind": "preserve",
+      "expect": "explicit Unit"
+    },
+    {
+      "id": "tuple-boundary",
+      "source": "val t = (||);",
+      "kind": "preserve",
+      "expect": "empty tuple, not a lambda"
+    },
+    {
+      "id": "boolean-or-boundary",
+      "source": "val b = false || true;",
+      "kind": "preserve",
+      "expect": "infix boolean OR"
+    },
+    {
+      "id": "comparison-boundary",
+      "source": "val b = a < b;",
+      "kind": "preserve",
+      "expect": "comparison, not prefix result type"
+    },
+    {
+      "id": "candidate-named-colon",
+      "source": "fnc double(int x) (: int) { return x * 2; }",
+      "kind": "proposal",
+      "expect": "named callable result clause separate admission"
+    },
+    {
+      "id": "candidate-named-fat",
+      "source": "fnc double(int x) (=> int) { return x * 2; }",
+      "kind": "proposal",
+      "expect": "named callable result clause separate admission"
+    },
+    {
+      "id": "candidate-match-wide",
+      "source": "match x over (: int) on _ -> 42 end",
+      "kind": "proposal",
+      "expect": "whole value dispatch result constraint"
+    },
+    {
+      "id": "candidate-match-pre-over",
+      "source": "match x (=> int) over on _ -> 42 end",
+      "kind": "proposal",
+      "expect": "whole value dispatch result constraint"
+    },
+    {
+      "id": "candidate-select-wide",
+      "source": "select (: int) over on timeout -> 42 end",
+      "kind": "proposal",
+      "expect": "payload annotation, no implicit await"
+    },
+    {
+      "id": "candidate-lambda-prefix-angle",
+      "source": "<int> |int x| -> x + 1",
+      "kind": "proposal",
+      "expect": "expression-start ambiguity"
+    },
+    {
+      "id": "candidate-lambda-prefix-bullet",
+      "source": "int • |int x| -> x + 1",
+      "kind": "proposal",
+      "expect": "declaration versus expression ambiguity"
+    },
+    {
+      "id": "candidate-lambda-prefix-left",
+      "source": "int <- |int x| -> x + 1",
+      "kind": "proposal",
+      "expect": "stream/declaration boundary"
+    },
+    {
+      "id": "candidate-arm-angle",
+      "source": "on _ as n <int> -> n",
+      "kind": "proposal",
+      "expect": "pattern binding ambiguity"
+    },
+    {
+      "id": "candidate-arm-colon",
+      "source": "on _ as n: int -> n",
+      "kind": "proposal",
+      "expect": "do not reinterpret typed pattern binding"
+    },
+    {
+      "id": "candidate-outer-arm-conflict",
+      "source": "match x over (: int) on _ (: string) -> \"x\" end",
+      "kind": "proposal",
+      "expect": "if admitted, incompatible local and outer results must reject"
     }
   ]
 }
