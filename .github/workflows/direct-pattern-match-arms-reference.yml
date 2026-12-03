@@ -6,6 +6,7 @@ on:
       - 'tests/direct-pattern-match-arms-reference.test.mjs'
       - 'tests/pattern-admission-refinement.smt2'
       - 'tests/direct-pattern-lowering-refinement.smt2'
+      - 'tests/static-pattern-index.smt2'
       - 'tests/direct-pattern-lowering-refinement.test.mjs'
       - '.github/workflows/direct-pattern-match-arms-reference.yml'
 permissions:
@@ -49,3 +50,11 @@ jobs:
           cat /tmp/pattern-lowering.actual
           printf 'unsat\nunsat\nunsat\nunsat\nunsat\nunsat\nunsat\nunsat\nunsat\nsat\nsat\nsat\nsat\nsat\nsat\n' > /tmp/pattern-lowering.expected
           diff -u /tmp/pattern-lowering.expected /tmp/pattern-lowering.actual
+      - name: Static descriptor table order and union preservation (HOST ONLY)
+        run: |
+          set -euo pipefail
+          git hash-object tests/static-pattern-index.smt2
+          z3 tests/static-pattern-index.smt2 > /tmp/pattern-index.actual
+          cat /tmp/pattern-index.actual
+          printf 'unsat\nunsat\nunsat\nunsat\nunsat\nsat\nsat\nsat\n' > /tmp/pattern-index.expected
+          diff -u /tmp/pattern-index.expected /tmp/pattern-index.actual
