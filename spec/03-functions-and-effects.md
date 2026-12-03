@@ -22,6 +22,14 @@ Explicit `infer` is already part of the target return annotation contract. The s
 
 See [canonical lambdas and AOT closure semantics](../language/canonical-lambdas-and-closures-v1.md) for capture provenance, effect checks and full-AOT code-plus-environment lowering. Existing typed inline annotations, braced bodies and separately gated comma-body profiles remain intact.
 
+## Callable invocation intrinsics (v1 target)
+
+Statically typed callable values expose `.call(args...)` and `.apply(product)` through compiler intrinsic lowering, not runtime methods. `.call` preserves ordinary argument boundaries. `.apply` accepts a fixed Tuple positionally or a closed Record by statically verified formal names; no spread is required. No intrinsic `bind`, receiver substitution or implicit partial application. See the [callable invocation and runtime footprint contract](../language/callable-invocation-intrinsics-v1.md). Backend execution and allocation evidence remain separately gated.
+
+## Flexible inline callable contracts
+
+A named callable may place its mandatory result annotation before or after the entire inline `effects`, `budget`, `throws`, `raises`, and `panics` sequence. Brace and `begin`/`end` statement bodies work for either placement; a final result annotation following the clauses also admits newline-started statements terminated by `end` without `begin`. The five equivalent spellings, parser boundaries and conformance requirements are specified in [flexible contract headers](../language/java-style-failure-signature-bodies-v1.md#flexible-contract-headers-effects-budget-and-result-placement-2026-11-26). This is a syntax target, not backend execution evidence.
+
 ## Signatures and visibility
 
 ```atto
@@ -47,6 +55,10 @@ This `-> T :: ... end` style is one of the valid [function forms](16-lexical-and
 ## Comma callable bodies: versioned candidate
 
 `::` retains its existing optional statement-header delimiter meaning in the established profile, including return-first declarations. The separate comma-body proposal (#35) selects an implicit-tail body for name-first `-> T :: ... end` **only in an explicitly selected future profile**. No working edition selector is established here. Do not reinterpret existing statement bodies or return-first effect headers. In the candidate profile, top-level comma items evaluate once left to right; nested call/tuple/generic commas retain their roles. A non-void body needs a terminal expression of the declared type, never a declaration. Empty items and trailing commas reject. Statement bodies need explicit `return` or `^`; `^` cannot return a declaration. Legacy explicit return and semicolon bodies must be preserved or migrated explicitly, not heuristically mixed with comma sequencing. A runtime local needs explicit `val`/`let`, not type-first const shorthand. Formatter preserves body kind and effects; conversion requires checked equivalence. See the [return-first contract](../language/return-first-and-begin-callables-v1.md) and [initialization contract](27-implicit-const-and-const-mut.md).
+
+## Zero-arity lambda shorthand
+
+The four first-class shorthand forms `-> expression`, `-> { statements; }`, `|| { statements; }` and `{ -> statements; }` have the same closure semantics as `|| -> body`. For example, `const v = -> "foo";` infers a zero-argument callable returning String without contextual typing; `const ((). -> String) v = -> "foo";` is the preferred explicitly grouped type declaration. See the [normative grammar](../language/lambda-return-types-v1.md#zero-arity-lambda-shorthand-393). No implicit Unit parameter or eager evaluation is introduced.
 
 ## Lambda bodies, explicit results and comma sequencing
 
@@ -137,7 +149,7 @@ incomplete lowering or emit a false successful parity receipt.
 
 ## Parameter binding and reassignment (v1 target)
 
-In the opt-in borrow-default profile, parameters have fixed local bindings unless marked `rebind`. `mut` requests writable referent access and `take!` specifies transfer at entry; `rebind` does not alter the caller's binding or signature dispatch. Owned replacement values have separate proven origin, cleanup and lifetime. See [explicit parameter rebinding](../language/implicit-argument-borrow-v1.md#explicit-parameter-rebinding-v1).
+In the opt-in borrow-default profile, parameters have fixed local bindings unless marked `rebind`. Reassign only using `set p = value;`; bare assignment and a `rebind` statement are invalid. Default nonprimitive arguments borrow; reuse the incoming reference when safe, materialize independent local reference storage only where necessary, and preserve caller binding and loan provenance. Opt-in profiles are migration gates, not the permanent language default. `mut` requests writable referent access and `take!` specifies transfer at entry; `rebind` does not alter the caller's binding or signature dispatch. Owned replacement values have separate proven origin, cleanup and lifetime. See [explicit parameter rebinding](../language/implicit-argument-borrow-v1.md#explicit-parameter-rebinding-v1).
 
 ## Named function, method and constructor arguments (v1 target)
 

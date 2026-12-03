@@ -112,6 +112,38 @@ recover (|int fallback| -> |err, cursor| -> {
 })(9);
 ```
 
+## Prefix-only pipeline registration (owner-confirmed correction)
+
+A pipeline has its own evaluation context; it is not the containing
+function's cleanup registration context. The registration keyword must
+precede the capture pipeline:
+
+```atto
+defer 5 |> |int x| -> || -> {
+  stdio.println(x);
+};
+
+recover 5 |> |int x| -> |e,c| -> {
+  return x;
+};
+```
+
+The parenthesized factory stage and immediately invoked factory forms
+remain admitted. Evaluate the capture input/stages once, in source order,
+and install the resulting handler in the eligible containing lexical
+cleanup context only after successful capture evaluation. A failed
+capture must leave prior registrations intact without installing a
+partial handler. Capture ownership and scope lifetimes remain checked.
+
+The input-first forms `5 |> defer |int x| -> || -> {}` and
+`5 |> recover |int x| -> |e,c| -> { return x; }` are **retracted**.
+Reject them at compile time, including after chained stages, in
+initializers, return expressions, and nested call arguments. Neither
+keyword is an ordinary pipeline stage. The formatter must not rewrite
+these invalid forms into a valid prefix statement. No backend may claim
+support based on silently lifting a pipeline stage into its caller's
+registration context.
+
 The inferred handler parameters are compiler-issued `ErrorView` and
 `RecoveryCursor`; explicit annotations must use these respective special
 types. The formatter should prefer `defer { ... };` and
@@ -325,8 +357,9 @@ susp recover |err, cursor| -> { await report(err); return 42; };
 - Cleanup invokes a nullary callable; a recovery callable has the exact
   ErrorView/RecoveryCursor parameters and enclosing result type. Named and
   factory-produced recovery callables obey the same rules. Bare recover
-  blocks remain rejected; handler binders must be explicit. Callback return
-  cannot replace a pending enclosing return except via the recovery contract.
+  blocks remain rejected and handler binders must be explicit. A callback
+  cannot replace a pending successful return. A recovery callback produces
+  a typed fallback only on an eligible failure path.
   Ordinary non-Result statement results may be discarded; fallible Result
   values require explicit handling or explicit discard, never implicit panic.
 - An ordinary braced defer is nonsuspending; `susp defer` and `susp recover`
@@ -381,6 +414,45 @@ fencing, unsafe borrow/lock rejection, and no guest emission for
 unsupported forms. The first actual compiler evidence must establish
 each observable trace; source-level assertions alone do not establish
 support.
+
+## Immutable pending-return invariant (owner-confirmed)
+
+On a normal return (including caret return, early return, task-local return
+and successful propagation), evaluate the return expression exactly once
+and initialize a compiler-owned, source-inaccessible pending result slot
+before running any cleanup for that exit. Neither a defer nor a recover
+handler may read or assign this slot, replace its payload, or perform a
+nonlocal return that targets the exiting callable. A defer may mutate
+otherwise permitted state; rebinding a source local used to compute the
+result does not change the already selected result.
+
+Recovery is a distinct failure-only path. A typed recovery result may be
+produced only for an eligible unhandled throw or raise when no successful
+return is pending. Returning from the recovery callback yields a new typed
+fallback outcome, not assignment to an existing successful result. Recovery
+never runs on ordinary successful return and cannot turn panic, cancellation
+or host fatal failure into success. A cleanup failure may change terminal
+control according to the existing failure precedence, but must not silently
+replace the pending payload with another successful value. If a cleanup
+failure occurs while a successful result is pending, recovery must not
+rewrite that successful result into a different successful fallback.
+
+For references and owned aggregates, this is not an implicit deep copy or
+a promise of referent immutability. Preserve the selected value/identity
+and obey its ownership and aliasing contract. Cleanup must not move, drop,
+invalidate, or illegally mutate a returned owned resource or invalidate
+the lifetime of a returned reference. Reject an unproved conflict before
+code generation. Compiler-generated return storage is not a guest-visible
+named return variable, even across suspension and inlined cleanup.
+
+Required regression controls: mutation of the source local after return
+evaluation; once-only evaluation and LIFO order; attempted nonlocal return
+or result-slot assignment from cleanup; recovery registration skipped on
+success; eligible failure returning a typed fallback; attempted recovery
+of panic/cancellation; ownership/lifetime conflict with pending result;
+and preservation through optimized lowering and serialized IR replay
+where applicable. A backend with unimplemented semantics must reject the
+unsupported profile, not silently omit cleanup or recovery.
 
 ## Mandatory conformance traces
 

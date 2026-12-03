@@ -31,6 +31,10 @@ Define normative syntax and semantics; document actor isolation, effects, owners
 
 ## Language contracts
 
+- [Unit, contextual tuples and record literals v3](language/unit-tuple-record-v3.md): owner-directed literal grammar amendment and [158 target vectors](conformance/unit-tuple-record-v3.json); explicit brace-bar Records and patterns, dot-prefix aggregate aliases, anonymous empty Map default, explicit Unit tuple slots, static quoted-equals labels; guest execution NOT_EXECUTED. [135 callable/Entry target vectors](conformance/dotted-callable-types-v1.json) include the return-first `Fnc<R, ParameterTuple>` constructor; anonymous positional tuples retain explicit delimiters unless context is definitive.
+
+- [Pipeline-native control-flow subject patterns v1](language/pipeline-control-subject-patterns-v1.md): pipe-delimited unary subject binders, canonical switch case/default and match on, shared destructuring and once-only evaluation; guest execution not verified.
+
 - [Temporary Java behavioral reference and AOT/zero-GC acceptance baseline](language/java-reference-baseline-v1.md): explicit profiles and evidence boundaries; language-owner decisions remain authoritative.
 
 - [Alternative equality edition proposal](proposals/equality-value-vs-identity.md): exploration only; current eq/neq, legacy aliases and is identity remain authoritative.
@@ -38,6 +42,8 @@ Define normative syntax and semantics; document actor isolation, effects, owners
 - [Actor DATA codec selection](architecture/actor-data-codec-selection-v1.md) and [grammar-neutral policy](architecture/actor-data-codec-policy-v1.md): design target, existing wire compatibility and separately gated host reference subsets; no new ABI or compiler support.
 
 - [Actor execution classes](language/actor-execution-classes-v1.md), [scheduler domains](language/actor-scheduler-domains-v1.md) and [scheduling policy](language/actor-scheduling-policy-v1.md): candidate carrier topology and affinity; physical serial ceiling independently gated.
+
+- [Runtime control loop v1](language/runtime-control-loop-v1.md): **TARGET** (owner decisions D1–D7 accepted 2026-11-29) consolidated `run()`/`tick()` loop contract: phases, event routing (actor-to-supervisor traffic is CONTROL/DATA/WAKE, not NIO), per-domain keeper PARK with carrier-integrated timers and readiness, wake-ticket sources, single-threaded mode, and serial versus ordinary actor scheduling. The resolved conflicts are in [control-loop owner decisions v1](proposals/control-loop-owner-decisions-v1.md). No backend parity claimed.
 
 - [Authenticated incremental build cache](proposals/incremental-compilation-unit-boundaries-v1.md): proposed unit identity and provenance, never an authorization to reuse an untrusted artifact.
 
@@ -90,6 +96,8 @@ Define normative syntax and semantics; document actor isolation, effects, owners
 
 - [Inline collections and nominal Entry/Map mutation (candidate)](language/inline-collection-literals-v1.md): `key => value` Entry literal, `{key => value}` Map literal, checked mutable upserts, `get(): Option<V>`; target only, not guest-certified ([conformance #99](https://github.com/atto-lang/atto-platform-conformance/pull/99)).
 
+- [Named parametric bundles and explicit inference v1](language/parametric-bundles-inference-v1.md): target bundle application, seeded refinement and literal specialization; not guest-verified.
+
 - [Named-generic collection layouts](spec/27-collection-layout-named-generics.md): target layout and nominal struct field initialization; host reference only.
 
 - [Telemetry source identity and tracing](spec/27-telemetry-source-identity-and-tracing.md): target contract; host reference checks do not establish guest execution.
@@ -111,6 +119,8 @@ Define normative syntax and semantics; document actor isolation, effects, owners
 - [Immediate channel probes](spec/27-channel-immediate-probes.md): recoverable `Accepted`/`Full(T)`/`Closed(T)`, no waiter registration and affine ownership; host reference only.
 
 - [Effects and lifetimes](spec/23-effects-and-lifetimes.md): typed CFG loans, latent effects, actor-domain retirement and proof gates; canonical bang ownership syntax and host-only contract evidence.
+
+- [Markers, brands and structural identity v1](language/markers-brands-and-structural-identity-v1.md): proposed nominal tags, brand-preserving structural witnesses, opaque instance identity and [52 target-only cases](conformance/markers-brands-structural-identity-v1.json); no backend certification.
 
 - [Structural tilde shorthand v1](language/structural-tilde-v1.md): candidate `~` synonym for `structural`, typed pattern matching and named/positional delimiter safety (**not guest-verified**).
 
@@ -187,6 +197,8 @@ Define normative syntax and semantics; document actor isolation, effects, owners
 - [Trap-to-Result v1](language/trap-result-v1.md): caller-side `trap` preserves returned `Result`/`Option` layers and catches ordinary `throw` as `Err(original Error)`; unverified backends must fail closed rather than emit legacy Option results.
 
 - [File/module `define const` v1](language/file-module-const-v1.md): unconditional static immutable bindings using `=` or `as`; constexpr folds at compile time, direct `os.read_env("KEY")` is evaluated exactly once at runtime initialization. **Proposal; backend guest execution not yet verified.**
+
+- [Callable aggregate parameter patterns v1](language/callable-aggregate-patterns-v1.md): draft unary tuple and named-field patterns, nominal visibility, nested projections, root arity and ownership gates; compiler parity unverified.
 
 - [Tuple destructuring, mutability and aliasing v1](language/tuple-destructuring-v1.md): accepted target syntax for mixed per-element `let`/`val`/`const`/`mut` bindings, explicit binder lists and `as foo` root aliases; compiler/guest support not yet verified.
 - [Typed std.pattern fragments v1](language/typed-pattern-fragments-v1.md): additive compile-time-only pattern.of<T> proposal, safe literal grammar, contextual typing, borrowed rest captures and separate runtime parse design; host-only reference checks, compiled guest and backend parity NOT_VERIFIED.

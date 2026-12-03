@@ -1,0 +1,50 @@
+name: Conditional return formal obligations (model only)
+on:
+  pull_request:
+    paths:
+      - 'formal/*conditional-return*'
+      - 'formal/*conditional-selector-bitmask*'
+      - 'formal/*conditional-selector-mask-construction*'
+      - 'language/conditional-return-v1.md'
+      - 'conformance/*conditional-return*'
+      - '.github/workflows/conditional-return-formal.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  prove:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - name: Install Z3
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq z3
+      - name: Bind exact source and verify every named proof result
+        env:
+          EXPECTED_HEAD: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
+          test "$(git write-tree)" = "$(git rev-parse HEAD^{tree})"
+          test -z "$(git status --porcelain)"
+          git rev-parse HEAD HEAD^{tree}
+          z3 --version
+          for proof in formal/conditional-return-*.smt2; do
+            git hash-object --no-filters "$proof"
+          done
+          python3 formal/check-conditional-return-v1.py
+          python3 formal/check-conditional-return-affine-cleanup-v1.py
+          python3 formal/check-conditional-return-selector-tree-v1.py
+          python3 formal/check-conditional-return-selector-concrete.py
+          python3 formal/check-conditional-return-selector-depth.py
+          python3 formal/check-conditional-return-lowering-parity.py
+          python3 formal/check-conditional-selector-bitmask.py
+          python3 formal/check-conditional-selector-mask-construction.py
+          python3 formal/check-conditional-return-linked-status.py
+          node --version
+          node --test conformance/conditional-return-selector-corpus.test.mjs
+          echo 'MODEL_ONLY: 424 UNSAT obligations and 207 SAT witnesses; no compiler refinement or guest execution'
+          git diff --exit-code HEAD --
