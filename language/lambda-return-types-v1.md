@@ -159,6 +159,87 @@ to the existing typed closure representation with the same effects, ownership,
 capture lifetime and strict AOT allocation rules. Backend admission is gated
 on real compiler and guest tests.
 
+
+## December 2 owner-directed result-clause extension (implementation target)
+
+Preserve all five result spellings above, including bare `=> T` and grouped
+post-arrow `(T)`. Add grouped pre-arrow clauses `(=> T)` and `(: T)`
+for pipe-delimited lambdas and value-producing match/select arms. Add
+postfix static result ascription `as <T>` for complete expression bodies
+and braced value bodies.
+
+```atto
+const a = |int x| (=> int) -> x + 1;
+const b = |int x| (: int) -> x + 1;
+const c = |int x| -> x + 1 as <int>;
+const d = |int x| -> [x, x * 2] as <List<int>>;
+const e = || (: int) -> { return 42; };
+const f = || (=> int) -> 42;
+```
+
+```atto
+fnc foo(x: string): int {
+    return match x over
+        on "foo" (: int) -> 3,
+        on "bar" -> <int> 4,
+        on "baz" -> 5 as <int>,
+        on "quux" (=> int) -> 6,
+        on _ as y -> Integer.parse(y);
+}
+```
+
+The same result clauses apply after a complete value select arm head and
+after a complete pattern, binding and optional guard. The slim arrow
+introduces the executable body; the fat arrow inside a grouped clause
+introduces a type. The annotation never changes arbitration, evaluation
+order, guard binding scope, or the number of evaluated arms. Existing
+dispatch delimiters and Future-first select carrier rules remain in force.
+The arm's result is the payload of a value dispatch, not an implicit await.
+Procedural do match/do select keep their callable-return targets; this
+amendment does not grant value-producing semantics to procedural arms.
+
+```ebnf
+grouped_result_clause = "(", (":" | "=>"), result_type, ")" ;
+postfix_result_ascription = "as", "<", result_type, ">" ;
+(* Extend an existing lambda or value-arm head, not the pattern grammar. *)
+(* A postfix result ascription at the body boundary constrains the complete body. *)
+```
+
+At the end of a lambda/arm head, recognize the distinct prefixes `(:` and
+`(=>` only in the appropriate signature context. A selected clause must
+parse a complete type and closing parenthesis, then the body arrow.
+Do not steal record literals, `(:v)` record spread, map Entry arrows,
+pattern type/binding syntax or grouped guard expressions. A guard's postfix
+continuations retain their normal meaning. Parse nested generic closers
+in type context. Preserve pre-existing explicit and shorthand lambda heads:
+parameterized anonymous heads still require pipes; parenthesized parameter
+heads and other brainstormed prefix forms are separate grammar proposals,
+not silently admitted by this amendment.
+
+A trailing `as <T>` at the body boundary is static ascription, not an
+unchecked cast. It constrains the full body (e.g. `x + 1 as <int>`),
+with tighter arithmetic binding and explicit grouping for a subexpression.
+Do not consume an enclosing arm comma, end marker, argument delimiter or
+pipeline continuation. A braced value body can be followed by the ascription;
+its reachable value returns must conform. Explicit head/leading result
+annotations and a top-level trailing result annotation may not be duplicated;
+a nested expression ascription remains a distinct expression operation.
+Use existing assignability and contextual inference; no implicit narrowing,
+cast, allocation, or evaluation is introduced by an annotation. A nonvoid
+braced body must return on every normally completing path; void paths,
+divergence and lexical return targets retain the existing rules.
+
+Normalize equivalent result clauses to the same checked type/HIR and ABI
+without erasing source spelling or spans needed by formatter and diagnostics.
+Value arms need not materialize a closure. Preserve borrow/ownership,
+effects, suspension, constexpr admission, AOT and zero-GC-capable execution.
+Test equivalent result types, behavior and diagnostics across all Tier-1
+backends; negative tests cover malformed clauses, mismatch, duplicate
+result annotations, nonvoid fallthrough, nested generics and boundary
+ambiguity. Formatter must preserve every admitted spelling and reach a
+fixed point. All new forms remain TARGET_NOT_EXECUTED until actual exact-tree
+compiler and guest receipts exist.
+
 ## Accepted forms
 
 ```atto
