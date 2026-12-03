@@ -9,6 +9,7 @@ on:
       - 'tests/static-pattern-index.smt2'
       - 'tests/adt-selection-flag.smt2'
       - 'tests/static-pattern-i64-refinement.smt2'
+      - 'tests/adt-capture-admission.smt2'
       - 'tests/direct-pattern-lowering-refinement.test.mjs'
       - '.github/workflows/direct-pattern-match-arms-reference.yml'
 permissions:
@@ -76,3 +77,10 @@ jobs:
           cat /tmp/pattern-i64.actual
           printf 'unsat\nunsat\nunsat\nunsat\nunsat\nsat\nsat\nsat\nsat\n' > /tmp/pattern-i64.expected
           diff -u /tmp/pattern-i64.expected /tmp/pattern-i64.actual
+      - name: ADT capture scope and discard authority (HOST ONLY)
+        run: |
+          set -euo pipefail
+          z3 tests/adt-capture-admission.smt2 > /tmp/adt-capture.actual
+          cat /tmp/adt-capture.actual
+          printf 'unsat\nunsat\nunsat\nunsat\nunsat\nunsat\nsat\nsat\nsat\n' > /tmp/adt-capture.expected
+          diff -u /tmp/adt-capture.expected /tmp/adt-capture.actual

@@ -103,3 +103,8 @@ The recovered Rust/Wasm candidate in #1078 reuses the earlier #246/#259 design: 
 ## Exact-width scalar descriptor lowering
 
 The restricted Rust/Wasm #1078 and JS #463 candidates retain ordered compile-time descriptors. In the closed scalar i64 fragment, the new tests/static-pattern-i64-refinement.smt2 (Git blob 5ded22124f0dad39ca45d2d6b4d73b74ea5e736f) compares logical predicates with a nested branch form over arbitrary 64-bit words. Local Z3 4.13.3.0 returned five UNSAT obligations and four SAT weakened-gate witnesses, including loss of element identity from flattening, i32 truncation, missing type-kind admission and missing selection gate. Abstract model only: it assumes a validated kind and exact scalar equality; it does not model floating-point, string or interface identity, integer conversion, actual emitted Wasm/JS or general compiler refinement. Run generated guests separately, including wide signed inputs. The restricted typed return-match implementation must retain non-converting result ascription; arbitrary expression positions and braced typed arms are separately gated.
+
+
+## Lexical capture admission
+
+The abstract `tests/adt-capture-admission.smt2` models capture freshness, valid family/tag, bounded slot identity, discard and scope exit. Six safety obligations and three weakened-rule witnesses are required by CI. This models lexical capture authority only, not runtime payload validation, loan release, or production compiler correctness. JavaScript #463 validates no-capture discard and forged IR separately; LLVM #1369 targets static indexed descriptors.
