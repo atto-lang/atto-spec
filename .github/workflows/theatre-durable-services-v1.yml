@@ -13,6 +13,7 @@ on:
       - 'tests/theatre-durable-journal-truncation-v2-model.mjs'
       - 'tests/theatre-durable-activation-lifecycle-v1.smt2'
       - 'tests/theatre-durable-journal-reclamation-v2.smt2'
+      - 'tests/theatre-durable-lost-reply-v1.smt2'
       - 'proposals/theatre-durable-services-v1.md'
       - '.github/workflows/theatre-durable-services-v1.yml'
 permissions:
@@ -66,3 +67,11 @@ jobs:
           test "$(grep -cx unsat "$RUNNER_TEMP/reclamation-smt.log")" -eq 10
           test "$(grep -cx sat "$RUNNER_TEMP/reclamation-smt.log")" -eq 3
           test "$(grep -cx unknown "$RUNNER_TEMP/reclamation-smt.log" || true)" -eq 0
+      - name: Execute lost-reply recovery SMT model
+        run: |
+          set -eu
+          z3 -smt2 tests/theatre-durable-lost-reply-v1.smt2 > "$RUNNER_TEMP/lost-reply-smt.log"
+          cat "$RUNNER_TEMP/lost-reply-smt.log"
+          test "$(grep -cx unsat "$RUNNER_TEMP/lost-reply-smt.log")" -eq 9
+          test "$(grep -cx sat "$RUNNER_TEMP/lost-reply-smt.log")" -eq 4
+          test "$(grep -cx unknown "$RUNNER_TEMP/lost-reply-smt.log" || true)" -eq 0
