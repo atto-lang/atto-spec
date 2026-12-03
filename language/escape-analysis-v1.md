@@ -1,6 +1,6 @@
 # Escape analysis v1 — classes, structs and closures
 
-Status: owner-directed scope; candidate analysis contract, not implemented or guest-qualified. This extends [object storage](primitive-object-storage-java-llvm-v1.md), lifetime/ownership and sealed AOT policy without changing language syntax.
+Status: owner-directed analysis contract; reference graph propagation qualified, typed producer and guest optimization not implemented or guest-qualified. This extends [object storage](primitive-object-storage-java-llvm-v1.md), lifetime/ownership and sealed AOT policy without changing language syntax.
 
 ## Semantic obligations
 
@@ -12,7 +12,7 @@ Analyze checked, typed HIR/MIR before allocation lowering. Track allocation-site
 
 ## Analysis domain
 
-Use a conservative may-set of independent escape destinations: caller return, longer-lived store (including actor state), deferred callback/task, suspended continuation, cross-actor/tenant boundary, foreign/opaque retention. Distinguish escape effects from actual ownership permission. UNKNOWN is independent evidence of incomplete coverage and cannot imply no escape; joins union may-sets and uncertainty. Scope classification is relative to the queried activation/region, not merely a source line. Track lifetime provenance separately from location and escape category.
+Use a conservative may-set of independent escape destinations: caller return, longer-lived store (including actor state), deferred cleanup/callback retention, suspended continuation, actor/task boundary (including cross-actor/tenant exposure), foreign/opaque retention. Deferred cleanup is relative to the queried region and does not itself imply heap placement. Distinguish escape effects from actual ownership permission. UNKNOWN is independent evidence of incomplete coverage and cannot imply no escape; any unverified node or missing edge makes the scope partial until a finer completeness proof exists; joins union may-sets and uncertainty. Scope classification is relative to the queried activation/region, not merely a source line. Track lifetime provenance separately from location and escape category.
 
 An edge retaining a referent propagates the retaining object's destinations to the referent. A mere scalar/value derivation does not. Aliases propagate both directions as appropriate; owned/copy/move and loan relations are distinct. Model field stores, loads, phi, call parameters/results, self, captures, cleanup paths and exceptional edges. Use conservative field collapse for unknown indices or aliasing. Branch joins union possibilities; path-sensitive pruning requires checked feasibility evidence. Recursive SCCs converge on a finite monotone lattice; budget exhaustion, unresolved dispatch, unsupported CFG or missing/stale dependency summary is UNKNOWN and cannot justify promotion. For finite resolved dispatch union each candidate's summary; external no-retain contracts require independently validated ABI/effects and exact dependency identity.
 
@@ -25,6 +25,10 @@ Only with complete sound summaries and independent layout/lifetime/identity/effe
 ## Interprocedural and incremental evidence
 
 Emit compiler-native versioned facts: stable checked function/value/place/site and environment/capture IDs, kinds CLASS/STRUCT/CLOSURE, retain edges with source reason, destinations, completeness and gaps, effect/ownership and region summaries, source/dependency/analysis fingerprint, per-target placement decisions and evidence. No source-text inference. Index may replay a conservative graph analysis but cannot claim producer completeness; separate static may, observed runtime and independently checked proof receipts. Unknown/stale/partial/no producer facts never yield NO_ESCAPE. Propagate changed call/capture/layout/loan/effect summaries to reverse dependencies to a fixed point. Atomic publication and incremental-vs-clean equivalence are mandatory.
+
+## Reference propagation qualification
+
+The merged index reference (atto-index.rs #125, reconciled with #124) distinguishes seven independent boundary bits including UNKNOWN, class/struct/closure/capture-cell kinds and conservative scope-wide partial coverage. Its worklist is monotone over finite bitsets: each update only adds bits, each node changes at most seven times, and every bit added has a seed-to-node retention path (or a conservative UNKNOWN seed). On termination, every edge is closed under propagation; induction on path length gives completeness relative to supplied roots and edges. This proves the graph algorithm's abstract fixed-point property, not compiler extraction completeness, ownership or placement safety. The private carrier's exact-module qualification (run 47208189562, job 144618122902) executed eight tests including 28,672 single-boundary and 65,536 mixed-boundary/coverage graph cases against independent reachability oracles. No full index or guest qualification is implied.
 
 ## Acceptance
 
