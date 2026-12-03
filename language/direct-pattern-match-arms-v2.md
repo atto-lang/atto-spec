@@ -113,3 +113,8 @@ The abstract `tests/adt-capture-admission.smt2` models capture freshness, valid 
 ## Indexed Ref32 descriptor admission (abstract candidate)
 
 Builds on the merged platform-conformance #956 spatial-bound contract. The model `tests/pattern-ref32-indexed-access.smt2` uses an illustrative 16-byte aligned descriptor stride, 37-bit intermediate byte arithmetic, an unsigned 32-bit address and 33-bit capacity. Admission requires a live matching generation, authenticated arena domain and pin as independent premises. Five safety queries and three weakened controls are gated; this is neither an ABI choice nor a proof of generation non-reuse, allocator implementation, physical reclamation or production compiler correctness. The existing static scalar LLVM #1369 candidate erases its descriptors; this heap model instead targets future runtime descriptors.
+
+
+## Closed Option descriptor refinement
+
+The abstract bounded model `tests/closed-option-refinement.smt2` compares a logical source predicate to a branch-shaped lowering for five closed depth-two Option descriptors. Five UNSAT obligations and three SAT weakened-rule controls are gated. Nested identity is preserved, family/tag checks precede projection, and a discarded payload has no projection in this model. This is not a proof of concrete Java AST/guest lowering, arbitrary recursion, runtime payload validation, or loans. Java #2776 tests a restricted stored Option syntax independently.
