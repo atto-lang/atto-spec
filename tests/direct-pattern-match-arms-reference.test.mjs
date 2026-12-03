@@ -53,4 +53,54 @@ function verifyDirectPatternArms(){
   need(mutants.every(n=>n>0),"undetected mutant");
   return {subjects:S.length,armSequences:withBounds.length,cases,mutants:Object.fromEntries(mutantNames.map((m,i)=>[m,mutants[i]]))};
 }
-console.log(JSON.stringify(verifyDirectPatternArms()));
+// Finite abstract proof-mode oracle, not a proof of production type intersections.
+function verifyPatternAdmission(){
+ const N=4,ALL=(1<<N)-1;
+ const need=(b,m)=>{if(!b)throw Error(m)};
+ const desc=[{name:"A",m:1},{name:"B",m:2},{name:"AB",m:3},{name:"C",m:4},{name:"D",m:8},{name:"opaque",m:null},{name:"wildcard",m:ALL}];
+ const guards=["true","false","unknown"];
+ const atoms=desc.flatMap(d=>guards.map(g=>({...d,g})));
+ function bounds(a){const may=a.g==="false"?0:a.m??ALL;const must=a.g==="true"&&a.m!==null?a.m:0;return{may,must}}
+ function admit(as,ordered,mut=""){
+   let covered=0,prior=0,overlap=false,dead=false;
+   for(let i=0;i<as.length;i++){
+     const a=as[i],b=bounds(a), fallback=i===as.length-1&&a.name==="wildcard"&&a.g==="true";
+     if(b.may===0||(b.may&~covered)===0)dead=true;
+     if(!ordered&&!fallback&&(prior&b.may)!==0)overlap=true;
+     prior|=b.may;covered|=mut==="opaque-coverage"?b.may:b.must;
+   }
+   return {dead,overlap:mut==="ignore-overlap"?false:overlap,exhaustive:covered===ALL};
+ }
+ // Independent pointwise oracle: enumerate possible per-subject truth values.
+ function possible(a,j){
+   const pattern=a.m===null?[false,true]:[Boolean(a.m&(1<<j))];
+   const guard=a.g==="unknown"?[false,true]:[a.g==="true"];
+   return [...new Set(pattern.flatMap(p=>guard.map(g=>p&&g)))];
+ }
+ function oracle(as,ordered){
+   let dead=false,overlap=false,exhaustive=true;
+   for(let i=0;i<as.length;i++){
+     let reachable=false;const fallback=i===as.length-1&&as[i].name==="wildcard"&&as[i].g==="true";
+     for(let j=0;j<N;j++){
+       if(possible(as[i],j).includes(true)&&as.slice(0,i).every(a=>possible(a,j).includes(false)))reachable=true;
+       if(!ordered&&!fallback&&possible(as[i],j).includes(true)&&as.slice(0,i).some(a=>possible(a,j).includes(true)))overlap=true;
+     }
+     if(!reachable)dead=true;
+   }
+   for(let j=0;j<N;j++)if(as.every(a=>possible(a,j).includes(false)))exhaustive=false;
+   return {dead,overlap,exhaustive};
+ }
+ const lists=[[]];for(let n=1;n<=3;n++)for(const xs of lists.filter(x=>x.length===n-1))for(const a of atoms)lists.push([...xs,a]);
+ let cases=0,ordinaryAccepted=0,orderedAccepted=0,opaqueCoverageMutants=0,overlapMutants=0;
+ const eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+ for(const as of lists)for(const ordered of [false,true]){
+   const a=admit(as,ordered),b=oracle(as,ordered);
+   need(eq(a,b),"admission disagreement");cases++;
+   if(!a.dead&&!a.overlap&&a.exhaustive){if(ordered)orderedAccepted++;else ordinaryAccepted++;}
+   if(!eq(admit(as,ordered,"opaque-coverage"),b))opaqueCoverageMutants++;
+   if(!eq(admit(as,ordered,"ignore-overlap"),b))overlapMutants++;
+ }
+ need(opaqueCoverageMutants>0&&overlapMutants>0,"mutant survived");
+ return {domains:N,armSequences:lists.length,cases,ordinaryAccepted,orderedAccepted,opaqueCoverageMutants,overlapMutants};
+}
+console.log(JSON.stringify({...verifyDirectPatternArms(),admission:verifyPatternAdmission()}));
