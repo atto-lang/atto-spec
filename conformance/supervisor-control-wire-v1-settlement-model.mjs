@@ -24,14 +24,15 @@ function step(s,a,mutant=""){
       if(!auth||!same||s.phase!=="uncertain")return s;
       return {...s,phase:"committed",effects:s.effects+1};
     case "reconcile_not_applied":
-      if(!auth||!same||s.phase!=="uncertain")return s;
-      return {...s,phase:"offered"};
+      if(!auth||!same||s.phase!=="uncertain"||a.fenced!==true)return s;
+      if(mutant==="reuse_attempt")return {...s,phase:"offered"};
+      return {...s,phase:"pending",attempt:0};
     case "retry":
-      if(!auth||!same||(s.phase!=="offered"&&!(mutant==="retry_uncertain"&&s.phase==="uncertain")))return s;
+      if(!auth||!same||(a.fenced!==true&&mutant!=="ignore_fence")||(s.phase!=="offered"&&!(mutant==="retry_uncertain"&&s.phase==="uncertain")))return s;
       // Requires affirmative authoritative nonexecution/fencing proof; never a timeout.
       return {...s,phase:"pending",attempt:0};
     case "transfer":
-      if(!auth||!same||s.phase!=="offered"||s.target==="root")return s;
+      if(!auth||!same||a.fenced!==true||s.phase!=="offered"||s.target==="root")return s;
       return {...s,phase:"pending",target:"root",epoch:2,attempt:0};
     case "ack":
       if(!auth||(!same&&!(mutant==="ignore_attempt"&&a.ticket?.origin===origin))||
@@ -56,7 +57,7 @@ function* actions(s){
   const t=ticket(s);
   const tickets=[t,{...t,origin:"other"}, {...t,target:s.target==="root"?"parent":"root"},
     {...t,epoch:s.epoch===1?2:1}, {...t,attempt:Math.max(0,s.attempt-1)}, {...t,attempt:s.attempt+1}];
-  for(const kind of kinds)for(const auth of [false,true])for(const ticket of tickets)yield {kind,auth,ticket};
+  for(const kind of kinds)for(const auth of [false,true])for(const fenced of [false,true])for(const ticket of tickets)yield {kind,auth,fenced,ticket};
 }
 function audit(mutant=""){
   const q=[initial()],seen=new Set([JSON.stringify(q[0])]);
@@ -67,6 +68,8 @@ function audit(mutant=""){
       const n=step(s,a,mutant);edges++;invariant(n);
       if(n===s)denied++;
       if(a.kind!=="offer"&&(!a.auth||!matches(s,a.ticket))&&n!==s)throw Error("wrong authority changed state");
+      if(["retry","transfer","reconcile_not_applied"].includes(a.kind)&&a.fenced!==true&&n!==s)throw Error("missing fencing evidence");
+      if(a.kind==="reconcile_not_applied"&&n!==s&&(n.phase!=="pending"||n.attempt!==0))throw Error("reused effect attempt");
       if((a.kind==="timeout"||a.kind==="transport_receipt")&&n!==s)throw Error("transport result changed settlement");
       if(s.phase==="uncertain"&&["retry","transfer","offer","ack"].includes(a.kind)&&n!==s)throw Error("uncertain effect replay/settlement");
       if(s.phase==="settled"&&n!==s)throw Error("settled receipt reopened");
@@ -76,7 +79,7 @@ function audit(mutant=""){
   }
   // Explicit retry, transfer, stale ACK and counter-exhaustion scenario.
   let s=initial();const offer=()=>{s=step(s,{kind:"offer"})};
-  const send=(kind,t=ticket(s),auth=true)=>{s=step(s,{kind,ticket:t,auth})};
+  const send=(kind,t=ticket(s),auth=true,fenced=true)=>{s=step(s,{kind,ticket:t,auth,fenced})};
   offer();const old=ticket(s);send("retry");offer();send("transfer");offer();
   const current=ticket(s);
   send("start_effect");send("timeout");send("retry");
@@ -86,10 +89,21 @@ function audit(mutant=""){
   send("ack",current);if(s.phase!=="settled"||s.effects!==1||s.held!==0)throw Error("valid ACK failed");
   s=initial();for(let i=0;i<LIMIT;i++){offer();send("retry")}
   offer();if(s.phase!=="pending"||s.used!==LIMIT||s.held!==1)throw Error("exhaustion lost escrow");
+  // Late evidence for a reconciled-not-applied invocation cannot commit its replacement.
+  s=initial();offer();const first=ticket(s);send("start_effect");
+  send("reconcile_not_applied",first,true,false);
+  if(s.phase!=="uncertain")throw Error("nonexecution needs fence");
+  send("reconcile_not_applied",first);offer();const second=ticket(s);
+  if(second.attempt===first.attempt)throw Error("attempt reused");
+  send("start_effect");send("reconcile_applied",first);
+  if(s.phase!=="uncertain"||s.effects!==0)throw Error("late first effect evidence committed replacement");
+  send("reconcile_applied",second);send("ack",first);
+  if(s.phase!=="committed")throw Error("stale first ACK");
+  send("ack",second);if(s.phase!=="settled"||s.effects!==1)throw Error("replacement did not settle");
   return {states:q.length,edges,denied};
 }
 const result=audit();
-let caught=0;for(const mutant of ["transport_ack","retry_uncertain","ignore_attempt","ack_before_commit"]){
+let caught=0;for(const mutant of ["transport_ack","retry_uncertain","ignore_attempt","ack_before_commit","reuse_attempt","ignore_fence"]){
   let failed=false;try{audit(mutant)}catch{failed=true}
   if(!failed)throw Error("undetected mutant "+mutant);caught++;
 }
