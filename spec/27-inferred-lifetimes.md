@@ -372,7 +372,9 @@ These examples describe target semantics; none of the above new generic/returned
 
 ## Generic lifetime completeness (2026-12-03 extension target)
 
-The owner requires Rust-comparable generic lifetime expressiveness, without adopting Rust punctuation. This is an implementation target, not a claim that the current compiler admits these programs. Preserve canonical `lt! a` / `lt=a`, the `lifetime!` binder alias, and inference defaults. Explicit annotations constrain rather than extend authority.
+**Owner-confirmed syntax decision (2026-12-03):** Rust-comparable generic lifetime expressiveness is required, but Rust-style apostrophe lifetime notation is excluded. Canonical declaration is `lt! a`, canonical reference is `lt=a`, and `lifetime! a` is the long-form source alias normalized by the formatter. Lifetime identifiers occupy a distinct compile-time namespace; `lt=static` denotes only verified static storage. Omit lifetime annotations where inference proves the relation. Do not accept apostrophe declarations or uses, positional lifetime arguments, or `&` / `*` borrow sigils as alternative lifetime grammar. This restriction is contextual: it does not alter otherwise valid string/character literals or arithmetic/boolean operators. Explicit annotations constrain rather than extend authority.
+
+This is an implementation target, not a claim that the current compiler admits these programs. Advanced bound and higher-ranked surface grammar below remains proposed.
 
 ### Quantification, substitution and outlives
 
