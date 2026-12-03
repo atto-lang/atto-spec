@@ -56,3 +56,23 @@ The companion host-only test `conformance/zorde-string-projection-reference.mjs`
 Use [the string refinement corpus](../conformance/zorde-string-refinement-v1.json) for independent guest admission checks. Measure scanner and predicate host references separately from guest execution. Native tests must cover constant proof/refusal, dynamic Result success and failure, exact Unicode decoding, mutation and alias invalidation, forged schema and wire inputs, wrong-type handling, AOT and freestanding target limits. Require exact SHA/toolchain, actual executed steps and negative oracles. No browser promotion until real guest Wasm supports the feature.
 
 Reuse Java [#792](https://github.com/atto-lang/atto-source.java/pull/792) and [#1092](https://github.com/atto-lang/atto-source.java/pull/1092), rather than duplicating descriptor and proof work. Runtime follow-up [Zorde #101](https://github.com/atto-lang/atto-serialization-and-validation/pull/101) extracts a bounded predicate; it is not a nominal-construction proof or certified core module. All guest backends remain NOT_EXECUTED for this combined candidate.
+
+
+### Symbolic proof and cross-backend qualification
+
+Run `z3 conformance/zorde-string-projection.smt2` with a pinned solver version; require exactly nine `unsat` results followed by two `sat` controls, with no errors or unknowns. The model abstracts a valid Unicode scalar string by its length and three presence bits (ASCII upper, ASCII lower, other). Each occupied category contributes at least one scalar; every admissible shape has a representative. It establishes sound interval/policy entailment and constructive counterexamples for interval mismatch or positive-length policy mismatch, plus the empty-only conservative gap and exclusive signed-i64 normalization. It does not prove the UTF-8 scanner, AST parser, backend lowering, representation limits, resource handling, or checked-value authority.
+
+Each compiler must independently qualify the following cells against the same pinned corpus and solver model. Reference-only and source inspection receipts are not guest receipts.
+
+| Backend | Parser/metadata | Predicate/entailment implementation | Actual checked guest | Physical allocation evidence |
+| --- | --- | --- | --- | --- |
+| Java | Candidate #2713 | Candidate #2713 | NOT_EXECUTED | NOT_EXECUTED |
+| Rust | Unqualified | Unqualified | NOT_EXECUTED | NOT_EXECUTED |
+| LLVM | Unqualified | Unqualified | NOT_EXECUTED | NOT_EXECUTED |
+| Forge | Unqualified | Unqualified | NOT_EXECUTED | NOT_EXECUTED |
+| Cranelift | Unqualified | Unqualified | NOT_EXECUTED | NOT_EXECUTED |
+| .NET | Unqualified | Unqualified | NOT_EXECUTED | NOT_EXECUTED |
+| Wasm | Unqualified | Unqualified | NOT_EXECUTED | NOT_EXECUTED |
+| JS | Unqualified | Unqualified | NOT_EXECUTED | Target-specific, unqualified |
+
+For each backend record source SHA/tree, exact spec corpus and solver blob, compiler binary/profile, generated artifact hash, real positive and negative guest outcomes, and allocation instrumentation scope. Require length and policy mismatches to refuse conversion; preserve original payload identity where applicable; disallow a raw descriptor from minting a refined value. Check proof-elided and dynamic conversions against the same oracle. Record supported target/AOT modes individually; never infer native AOT parity from a host interpreter or Wasm success.
