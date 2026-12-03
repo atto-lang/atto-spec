@@ -108,3 +108,8 @@ The restricted Rust/Wasm #1078 and JS #463 candidates retain ordered compile-tim
 ## Lexical capture admission
 
 The abstract `tests/adt-capture-admission.smt2` models capture freshness, valid family/tag, bounded slot identity, discard and scope exit. Six safety obligations and three weakened-rule witnesses are required by CI. This models lexical capture authority only, not runtime payload validation, loan release, or production compiler correctness. JavaScript #463 validates no-capture discard and forged IR separately; LLVM #1369 targets static indexed descriptors.
+
+
+## Indexed Ref32 descriptor admission (abstract candidate)
+
+Builds on the merged platform-conformance #956 spatial-bound contract. The model `tests/pattern-ref32-indexed-access.smt2` uses an illustrative 16-byte aligned descriptor stride, 37-bit intermediate byte arithmetic, an unsigned 32-bit address and 33-bit capacity. Admission requires a live matching generation, authenticated arena domain and pin as independent premises. Five safety queries and three weakened controls are gated; this is neither an ABI choice nor a proof of generation non-reuse, allocator implementation, physical reclamation or production compiler correctness. The existing static scalar LLVM #1369 candidate erases its descriptors; this heap model instead targets future runtime descriptors.

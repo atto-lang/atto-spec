@@ -10,6 +10,7 @@ on:
       - 'tests/adt-selection-flag.smt2'
       - 'tests/static-pattern-i64-refinement.smt2'
       - 'tests/adt-capture-admission.smt2'
+      - 'tests/pattern-ref32-indexed-access.smt2'
       - 'tests/direct-pattern-lowering-refinement.test.mjs'
       - '.github/workflows/direct-pattern-match-arms-reference.yml'
 permissions:
@@ -84,3 +85,10 @@ jobs:
           cat /tmp/adt-capture.actual
           printf 'unsat\nunsat\nunsat\nunsat\nunsat\nunsat\nsat\nsat\nsat\n' > /tmp/adt-capture.expected
           diff -u /tmp/adt-capture.expected /tmp/adt-capture.actual
+      - name: Indexed descriptor Ref32 spatial and lifetime admission (HOST ONLY)
+        run: |
+          set -euo pipefail
+          z3 tests/pattern-ref32-indexed-access.smt2 > /tmp/pattern-ref32.actual
+          cat /tmp/pattern-ref32.actual
+          printf 'unsat\nunsat\nunsat\nunsat\nunsat\nsat\nsat\nsat\n' > /tmp/pattern-ref32.expected
+          diff -u /tmp/pattern-ref32.expected /tmp/pattern-ref32.actual
