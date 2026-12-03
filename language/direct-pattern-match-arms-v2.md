@@ -18,7 +18,27 @@ match<int> x over
 end
 ```
 
-The example assumes a subject domain admitting these patterns, a declared interface Foo, and compatible arm results. Its literal `Some(v) -> 4` deliberately does not use v. This amendment proposes ordered selection for this exact mixed-arm `over` form, which must be reconciled with #301 and #349's existing overlap checks before enabling it: the conservative initial implementation uses explicit `match first` for overlaps or opaque descriptors, while disjoint provable forms may use ordinary match. Do not silently weaken ordinary match disjointness, specialization, or legacy exclusive semantics. Preserve the exact requested form as a pending acceptance case rather than claim that the conservative initial implementation satisfies it.
+The example assumes a subject domain admitting these patterns, a declared interface Foo, and compatible arm results. Its literal `Some(v) -> 4` deliberately does not use v.
+
+## Ordering resolution (2026-12-03)
+
+Preserve the existing ordinary-match disjointness rule, including Java's merged [#1529](https://github.com/atto-lang/atto-source.java/pull/1529) and spec #301/#349. Bare descriptor syntax changes how an arm obtains its pattern, not the dispatch mode. Ordinary `match<T> x over` admits the exact requested example if the compiler proves pairwise non-overlap of all reachable non-fallback arms under the actual subject domain; the final unguarded wildcard is exempt from pairwise overlap but must not be dead. In particular a const array and literal index permit expansion only if the initializer, index, resolved identity, immutable storage, and alias/lifetime facts establish the same descriptor at use. Const spelling alone does not prove deep immutability. Interface and nominal type combinations require sound disjointness evidence; an open domain or unknown interface relationship is not evidence. Do not assume that an interface cannot be implemented by a scalar or constructor type merely because the host implementation happens not to support it.
+
+If the proof is unknown or overlapping, the programmer can explicitly select ordered mode using the already-tested Java spelling `match<int> first x over` (untyped: `match first x over`). This is the fallback for the exact example if its declared domain is open or its descriptors are runtime values; no implicit mode switch merely because a bare descriptor is present. In ordered mode preserve source priority, reject proven dead arms, and require exhaustive coverage separately. Opaque descriptors and unknown guards cannot prove coverage; a terminal wildcard covers the remaining values. The compiler must not execute descriptor expressions during proof, erase effects or suppress bounds/failure checks. A known malformed or out-of-range constant index is diagnosed under existing rules; a reached runtime bounds failure is not mismatch.
+
+```atto
+match<int> first x over
+    on "hi" -> 0,
+    patterns[0] -> 1,
+    patterns[1] -> 2,
+    patterns[2] -> 3,
+    Some(v) -> 4,
+    None -> 5,
+    _ -> -1
+end
+```
+
+Do not weaken ordinary-match proofs, existing specialization policies or legacy exclusive syntax. Preserve both the exact requested ordinary form under proven-disjoint conditions and the explicit ordered form as separate guest acceptance cases. This is an engineering decision to retain current compatibility, not a claim that the language owner separately ratified the policy or that these forms compile today.
 
 ## Contextual grammar and resolution
 
@@ -44,7 +64,7 @@ Use canonical type/interface/constructor identity, existing equality domains, an
 | option | Some(v), None; returned v has payload type and scope only in matching arm |
 | result | Ok(Some(v)), Ok(None), Err(e); nested nominal tags and exhaustiveness |
 | contextual | Option construction distinct from closed Some(_)/None Pattern construction; reject stored Some(v) capture |
-| overlap | exact requested over form pending reconciliation; explicit ordered first-match form must preserve priority; ordinary match must not silently accept ambiguous overlap |
+| overlap | exact requested over form with proven disjoint domains; opaque/overlapping descriptors rejected in ordinary match; typed `match<int> first` and untyped `match first` preserve source priority |
 | evaluation | subject once; reached index/descriptor once; unvisited descriptors/guards never execute; false guard falls through |
 | failures | out-of-bounds index is checked failure, not wildcard or fallthrough; unknown interface/constructor/arity and Pattern domain mismatch rejected |
 | compatibility | legacy on constructor and on _ round trip unchanged; redundant on stored descriptor diagnosed; on scalar variable remains equality |
