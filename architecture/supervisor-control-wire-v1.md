@@ -73,3 +73,32 @@ An authenticated peer is not by itself evidence of nonexecution. Retry, reassign
 Revocation denies new receiver admission on the old session; it does not cancel an already-running lifecycle effect or prove nonexecution. Distinguish receiver start, local outcome commitment, channel revocation and physical quiescence. A committed receiver disposition must remain available as an exact immutable notice/attempt receipt until trustworthy source settlement confirmation; transmission of ACK is not confirmation. After an authoritative quiescence fence and authenticated reconnect, a separately authorized recovery query may settle the original committed attempt without creating a new effect attempt, including a root recipient granted access to that receipt. The query binds fresh session/current principal and original immutable attempt key; neither an old ACK nor a transport receipt qualifies. Revocation alone never permits retry. If no authoritative outcome can be recovered, retain escrow and quarantine rather than duplicate an effect.
 
 The companion recovery model explores one notice, two session epochs, parent or authorized root recovery, and at most two offers, with distinct receiver admission, execution, outcome, revocation, fencing, recovery and receipt cleanup operations. Local outcomes and fences, durable receipt availability and recovery grant are abstract trusted facts, not implemented authentication, durable storage, remote consensus, or crash atomicity. Receiver tombstone/receipt retention across actual process loss and authoritative source settlement proof remain mandatory production gates. Neither this model nor the restricted MessagePack codec permits deployment of a remote CONTROL profile; no wire IDs or production behavior change.
+
+## Typed semantic messages (proposed, not guest syntax or wire allocation)
+
+The following is an algebraic schema notation, not accepted Atto grammar. Keep event observation, trusted delivery metadata, policy decision, and effect receipts separate. In particular, an ordinary actor can construct application data resembling an event but cannot mint the CONTROL authority that admits it.
+
+```text
+TerminalCause =
+    Panic(Explicit | EscalatedRaise | EscalatedThrow)
+  | Cancelled
+  | QuotaExceeded
+  | HostFatal
+  | UnclassifiedFailure
+
+TerminalNotice = { origin: NoticeKey, original_supervisor: Option<Incarnation>,
+                   cause: TerminalCause, fault: Option<RegisteredFaultCode> }
+
+DeliveryDisposition = Unstarted | ReconciliationRequired
+Delivery = { notice: TerminalNotice, recipient: Principal,
+             session: SessionEpoch, attempt: AttemptIdentity,
+             disposition: DeliveryDisposition }
+
+SupervisorDecision = Acknowledge | Stop | Restart | Escalate
+EffectKind = Stop | Restart | Escalate
+EffectOutcome = Applied | FencedNotApplied | Uncertain
+```
+
+A policy hook is a decision-only operation in the proposed interface. Returning a decision does not itself execute the effect. The trusted runtime admits and settles lifecycle effects; only authoritative evidence can distinguish Applied from FencedNotApplied. Failure of an arbitrary existing callback is not such evidence. A child Raise or Throw escaping its terminal boundary is Panic with preserved provenance, never an independently catchable supervisor Raise/Throw event. A clean STOP receipt is separate from a terminal failure; do not invent ChildRestarted or ChildStopped failure notices. Acknowledge means explicit policy disposition, not physical STOP or restart commitment. Delay/window policies require separate admission semantics and are not enabled by this proposal.
+
+Java currently has an opaque local delivery lease; in-flight transfer to root may cross a callback that started or committed side effects. The proposed Java #2590 conservatively preserves ReconciliationRequired across root transfer and observation retry. Legacy root observation ACK is not an effect receipt; no remote adapter may turn it into one. The proposed LLVM #1321 uses opaque process-local identities, quarantines ambiguous effect callbacks, and requires exact attempt matching for trusted reconciliation. A local opaque object identity is not a serializable or cryptographic authority. The two slices are not yet semantic parity: Java arbitrary policy callbacks are not separated from effect execution, and observation settlement does not establish quiescence. Remote admission remains disabled until an authenticated recovery/effect authority and full typed mapping exist. No new MessagePack discriminants allocated here.
