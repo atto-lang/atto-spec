@@ -86,6 +86,10 @@ Java #2494 transports selected local declaration identities derived from checked
 
 Local exact-blob Java encoder passed 18 controls; byte-identical synthetic fixtures pinned in the index; independent Python oracle checked three root-origin sets and rejected 13 malformed wires. Three semantic mutants rejected; removal of early size guard survived redundant structural checks. Rust and real frontend tests NOT_EXECUTED. No E01–E30 proof or guest parity promotion.
 
+## Conditional caller-path pilot
+
+AttoIndex #121 now has a bounded partial candidate-handler-path query. It retains inner-to-outer selected call occurrences and conditional catch/trap candidates, excludes a catch in its own handler/finally region, and marks recursion, no-known-caller, depth limits and truncation explicitly. Candidate lists do not prove reachability, dynamic matching, cleanup or actual recovery; each result has an unknown remainder. Trap ends only the hypothetical ordinary-throw path (no Result-discharge proof). Raise/panic have no ordinary catch/trap candidates, and independent task/join, recover and supervisor transitions are unmodeled. Independent local Python bounded model comparisons: 59,049 plus five controls passed; three Rust test methods authored but NOT_EXECUTED. No E01–E30 proof promotion.
+
 ## Compiler/index integration
 Emit typed exceptional edges, origin/error IDs, handler eligibility, call context, scope/registration state, cleanup edges, terminal outcomes, proof obligations and assumptions. A versioned AttoIndex protocol must not silently add record kinds to closed facts-v1. Bind proof receipt to actual source bytes, dependency graph, exact compiler/tree, target/profile, region CFG digest, analysis version and independent proof checker; stale/missing/unknown fail closed. Index supports forward destinations, reverse handler sources, escape summaries, coverage and proof witness queries, with CLI/MCP and PR impact. Never equate a handler's presence or runtime hit with proof. No runtime linkage or guest GC dependency.
 
