@@ -18,9 +18,13 @@ for(const v of corpus.negative) {
     if(d)throw Error(v.id);emit(raw,null);
 }
 // Exhaust all one-byte replacements of the two extreme-width fixtures.
-const sorted=[...corpus.positive].sort((a,b)=>a.hex.length-b.hex.length);
-for(const v of [sorted[0],sorted.at(-1)]) {
-    const raw=Buffer.from(v.hex,'hex');
+const minimum="980101c410"+"01".repeat(16)+"01c410"+"02".repeat(16)+"010101";
+const maximum="980101c410"+"01".repeat(16)+"cf"+"ff".repeat(8)+"c410"+"02".repeat(16)+"cf"+"ff".repeat(8)+"cf"+"ff".repeat(8)+"04";
+for(const h of [minimum,maximum]) {
+    const raw=Buffer.from(h,'hex'), d=decode(raw);
+    if(hex(encode(d))!==h || (raw.length!==43&&raw.length!==67))throw Error('extreme golden');
+    emit(raw,d);
+    for(let i=0;i<raw.length;i++)emit(raw.subarray(0,i),null);
     for(let i=0;i<raw.length;i++)for(let x=0;x<256;x++)if(x!==raw[i]){
         const b=Buffer.from(raw);b[i]=x;let d;
         try{d=decode(b)}catch{d=null}

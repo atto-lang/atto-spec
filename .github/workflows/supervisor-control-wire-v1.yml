@@ -54,7 +54,7 @@ jobs:
           set -euo pipefail
           node conformance/supervisor-control-wire-v1-corpus.mjs > /tmp/control-all.txt
           sed '/^PASS [0-9][0-9]* reference assertions$/d' /tmp/control-all.txt > /tmp/control-corpus.tsv
-          test "$(wc -l < /tmp/control-corpus.tsv)" -gt 20000
+          test "$(wc -l < /tmp/control-corpus.tsv)" -eq 28840
       - name: Java independent codec
         run: |
           javac -Xlint:all -Werror -d /tmp conformance/SupervisorControlWireProbe.java
