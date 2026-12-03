@@ -6,6 +6,7 @@ on:
       - 'tests/pattern-enums-reference.test.mjs'
       - 'tests/pattern-enum-i64.smt2'
       - 'tests/pattern-enum-composition.smt2'
+      - 'tests/pattern-enum-alias-rank.smt2'
       - '.github/workflows/pattern-enums-reference.yml'
 permissions:
   contents: read
@@ -47,3 +48,11 @@ jobs:
           cat /tmp/pattern-composition.actual
           printf 'unsat\nunsat\nunsat\nunsat\nunsat\nunsat\nunsat\nsat\nsat\nsat\n' > /tmp/pattern-composition.expected
           diff -u /tmp/pattern-composition.expected /tmp/pattern-composition.actual
+      - name: Backward alias rank and binding controls (HOST ONLY)
+        run: |
+          set -euo pipefail
+          git hash-object tests/pattern-enum-alias-rank.smt2
+          z3 tests/pattern-enum-alias-rank.smt2 > /tmp/alias-rank.actual
+          cat /tmp/alias-rank.actual
+          printf 'unsat\nunsat\nunsat\nunsat\nunsat\nsat\nsat\n' > /tmp/alias-rank.expected
+          diff -u /tmp/alias-rank.expected /tmp/alias-rank.actual
