@@ -78,11 +78,12 @@ function verify(){
   for(let n=1;n<=3;n++){front=front.flatMap(s=>['A','z','0','é','😀'].map(ch=>s+ch));strings.push(...front);}
   for(const from of descriptors)for(const to of descriptors){
     const claimed=entails(from,to);
-    const hasCounterexample=strings.some(s=>accepts(from,s)&&!accepts(to,s));
+    let hasCounterexample=false;
+    for(const s of strings){const sourceAccepts=accepts(from,s),targetAccepts=accepts(to,s);if(sourceAccepts&&!targetAccepts)hasCounterexample=true;witnesses++;}
     if(claimed)check(!hasCounterexample,'unsound entailment');
     // All conservative false negatives in this finite interval model are empty-only.
     if(!claimed&&!hasCounterexample)check(from.max===0n,'unexpected conservative gap');
-    implications++;witnesses+=strings.length;
+    implications++;
   }
   return {normalizations,comparisons,refusals,implications,witnesses,explicitBoundaryChecks:7,scope:'HOST_REFERENCE_ONLY'};
 }
