@@ -4,14 +4,14 @@ Status: **candidate API; NOT_EXECUTED on every guest backend**. No new grammar o
 
 ## Layering and surface
 
-Use one owned, mutable StringBuilder in alloc.text, re-exported by std.text. A fixed-capacity builder over an exclusively borrowed byte region is the core.text counterpart; neither implicitly calls a host allocator. A core.text.TextSink interface abstracts synchronous text emission, not asynchronous channel writes. Names below are API signatures in pseudocode; precise Atto syntax follows the existing interface, receiver, effects and ownership rules.
+Use one owned, mutable StringBuilder in alloc.text, re-exported by std.text. A fixed-capacity builder over an exclusively borrowed byte view is the core.text counterpart; neither implicitly calls a host allocator. A core.text.TextSink interface abstracts synchronous text emission, not asynchronous channel writes. Names below are API signatures in pseudocode; precise Atto syntax follows the existing interface, receiver, effects and ownership rules.
 
 | API | Meaning |
 |---|---|
 | StringBuilder.with_capacity(initial_bytes, max_bytes, allocator) | Checked explicit allocator and bounded growth; empty builder |
 | FixedStringBuilder.from_buffer(exclusive region) | No heap allocation; fixed capacity; lifetime-bound |
 | append(char), append(string), append(StringView) | Append scalar or immutable text using exclusive receiver; returns void or typed error |
-| append_utf8(ByteBuffer, offset, count) | Borrow and strictly validate complete UTF-8 byte range, then append atomically |
+| append_utf8(ByteView, offset, count) | Borrow and strictly validate complete UTF-8 byte range, then append atomically |
 | append_chars(bounded char sequence) | Preflight complete bounded input, no implicit unbounded materialization |
 | append_line(string), append_line() | Append value and LF atomically; no OS newline conversion |
 | reserve(additional_bytes) | Checked capacity increase; content unchanged |
@@ -53,3 +53,16 @@ Accepted commits exactly once; Full(original) and Closed(original) return the sa
 3. Implement formatting, bounded incremental decoder, string/char/buffer channel adapters, and cancellation/close/backpressure tests.
 4. Conformance: empty/ASCII/NUL/BOM/combining/astral/noncharacter inputs; all scalar widths and invalid byte classes; exact-fit/exhaustion, invalid range, checked overflow, allocation failure, overlapping views, use-after-finish, truncated EOF, split scalar at each byte boundary, rendezvous/full/closed and cancellation controls. Test byte and scalar counts, output byte identity, rollback and leak-free retirement.
 5. Prove concatenation preserves valid UTF-8, checked capacity arithmetic, failure atomicity, exclusive ownership and exact-once channel disposition. Require real compiled guest positive and semantic-negative execution on Java, Rust, LLVM, Forge, Wasm, .NET, Cranelift and JS; native AOT and no-GC/allocator evidence independently. Host models are not compiler proof. Every guest profile remains NOT_EXECUTED until exact-head stepful receipts exist.
+
+## Stack and actor-local ref32 storage profile (candidate, 2026-12-03)
+
+Use the existing [ByteBuffer contract](byte-buffer-v1.md) and sealed OwnedBytes/ByteRegion ABI. core.text consumes ByteView / MutByteView, never imports std.buffer; alloc.text can own a ByteRegion; std.buffer adapters lend a checked view without copying. The reference offset is not a guest-visible pointer or a standalone capability.
+
+- FixedStringBuilder may use a statically sized inline stack array, caller-provided exclusive storage, or a pinned region. Its lifetime is limited by the backing storage. Stack placement is permitted only after escape/liveness analysis proves no escaping view, returned borrowed storage, cross-actor transfer or suspension that invalidates its frame. An inline stack array is not implicitly promotable into an owned string. Snapshot into an explicit allocator or copy to a destination view.
+- Growable StringBuilder allocates in the active actor/tenant arena; store an authenticated arena-relative ref32 with allocation extent and generation metadata according to the existing arena ABI, not a fabricated raw address. Offsets, extents and capacities must fit the actual arena profile, including reserved sentinel values, alignment and metadata. A 32-bit reference does not guarantee a usable 4 GiB allocation. Empty storage must use the canonical empty representation.
+- Before narrowing, reject negative values, out-of-profile sizes and arithmetic overflow. For nonempty storage check offset != reserved-null, offset <= limit, extent <= limit-offset, and validate the authenticated allocation's actual extent, owner/tenant, actor generation and allocation generation. Admission must also enforce alignment and active exclusive loan. Arithmetic alone is not an authority proof. Never advance/wrap a generation into a reusable stale identity.
+- Append preflight: used <= capacity, incoming <= capacity-used, added_scalars <= incoming; only then compute lengths. In a grow path, choose a checked capped capacity and reserve the **peak** old-plus-new storage charge (including allocator metadata and fragmentation charges required by the allocator) before copying. Publish replacement only after successful copy, then retire old storage exactly once. If quota/alloc/copy preflight fails, retain old region, bytes, lengths, and accounting. In-place growth may avoid double charge only when proven atomic by the allocator.
+- A live borrowed view blocks mutation, growth, move or retirement. No outstanding loan may observe a freed or relocated region. Ref32 cannot be sent raw to another actor; a channel transports a detached immutable value, or an explicitly admitted affine handoff with destination-valid identity and quota reservation. Stack-backed storage cannot escape through a channel; a copy or proven independently owned payload is required.
+- Small-buffer optimization is optional, not ABI. Stack vs actor heap placement must not change source semantics, error ordering, or lifetime rules. Report stack frame usage, allocation count, peak arena charge, growth copies and host allocation separately. Fixed append must require zero allocation after setup; guest AOT/no-GC claims require compiled artifact evidence, not a host oracle.
+
+Companion conformance PR #943 adds a host-only arithmetic/ownership model and tests. This model does not verify the allocator, escape analysis, runtime generation issuance or scheduler implementation. Backend integration must reconcile Java #1146/#1273, LLVM #742, .NET #173 and borrow checker #19/#29; no existing draft is certified by this specification.
