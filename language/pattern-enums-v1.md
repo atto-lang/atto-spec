@@ -1,0 +1,39 @@
+# Pattern enum members and exhaustive matching — proposed v1 (2026-12-03)
+
+Extends #349 and #469; ordinary enum/ADT constructors and ordinary versus explicit ordered match remain unchanged. Candidate contract, not current compiler support.
+
+```atto
+define enum Sign as
+    Negative -> on < 0
+    Zero -> on 0
+    Positive -> on > 0
+end
+
+return match<string> number over
+    Sign.Negative -> "negative",
+    Sign.Zero -> "zero",
+    Sign.Positive -> "positive"
+end
+```
+
+A pattern enum is a namespace of named typed predicates, not a new nominal value type or discriminant. All members have pattern RHS in the first slice; mixed declarations are deferred. Existing enum/ADT constructors remain contextual patterns, not implicitly converted enum values. Bare qualified pattern members use #469 resolution; no redundant on wrapper or unknown-name wildcard.
+
+```atto
+define enum IntPattern as
+    Exactly(int x) -> on x
+    Between(int lo, int hi) -> on lo..hi
+    Anything -> on _
+end
+```
+
+Relational and inclusive range spelling is proposed here. Reversed constant ranges are empty. Parameters are immutable typed inputs, not output binders; on x means equality against the supplied argument. Hygienic lexical substitution, no name capture. First executable slice: closed compile-time exact signed scalar literals, inequalities, ranges, wildcard and named references. Dynamic arguments/effects deferred. Stored Pattern values cannot inject lexical binders; existing contextual ADT binders remain intact. Some(x) -> on x denotes parameterized equality; None -> on _ matches everything, not actual Option.None. Wrong arity/type, unresolved names, unsupported effects, recursive aliases including indirect cycles reject. Memoize expansion by resolved identity, typed arguments and domain; deterministic budgets, exhaustion is unknown not proven. Wildcard may specialize to admitted domains. Preserve existing type identity/equality; cross-numeric semantics unchanged.
+
+## Coverage
+For actual subject domain D, union of successful arm sets must equal D. Merely listing every named member proves nothing. Ordinary nonfallback arms need provably disjoint predicates; explicit match first preserves source priority but must still be exhaustive and reject proven dead arms. Only the existing final unguarded syntactic wildcard is exempt from ordinary overlap; a named wildcard is not implicitly granted the exception in v1. A fallback cannot be provably dead. A guard narrows success; unknown guards/descriptors do not contribute definite coverage. Use #469 lower/upper bounds: lower union covers D to prove completeness; disjoint upper bounds prove disjointness; current upper contained in previous lower proves deadness. Upper overlap alone is unknown, not proof of actual overlap. Provide typed counterexamples for proven gaps/overlaps (omitting Sign.Zero yields 0); resource limits or undecidable predicates remain unknown. No hidden priority switch. Open-world interfaces, floats including NaN, structural cases and opaque predicates need domain-specific proof or appropriate fallback.
+
+For fixed-width signed integer domains normalize closed predicates to sorted disjoint inclusive intervals, clip to domain, merge adjacent intervals with widened arithmetic (no overflow at maximum), compute union/intersection/difference; complement relative to actual domain. For ADTs recurse into payload coverage after nominal family/tag validation; partial payload coverage is not whole tag coverage. For sealed types only authenticated closed subtype sets may establish coverage. Reuse typed Pattern IR, subject-once evaluation and guard/loan rollback. Static patterns erase into comparisons; no hidden allocation, boxing, runtime parsing, JIT, implicit actor transfer, or ABI changes.
+
+## Qualification
+Required guest cases (all NOT_EXECUTED): complete sign; omitted zero; partial namespace; alias overlap; boundary min/max; typed parameter substitution and wrong arity; nested references and cycles; incompatible types; explicit ordered overlap with reachable wildcard; dead wildcard; unknown guard and descriptor; existing Some/None; formatter roundtrip; closed descriptor storage; no-allocation and strict AOT receipts independently. Java, Rust, LLVM, Forge, JS, Wasm, .NET, Cranelift, Atto and supported HDL/realtime profiles require independent parser, checker, lowering, emitted guest and negative/no-artifact evidence. Reject unsupported profiles rather than silently miscompile.
+
+The host model uses the complete signed 4-bit domain and independently compares interval expansion and admission bounds against pointwise evaluation: {"membership":544,"cases":13882,"unknownCoverageControls":1731,"nameDisjointControls":2564,"dropZeroControls":78,"deadFallbackControls":5}. Controls are counts of distinguishing witnesses for weakened rules (unknown coverage, name-based disjointness, dropping zero, dead fallback); not actual compiler mutations. Alias cycle rejection tested. The model does not test parser, typed substitution, arbitrary-width arithmetic, actual dynamic predicates, ADT refinement, allocation, guest behavior or backend parity. Hosted replay separately required.
