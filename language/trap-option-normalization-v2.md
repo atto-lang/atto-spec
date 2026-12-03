@@ -51,6 +51,14 @@ val b = trap! raw lookup(42); // proposed: Result<Option<int>, Error>
 
 Historical v1 Option-preserving fixtures must remain pinned; add v2 cases instead. Audit expected-type inference, overload selection, lambda/callable results, trap fnc, trap await, pipelines and explicit ? propagation. A contextual Result<Option<T>,E> annotation must not silently select raw semantics. Bare terminal trap statements and explicit unwrap behavior are unchanged.
 
+## Nonescaping status-only lowering (bounded optimization candidate)
+
+For a statically admitted, effect-free read of an existing scalar `Option<int>` local, the immediately consumed expressions `(trap! value).is_ok()` and `(trap! value).is_err()` may lower directly to checked Option-tag queries `value.is_some()` and `value.is_none()`. The canonical and legacy trap spellings share this rule. The original variable must still pass the normal lexical, ownership, schema, and discriminant checks; invalid carriers fail terminally, not as ordinary Err or a Boolean. The Result wrapper and nominal absence object are unobservable in this slice and need not be allocated. This is separate from placement of the original Option itself.
+
+Do not generalize this rewrite to effectful operands, calls, active cleanup or suspension, escaping Result values, payload projections, Error identity/type inspection, borrowed/compound payloads, or ambiguous/unresolved types without independent proof. The nominal absence ABI is still unregistered; this optimization does not mint one. Prove semantic equivalence, one operand evaluation, and preservation of terminal failures. Native no-intermediate-allocation evidence requires actual emitted IR and executed AOT guests, not only an AST helper or an independent bit-vector model.
+
+The separate platform-conformance v8-projection corpus pins a portable status-query guest; historical v7 bytes and all original evidence classifications remain unchanged.
+
 ## Required conformance
 
 See [target vectors](../conformance/trap-option-normalization-v2.json). Each requires actual compiled guest or positioned semantic rejection/no artifact; host-only model checks are not guest evidence. Cover all eleven atto-source.* targets (including JVM/Native Image and CoreCLR/NativeAOT separately). Record exact SHA/tree, toolchain, executed steps, output, negative controls and ownership/AOT evidence. A zero-step/no-runner job is NOT_EXECUTED. Reconcile platform-conformance #68, #446, #635, #642, Rust #275, LLVM #75/#908 and the checked unwrap spec #249 before publication. Do not change historical receipts.
