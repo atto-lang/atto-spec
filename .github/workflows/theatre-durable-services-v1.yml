@@ -14,6 +14,7 @@ on:
       - 'tests/theatre-durable-activation-lifecycle-v1.smt2'
       - 'tests/theatre-durable-journal-reclamation-v2.smt2'
       - 'tests/theatre-durable-quota-accounting-v1.smt2'
+      - 'tests/theatre-durable-wake-reservation-inductive-v1.smt2'
       - 'tests/theatre-durable-lost-reply-v1.smt2'
       - 'proposals/theatre-durable-services-v1.md'
       - '.github/workflows/theatre-durable-services-v1.yml'
@@ -84,3 +85,11 @@ jobs:
           test "$(grep -cx unsat "$RUNNER_TEMP/quota-smt.log")" -eq 7
           test "$(grep -cx sat "$RUNNER_TEMP/quota-smt.log")" -eq 4
           test "$(grep -cx unknown "$RUNNER_TEMP/quota-smt.log" || true)" -eq 0
+      - name: Execute wake reservation inductive proof
+        run: |
+          set -eu
+          z3 -smt2 tests/theatre-durable-wake-reservation-inductive-v1.smt2 > "$RUNNER_TEMP/wake-reservation-smt.log"
+          cat "$RUNNER_TEMP/wake-reservation-smt.log"
+          test "$(grep -cx unsat "$RUNNER_TEMP/wake-reservation-smt.log")" -eq 8
+          test "$(grep -cx sat "$RUNNER_TEMP/wake-reservation-smt.log")" -eq 4
+          test "$(grep -cx unknown "$RUNNER_TEMP/wake-reservation-smt.log" || true)" -eq 0
