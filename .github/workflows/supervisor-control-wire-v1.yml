@@ -65,3 +65,5 @@ jobs:
           ASAN_OPTIONS=detect_leaks=1 UBSAN_OPTIONS=halt_on_error=1 /tmp/control-probe < /tmp/control-corpus.tsv
       - name: Bounded attempt settlement and mutation model
         run: node conformance/supervisor-control-wire-v1-settlement-model.mjs
+      - name: Two-party lost ACK and revocation recovery model
+        run: node conformance/supervisor-control-wire-v1-recovery-model.mjs
