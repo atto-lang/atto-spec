@@ -15,6 +15,7 @@ on:
       - 'tests/theatre-durable-journal-reclamation-v2.smt2'
       - 'tests/theatre-durable-quota-accounting-v1.smt2'
       - 'tests/theatre-durable-wake-reservation-inductive-v1.smt2'
+      - 'tests/theatre-durable-retained-bytes-v1.smt2'
       - 'tests/theatre-durable-lost-reply-v1.smt2'
       - 'proposals/theatre-durable-services-v1.md'
       - '.github/workflows/theatre-durable-services-v1.yml'
@@ -93,3 +94,11 @@ jobs:
           test "$(grep -cx unsat "$RUNNER_TEMP/wake-reservation-smt.log")" -eq 8
           test "$(grep -cx sat "$RUNNER_TEMP/wake-reservation-smt.log")" -eq 4
           test "$(grep -cx unknown "$RUNNER_TEMP/wake-reservation-smt.log" || true)" -eq 0
+      - name: Execute retained byte reservation proof
+        run: |
+          set -eu
+          z3 -smt2 tests/theatre-durable-retained-bytes-v1.smt2 > "$RUNNER_TEMP/retained-bytes-smt.log"
+          cat "$RUNNER_TEMP/retained-bytes-smt.log"
+          test "$(grep -cx unsat "$RUNNER_TEMP/retained-bytes-smt.log")" -eq 8
+          test "$(grep -cx sat "$RUNNER_TEMP/retained-bytes-smt.log")" -eq 3
+          test "$(grep -cx unknown "$RUNNER_TEMP/retained-bytes-smt.log" || true)" -eq 0
