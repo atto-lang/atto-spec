@@ -54,7 +54,7 @@ function verify(){
      if(a.op==="drain")assert(q.charge===s.charge&&q.live.every((v,i)=>v===s.live[i]),"drain preserves");
      const k=key(q);if(!seen.has(k)){seen.add(k);queue.push(q)}
     }
-    for(const m of Object.keys(witnesses))if(!witnesses[m]&&!q){const bad=step(s,a,budget,m);if(bad)witnesses[m]={state:s,action:a,result:bad}}
+    for(const m of Object.keys(witnesses))if(!witnesses[m]&&!q){const bad=step(s,a,budget,m);if(bad&&(m!=="staleTicket"||(a.t>0&&a.t<s.t[a.i])))witnesses[m]={state:s,action:a,result:bad}}
    }
   }
  }
