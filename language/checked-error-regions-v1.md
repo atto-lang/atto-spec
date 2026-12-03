@@ -80,6 +80,12 @@ Java #2494 and AttoIndex #121 now implement a separate atto-error-calls-v1 selec
 
 Exact committed Java encoder/runner locally passed 18 controls; paired synthetic fixtures byte-match index fixtures, and an independent Python oracle checked two distinct call-specific origin sets and 13 malformed companion rejections. Rust decoder/query tests and actual checked-source emission remain NOT_EXECUTED; no proof obligation is promoted. Production provenance, source-to-CFG equivalence, dynamic context and error matching are still required.
 
+## Checked call-link interchange pilot
+
+Java #2494 transports selected local declaration identities derived from checked dispatch plans in a separate atto-error-calls-v1 attachment bound to exact lexical inventory bytes. AttoIndex #121 validates endpoints, boundary kind, order, counts and snapshot; cycle-safe may-origin, reverse caller and individual call-site queries retain unconditional unknown remainder. Trap operands retain callee origins without claiming escape or discharge. Task start/join and missing targets remain unresolved. Source-to-model validation, dynamic exceptional routing and authenticated proof evidence are still required.
+
+Local exact-blob Java encoder passed 18 controls; byte-identical synthetic fixtures pinned in the index; independent Python oracle checked three root-origin sets and rejected 13 malformed wires. Three semantic mutants rejected; removal of early size guard survived redundant structural checks. Rust and real frontend tests NOT_EXECUTED. No E01–E30 proof or guest parity promotion.
+
 ## Compiler/index integration
 Emit typed exceptional edges, origin/error IDs, handler eligibility, call context, scope/registration state, cleanup edges, terminal outcomes, proof obligations and assumptions. A versioned AttoIndex protocol must not silently add record kinds to closed facts-v1. Bind proof receipt to actual source bytes, dependency graph, exact compiler/tree, target/profile, region CFG digest, analysis version and independent proof checker; stale/missing/unknown fail closed. Index supports forward destinations, reverse handler sources, escape summaries, coverage and proof witness queries, with CLI/MCP and PR impact. Never equate a handler's presence or runtime hit with proof. No runtime linkage or guest GC dependency.
 
