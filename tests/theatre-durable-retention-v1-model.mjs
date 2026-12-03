@@ -2,7 +2,7 @@
 function verifyRetention(){
  const initial={rows:[],commits:0,proposals:[]};
  const A=2,T=3,S=2,keys=[["t","a","s0","x"],["t","a","s1","x"],["t","a","s1","y"],["t","b","s0","x"],["t","b","s0","y"],["u","a","s0","x"]];
- const modes=["slotOnly","actorOnly","omitTenant","evictTerminal","replayAppend","splitCommit"];
+ const modes=["slotOnly","omitTenant","evictTerminal","replayAppend","splitCommit"];
  const clone=x=>JSON.parse(JSON.stringify(x));
  const counts=(rows,key)=>[rows.filter(r=>r[0]===key[0]&&r[1]===key[1]).length,rows.filter(r=>r[0]===key[0]).length,rows.filter(r=>r[0]===key[0]&&r[1]===key[1]&&r[2]===key[2]).length];
  const equal=(a,b)=>a.slice(0,4).every((v,i)=>v===b[i]);
@@ -13,7 +13,7 @@ function verifyRetention(){
     if(found){if(mode==="replayAppend"){const t=clone(s);t.rows.push([...key,0]);t.commits++;out.push(["retry",t]);}else out.push(["retry",clone(s)]);continue;}
     let t=clone(s);let [a,n,z]=counts(t.rows,key);
     if(mode==="evictTerminal"&&(a>=A||n>=T)){const k=t.rows.findIndex(r=>r[0]===key[0]&&r[4]===1);if(k!==-1)t.rows.splice(k,1);[a,n,z]=counts(t.rows,key);}
-    const fits=(mode==="slotOnly"?z<S:mode==="actorOnly"||mode==="omitTenant"?a<A:a<A&&n<T)&&z<S;
+    const fits=(mode==="slotOnly"?z<S:mode==="omitTenant"?a<A:a<A&&n<T)&&z<S;
     if(fits){t.rows.push([...key,0]);t.commits++;out.push(["commit",t]);}else out.push(["reject",mode==="splitCommit"?{...t,commits:t.commits+1}:t]);
   }
   for(let i=0;i<s.rows.length;i++)if(s.rows[i][4]===0){const t=clone(s);t.rows[i][4]=1;out.push(["terminal",t]);}
