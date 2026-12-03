@@ -27,8 +27,8 @@ function verify(){
   assert(allowed.length<=1,"ambiguous placement");
   assert(p===(allowed[0]??"reject"),"placement mismatch");
   if(p==="reject")rejected++;else admitted++;
-  if(c.proven&&!c.crossActor&&c.captures&&c.escapes&&!allowed.includes("stack"))killed.stackEscape++;
-  if(c.proven&&!c.crossActor&&c.borrow&&(!c.loanValid||c.suspends&&!c.pinned)&&p==="reject")killed.unfencedBorrow++;
+  if(c.escapes&&c.captures&&p!=="reject"&&"stack"!==p)killed.stackEscape++;
+  if(c.borrow&&p==="reject"&&choose({...c,loanValid:true,pinned:true})!=="reject")killed.unfencedBorrow++;
   cases++;
  }
  const U=1n<<32n;
@@ -47,7 +47,7 @@ function verify(){
   const expected=[1,2,4,8].includes(alignment)&&offset%alignment===0&&bytes.length>0&&bytes.every(b=>b>=start&&b<end);
   assert(validate(r)===expected,"range mismatch");
   if(expected)rangeAccepted++;
-  if(!expected&&size>0&&offset>=start&&offset+size<=8&&[1,2,4,8].includes(alignment)&&offset%alignment===0)killed.extent++;
+  if(!expected&&validate({...r,end:r.limit}))killed.extent++;
   rangeCases++;
  }
  const edge={...base,limit:U,start:U-8n,end:U,offset:U-8n,size:8n,alignment:8n};
@@ -58,8 +58,8 @@ function verify(){
  if(((edge.offset+9n)&(U-1n))<=edge.end&&!validate({...edge,size:9n}))killed.wrap++;
  for(const [k,v] of [["actor",2],["incarnation",1],["generation",2],["live",false],["authorized",false]]) {
   assert(!validate({...edge,[k]:v}),"authority "+k);
-  if(k==="actor")killed.foreignOffset++;
-  if(k==="generation"||k==="incarnation")killed.stale++;
+  if(k==="actor"&&validate({...edge,[k]:v,owner:v}))killed.foreignOffset++;
+  if(k==="generation"&&validate({...edge,generation:v,currentGeneration:v})||k==="incarnation"&&validate({...edge,incarnation:v,currentIncarnation:v}))killed.stale++;
  }
  assert(!validate({...edge,limit:U+1n}),"oversized heap");
  assert(Object.values(killed).every(n=>n>0),"mutation witness missing");
