@@ -4,11 +4,13 @@ on:
     paths:
       - 'architecture/supervisor-control-wire-v1.md'
       - 'conformance/supervisor-control-wire-v1-*'
+      - 'conformance/SupervisorControlWireProbe.java'
       - '.github/workflows/supervisor-control-wire-v1.yml'
   push:
     paths:
       - 'architecture/supervisor-control-wire-v1.md'
       - 'conformance/supervisor-control-wire-v1-*'
+      - 'conformance/SupervisorControlWireProbe.java'
       - '.github/workflows/supervisor-control-wire-v1.yml'
 permissions:
   contents: read
@@ -47,3 +49,17 @@ jobs:
           if (corpus.positive.length !== 12 || corpus.negative.length !== 12) throw Error('incomplete corpus');
           console.log('PASS 24 portable wire vectors; HOST_REFERENCE_ONLY');
           JS
+      - name: Generate shared differential corpus
+        run: |
+          set -euo pipefail
+          node conformance/supervisor-control-wire-v1-corpus.mjs > /tmp/control-all.txt
+          sed '/^PASS [0-9][0-9]* reference assertions$/d' /tmp/control-all.txt > /tmp/control-corpus.tsv
+          test "$(wc -l < /tmp/control-corpus.tsv)" -gt 20000
+      - name: Java independent codec
+        run: |
+          javac -Xlint:all -Werror -d /tmp conformance/SupervisorControlWireProbe.java
+          java -cp /tmp SupervisorControlWireProbe < /tmp/control-corpus.tsv
+      - name: C++ independent fixed-buffer codec (ASan and UBSan)
+        run: |
+          g++ -std=c++17 -Wall -Wextra -Wpedantic -Werror -O1 -g -fsanitize=address,undefined -fno-omit-frame-pointer conformance/supervisor-control-wire-v1-probe.cpp -o /tmp/control-probe
+          ASAN_OPTIONS=detect_leaks=1 UBSAN_OPTIONS=halt_on_error=1 /tmp/control-probe < /tmp/control-corpus.tsv
