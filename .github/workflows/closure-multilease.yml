@@ -5,6 +5,7 @@ on:
       - 'formal/check-closure-multilease-v1.mjs'
       - 'formal/check-closure-admission-interleaving-v1.mjs'
       - 'formal/closure-inline-layout.smt2'
+      - 'formal/check-closure-inline-return-v1.mjs'
       - 'language/closure-multilease-v1.md'
       - '.github/workflows/closure-multilease.yml'
 permissions:
@@ -27,6 +28,7 @@ jobs:
           git log -1 --format='%H %T'
           node formal/check-closure-multilease-v1.mjs
           node formal/check-closure-admission-interleaving-v1.mjs
+          node formal/check-closure-inline-return-v1.mjs
       - name: Check full-width inline capture layout
         run: |
           set -euo pipefail
