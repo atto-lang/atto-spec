@@ -1,0 +1,211 @@
+{
+  "schema": "atto.unified-result-clauses-v1",
+  "status": "TARGET_NOT_EXECUTED",
+  "notes": "Design target source and fragments, not executable receipts. Existing profile, binding, select carrier and delimiter rules apply; compile complete guests before marking supported.",
+  "vectors": [
+    {
+      "id": "lambda-inferred",
+      "source": "const f = |int x| -> x + 1;",
+      "kind": "accept",
+      "expect": "int -> int; f(41) = 42 when admitted by callable profile"
+    },
+    {
+      "id": "lambda-colon",
+      "source": "const f = |int x| : int -> x + 1;",
+      "kind": "accept",
+      "expect": "int -> int; f(41) = 42 when admitted by callable profile"
+    },
+    {
+      "id": "lambda-fat",
+      "source": "const f = |int x| => int -> x + 1;",
+      "kind": "accept",
+      "expect": "int -> int; f(41) = 42 when admitted by callable profile"
+    },
+    {
+      "id": "lambda-group-fat",
+      "source": "const f = |int x| (=> int) -> x + 1;",
+      "kind": "accept",
+      "expect": "int -> int; f(41) = 42 when admitted by callable profile"
+    },
+    {
+      "id": "lambda-group-colon",
+      "source": "const f = |int x| (: int) -> x + 1;",
+      "kind": "accept",
+      "expect": "int -> int; f(41) = 42 when admitted by callable profile"
+    },
+    {
+      "id": "lambda-angle",
+      "source": "const f = |int x| -> <int> x + 1;",
+      "kind": "accept",
+      "expect": "int -> int; f(41) = 42 when admitted by callable profile"
+    },
+    {
+      "id": "lambda-group-after",
+      "source": "const f = |int x| -> (int) x + 1;",
+      "kind": "accept",
+      "expect": "int -> int; f(41) = 42 when admitted by callable profile"
+    },
+    {
+      "id": "lambda-postfix",
+      "source": "const f = |int x| -> x + 1 as <int>;",
+      "kind": "accept",
+      "expect": "int -> int; f(41) = 42 when admitted by callable profile"
+    },
+    {
+      "id": "lambda-block",
+      "source": "const f = |int x| -> int { return x + 1; };",
+      "kind": "accept",
+      "expect": "int -> int; f(41) = 42 when admitted by callable profile"
+    },
+    {
+      "id": "lambda-postfix-block",
+      "source": "const f = |int x| -> { return x + 1; } as <int>;",
+      "kind": "accept",
+      "expect": "int -> int; f(41) = 42 when admitted by callable profile"
+    },
+    {
+      "id": "nullary-(: int)",
+      "source": "const f = || (: int) -> 42;",
+      "kind": "accept",
+      "expect": "zero arity; int"
+    },
+    {
+      "id": "block-(: int)",
+      "source": "const f = |int x| (: int) -> { return x + 1; };",
+      "kind": "accept",
+      "expect": "int -> int"
+    },
+    {
+      "id": "arm-(: int)",
+      "source": "fnc foo(x: string): int { return match x over on \"foo\" (: int) -> 3, on _ -> 0; }",
+      "kind": "accept",
+      "expect": "foo(\"foo\") = 3"
+    },
+    {
+      "id": "mismatch-(: int)",
+      "source": "const f = || (: int) -> \"hello\";",
+      "kind": "reject",
+      "expect": "result type mismatch"
+    },
+    {
+      "id": "nullary-(=> int)",
+      "source": "const f = || (=> int) -> 42;",
+      "kind": "accept",
+      "expect": "zero arity; int"
+    },
+    {
+      "id": "block-(=> int)",
+      "source": "const f = |int x| (=> int) -> { return x + 1; };",
+      "kind": "accept",
+      "expect": "int -> int"
+    },
+    {
+      "id": "arm-(=> int)",
+      "source": "fnc foo(x: string): int { return match x over on \"foo\" (=> int) -> 3, on _ -> 0; }",
+      "kind": "accept",
+      "expect": "foo(\"foo\") = 3"
+    },
+    {
+      "id": "mismatch-(=> int)",
+      "source": "const f = || (=> int) -> \"hello\";",
+      "kind": "reject",
+      "expect": "result type mismatch"
+    },
+    {
+      "id": "list-postfix",
+      "source": "const f = |int x| -> [x, x * 2] as <List<int>>;",
+      "kind": "accept",
+      "expect": "List<int> result; literal contextual typing"
+    },
+    {
+      "id": "mixed-match",
+      "source": "fnc foo(x: string): int { return match x over on \"foo\" (: int) -> 3, on \"bar\" -> <int> 4, on \"baz\" -> 5 as <int>, on \"quux\" (=> int) -> 6, on _ as y -> Integer.parse(y); }",
+      "kind": "accept",
+      "expect": "all arms int"
+    },
+    {
+      "id": "guarded-match",
+      "source": "fnc foo(int x): int { return match x over on _ as y when y > 0 (: int) -> y, on _ -> 0; }",
+      "kind": "accept",
+      "expect": "guard and result clause separate"
+    },
+    {
+      "id": "nested-generic",
+      "source": "const f = |int x| (=> List<Option<int>>) -> [Some(x)];",
+      "kind": "accept",
+      "expect": "nested generic closers"
+    },
+    {
+      "id": "duplicate",
+      "source": "const f = |int x| (: int) -> <int> x;",
+      "kind": "reject",
+      "expect": "duplicate result declaration"
+    },
+    {
+      "id": "duplicate-postfix",
+      "source": "const f = |int x| (=> int) -> x as <int>;",
+      "kind": "reject",
+      "expect": "duplicate result declaration"
+    },
+    {
+      "id": "mismatch-postfix",
+      "source": "const f = || -> \"hello\" as <int>;",
+      "kind": "reject",
+      "expect": "static mismatch"
+    },
+    {
+      "id": "malformed",
+      "source": "const f = || (: ) -> 42;",
+      "kind": "reject",
+      "expect": "missing result type"
+    },
+    {
+      "id": "malformed-close",
+      "source": "const f = || (=> int -> 42;",
+      "kind": "reject",
+      "expect": "missing close"
+    },
+    {
+      "id": "fallthrough",
+      "source": "const f = |int x| (: int) -> { if (x > 0) { return x; } };",
+      "kind": "reject",
+      "expect": "nonvoid fallthrough"
+    },
+    {
+      "id": "missing-pipes",
+      "source": "const f = (int x) (: int) -> x;",
+      "kind": "reject",
+      "expect": "existing mandatory pipe rule"
+    },
+    {
+      "id": "record-spread-boundary",
+      "source": "val r = (:v);",
+      "kind": "preserve",
+      "expect": "existing record spread; fixture binds v"
+    },
+    {
+      "id": "group-call-boundary",
+      "source": "val f = -> (factory)(42);",
+      "kind": "preserve",
+      "expect": "existing grouped call; fixture binds factory"
+    },
+    {
+      "id": "group-index-boundary",
+      "source": "val f = -> (items)[0];",
+      "kind": "preserve",
+      "expect": "existing grouped index; fixture binds items"
+    },
+    {
+      "id": "select-typed-head",
+      "source": "on channel.receive() as x (: int) -> x",
+      "kind": "target-fragment",
+      "expect": "use actual backend value-select head grammar; result payload int, preserve carrier"
+    },
+    {
+      "id": "select-typed-postfix",
+      "source": "on channel.receive() as x -> x as <int>",
+      "kind": "target-fragment",
+      "expect": "use actual backend value-select head grammar; result payload int"
+    }
+  ]
+}
