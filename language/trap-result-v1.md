@@ -180,7 +180,7 @@ must observe the correct handler state.
 4. Differential guest tests on each claimed backend, with exact source SHA/tree and positive/negative actual execution receipts. A parser-only or host-model test is **not** guest conformance.
 5. Until a backend implements these rules, **fail closed as unsupported** for `trap` rather than emit the obsolete `Option` behavior. Do not publish a replacement compiler binary or re-label a preview as executable without a reviewed release and guest ABI verification.
 
-Migration: replace `Option<Result<T,E>> = trap f()` with a correctly joined `Result<T,E'>`; change outer `Some`/`None` matching to `Ok`/`Err`; migrate v1 callers expecting `Ok(None)` or `Ok(Some(x))` to the v2 Result shape. For callers that need successful absence distinct from error, explicitly construct `Result<Option<T>,Error>` with an ordinary try/catch around the original expression (not another trap on that Result); this proposal introduces no new keyword. Preserve the original v1 fixtures and receipts under their original contract version. Existing binaries exposing the legacy type require an explicit versioned compatibility boundary, not silent reinterpretation.
+Migration: replace `Option<Result<T,E>> = trap f()` with a correctly joined `Result<T,E'>`; change outer `Some`/`None` matching to `Ok`/`Err`; migrate v1 callers expecting `Ok(None)` or `Ok(Some(x))` to the v2 Result shape. For callers that need successful absence distinct from error, use `trap!? expression`, the explicit preserve form. An ordinary try/catch remains an equivalent manual alternative. Preserve the original v1 fixtures and receipts under their original contract version. Existing binaries exposing the legacy type require an explicit versioned compatibility boundary, not silent reinterpretation.
 
 ## V2 rollout and conformance targets (2026-12-03; NOT_EXECUTED)
 
@@ -201,3 +201,20 @@ Apply the same static transformation and normal-completion rule to caller-side t
 | Result<Option<int>,String> / no representable join | E_TRAP_ERROR_JOIN; no artifact |
 
 Additional mandatory tests: typed declarations and aliases, generic Option payloads, exact-once side effects for Some and None, local catch and cleanup precedence, owned/moved payloads and borrow lifetimes, nested trap boundaries, outer ? early return with cleanup, async pending and completed Future paths if admitted, and rejection of old Result<Option<int>,Error> expectation for a plain Option<int> operand. Require separate negative tests for attempting to capture terminal effects. Record exact compiler head/tree, guest source blob, artifact digest, actual guest outcome and nonzero CI steps. No new compiler support or execution is asserted by this amendment.
+
+## Explicit optional-success preservation: trap!? (December 3 proposal)
+
+`trap!? expression` uses the same ordinary-throw boundary, one-layer Result recognition, error identity, effect and cleanup rules as `trap! expression`, but disables optional-success normalization. It does not invoke postfix propagation and does not introduce NoneError into the static error join merely because the success type is Option. For Option<T>, the result is Result<Option<T>,F>; for Result<Option<T>,E>, it is Result<Option<T>,join_error(E,F)>. Some and None remain successful data. Existing Err and ordinary thrown errors are preserved; stronger control effects bypass. A scalar or void operand behaves identically under either spelling. The preserve choice is explicit, never inferred from the expected type.
+
+The contiguous token `trap!?` requires whitespace after the complete suffix before its operand, including a parenthesized operand. It is distinct from `(trap! expression)?` (propagate a flattened Result) and `(trap!? expression)?` (propagate outer errors while retaining Option). Do not accept `trap! ? expression` as preserve syntax. Lex longest exact keyword first; comments, strings, unrelated identifiers, comparison operators and postfix ? remain unchanged. The formatter must retain the preserve suffix and never normalize it to trap! or bare trap. This proposal initially admits preserve as a caller-side expression only; callable modifiers keep default normalization until declaration syntax is separately specified.
+
+| Operand | trap! | trap!? |
+| --- | --- | --- |
+| Some(42) | Ok(42) | Ok(Some(42)) |
+| typed None | Err(NoneError) | Ok(None) |
+| Ok(None) of Result<Option<T>,E> | Err(NoneError) | Ok(None) |
+| existing Err(e) | original Err(e) | original Err(e) |
+| ordinary throw e | Err(original e) | Err(original e) |
+| panic / raise / cancellation | bypass | bypass |
+
+Require positive lexical/format round-trip, preserve vs normalize static types (including narrow error types), absence and nested values, exact-once evaluation, postfix propagation outside both boundaries, and negative missing separator / spaced suffix / wrong expected type cases. No implementation or execution is claimed.
