@@ -1,12 +1,14 @@
 // Candidate wire reference only: no transport authentication, runtime authority or guest implementation.
 function encode(v) {
   const out=[0x98,1,1];
-  const id=x=>{if(!Array.isArray(x)||x.length!==16||x.some(b=>!Number.isInteger(b)||b<0||b>255)||x.every(b=>b===0))throw Error("id");out.push(0xc4,16,...x)};
+  const id=x=>{if(!Array.isArray(x)||x.length!==16)throw Error("id");const a=[];for(let i=0;i<16;i++){if(!Object.hasOwn(x,i))throw Error("sparse id");const b=x[i];if(!Number.isInteger(b)||b<0||b>255)throw Error("id byte");a.push(b)}if(a.every(b=>b===0))throw Error("zero id");out.push(0xc4,16,...a);return a};
   const uint=x=>{if(typeof x!=="bigint"||x<1n||x>0xffffffffffffffffn)throw Error("uint");if(x<128n){out.push(Number(x));return}const n=x<=255n?1:x<=65535n?2:x<=4294967295n?4:8;out.push({1:204,2:205,4:206,8:207}[n]);for(let i=n-1;i>=0;i--)out.push(Number((x>>BigInt(8*i))&255n))};
-  id(v.child);uint(v.childGeneration);id(v.parent);if(v.child.every((x,i)=>x===v.parent[i]))throw Error("self-parent");uint(v.parentGeneration);uint(v.sequence);if(![1,2,3,4].includes(v.reason))throw Error("reason");out.push(v.reason);return Uint8Array.from(out)
+  const child=id(v.child);uint(v.childGeneration);const parent=id(v.parent);if(child.every((x,i)=>x===parent[i]))throw Error("self-parent");uint(v.parentGeneration);uint(v.sequence);if(![1,2,3,4].includes(v.reason))throw Error("reason");out.push(v.reason);return Uint8Array.from(out)
 }
 function decode(b) {
   if(!(b instanceof Uint8Array)||b.length<43||b.length>67)throw Error("size");
+  if(typeof SharedArrayBuffer!=="undefined"&&b.buffer instanceof SharedArrayBuffer)throw Error("shared input");
+  b=Uint8Array.from(b); // bounded owned snapshot; never parse concurrently mutable shared bytes
   let i=0;const read=()=>{if(i>=b.length)throw Error("truncated");return b[i++]};
   const expect=x=>{if(read()!==x)throw Error("tag")};
   const id=()=>{expect(196);expect(16);const a=Array.from({length:16},read);if(a.every(x=>x===0))throw Error("zero id");return a};
@@ -43,6 +45,23 @@ function tests() {
  const zero=base.slice();zero.fill(0,5,21);reject(()=>decode(zero),"zero child");
  const same=base.slice();same.fill(1,24,40);reject(()=>decode(same),"same parent");
  reject(()=>decode(new Uint8Array(68)),"oversize");reject(()=>decode(Array.from(base)),"nonbytes");
+
+ // Independent hex oracle: integer width via hex digit count; no production codec calls.
+ const uhex=n=>{const h=n.toString(16);if(n<128n)return h.padStart(2,"0");const w=h.length<=2?2:h.length<=4?4:h.length<=8?8:16;return ({2:"cc",4:"cd",8:"ce",16:"cf"})[w]+h.padStart(w,"0")};
+ const oracle=w=>"980101c410"+hex(w.child)+uhex(w.childGeneration)+"c410"+hex(w.parent)+uhex(w.parentGeneration)+uhex(w.sequence)+uhex(BigInt(w.reason));
+ const sparse=Array(16);sparse[0]=1;reject(()=>encode({...v,child:sparse}),"sparse child must not become zero-filled");reject(()=>encode({...v,parent:sparse}),"sparse parent");
+ const inherited=Array(16);Object.setPrototypeOf(inherited,Object.assign(Object.create(Array.prototype),{0:1}));reject(()=>encode({...v,child:inherited}),"inherited ID bytes");
+ if(typeof SharedArrayBuffer!=="undefined") {const shared=new Uint8Array(new SharedArrayBuffer(base.length));shared.set(base);reject(()=>decode(shared),"shared mutable bytes");}
+ let state=0x29ac1137;const next=()=>{state=(Math.imul(state,1664525)+1013904223)>>>0;return state};
+ const big=()=>((BigInt(next())<<32n)|BigInt(next()))||1n;
+ for(let n=0;n<1024;n++){
+   const child=Array.from({length:16},()=>next()>>>24),parent=Array.from({length:16},()=>next()>>>24);
+   const w={child,parent,childGeneration:big(),parentGeneration:big(),sequence:big(),reason:1+(next()%4)};
+   const b=encode(w), h=oracle(w);check(hex(b)===h,"independent oracle");check(hex(encode(decode(bytes(h))))===h,"oracle decode");
+   const mutated=b.slice();mutated[next()%mutated.length]^=1+(next()%255);
+   let d;try{d=decode(mutated)}catch{d=null}
+   if(d)check(hex(encode(d))===hex(mutated),"accepted mutation must be canonical");else check(true,"rejected mutation");
+ }
  return assertions
 }
 console.log(`PASS ${tests()} reference assertions`);
