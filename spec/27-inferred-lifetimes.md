@@ -444,3 +444,151 @@ stage, executed steps, and source->typed-MIR->emission proof coverage.
 **Compiler status:** The existing AttoLang Rust frontend admits bounded lexical
 class loans and has a separate unmerged scalar NLL stack. Neither constitutes
 general Rust-equivalent lifetime inference. Unknown cases remain unsupported.
+
+
+## Generic lifetime contracts — follow-up target (2026-12-03)
+
+The language must support generic lifetime annotations at Rust-equivalent
+expressive power, including lifetime-parameterized nominal types and generic
+callables, not just local borrow intervals. This is a feature requirement;
+the extended surface spellings below are candidate grammar pending review.
+Keep the established `lt! a`, `lifetime! a`, and `lt=a` spellings and
+inference-first behavior. Do not reintroduce apostrophe syntax. The examples
+below are target programs, not claims of executable compiler support.
+
+```atto
+fnc identity<T, lt! a>(Borrow<T, lt=a> x): Borrow<T, lt=a> {
+    return x;
+}
+fnc choose<T, lt! a>(bool left, Borrow<T, lt=a> x,
+                     Borrow<T, lt=a> y): Borrow<T, lt=a> {
+    if left { return x; }
+    return y;
+}
+fnc first<T, lt! a, lt! b>(Borrow<T, lt=a> x,
+                          Borrow<T, lt=b> y): Borrow<T, lt=a> {
+    return x;
+}
+```
+
+The shared lifetime in choose is bounded by both inputs; it need not equal
+their maximal lifetimes. In first, the output has no dependency on b solely
+because b is an input. Named lifetimes express validity constraints, not
+object identity, exact runtime duration, ownership, or a promise that two
+references alias.
+
+### Required expressiveness and candidate notation
+
+* Type, value, and lifetime generic parameters have distinct kinds.
+  Lifetime binders work on functions, methods, structs, classes, interfaces,
+  type aliases, and generic callable/closure signatures. A single declared
+  lifetime slot may use the established named argument `lt=a`; a candidate
+  multi-slot extension is `lt=(left=a, right=b)` keyed by the declaration's
+  lifetime parameter names. Reject missing/duplicate/unknown named slots;
+  omission is allowed only with sound inference. This multi-slot notation
+  is not yet ratified.
+* Require expressible region outlives bounds (candidate `where a: b` means
+  a outlives b) and type outlives bounds (candidate `where T: a` constrains
+  all lifetime-bearing components necessary for T to remain valid for a).
+  Inference may shorten a shared loan but cannot enlarge its authority.
+  A bound on T does not by itself imply static allocation or actor transport.
+* Support universal higher-ranked lifetime bounds on callable/interface
+  contracts (candidate binder `for<lt! a>`), including callbacks that must
+  accept any fresh caller-selected borrow. Distinguish universal binders
+  from captured/outer lifetimes and existential/inferred regions. Check
+  higher-ranked substitutability with fresh rigid placeholders and reject
+  placeholder escape. Include lifetime-indexed associated types as a
+  follow-up target for lending iterators and similar interfaces.
+* A borrowed field, slice, iterator, collection element, closure capture,
+  or contextual value cannot outlive its actual referent. Check construction,
+  assignment, projection, destruction, capture, return and dispatch.
+  Aggregate variance is derived from fields and their access permissions:
+  shared loan covariance only where safe; exclusive loans invariant in
+  pointee type, with lifetime shortening subject to reborrow and parent
+  exclusion; writable containers must not be unsoundly covariant.
+* Public interfaces export canonical, alpha-normalized lifetime binders,
+  bounds, variance, result dependencies, ownership/effects, and escape
+  summaries. Body and implementation witnesses must refine these contracts.
+  Separate compilation and dynamic dispatch cannot weaken them. Interface
+  fingerprints must change when semantic contracts change, not on mere
+  lifetime alpha-renaming.
+* `lt=static` must retain the proven-static-storage rule for loans.
+  A type outliving static is a separate constraint on embedded borrowed
+  components, not a claim that an owned instance lives forever.
+* Actor-local region and generation authority, heap/arena retirement,
+  suspension, cancellation, and pinning remain independent obligations.
+  No lifetime annotation grants cross-actor sendability or extends an
+  allocation. Reject unsupported cases before artifact emission.
+* Lifetimes are compile-time-only. Erase solved annotations after checked
+  typed MIR; no mandatory lifetime objects, reference counting, GC,
+  allocation, dynamic dispatch, or extra ABI arguments. Existing necessary
+  runtime generation/authority checks cannot be erased merely because a
+  lifetime is named. Codegen may share identical erased specializations.
+  Preserve verified cleanup and loan provenance through optimization.
+
+### Qualification registry
+
+Every row is initially NOT_EXECUTED on every backend. These are semantic
+test obligations, not syntax-only passes or checked-in executable fixtures.
+Each positive must compile and execute a real guest; negatives must reach
+the intended semantic checker (except grammar cases), emit the targeted
+diagnostic, and produce no executable artifact.
+
+| ID | Expected | Obligation |
+| --- | --- | --- |
+| GL01 | accept | generic identity with explicit result lifetime |
+| GL02 | accept | choose from two differently sized regions with common lifetime |
+| GL03 | accept | first result remains valid after unrelated second input expires |
+| GL04 | reject | result escapes shorter of two possible origins |
+| GL05 | reject | returned local or temporary loan under arbitrary generic binder |
+| GL06 | accept | unique input elision equals explicit contract |
+| GL07 | reject | ambiguous exported result without verified relation |
+| GL08 | accept | lifetime-parameterized struct stores and projects valid field |
+| GL09 | reject | struct/class containing borrowed field escapes its referent |
+| GL10 | accept | nominal type with two independent lifetime slots |
+| GL11 | reject | unknown, missing noninferable, duplicate or wrong-kind lifetime slot |
+| GL12 | accept | transitive outlives bound permits shorter shared result |
+| GL13 | reject | reversed outlives bound cannot lengthen a loan |
+| GL14 | accept | generic type outlives constraint for valid nested fields |
+| GL15 | reject | nested short-lived field violates type outlives bound |
+| GL16 | accept | bounded mutable reborrow and parent access after last use |
+| GL17 | reject | overlapping parent and exclusive child access |
+| GL18 | reject | invariant mutable pointee substitution that introduces a short loan |
+| GL19 | accept | higher-ranked callback called with two independent fresh regions |
+| GL20 | reject | callback retaining fresh universally quantified loan |
+| GL21 | reject | monomorphic captured lifetime substituted for universal callback |
+| GL22 | accept | nonescaping closure capture with valid region |
+| GL23 | reject | closure returned with captured local loan |
+| GL24 | accept | method receiver-derived borrow through verified interface |
+| GL25 | reject | interface implementation weakens return provenance |
+| GL26 | reject | annotation claims static for local storage |
+| GL27 | accept | proven static immutable storage loan |
+| GL28 | reject | actor-local borrowed value sent across actor boundary |
+| GL29 | reject | loan across unproven suspension/retirement |
+| GL30 | accept | pinned continuation only with independently verified authority and cleanup |
+| GL31 | reject | stale owner generation despite named lifetime |
+| GL32 | accept | alpha-renamed signatures identical in canonical interface representation |
+| GL33 | reject | separate compilation with incompatible/stale lifetime contract |
+| GL34 | accept | erasure preserves behavior and introduces no lifetime allocations |
+| GL35 | reject | apostrophe, positional lifetime, duplicate or unbound binder syntax |
+| GL36 | accept | generic recursion and CFG fixed point retain result provenance |
+| GL37 | reject | lifetime escape via exceptional or cancellation path |
+| GL38 | accept | lending iterator with lifetime-indexed associated result |
+| GL39 | reject | second conflicting lending iteration while first exclusive result lives |
+| GL40 | reject | universal placeholder escapes through associated type or closure |
+
+Qualify Java, Rust, LLVM, Forge, Wasm, .NET, Cranelift and JS, and separately
+inventory other active compiler profiles rather than claiming unsupported
+targets passed. Require typed AST/MIR evidence, independent region solver
+comparisons, positive/negative controls, exact source SHA/tree and executed
+CI receipts. A zero-step/no-runner workflow is NOT_EXECUTED.
+
+Formal verification should establish constraint-solver soundness,
+substitution/alpha-renaming invariance, lifetime shortening monotonicity,
+variance and higher-ranked placeholder nonescape, and preservation of loan
+validity and exclusivity across CFG transitions and verified lowering.
+Use SMT/finite models with weakened-rule counterexamples, then establish
+compiler refinement; finite enumeration alone is not a general proof.
+No existing syntax-preflight or host model is evidence of executable generic
+lifetimes. Until the corresponding backend obligations are discharged,
+remain fail closed and label this extension TARGET.
