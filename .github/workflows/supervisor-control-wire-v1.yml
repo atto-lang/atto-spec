@@ -1,0 +1,49 @@
+name: Supervisor CONTROL MessagePack candidate (host only)
+on:
+  pull_request:
+    paths:
+      - 'architecture/supervisor-control-wire-v1.md'
+      - 'conformance/supervisor-control-wire-v1-*'
+      - '.github/workflows/supervisor-control-wire-v1.yml'
+  push:
+    paths:
+      - 'architecture/supervisor-control-wire-v1.md'
+      - 'conformance/supervisor-control-wire-v1-*'
+      - '.github/workflows/supervisor-control-wire-v1.yml'
+permissions:
+  contents: read
+jobs:
+  reference:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - name: Exact head
+        env:
+          EXPECTED_HEAD: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
+      - name: Reference and shared vectors
+        run: |
+          node --input-type=module <<'JS'
+          import { readFileSync } from 'node:fs';
+          import { encode, decode } from './conformance/supervisor-control-wire-v1-reference.mjs';
+          const corpus = JSON.parse(readFileSync('conformance/supervisor-control-wire-v1-vectors.json','utf8'));
+          const hex = bytes => Buffer.from(bytes).toString('hex');
+          for (const v of corpus.positive) {
+            const d = decode(Buffer.from(v.hex,'hex'));
+            if (hex(encode(d)) !== v.hex || hex(d.child) !== v.child ||
+                hex(d.parent) !== v.supervisor || d.childGeneration.toString() !== v.child_generation ||
+                d.parentGeneration.toString() !== v.supervisor_generation ||
+                d.sequence.toString() !== v.sequence || d.reason !== v.reason) throw Error(v.id);
+          }
+          for (const v of corpus.negative) {
+            let rejected = false;
+            try { decode(Buffer.from(v.hex,'hex')); } catch { rejected = true; }
+            if (!rejected) throw Error(v.id);
+          }
+          if (corpus.positive.length !== 12 || corpus.negative.length !== 12) throw Error('incomplete corpus');
+          console.log('PASS 24 portable wire vectors; HOST_REFERENCE_ONLY');
+          JS
