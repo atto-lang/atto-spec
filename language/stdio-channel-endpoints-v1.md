@@ -142,6 +142,24 @@ The host reference model in
 checks separator/suffix algebra and scalar display cases; it is not a
 compiler, scheduler proof, or guest execution receipt.
 
+### Formatting proof obligations
+
+For a list of n already-rendered byte strings of lengths b_i, the
+record length is sum(b_i) + max(0,n-1)*s + t, where s is 1 for log and
+0 otherwise, and t is 0 for print and 1 otherwise. Induction on n proves
+the separator count: extending a nonempty prefix inserts exactly one
+separator of length s; extending the empty prefix inserts none.
+The suffix is appended exactly once after the traversal. Thus
+println(V) = print(V) followed by LF, including the empty list.
+This proof is over display texts, not over evaluation effects,
+allocations, scheduler state or OS delivery. The arithmetic must be
+checked against byte quotas before record publication.
+
+[Exact-byte compiled-guest target vectors](../conformance/stdio-static-display-v1.json)
+are deliberately marked NOT_EXECUTED_REAL_GUESTS until each compiler
+and target actually builds and executes them. Compare byte hex, not
+trimmed console text.
+
 Acceptance requires independently compiled real .atto guests on Java,
 Rust, LLVM, Forge, Wasm, .NET, Cranelift and JS (where the selected profile
 provides stdout); assert exact UTF-8 bytes, zero-argument behavior, mixed
