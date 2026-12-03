@@ -1,0 +1,28 @@
+name: Pattern enum exhaustive reference (HOST ONLY)
+on:
+  pull_request:
+    paths:
+      - 'language/pattern-enums-v1.md'
+      - 'tests/pattern-enums-reference.test.mjs'
+      - '.github/workflows/pattern-enums-reference.yml'
+permissions:
+  contents: read
+jobs:
+  model:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - name: Exact head host model
+        env:
+          EXPECTED: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$EXPECTED"
+          git log -1 --format='%H %T'
+          git hash-object tests/pattern-enums-reference.test.mjs
+          node tests/pattern-enums-reference.test.mjs | tee /tmp/pattern-enums.json
+          node -e 'const r=require("/tmp/pattern-enums.json"); const e={"membership":544,"cases":13882,"unknownCoverageControls":1731,"nameDisjointControls":2564,"dropZeroControls":78,"deadFallbackControls":5}; for(const k of Object.keys(e)) if(r[k]!==e[k]) process.exit(1)'
