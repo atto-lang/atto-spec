@@ -46,7 +46,7 @@ The inductive invariant is allocations minus frees equals one exactly when the s
 
 ## Owner-approved direct pattern arms (2026-12-03)
 
-This amendment resolves the deferred arm spelling, not the public generic API or runtime ABI. Implementation and guest qualification remain separate.
+This amendment resolves the deferred arm spelling, not the public generic API or runtime ABI. Implementation and guest qualification remain separate. The complementary [direct-arm v2 decision record](direct-pattern-match-arms-v2.md) specifies ordinary-match proof admission, checked evaluation, and additional reference obligations. Read the two chapters together: no hidden priority-mode switch or unconditional admission of opaque or overlapping patterns.
 
 ```atto
 const Pattern[] patterns = [on "foo", is Int, implements Foo];
@@ -62,7 +62,7 @@ match<int> x over
 end
 ```
 
-Here Int and Foo must resolve to admissible type/interface names; the example assumes the subject domain admits these cases and the ordinary-match overlap checker proves them exclusive. If overlap cannot be excluded, use `match first<int>` (with the existing parser's canonical typed-priority header ordering) and the same arms; this amendment does not weaken exclusive-match proofs or change the explicit priority policy. A fallback covers only the remaining domain. If the subject is statically Option<T>, unrelated incompatible type tests are not made legal by this syntax.
+Here Int and Foo must resolve to admissible type/interface names; the example assumes the subject domain admits these cases and the ordinary-match overlap checker proves them exclusive. If overlap cannot be excluded, use `match<int> first x over` (the existing Java typed-priority header spelling) and the same arms; this amendment does not weaken exclusive-match proofs or change the explicit priority policy. A fallback covers only the remaining domain. If the subject is statically Option<T>, unrelated incompatible type tests are not made legal by this syntax.
 
 ### Context and classification
 
