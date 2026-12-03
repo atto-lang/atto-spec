@@ -31,6 +31,12 @@ Only a **direct outer Option** operand is normalized; never recurse through its 
 
 The N error discriminant must be distinct from explicitly thrown errors of unrelated nominal types, including the existing checked-unwrap error. An explicit ordinary throw of N itself need not be distinguishable by origin unless the existing Error contract requires it. Do not assign a numeric ABI code or public constructor before shared registration.
 
+## Synchronous trapped callable follow-up (candidate)
+
+Apply the same single-layer normalization to the statically checked body return type of a synchronous `trap fnc`. The declaration's body continues to return its declared raw type; callers (direct, qualified and function-valued) see the normalized Result signature. Select the shape using the resolved declaration, not the runtime value or call-site expected type. Apply normalization once after ordinary return shaping and cleanup. A returned Result remains idempotent; ordinary failure retains the existing capture semantics.
+
+This extension is a candidate pending independent review and executable conformance. Unsupported suspending, async, generator, actor, generic or borrowed-return declarations must remain fail-closed until their activation/ownership and specialization obligations are proven. Do not infer permission from the synchronous reference model. A compiler-issued plan belongs to the exact checked code generation and declaration identity; structurally equal AST nodes or a different program must not acquire its plan. No nominal wire ABI code is allocated by this amendment.
+
 ## Explicit preservation and migration
 
 The proposed spelling `trap! raw e` (and `trap raw e`) requests v1 Option-preserving semantics, returning Result<Option<T>,F> for an outer Option. **Spelling remains provisional** pending parser/formatter ambiguity review (including existing raw identifiers); do not silently reinterpret previously valid identifiers. Preserve ordinary throw capture and existing Result idempotence. Raw does not authorize catching stronger effects. Until an explicit form is implemented and verified, old typed consumers require an explicit compatibility profile or a user-authored adapter; never silently reinterpret old binaries.
