@@ -27,7 +27,7 @@ if Some(err) then
 fi
 ```
 
-These are target examples, not executed guest fixtures. The canonical macro grammar requires explicit `const` for value arguments and `type` for type arguments. Bare value arguments and suffix-bang shorthand are not admitted by this proposal. No new keyword or implicit runtime-to-macro resolution. All macro arguments must be closed compile-time values. Qualified imports obey normal visibility, ambiguity and freestanding rules.
+These are target examples, not executed guest fixtures. The canonical macro grammar requires explicit `const` for value arguments and `type` for type arguments. Owner clarification (2026-12-03): the invocation operator is `expand!`, followed by the statically resolved macro name `x` (or qualified name). In the existing parenthesized argument grammar, write `expand! x()` or `expand! x(const value)`. Do not introduce Rust-style `x!()`, `trace_id!()`, or ordinary `x()` as alternate macro invocations; this feature adds no shorthand or bare-name grammar. Bare value arguments and suffix-bang shorthand are not admitted by this proposal. No new keyword or implicit runtime-to-macro resolution. All macro arguments must be closed compile-time values. Qualified imports obey normal visibility, ambiguity and freestanding rules.
 
 | Macro (core namespace) | Expanded value |
 | --- | --- |
