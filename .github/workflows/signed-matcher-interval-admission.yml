@@ -1,0 +1,25 @@
+name: Signed matcher interval reference (HOST ONLY)
+on:
+  pull_request:
+    paths:
+      - tests/signed-matcher-interval-admission.smt2
+      - language/signed-matcher-interval-candidate.md
+      - .github/workflows/signed-matcher-interval-admission.yml
+permissions:
+  contents: read
+jobs:
+  proof:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Prove signed interval refinement and controls
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y z3
+          timeout 60s z3 tests/signed-matcher-interval-admission.smt2 | tee /tmp/actual
+          { for i in {1..12}; do echo unsat; done; for i in {1..4}; do echo sat; done; } > /tmp/expected
+          diff -u /tmp/expected /tmp/actual
