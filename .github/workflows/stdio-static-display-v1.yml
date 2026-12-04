@@ -4,6 +4,8 @@ on:
     paths:
       - 'conformance/stdio-static-display-v1.mjs'
       - 'conformance/stdio-static-display-v1.json'
+      - 'conformance/stdio-shared-literal-corpus-v1.json'
+      - 'conformance/stdio-shared-literal-differential-v1.mjs'
       - 'conformance/stdio-admission-model-v1.mjs'
       - 'conformance/stdio-flush-model-v1.mjs'
       - 'language/stdio-channel-endpoints-v1.md'
@@ -43,5 +45,18 @@ jobs:
             assert.equal(v.exit_code, 0);
             assert.equal(typeof v.source, 'string');
           }
+          const shared = JSON.parse(fs.readFileSync('conformance/stdio-shared-literal-corpus-v1.json', 'utf8'));
+          assert.equal(shared.status, 'TARGET_VECTORS');
+          assert.equal(shared.positive.length, 41);
+          assert.equal(shared.negative.length, 3);
+          assert.equal(new Set([...shared.positive, ...shared.negative].map(v=>v.id)).size, 44);
+          let records = 0;
+          for (const v of shared.positive) {
+            assert.equal(v.record_utf8_hex.length, v.nonempty_records);
+            for (const h of v.record_utf8_hex) assert.match(h, /^(?:[0-9a-f]{2})+$/);
+            assert.equal(v.record_utf8_hex.join(''), v.stdout_utf8_hex);
+            records += v.record_utf8_hex.length;
+          }
+          assert.equal(records, 121);
           console.log('Fixture schema checks only; no compiled guest execution.');
           JS
