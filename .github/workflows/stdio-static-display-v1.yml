@@ -11,6 +11,7 @@ on:
       - 'conformance/stdio-parking-handshake-model-v1.mjs'
       - 'conformance/stdio-record-length-v1.smt2'
       - 'conformance/stdio-budget-conservation-v1.smt2'
+      - 'conformance/stdio-generation-identity-v1.smt2'
       - 'language/stdio-channel-endpoints-v1.md'
       - '.github/workflows/stdio-static-display-v1.yml'
   workflow_dispatch:
@@ -77,3 +78,11 @@ jobs:
             cmp /tmp/expected /tmp/result
           done
           echo SMT_STDIO_RECEIPT obligations=6 negative_controls=2
+      - name: Verify full-width generation identity and exhaustion
+        run: |
+          set -eu
+          z3 -smt2 conformance/stdio-generation-identity-v1.smt2 > /tmp/generation-result
+          printf 'unsat\nunsat\nunsat\nunsat\nsat\nsat\n' > /tmp/generation-expected
+          cat /tmp/generation-result
+          cmp /tmp/generation-expected /tmp/generation-result
+          echo SMT_GENERATION_RECEIPT obligations=4 negative_controls=2
