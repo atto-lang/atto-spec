@@ -36,7 +36,13 @@ fn exhaustive_valuations() {
     for bits in 0..64 {
         let e = Evidence::from_bits(bits);
         let d = classify(e);
-        assert!(obligations(e, d).into_iter().all(|v| *v), "valuation {}", bits);
+        assert!(obligations(e, d).iter().all(|v| *v), "valuation {}", bits);
+        let expected = match (e.historical, e.abi, e.pinned, e.active, e.canonical, e.alias) {
+            (true, _, _, _, _, _) | (_, true, _, _, _, _) | (_, _, true, _, _, _) => Disposition::LabelPreserve,
+            (false, false, false, true, true, true) => Disposition::MigrateWithAlias,
+            _ => Disposition::Hold,
+        };
+        assert_eq!(d, expected, "exact disposition for valuation {}", bits);
         counts[match d { Disposition::LabelPreserve => 0, Disposition::MigrateWithAlias => 1, Disposition::Hold => 2 }] += 1;
     }
     assert_eq!(counts, [56, 1, 7]);
