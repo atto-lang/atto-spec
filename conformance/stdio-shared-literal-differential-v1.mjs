@@ -40,6 +40,7 @@ try{
       for(const records of [r,j]){
         assert.equal(Buffer.concat(records).toString('hex'),v.stdout_utf8_hex);
         assert.equal(records.filter(x=>x.length).length,v.nonempty_records);
+        assert.deepEqual(records.filter(x=>x.length).map(x=>x.toString('hex')),v.record_utf8_hex, 'nonempty record boundaries');
       }
       rustEmpty+=r.filter(x=>!x.length).length;jsEmpty+=j.filter(x=>!x.length).length;positive++;
     }catch(e){failures++;console.error('CASE_FAILED',v.id,String(e));}
@@ -50,6 +51,6 @@ try{
       assert.throws(()=>compileProgramV2(v.source,{stdout:true}));negative++;
     }catch(e){failures++;console.error('NEGATIVE_FAILED',v.id,String(e));}
   }
-  console.log('SHARED_STDIO_RECEIPT',JSON.stringify({positive,negative,failures,rustEmpty,jsEmpty,scope:'byte parity; empty callback differences disclosed'}));
+  console.log('SHARED_STDIO_RECEIPT',JSON.stringify({positive,negative,failures,rustEmpty,jsEmpty,scope:'exact byte and nonempty-record parity; empty callback differences disclosed'}));
   assert.equal(failures,0);
 }finally{fs.rmSync(dir,{recursive:true,force:true});}
