@@ -195,6 +195,54 @@
       "kind": "measure",
       "scenario": "immediate binding and direct invocation",
       "expected": "no mandatory incremental allocation; inspect checked IR and artifact"
+    },
+    {
+      "id": "B31",
+      "kind": "accept",
+      "scenario": "repeated direct invocations of one named static wrapper interleaved with a second wrapper",
+      "expected": "independent immutable metadata and ordinary arguments; reuse permitted without observable identity change"
+    },
+    {
+      "id": "B32",
+      "kind": "measure",
+      "scenario": "forward an already materialized variadic sequence through a static wrapper",
+      "expected": "no binding-induced rest copy, extra container, mutation, reordering or metadata insertion; preserve existing sequence ownership"
+    },
+    {
+      "id": "B33",
+      "kind": "preserve",
+      "scenario": "zero ordinary variadic elements with nonempty static metadata",
+      "expected": "empty ordinary sequence and separate context, no fabricated element"
+    },
+    {
+      "id": "B34",
+      "kind": "reject",
+      "scenario": "user source attempts to refer to a compiler-private specialization identity",
+      "expected": "no source access to generated implementation authority"
+    },
+    {
+      "id": "B35",
+      "kind": "preserve",
+      "scenario": "specialization budget exhausted",
+      "expected": "diagnostic or semantically equivalent admitted representation; no silent metadata loss or unbounded expansion"
+    },
+    {
+      "id": "B36",
+      "kind": "trap",
+      "scenario": "one ordinary argument traps during invocation of a reusable static wrapper",
+      "expected": "no later ordinary argument evaluation or wrapper body; previously resolved literal metadata unchanged"
+    },
+    {
+      "id": "B37",
+      "kind": "measure",
+      "scenario": "same ordinary rest carrier forwarded through two independent static wrappers",
+      "expected": "carrier extent and element identity preserved; metadata remains separate; distinguish caller-side materialization from incremental wrapper allocation"
+    },
+    {
+      "id": "B38",
+      "kind": "preserve",
+      "scenario": "static metadata specialization of distinct callable values with equal typed metadata",
+      "expected": "code deduplication permitted only when observable callable identity, lifetime and effects are preserved"
     }
   ],
   "evidenceRequired": [
