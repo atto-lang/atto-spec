@@ -51,9 +51,16 @@ CASRejectCapacity(c) ==
   /\ result' = [result EXCEPT ![c] = "rejected"]
   /\ UNCHANGED <<used, version, seenUsed, seenVersion>>
 
-Next ==
-  \E c \in Clients:
-    Load(c) \/ CASRejectStale(c) \/ CASAdmit(c) \/ CASRejectCapacity(c)
+Step(c) == Load(c) \/ CASRejectStale(c) \/ CASAdmit(c) \/ CASRejectCapacity(c)
+
+Next == \E c \in Clients: Step(c)
+
+Done == \A c \in Clients: phase[c] = "done"
+
+FairSpec == Init /\ [][Next]_vars /\
+  \A c \in Clients: WF_vars(Step(c))
+
+Progress == <>Done
 
 TypeOK ==
   /\ used \in 0..Capacity
