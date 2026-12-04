@@ -1,0 +1,64 @@
+name: Static stdio display reference (host only)
+on:
+  pull_request:
+    paths:
+      - 'conformance/stdio-static-display-v1.mjs'
+      - 'conformance/stdio-static-display-v1.json'
+      - 'conformance/stdio-shared-literal-corpus-v1.json'
+      - 'conformance/stdio-shared-literal-differential-v1.mjs'
+      - 'conformance/stdio-admission-model-v1.mjs'
+      - 'conformance/stdio-flush-model-v1.mjs'
+      - 'conformance/stdio-parking-handshake-model-v1.mjs'
+      - 'language/stdio-channel-endpoints-v1.md'
+      - '.github/workflows/stdio-static-display-v1.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  scalar-display-reference:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - name: Report checkout identity and run host-only scalar reference
+        run: |
+          git rev-parse HEAD
+          node --version
+          node conformance/stdio-static-display-v1.mjs
+          node conformance/stdio-admission-model-v1.mjs
+          node conformance/stdio-flush-model-v1.mjs
+          node conformance/stdio-parking-handshake-model-v1.mjs
+      - name: Validate guest target fixture status and shape
+        run: |
+          node --input-type=module - <<'JS'
+          import fs from 'node:fs';
+          import assert from 'node:assert/strict';
+          const doc = JSON.parse(fs.readFileSync('conformance/stdio-static-display-v1.json', 'utf8'));
+          assert.equal(doc.status, 'NOT_EXECUTED_REAL_GUESTS');
+          assert.equal(doc.positive.length, 6);
+          assert.equal(doc.negative.length, 2);
+          const ids = [...doc.positive, ...doc.negative].map(x => x.id);
+          assert.equal(new Set(ids).size, ids.length);
+          for (const v of doc.positive) {
+            assert.match(v.stdout_utf8_hex, /^(?:[0-9a-f]{2})*$/);
+            assert.equal(v.exit_code, 0);
+            assert.equal(typeof v.source, 'string');
+          }
+          const shared = JSON.parse(fs.readFileSync('conformance/stdio-shared-literal-corpus-v1.json', 'utf8'));
+          assert.equal(shared.status, 'TARGET_VECTORS');
+          assert.equal(shared.positive.length, 41);
+          assert.equal(shared.negative.length, 3);
+          assert.equal(new Set([...shared.positive, ...shared.negative].map(v=>v.id)).size, 44);
+          let records = 0;
+          for (const v of shared.positive) {
+            assert.equal(v.record_utf8_hex.length, v.nonempty_records);
+            for (const h of v.record_utf8_hex) assert.match(h, /^(?:[0-9a-f]{2})+$/);
+            assert.equal(v.record_utf8_hex.join(''), v.stdout_utf8_hex);
+            records += v.record_utf8_hex.length;
+          }
+          assert.equal(records, 121);
+          console.log('Fixture schema checks only; no compiled guest execution.');
+          JS
