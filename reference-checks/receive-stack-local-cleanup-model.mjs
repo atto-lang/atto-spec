@@ -1,5 +1,6 @@
 // SOURCE_FREE_MODEL_ONLY: finite two-context, single-frame abstraction.
 // No host allocation, compiled guest, scheduler race or compiler refinement claim.
+// Recovery handlers modeled as always declining; no fallback values or nested frames.
 function verifyCleanupModel() {
   const assert=(v,m)=>{if(!v)throw Error(m)};
   const fresh=()=>({g:0,p:0,r:"",cause:0,catchFound:false,pins:0,charge:0});
@@ -47,6 +48,7 @@ function verifyCleanupModel() {
         case "invoke":{
           if(x.p!==4)return null;
           // Single lexical frame: all defers precede any recover, each LIFO.
+          if(x.r.includes("D")||x.r.includes("R"))return null;
           let j=x.r.lastIndexOf("d");
           if(j<0 && !x.catchFound&&(x.cause===1||x.cause===2))j=x.r.lastIndexOf("r");
           if(j<0)return null;
@@ -56,7 +58,7 @@ function verifyCleanupModel() {
           if(x.p!==4)return null;
           let j=x.r.lastIndexOf("D");
           if(j<0)j=x.r.lastIndexOf("R");
-          if(j<0&&(x.catchFound||!(x.cause===1||x.cause===2))&&!x.r.includes("d"))j=x.r.lastIndexOf("r");
+          if(j<0&&(x.catchFound||!(x.cause===1||x.cause===2))&&!x.r.includes("d")&&!x.r.includes("D"))j=x.r.lastIndexOf("r");
           if(j<0)return null;
           n.r=x.r.slice(0,j)+x.r.slice(j+1);break;
         }
@@ -76,7 +78,12 @@ function verifyCleanupModel() {
       accepted++;check(t);assert(key(t[1-i])===key(s[1-i]),"sibling mutation");
       assert(g===s[i].g,"stale ticket accepted");
       if(op==="release")assert(s[i].p===5&&!s[i].pins&&!s[i].r,"premature refund");
-      if(op==="invoke")assert(t[i].r.length===s[i].r.length&&t[i].r!==s[i].r,"invocation not one-shot");
+      if(op==="invoke"){
+        assert(t[i].r.length===s[i].r.length&&t[i].r!==s[i].r,"invocation not one-shot");
+        assert(!/[DR]/.test(s[i].r),"handler invoked before prior capture destruction");
+        const j=s[i].r.lastIndexOf("d")>=0?s[i].r.lastIndexOf("d"):s[i].r.lastIndexOf("r");
+        assert(j>=0 && t[i].r[j]===s[i].r[j].toUpperCase(),"LIFO order");
+      }
       if(op==="catch"||op==="unhandled")assert(t[i].r===s[i].r,"search discarded capture");
       const h=key(t);if(!seen.has(h)){seen.add(h);queue.push(t)}
     }
