@@ -1,0 +1,91 @@
+# Core source identity and deterministic UUID macros v1
+
+**Status:** owner-requested feature; proposed normative details. Compiler/library implementation and executed guest parity **NOT_EXECUTED**. Depends on the merged [contextual macro invocation contract #216](https://github.com/atto-lang/atto-spec/pull/216) and [freestanding library layers](freestanding-library-layers-v1.md). Complementary to [debug expression macro #466](https://github.com/atto-lang/atto-spec/pull/466); no change to its operand or diagnostic effects.
+
+## Public placement and syntax
+
+The compiler exposes source-context primitives via `core.meta`; portable identity wrappers live in `core.meta`, `core.uuid`, and `core.trace`. They are compile-time macro exports, not runtime functions. Hosted `std.meta`, `std.uuid`, and `std.trace` re-export the same definitions; logging adapters remain hosted. No mandatory allocator, runtime reflection, OS, or std dependency for the core APIs. Portable reference sources belong in atto-common-source; production libraries and expansion implementations belong in each atto-source.* backend. Names and prelude policy below are proposed API details.
+
+```atto
+import namespace meta from "core.meta";
+import namespace trace from "core.trace";
+import namespace uuid from "core.uuid";
+
+const file_name = expand! meta.gen_file_name();
+const routine_id = expand! meta.gen_routine_id();
+const site = expand! trace.gen_trace_id();
+const stable_site = expand! trace.gen_trace_id(const "payment-failed");
+const named_id = expand! uuid.gen_uuid(const "payment-service");
+```
+
+For hosted code, importing the trace macro into scope permits:
+
+```atto
+if Some(err) then
+    stdio.log("error is").add_trace(expand! gen_trace_id()).send();
+    return Err(err);
+fi
+```
+
+These are target examples, not executed guest fixtures. The canonical macro grammar requires explicit `const` for value arguments and `type` for type arguments. Bare value arguments and suffix-bang shorthand are not admitted by this proposal. No new keyword or implicit runtime-to-macro resolution. All macro arguments must be closed compile-time values. Qualified imports obey normal visibility, ambiguity and freestanding rules.
+
+| Macro (core namespace) | Expanded value |
+| --- | --- |
+| meta.gen_file_name() | static string, basename |
+| meta.gen_file_path() | static string, logical package-relative path |
+| meta.gen_line_number(), gen_column_number() | unsigned 1-based coordinates |
+| meta.gen_package_name(), gen_module_name() | static string |
+| meta.gen_routine_name(), gen_routine_signature() | static string |
+| meta.gen_source_location() | immutable SourceLocation value |
+| meta.gen_file_id(), gen_routine_id() | Uuid |
+| meta.gen_type_id(type T) | Uuid |
+| uuid.gen_uuid(const name) | Uuid, package-scoped |
+| uuid.gen_uuid(const namespace, const name) | Uuid, caller-selected namespace string scoped to package |
+| trace.gen_trace_id() | coordinate-based Uuid |
+| trace.gen_trace_id(const label) | routine-scoped stable labeled Uuid |
+| trace.gen_trace_id(const file_name, const routine_id) | coordinate-based Uuid with explicit context; file_name string and routine_id Uuid |
+| trace.gen_trace_id(const routine_key, const label) | stable Uuid with explicit routine_key string |
+| trace.gen_trace_id(const file_name, const routine_id, const label) | file-scoped labeled Uuid |
+
+Two-argument overloads resolve by static types (string/Uuid vs string/string); no guessing based on contents. The explicit stable routine key must be unique per package; it is intentionally not the auto-derived Uuid. Reusing a stored compile-time value in log calls is allowed. Re-expansion at another source site is not equivalent to reuse of that value.
+
+## Identity and portability
+
+Choose a stable manifest package identity independent of build version, checkout directory, backend and host; require it when generating IDs, reject missing or ambiguous identity. Package display name alone is not sufficient. The compiler must supply canonical logical source paths and semantic routine/type declaration keys (including module, receiver, overload/signature and generic declaration identity, excluding backend mangling). Their versioned encoding must be standardized across backends before parity certification. Anonymous routines use compiler-defined lexical declaration identities; no claim of stability under rearrangement. Routine-only operations outside a routine reject. Coordinates count Unicode code points, one-based, over logical source lines; CRLF and LF are equivalent. Paths use '/' separators, package-relative components, no '.' or '..', no absolute paths, case-preserving; invalid UTF-8 and unpaired surrogates reject. No implicit Unicode normalization. Compiler-supplied identities never include host user names, machine paths, timestamps, random numbers or build SHA.
+
+Source-context operations use the user-visible invocation origin, not library definition locations. Nested forwarding macros preserve original origin; multiple generated sites from a single origin use a deterministic expansion path of child indices in canonical expansion order, independent of optimizer and backend. The same semantic source site has the same ID across inlining, optimization and generic instantiation. If provenance is missing or ambiguous, reject instead of substituting generated line numbers. Coordinate IDs can change when code moves; labeled IDs exclude all coordinates and expansion indices, and require unique labels per identity scope. For file/routine rename stability use explicit routine_key + label with unchanged package identity; automatic routine keys need not survive rename.
+
+## Canonical UUID profile
+
+Atto source identity v1 uses SHA-256 truncated to the first 16 bytes with RFC 9562 UUID version 8 and RFC variant bits: byte 6 = (byte 6 & 0x0f) | 0x80; byte 8 = (byte 8 & 0x3f) | 0x80. This is an Atto-specific UUIDv8 profile, not UUIDv5 or a claim that all UUIDv8 algorithms interoperate. Uuid is a 16-byte value, canonical network byte order; lowercase hyphenated text is optional formatting, not its runtime representation.
+
+Canonical preimage = ASCII bytes "atto.source-id.v1" + zero byte + fields. Each field is a 4-byte unsigned big-endian byte length followed by exactly that many bytes. First field is ASCII domain, second field is package identity UTF-8. Remaining fields in order:
+
+| Domain | Additional fields |
+| --- | --- |
+| named | name UTF-8 |
+| named-ns | namespace UTF-8, name UTF-8 |
+| file | normalized logical path UTF-8 |
+| routine | canonical routine declaration key UTF-8 |
+| type | canonical type key UTF-8 |
+| trace-site | path UTF-8, routine key UTF-8, line u32be, column u32be, expansion path |
+| trace-site-explicit | supplied file_name UTF-8, routine UUID raw 16 bytes, actual origin path UTF-8, line u32be, column u32be, expansion path |
+| trace-label | canonical routine key UTF-8, label UTF-8 |
+| trace-label-explicit | explicit routine key UTF-8, label UTF-8 |
+| trace-label-file | supplied file_name UTF-8, routine UUID raw 16 bytes, label UTF-8 |
+
+Expansion path is zero or more u32be child indices (empty for direct invocation). Integers and binary fields are length-framed like strings. Reject overflow, empty package/key/label, malformed metadata and compile-time budget exhaustion before emission. The profile must not silently change; future versions require explicit compatibility/migration. IDs are not secret, authentication tokens, random request IDs, or mathematical collision-free identifiers. Reject distinct known preimages mapping to the same UUID within the complete available build inventory; reject multiple distinct declared trace sites with identical labeled preimage. Repeat references to the same declaration/expanded literal are valid. Independent builds may require manifest reconciliation to detect conflicts. Do not claim global uniqueness.
+
+## Expansion, runtime and tools
+
+Expansion produces a typed literal or immutable static data before executable IR. The implementation may perform hashing in the compiler process; no guest SHA code, RNG, runtime macro engine, heap allocation, file read, environment lookup or source-location introspection is required for identity generation. Core string values are borrowed static views, not owned heap strings. Logging/formatting/transport have their own effects and allocation profiles; this contract does not certify those. AOT lowering preserves exact bytes; compile-time input dependencies (path, routine key, origin, package identity, algorithm version) must invalidate incremental cached artifacts where relevant.
+
+Optional build trace manifest maps UUID to build identity, source path/span, routine key, label, expansion provenance and algorithm profile; output deterministic and sorted by UUID. Manifest and compiler diagnostics are separate from guest execution; embedding paths and exporting manifests require explicit build policy. AttoIndex, AttoProfiler and AttoDebugger may consume it. A source-site UUID is distinct from dynamic distributed trace/span/request identity.
+
+## Acceptance and qualification
+
+- Verify byte-exact shared known-answer vectors for canonical framing and SHA-256/UUID bit masks across Java, Rust, LLVM, Forge, Wasm, .NET, Cranelift and JS.
+- Test domain separation, ambiguous string concatenation, UTF-8/CRLF, path remapping, overloads, generic reuse, nested expansion origins, two sites on one line, duplicate labels, simulated collision rejection, malformed and missing metadata, non-constant arguments, import ambiguity and wrong argument types.
+- Test relocation: coordinate IDs change; routine-scoped label survives edits within the routine; explicit routine_key + label survives source moves and renames. Test same source on different hosts and incremental rebuilds.
+- Verify framed encoding injectivity for fixed schema (not SHA collision freedom), UUID bit constraints and provenance preservation; check negative mutants and retain exact receipts.
+- Compile and run real guest fixtures, inspect linked native AOT and core-only import/allocator closure, and distinguish PASS/FAIL/UNSUPPORTED/NOT_EXECUTED per backend. Require exact head SHA, toolchain and executed CI steps. No implementation or verification claimed by this proposal.
