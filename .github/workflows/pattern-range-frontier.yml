@@ -1,0 +1,29 @@
+name: Named range frontier induction (HOST ONLY)
+on:
+  pull_request:
+    paths:
+      - 'tests/pattern-range-frontier.smt2'
+      - '.github/workflows/pattern-range-frontier.yml'
+permissions:
+  contents: read
+jobs:
+  proof:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - name: Install solver
+        run: sudo apt-get update && sudo apt-get install -y z3
+      - name: Exact proof outcomes
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "${{ github.event.pull_request.head.sha }}"
+          test "$(git hash-object tests/pattern-range-frontier.smt2)" = "4a4b4d4124cd4b92c121625a91289c7cb6ad554c"
+          z3 -version
+          z3 tests/pattern-range-frontier.smt2 > /tmp/frontier.actual
+          cat /tmp/frontier.actual
+          printf 'unsat\nunsat\nunsat\nunsat\nunsat\nunsat\nunsat\nsat\nsat\nsat\n' > /tmp/frontier.expected
+          diff -u /tmp/frontier.expected /tmp/frontier.actual
