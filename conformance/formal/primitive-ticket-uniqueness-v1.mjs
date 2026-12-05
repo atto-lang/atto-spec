@@ -3,7 +3,7 @@ const max=(1n<<64n)-1n,last=max-1n;
 const starts=[1n,2n,3n,(1n<<63n)-1n,1n<<63n,(1n<<63n)+1n,last-1n,last,max];
 let states=0,success=0,exhausted=0;
 for(const start of starts)for(const advance of [0n,1n,2n]){
- let current=start+advance;
+ let current=start+advance;if(current>max)current=max;
  const a=current!==0n&&current!==max?current:0n;
  const next=current+1n;
  const b=a!==0n&&next!==max?next:0n;
