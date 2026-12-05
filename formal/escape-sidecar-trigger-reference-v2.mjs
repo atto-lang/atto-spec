@@ -1,4 +1,5 @@
 // Abstract transaction model for the complete escape-sidecar invalidation trigger set.
+// Every invalidator is exercised with and without an existing payload, on commit and rollback.
 // It is not execution of SQLite or Rust.
 const invalidators = [
   "generation-update", "refresh-identity-update",
