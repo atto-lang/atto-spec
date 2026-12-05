@@ -68,3 +68,20 @@ registration alive until completion delivery; cancellation does not imply
 unregistration. Finite native timeouts bound the requested wait, not delivery
 latency or the physical retirement deadline. See JS #798 and the companion
 native-delivery reference model in conformance #1376.
+
+## Owner-lane arbitration candidate
+
+An alternative to native wait selection is a private-cell owner-lane arbiter.
+All cell access and notification/cancellation admission are serialized by the
+trusted owner lane. A notification claims the registration before scheduling
+its continuation; a later cancellation cannot rewrite the selected outcome.
+The worker control loop retains the owner while a timer/registration is live,
+then stages completion within its bounded suspension quota. Actor retirement
+may independently discard a selected but undispatched continuation; it must
+not rewrite the logical winner. This is a distinct lifecycle event.
+
+JS #802 exercises the existing control loop and continuation fence. The cell
+is not exposed as shared raw backing; external worker transport, capability
+routing and real multi-lane atomic sharing need separate contracts. The model
+in conformance #1376 (`formal/core_atomic_owner_lane_v1.mjs`) abstracts timer
+eligibility and bounded queue/epoch behavior, not a full refinement proof.
