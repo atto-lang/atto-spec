@@ -13,10 +13,12 @@
     ],
     "pairs": 1331,
     "reachable_states": 15224,
-    "transition_edges": 13893,
-    "terminal_schedules": 2156,
+    "transition_edges": 18392,
     "stale_generation_retries": 1210,
-    "violations": 0
+    "violations": 0,
+    "distinct_terminal_states": 2156,
+    "edge_count_definition": "All enabled non-stuttering transitions from reachable states, including previously discovered destinations.",
+    "invariant_check": "Every reachable state"
   },
   "invariants": [
     "at_most_one_approval_consumption",
@@ -51,5 +53,14 @@
       "accepted_cost": 12,
       "capacity": 10
     }
+  },
+  "executed_mutation_control": {
+    "detected": true,
+    "scope": "omitted stale-version and live-token guards together",
+    "capacity": 10,
+    "costs": [
+      6,
+      6
+    ]
   }
 }

@@ -13,10 +13,12 @@
     ],
     "request_pairs": 2197,
     "reachable_states": 23179,
-    "transition_edges": 20982,
-    "terminal_schedules": 3575,
+    "transition_edges": 28392,
     "stale_read_retries": 2028,
-    "violations": 0
+    "violations": 0,
+    "distinct_terminal_states": 3575,
+    "edge_count_definition": "All enabled non-stuttering transitions from reachable states, including previously discovered destinations.",
+    "invariant_check": "Every reachable state"
   },
   "invariants": [
     "accepted_cost_sum_equals_used",
@@ -58,5 +60,14 @@
     "no revocation interleaving",
     "no cancellation or partial side effects",
     "no backend guest execution"
-  ]
+  ],
+  "executed_mutation_control": {
+    "detected": true,
+    "scope": "omitted stale-version guard",
+    "capacity": 10,
+    "costs": [
+      6,
+      6
+    ]
+  }
 }
