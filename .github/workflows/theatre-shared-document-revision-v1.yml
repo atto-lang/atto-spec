@@ -6,6 +6,7 @@ on:
       - 'tests/theatre-shared-document-inductive-v1.smt2'
       - 'tests/theatre-shared-document-multiproducer-v1-model.mjs'
       - 'tests/theatre-shared-document-outbox-v1-model.mjs'
+      - 'tests/theatre-shared-document-subscriber-v1-model.mjs'
       - '.github/workflows/theatre-shared-document-revision-v1.yml'
 permissions:
   contents: read
@@ -34,6 +35,8 @@ jobs:
           node tests/theatre-shared-document-multiproducer-v1-model.mjs
           test "$(git hash-object tests/theatre-shared-document-outbox-v1-model.mjs)" = 58e819175f3a4e6acd7ad502580ada607472b40b
           node tests/theatre-shared-document-outbox-v1-model.mjs
+          test "$(git hash-object tests/theatre-shared-document-subscriber-v1-model.mjs)" = e7a60f328ad10761d9691bc46cd01444d46f97ae
+          node tests/theatre-shared-document-subscriber-v1-model.mjs
           echo 'HOST_MODEL_ONLY; compiled guest NOT_EXECUTED'
       - name: Execute independent SMT obligations and witnesses
         shell: bash
