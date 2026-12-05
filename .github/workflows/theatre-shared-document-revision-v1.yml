@@ -4,6 +4,7 @@ on:
     paths:
       - 'tests/theatre-shared-document-revision-v1-model.mjs'
       - 'tests/theatre-shared-document-inductive-v1.smt2'
+      - 'tests/theatre-shared-document-multiproducer-v1-model.mjs'
       - '.github/workflows/theatre-shared-document-revision-v1.yml'
 permissions:
   contents: read
@@ -28,6 +29,8 @@ jobs:
           test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
           node --version
           node tests/theatre-shared-document-revision-v1-model.mjs
+          test "$(git hash-object tests/theatre-shared-document-multiproducer-v1-model.mjs)" = 3f1fa645d82d1f620b11c5f43f604d95866f5762
+          node tests/theatre-shared-document-multiproducer-v1-model.mjs
           echo 'HOST_MODEL_ONLY; compiled guest NOT_EXECUTED'
       - name: Execute independent SMT obligations and witnesses
         shell: bash
