@@ -4,6 +4,7 @@ function checkNumaModel() {
   const bits = m => [0,1].filter(n => (m & (1<<n)) !== 0);
   function admit(t,p,node) {
     const allowed=t.grant;
+    if(!(t.mem & allowed)) return null;
     if(p!=="auto" && !bits(allowed).includes(node)) return null;
     const eligible=t.cpu & t.mem & allowed;
     if(p==="strict") return t.physical && (eligible & (1<<node)) ? node : null;
@@ -16,7 +17,7 @@ function checkNumaModel() {
     for(const policy of ["auto","preferred","strict"]) for(const node of [0,1]) {
       const v=admit(t,policy,node);
       const has=(m,n)=>bits(m).includes(n);
-      if(v!==null && (!has(grant,v)||!has(cpu,v))) fail("unauthorized execution");
+      if(v!==null && (!(grant&mem)||!has(grant,v)||!has(cpu,v))) fail("unauthorized execution");
       if(policy!=="auto"&&!has(grant,node)&&v!==null) fail("unauthorized preferred/strict request");
       if(policy==="strict" && ((v!==null)!==(physical&&has(grant,node)&&has(cpu,node)&&has(mem,node)))) fail("strict admission equivalence");
       if(policy==="strict"&&v!==null&&v!==node) fail("strict fallback");
