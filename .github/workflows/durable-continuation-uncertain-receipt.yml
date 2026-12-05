@@ -1,0 +1,25 @@
+name: Durable continuation uncertain-receipt model (host only)
+on:
+  pull_request:
+    paths:
+      - 'tests/durable-continuation-uncertain-receipt-v1-model.mjs'
+      - '.github/workflows/durable-continuation-uncertain-receipt.yml'
+permissions:
+  contents: read
+jobs:
+  model:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - name: Execute bounded safety model at exact head
+        env:
+          EXPECTED_HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
+          node --version
+          node tests/durable-continuation-uncertain-receipt-v1-model.mjs
