@@ -1,0 +1,45 @@
+# Scheduler-aware atomic wait v1 (proposal)
+
+Extension to the existing TARGET atomics contract and core atomic proposal #538.
+No guest syntax, scheduler integration, or backend support is ratified here.
+
+## Admission and wake contract
+
+- Atomic scalar loads, stores and RMWs stay allocation-free core operations.
+  Waiting depends on scheduler/OS integration; place this in std.sync or an
+  explicitly supported target runtime, not the freestanding primitive.
+- A proposed `wait_async(expected)` checks the cell and registers the
+  continuation indivisibly with respect to competing notifications and cancellation.
+  If the observed value differs from expected, finish without parking.
+- A notification is an event for already registered waiters, not a stored
+  permit for future waiters. A concurrent store alone need not notify.
+  The value check and registration must not leave a check/park gap.
+- A proposed `notify_all()` settles the currently admitted registrations.
+  A notification can win before physical suspension; an already completed
+  wait must never park again. Notification is a hint, not a promise of a
+  particular value. Callers must re-read and re-check their predicate.
+- Notifications do not by themselves publish unrelated memory. A caller
+  must use the appropriate release/acquire or SC data-access protocol.
+- Exactly one logical outcome wins per wait generation: mismatch,
+  notification, cancellation (or a separately specified timeout). A losing
+  cancellation or stale notification cannot overwrite that outcome.
+- A generation-bound ticket identifies the authorized wait registration.
+  Old cancellation/wakeup tickets cannot settle or retire a newer generation.
+  A slot is not reusable until the scheduler proves physical retirement of
+  the previous registration and all references to its continuation. Generation
+  exhaustion must fail closed; never wrap identity into a live ticket.
+- Async waiting suspends the actor/task without blocking a scheduler carrier.
+  Neither ordinary atomics nor wakeup notification grants authority to
+  access sealed actor state or to share an otherwise unshareable allocation.
+  Blocking host waits, fairness, timeout races, target-specific wait widths,
+  destruction, and ownership across suspension need separate qualification.
+
+## Evidence boundary
+
+Companion `formal/core_atomic_wait_v1.mjs` in atto-platform-conformance
+PR #1376 is a finite SC state-space model: one or two wait slots, at most
+two generations each, binary cell value, notify_all and cancellation.
+It checks logical-winner uniqueness, pre-park wake safety, generation
+fencing and physical-retirement conservation. It is not a complete memory
+model, a proof of progress, or a refinement proof of any actual scheduler.
+All compiler guest/wait profiles for this extension remain NOT_EXECUTED.
