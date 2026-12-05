@@ -1,6 +1,7 @@
 ---- MODULE AttoToolReservationLifecycle ----
 EXTENDS Integers, FiniteSets, TLC
-CONSTANT Cap, Costs
+CONSTANT Cap, Cost1, Cost2
+Costs == <<Cost1, Cost2>>
 VARIABLE s
 Clients == 1..2
 Epochs == 0..1
