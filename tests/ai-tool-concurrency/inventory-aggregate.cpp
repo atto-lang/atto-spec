@@ -5,6 +5,7 @@
 #include <iostream>
 #include <limits>
 #include <stdexcept>
+#include <string_view>
 #include <vector>
 using U=std::uint64_t;
 using W=__uint128_t;
@@ -56,7 +57,9 @@ bool oracle_apply(State& s,Op o){
 }
 U seed=0x3c6ef372fe94f82bULL;
 U rng(){seed^=seed<<13;seed^=seed>>7;seed^=seed<<17;return seed;}
-int main(){
+int main(int argc,char** argv){
+  const bool trace=argc==2&&std::string_view(argv[1])=="--trace";
+  require(argc==1||trace,"unsupported argument");
   const std::array<U,9> values={0,1,2,3,7,MAX/2,MAX/2+1,MAX-1,MAX};
   U histories=0,calls=0,accepted=0,denied=0;
   for(std::size_t n=0;n<=16;++n)for(U cap:values)for(U base:values){
@@ -72,6 +75,10 @@ int main(){
       require(v==w&&a==b&&valid(a)&&oracle_valid(a),"differential mismatch");
       require(v||a==before,"denial modified state");
       ++calls;if(v)++accepted;else ++denied;
+      if(trace){
+        const Slot after=idx<n?a.slots[idx]:Slot{};
+        std::cout<<histories<<' '<<k<<' '<<o.reserve<<' '<<idx<<' '<<o.gen<<' '<<o.owner<<' '<<o.amount<<' '<<v<<' '<<a.used<<' '<<after.cost<<' '<<after.gen<<' '<<after.owner<<'\n';
+      }
     }
   }
   require(accepted>0&&denied>0,"vacuous outcomes");
