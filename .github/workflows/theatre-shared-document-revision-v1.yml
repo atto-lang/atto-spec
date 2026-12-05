@@ -33,11 +33,11 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          test "$(git hash-object tests/theatre-shared-document-inductive-v1.smt2)" = 51e1d1844a95613f1ec97e22af7046ed6cc8e69a
+          test "$(git hash-object tests/theatre-shared-document-inductive-v1.smt2)" = 7c9f137832a573f772c69859d41c5c118b91bc38
           sudo apt-get update -qq
           sudo apt-get install -y --no-install-recommends z3
           z3 --version
           timeout 60s z3 -smt2 tests/theatre-shared-document-inductive-v1.smt2 > "$RUNNER_TEMP/document-proof.txt"
           cat "$RUNNER_TEMP/document-proof.txt"
-          test "$(paste -sd ' ' "$RUNNER_TEMP/document-proof.txt")" = 'unsat unsat unsat unsat unsat unsat unsat unsat sat sat sat sat sat sat sat sat'
+          test "$(paste -sd ' ' "$RUNNER_TEMP/document-proof.txt")" = 'unsat unsat unsat unsat unsat unsat unsat unsat unsat unsat sat sat sat sat sat sat sat sat sat sat'
           echo 'DOCUMENT_SMT_REFERENCE_PASS; guest parity NOT_EXECUTED'
