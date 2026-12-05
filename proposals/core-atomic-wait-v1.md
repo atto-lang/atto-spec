@@ -43,3 +43,16 @@ It checks logical-winner uniqueness, pre-park wake safety, generation
 fencing and physical-retirement conservation. It is not a complete memory
 model, a proof of progress, or a refinement proof of any actual scheduler.
 All compiler guest/wait profiles for this extension remain NOT_EXECUTED.
+
+## Timed wait refinement (proposed)
+
+A monotonic deadline makes timeout delivery eligible, not automatically the winner.
+Notification, cancellation and an eligible timer event arbitrate through the same
+single-winner transition. A late timer cannot rewrite a completed wait. Timer
+disarm or delivery must be acknowledged before reusing a slot: logical completion
+and continuation resumption alone do not establish physical timer-reference
+retirement. An exhausted generation counter rejects new admission without wrapping
+or changing the existing slot. A finite one-slot discrete-clock model in
+conformance #1376 (`formal/core_atomic_timed_wait_v1.mjs`) checks these rules,
+including six independently weakened variants. Real scheduler integration, clock
+conversion, multiple timers, deadline overflow and progress remain unverified.
