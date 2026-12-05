@@ -56,3 +56,15 @@ or changing the existing slot. A finite one-slot discrete-clock model in
 conformance #1376 (`formal/core_atomic_timed_wait_v1.mjs`) checks these rules,
 including six independently weakened variants. Real scheduler integration, clock
 conversion, multiple timers, deadline overflow and progress remain unverified.
+
+## Native host delivery gap
+
+JavaScript native waitAsync can select a native notification before its promise
+callback runs. A cancellation in that interval may win the host adapter's
+logical outcome. That adapter is therefore not a refinement of a guest contract
+that linearizes notification at selection. Do not expose it as full guest wait
+semantics until arbitration is reconciled. The adapter keeps its native
+registration alive until completion delivery; cancellation does not imply
+unregistration. Finite native timeouts bound the requested wait, not delivery
+latency or the physical retirement deadline. See JS #798 and the companion
+native-delivery reference model in conformance #1376.
