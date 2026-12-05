@@ -3,6 +3,7 @@ on:
   pull_request:
     paths:
       - 'tests/theatre-shared-document-revision-v1-model.mjs'
+      - 'tests/theatre-shared-document-inductive-v1.smt2'
       - '.github/workflows/theatre-shared-document-revision-v1.yml'
 permissions:
   contents: read
@@ -28,3 +29,15 @@ jobs:
           node --version
           node tests/theatre-shared-document-revision-v1-model.mjs
           echo 'HOST_MODEL_ONLY; compiled guest NOT_EXECUTED'
+      - name: Execute independent SMT obligations and witnesses
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git hash-object tests/theatre-shared-document-inductive-v1.smt2)" = 51e1d1844a95613f1ec97e22af7046ed6cc8e69a
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends z3
+          z3 --version
+          timeout 60s z3 -smt2 tests/theatre-shared-document-inductive-v1.smt2 > "$RUNNER_TEMP/document-proof.txt"
+          cat "$RUNNER_TEMP/document-proof.txt"
+          test "$(paste -sd ' ' "$RUNNER_TEMP/document-proof.txt")" = 'unsat unsat unsat unsat unsat unsat unsat unsat sat sat sat sat sat sat sat sat'
+          echo 'DOCUMENT_SMT_REFERENCE_PASS; guest parity NOT_EXECUTED'
