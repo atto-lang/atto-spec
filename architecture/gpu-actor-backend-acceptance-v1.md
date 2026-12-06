@@ -13,31 +13,35 @@ Status: proposal and PR inventory, not compiler support. Companion to gpu-actor-
 - G1: independent physical device evidence, 1/2/1024 actor cases, exact compiler/source/kernel/provider/device identifiers, fault and ordering traces; host models, emulators and CPU OpenCL cannot satisfy a physical gate.
 - Unsupported profile: pass only explicit rejection and supported CPU controls; no claim of physical GPU parity.
 
-## Current inventory (2026-12-05)
+## Current inventory (2026-12-06)
 
-| Repository | Candidate or inspected work | Next acceptance |
+| Repository | Current verified status | Next acceptance |
 |---|---|---|
-| atto-source.java | #1417, #1435, #737 (open, conflicting at inspection) | Reconcile source/effect/capacity and placement with existing runtime; F1/R0 |
-| atto-source.llvm | #822 merged native WAKE host integration; #753 open stacked provider | Reconcile actual provider stack, F1/R0 and strict device gate |
-| atto-source.net | #125 open conflicting frontend proposal | Port fail-closed diagnostics to current main; F0 |
-| atto-source.forge | #114 open conflicting frontend proposal | Port fail-closed diagnostics to current main; F0 |
-| atto-source.rs | #929 scalar compute/DSP candidate, not GPU | F0 and independent typed effects |
-| atto-source.cranelift | #309 scalar compute/DSP fixtures, not GPU | F0 and independent typed effects |
-| atto-source.js | #141 standard compute foundations candidate, not GPU | F0 and explicit browser/device capability profile |
-| atto-source.wasm | #291 compute foundations candidate, not GPU | F0 and explicit host provider capability |
-| atto-source.wasmtime | GPU-specific PR not located in bounded search | F0 and explicit host provider capability |
-| atto-source.hdl | #106 typed Boolean reduction RTL, not GPU | Unsupported GPU profile unless separately specified |
-| atto-source.realtime | GPU-specific PR not located in bounded search | Explicit unsupported profile or independently demonstrated bounded-time device path |
-| atto-source.atto | GPU-specific PR not located in bounded search | Bootstrap/unsupported profile until compiler capability exists |
+| atto-source.java | Existing GPU launch/footprint host checks were run; older #1417/#1435/#737 branches require current-main reconciliation | Reconcile typed effects, launch capacity and physical device proof; F1/R0/G1 |
+| atto-source.llvm | #1861 scheduler-link repair merged; seven host CTests pass under ASan/UBSan; physical probe found no device | Compiled Atto GPU guest and physical device evidence; R0/G0/G1 |
+| atto-source.net | #885 and #894 merged; 129 registered host suites pass; Native AOT scalar app returned 14; 14 legacy GPU denials produced no CIL | GPU guest lowering and physical GPU provider; R0/G0/G1 |
+| atto-source.forge | Mainline execution graph passed host tests and 20,019 IR admission assertions | Typed effect integration, GPU guest and physical device gate; F1/G0/G1 |
+| atto-source.rs | #1618 browser execution-domain diagnostic and canonical Task v2 corpus merged; both Wasm/JS admission tested | Native/browser shared effect contract and actual GPU provider; F1/R0/G0 |
+| atto-source.cranelift | #756 canonical ten-case corpus and CLI audit merged; 30 corpus checks and 18 direct checks exercised across run/IR/object modes | Remove earlier typed-let and void-entry limitations; implement typed lowering before GPU claims; F1/R0 |
+| atto-source.js | #895 canonical ten-case CLI corpus merged; 106 tests passed | WebGPU provider and actual GPU guest; R0/G0/G1 |
+| atto-source.wasm | Canonical unsupported Task v2 contract identity verified | Real LLVM-to-Wasm compilation and host runtime evidence; F0/F1 |
+| atto-source.wasmtime | GPU-specific implementation not verified in this pass | Explicit provider capability and CPU/GPU guest tests; F0/R0 |
+| atto-source.hdl | Typed Boolean reduction RTL work is not GPU actor execution | Explicit hardware capability profile; unsupported GPU profile unless separately specified |
+| atto-source.realtime | GPU execution not verified | Explicit unsupported profile or proven bounded-time device path |
+| atto-source.atto | Bootstrap GPU support not verified | Explicit unsupported profile until compiler capability exists |
 
-Inventory references are PR search findings, not exhaustive source audits. A missing PR is not evidence of absence. All twelve rows: current-head F0/F1/R0/R1/R2/G0/G1 NOT_VERIFIED by this inventory. Do not mistake historic tests, syntax declarations, candidate contracts or unrelated scalar compute for GPU guest execution.
+This inventory is a bounded evidence snapshot, not an exhaustive repository audit. A missing GPU PR is not evidence of absence. Host mocks, admission refusals, scalar Native AOT and RTL reductions do not establish physical GPU actor execution.
 
 ## Shared executable oracles
 
-- atto-platform-conformance#1470: 12 locally executed host reference tests at inspected head beb872188428d908e6c38ccd702d88f9c946eeb7; not a compiled guest or device proof.
-- atto-formal-verification#2: two-actor/two-generation bounded reference, 4500 states and 20460 admitted transitions; five mutation controls caught. This is not an implementation refinement or liveness theorem.
-- atto-platform-conformance#476 and atto-common-source#107 remain foundational; use their existing source and typed signature contract, not a competing syntax.
+- atto-platform-conformance#1470 is merged. Its three non-matrix/batching host-oracle files passed 12/12 tests on a refreshed main-based tree. It remains a host reference suite, not a compiled guest or device proof.
+- atto-formal-verification#2 remains an open verification PR. Its bounded migration, ownership and ledger models are mathematical abstractions, not yet production refinement or liveness proofs.
+- atto-common-source#107 and atto-platform-conformance#476 remain foundational typed-signature and population contracts; extend those rather than create competing syntax.
+- atto-source.rs#1618, atto-source.js#895, atto-source.cranelift#756 and atto-source.llvm#1861 have merged. Their contributions improve fail-closed admission, canonical corpus coverage or host build integration; none establishes GPU guest execution.
 
+## Evidence separation
+
+Every receipt must independently identify backend, exact source/compiler revision, fixture, artifact, execution environment and executed commands. Keep host oracle, compiler admission, CPU guest, GPU guest and physical-device evidence distinct. Do not synthesize missing passes. Private source transfer requires independently authorized exact source/destination scope; zero-step CI is NOT_EXECUTED.
 ## Evidence separation
 
 Every receipt must independently identify backend, exact source and compiler revision, fixture, artifact, execution environment and executed test commands. Keep host oracle, compiler admission, CPU guest, GPU guest and physical-device evidence distinct. Do not synthesize missing passes. Private source transfer requires independently authorized exact source/destination scope; zero-step CI is NOT_EXECUTED.
