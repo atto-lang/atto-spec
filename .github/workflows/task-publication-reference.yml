@@ -17,7 +17,7 @@ jobs:
         with:
           persist-credentials: false
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
-      - name: Verify exact head and execute all four model suites
+      - name: Verify exact head and execute all five model suites
         env:
           EXPECTED_HEAD: ${{ github.event.pull_request.head.sha || github.sha }}
         run: |
@@ -26,7 +26,7 @@ jobs:
           test -z "$(git status --porcelain --untracked-files=all)"
           git log -1 --format='SOURCE_HEAD_TREE %H %T'
           node --version
-          for f in formal/check-task-capture-cancellation-placement-v1.mjs formal/check-task-cancellation-poll-epoch-v1.mjs formal/check-task-monotonic-poll-v1.mjs formal/check-task-shared-batch-publication-v1.mjs; do
+          for f in formal/check-task-capture-cancellation-placement-v1.mjs formal/check-task-cancellation-poll-epoch-v1.mjs formal/check-task-monotonic-poll-v1.mjs formal/check-task-shared-batch-publication-v1.mjs formal/check-task-prepared-dispatch-v1.mjs; do
             test "$(git hash-object "$f")" = "$(git rev-parse "HEAD:$f")"
             echo "MODEL_FILE=$f BLOB=$(git hash-object "$f")"
             timeout 30s node "$f"
