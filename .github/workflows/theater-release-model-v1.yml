@@ -28,4 +28,5 @@ jobs:
           node --version
           node models/theater-release-model-v1.mjs
           node models/theater-mixed-version-rollout-v1.mjs
+          node models/theater-request-reply-compatibility-v1.mjs
           node conformance/check-theater-deployment-targets-v1.mjs
