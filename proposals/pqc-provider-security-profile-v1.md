@@ -46,3 +46,7 @@ Initial target matrix: Java JVM and Native Image, LLVM, Forge, .NET Native AOT, 
 | Backend parity | Exact-head guest execution, provider configuration and target-specific positive/negative receipts; unsupported and not-executed remain distinct |
 
 References: https://csrc.nist.gov/pubs/fips/203/final ; https://csrc.nist.gov/pubs/fips/204/final ; https://csrc.nist.gov/pubs/fips/205/final ; https://datatracker.ietf.org/doc/rfc10024 ; https://csrc.nist.gov/projects/post-quantum-cryptography .
+
+### Exact-suite qualification (additional candidate gate)
+
+A qualified KEM and a qualified signature scheme do not imply their Cartesian product is qualified for a protocol. Require an explicit reviewed tuple binding target, provider identity/version/build, protocol/version, negotiated key-establishment suite and peer-authentication scheme, plus the effective local policy. The trusted session evidence must be bound to the actual connection and reviewed tuple. Reject mixed, unknown or stale tuples before application admission. For the strict hybrid profile, require both hybrid key establishment and hybrid authentication; for post_quantum require PQ components in both. This does not define a handshake or approve any real suite. The finite synthetic suite-pair model in atto-platform-conformance#1461 adds a negative control for independent-list admission; it does not replace target or actual protocol qualification.
