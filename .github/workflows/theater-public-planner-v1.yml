@@ -1,0 +1,36 @@
+name: Theater public planner exact-revision verification
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/theater-public-planner-v1.yml'
+      - 'architecture/theater-workspace-deployment-v1.md'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  planner:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      # Both repositories are public. No cross-org token or secret is needed.
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          repository: atto-lang/atto-proof-of-concepts
+          ref: 48a36a0335b239d1de3d80a45c6ff5381a856cd4
+          persist-credentials: false
+          path: planner-source
+      - name: Verify source identity and run actual Rust differential tests
+        working-directory: planner-source
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = '48a36a0335b239d1de3d80a45c6ff5381a856cd4'
+          git rev-parse HEAD^{tree}
+          test "$(git hash-object theater/affected-unit-planner/planner.rs)" = 'd942f3a312128d390e44bf4c2ff4be069833bab1'
+          test "$(git hash-object theater/affected-unit-planner/closure-model.mjs)" = '1e2434a64b01f2504238bf1afccdfd499eceffd3'
+          rustc --version
+          node --version
+          tmp="$(mktemp -d)"
+          trap 'rm -rf "$tmp"' EXIT
+          rustc --edition=2021 -D warnings --test theater/affected-unit-planner/planner.rs -o "$tmp/planner-tests"
+          "$tmp/planner-tests" --test-threads=1
+          node theater/affected-unit-planner/closure-model.mjs
