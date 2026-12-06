@@ -25,7 +25,7 @@ class Action:
     digest: int = 0
 
 
-def transition(state: State, action: Action, *, fence=True, dedupe=True):
+def transition(state: State, action: Action, *, fence=True, dedupe=True, scope_bug=False):
     if action.kind == "elect":
         # Abstract compare-and-swap election; not an implementation of consensus.
         if action.token == state.epoch:
@@ -38,7 +38,11 @@ def transition(state: State, action: Action, *, fence=True, dedupe=True):
     if fence and action.token != state.epoch:
         return state, "stale-owner"
 
-    existing = [r for r in state.log if r[0] == action.key]
+    if scope_bug:
+        # Deliberately defective control: indexes deduplication by request ID only.
+        existing = [r for r in state.log if r[0][-1] == action.key[-1]]
+    else:
+        existing = [r for r in state.log if r[0] == action.key]
     if existing and dedupe:
         if existing[0][1] == action.digest:
             return state, "duplicate"
@@ -89,6 +93,30 @@ def explore(*, fence=True, dedupe=True, depth=5):
     return checks, len(states)
 
 
+def verify_scope_isolation(*, scope_bug=False):
+    state = State(epoch=1)
+    # Same command ID in a different tenant must be a separate mutation.
+    tenant_a = (0, 0, 0, 0, 0, 7)
+    tenant_b = (1, 0, 0, 0, 0, 7)
+    state, first = transition(
+        state, Action("write", token=1, key=tenant_a, digest=99), scope_bug=scope_bug
+    )
+    assert first == "committed", "first scoped command did not commit"
+    state, second = transition(
+        state, Action("write", token=1, key=tenant_b, digest=99), scope_bug=scope_bug
+    )
+    assert second == "committed", "deduplication leaked across tenant/actor scope"
+    assert len(state.log) == 2, "scoped commands did not both persist"
+
+
+def expect_scope_negative_control_to_fail():
+    try:
+        verify_scope_isolation(scope_bug=True)
+    except AssertionError:
+        return True
+    raise AssertionError("request-ID-only deduplication negative control escaped")
+
+
 def expect_negative_control_to_fail(**kwargs):
     try:
         explore(**kwargs)
@@ -101,7 +129,10 @@ if __name__ == "__main__":
     checks, states = explore()
     assert expect_negative_control_to_fail(fence=False), "fencing defect not detected"
     assert expect_negative_control_to_fail(dedupe=False), "deduplication defect not detected"
+    verify_scope_isolation()
+    assert expect_scope_negative_control_to_fail(), "request-ID-only scope defect not detected"
     print(f"PASS: {checks} transition checks across {states} reachable states")
     print("PASS: stale-owner negative control detected")
     print("PASS: duplicate-commit negative control detected")
+    print("PASS: request-ID-only cross-tenant collision negative control detected")
     print("LIMIT: bounded abstract model; not a consensus or persistence proof")
