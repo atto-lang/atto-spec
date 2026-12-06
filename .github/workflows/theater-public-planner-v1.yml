@@ -17,19 +17,19 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           repository: atto-lang/atto-proof-of-concepts
-          ref: fbb0559ddb3641be908d14f4442fe408bc111ce4
+          ref: ee4c810dc7b2434bd5e0c924b1bc970fa4a2ddb6
           persist-credentials: false
           path: planner-source
       - name: Verify source identity and run actual Rust differential tests
         working-directory: planner-source
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD)" = 'fbb0559ddb3641be908d14f4442fe408bc111ce4'
+          test "$(git rev-parse HEAD)" = 'ee4c810dc7b2434bd5e0c924b1bc970fa4a2ddb6'
           git rev-parse HEAD^{tree}
           test "$(git hash-object theater/affected-unit-planner/planner.rs)" = 'd942f3a312128d390e44bf4c2ff4be069833bab1'
           test "$(git hash-object theater/affected-unit-planner/closure-model.mjs)" = '1e2434a64b01f2504238bf1afccdfd499eceffd3'
           test "$(git hash-object theater/affected-unit-planner/git-changes.mjs)" = '51ec05771a92637b75b1ab3a297fc4309d555d6f'
-          test "$(git hash-object theater/affected-unit-planner/git-changes.test.mjs)" = '6c52a7265081f4ba880517fbadcc9916415f12c3'
+          test "$(git hash-object theater/affected-unit-planner/git-changes.test.mjs)" = 'cd832acc681047a83f9a8384449b5217ef6fcc2b'
           node --test theater/affected-unit-planner/git-changes.test.mjs
           rustc --version
           node --version
