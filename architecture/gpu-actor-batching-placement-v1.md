@@ -23,3 +23,27 @@ GPU-resident populations preserve independent identities and sealed slots. Migra
 6. Only after steps 1–5, benchmark throughput and p50/p99 latency vs independent CPU and SIMD implementations including transfers, compilation, batching wait and warm/cold starts.
 
 Related: atto-platform-conformance#476, atto-common-source#107, atto-source.llvm#822/#753, atto-source.java#1435/#2318. These are existing work, not superseded. Draft until normative review and execution gates are satisfied.
+
+## Integration status and non-goals (2026-12-06)
+
+The common execution contract has progressed across Rust, JS, Cranelift, LLVM and .NET, but the demonstrated work is primarily fail-closed admission, host-provider tests and CPU reference validation. The merged PRs do not imply that these backends can yet lower and run Atto GPU actor guests.
+
+A candidate is eligible for a production launch only after the compiler has proven:
+- a closed typed kernel/effect signature and a provider-supported operation set;
+- bounded ownership transfer for every captured buffer, with no host alias mutation while a device loan is live;
+- explicit device, queue and provider generation identity;
+- bounded scratch/output allocation and checked arithmetic;
+- a nonparking completion path with a trusted terminal fence;
+- a supervisor-visible terminal failure that is distinct from actor-incarnation failure.
+
+The runtime then revalidates capacities and generations at admission. A planner's compatible-batch result is advisory and never grants launch authority. A physical-device test must identify the device/driver/provider and must not count a fake provider, CPU OpenCL, mock event or unsupported-device exit as GPU execution.
+
+## Minimum next implementation milestone
+
+1. Lower one scalar integer state transition from real Atto source through typed MIR and the backend's native GPU provider.
+2. Execute the same fixture on CPU and physical GPU; compare result, overflow behavior and side effects against an independent oracle.
+3. Exercise two actors concurrently, then 1,024, with distinct sealed state and mailbox sequence numbers.
+4. Inject cancellation, stale generation, duplicate terminal event, device loss and ambiguous enqueue; assert no state publication or resource release before quiescence.
+5. Publish a reproducible run receipt with immutable source/kernel/provider/device identity and exact commands.
+
+Until this milestone passes, report support as admission-only, host-model-only or unsupported, never as GPU actor execution.
