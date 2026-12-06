@@ -8,8 +8,8 @@ from dataclasses import dataclass
 from itertools import product
 from typing import Tuple
 
-# The key is scoped to tenant + logical actor + incarnation + request ID.
-Key = Tuple[int, int, int, int]
+# A deduplication key includes tenant, cluster, namespace, actor, incarnation and ID.
+Key = Tuple[int, int, int, int, int, int]
 Record = Tuple[Key, int, int]  # (request key, payload digest, accepted epoch)
 
 @dataclass(frozen=True)
@@ -21,12 +21,13 @@ class State:
 class Action:
     kind: str
     token: int = 0
-    key: Key = (0, 0, 0, 0)
+    key: Key = (0, 0, 0, 0, 0, 0)
     digest: int = 0
 
 
 def transition(state: State, action: Action, *, fence=True, dedupe=True):
     if action.kind == "elect":
+        # Abstract compare-and-swap election; not an implementation of consensus.
         if action.token == state.epoch:
             return State(state.epoch + 1, state.log), "elected"
         return state, "stale-election"
@@ -50,7 +51,7 @@ def transition(state: State, action: Action, *, fence=True, dedupe=True):
 def assert_invariants(before: State, after: State, action: Action, result: str):
     assert after.epoch >= before.epoch, "epoch regressed"
     keys = [r[0] for r in after.log]
-    assert len(keys) == len(set(keys)), "same request key committed more than once"
+    assert len(keys) == len(set(keys)), "same scoped request key committed more than once"
     assert all(1 <= r[2] <= after.epoch for r in after.log), "invalid commit epoch"
     if action.kind == "write" and action.token != before.epoch:
         assert result != "committed", "stale owner committed a write"
@@ -61,12 +62,17 @@ def assert_invariants(before: State, after: State, action: Action, result: str):
 def explore(*, fence=True, dedupe=True, depth=5):
     initial = State(epoch=1)
     keys = [
-        (tenant, actor, incarnation, request)
-        for tenant, actor, incarnation, request in product(range(2), range(2), range(2), range(2))
+        (tenant, cluster, namespace, actor, incarnation, request)
+        for tenant, cluster, namespace, actor, incarnation, request
+        in product(range(2), repeat=6)
     ]
+    # Exercise a same-scope retry plus same command ID across each identity
+    # boundary (tenant, cluster, namespace, actor, incarnation).
+    scoped_keys = [keys[i] for i in (0, 1, 2, 4, 8, 16, 32)]
     actions = [Action("elect", token=t) for t in range(1, 4)]
     actions += [Action("write", token=t, key=k, digest=d)
-                for t, k, d in product(range(1, 4), keys[:4], range(2))]
+                for t, k, d in product(range(1, 4), scoped_keys, range(2))]
+
     states = {initial}
     frontier = {initial}
     checks = 0
