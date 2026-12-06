@@ -25,3 +25,24 @@ Private keys and session keys use opaque non-copyable handles. Explicitly qualif
 Every backend reports unsupported or unqualified until evidence exists for the exact target, compiler/runtime commit, provider version and build configuration. Shared policy reference replay is host-only, not compiler qualification. Each qualified backend must execute real positive admission and negative cases for missing/invalid evidence, downgrade, revocation, replay, stale generation/epoch, exhaustion, malformed input and resource limits. Validate actual cryptographic providers with standardized known-answer and interoperability tests and target-specific key lifetime, entropy, side-channel and failure tests. Require concurrency refinement against the atomic boundary and crash/restart qualification before claiming those properties. Do not weaken policy on browser or embedded targets.
 
 Initial target matrix: Java JVM and Native Image, LLVM, Forge, .NET Native AOT, Rust, JavaScript, WASM, Cranelift, Wasmtime, HDL and embedded. All unqualified by this proposal. The shared abstract predicate, bounded lifecycle and machine-width SMT obligations live in atto-platform-conformance#1461. No cryptographic protocol theorem or production implementation follows from their success.
+
+## Standards and library adoption (candidate, not deployment approval)
+
+* FIPS 203 (ML-KEM), 204 (ML-DSA), and 205 (SLH-DSA) are distinct key-establishment and signature standards. Qualify the standardized parameter sets independently, using pinned official NIST vectors and provider interoperability evidence. KEM output is not application ciphertext; use a reviewed protocol and authenticated symmetric encryption.
+* RFC 10024 (August 2026) defines TLS 1.3 hybrid key agreement groups, including X25519MLKEM768. A hybrid negotiated group alone is **not** evidence of post-quantum peer authentication. Record key-establishment and authentication qualification independently; a TLS session with classical-only authentication does not meet the strict hybrid or post_quantum actor-admission profiles above. Use established protocol implementations; do not design a new handshake or signature combiner.
+* Keep the portable public `std.crypto` namespace and source-owned policy aligned with atto-source.java#1764 and atto-source.java#1367. The existing AEAD/HKDF work is complementary, not evidence of PQ support. Proposed provider capabilities include KEM, signatures, AEAD, hashes/XOFs, KDF, secure entropy and opaque key lifecycle. Core remains freestanding; alloc owns qualified secret-buffer lifetime; hosted provider access is an explicit capability. Do not promise identical provider implementations or new namespace syntax.
+* Record separate evidence for algorithm support, actual negotiated protocol, authentication, provider/version/build, target and qualification. Distinguish implementing a FIPS algorithm from holding a valid FIPS 140 module validation for the relevant configuration. Do not claim either from an algorithm name or host-model run. Track FN-DSA and HQC through NIST standardization; no production defaults based on draft algorithms.
+* Separate confidentiality migration from authentication/signing migration: inventory distributed actor transport, TLS, package/build signatures, signed hot-loading artifacts, agent identities, credential storage and durable encrypted data. Legacy compatibility must be explicit and must not weaken the strict actor profile. No implicit fallback on browser, embedded, HDL or other constrained targets.
+
+### Additional acceptance gates
+
+| Gate | Required evidence |
+| --- | --- |
+| Standards | Official KATs for each admitted parameter set, independent interoperable provider results, malformed-input and rejection behavior |
+| Protocol | Actual negotiated group and separately verified peer-authentication algorithm; reject insufficient, unavailable or unknown profiles |
+| Secret lifetime | Non-copy/non-serialize/no-log checks; target-specific destruction and cancellation evidence; no blanket zeroization claim |
+| Provider failure | Entropy or provider unavailable, policy mismatch, resource budget exhaustion and invalid input fail closed |
+| Artifact trust | Authenticated version/identity, key rotation and revocation; separately reviewed package/hot-load trust policy |
+| Backend parity | Exact-head guest execution, provider configuration and target-specific positive/negative receipts; unsupported and not-executed remain distinct |
+
+References: https://csrc.nist.gov/pubs/fips/203/final ; https://csrc.nist.gov/pubs/fips/204/final ; https://csrc.nist.gov/pubs/fips/205/final ; https://datatracker.ietf.org/doc/rfc10024 ; https://csrc.nist.gov/projects/post-quantum-cryptography .
