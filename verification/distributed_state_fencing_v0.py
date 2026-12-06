@@ -1,37 +1,101 @@
-"""Bounded abstract fencing/dedup model; not a Raft implementation."""
+"""Finite-state safety model for fencing and atomic request deduplication.
+
+This intentionally does NOT model Raft, disk persistence, network timing,
+cryptographic authentication, leases, membership changes, or linearizability.
+It is a small regression model for two local storage invariants only.
+"""
+from dataclasses import dataclass
 from itertools import product
+from typing import Tuple
 
-def step(s, op, broken=False):
-    epoch, value, seen = s
-    kind, token, request = op
-    if kind == "elect":
-        return (epoch + 1, value, seen) if token == epoch else s
-    if kind == "write" and (broken or token == epoch) and request not in seen:
-        return (epoch, value + 1, seen | {request})
-    return s
+# The key is scoped to tenant + logical actor + incarnation + request ID.
+Key = Tuple[int, int, int, int]
+Record = Tuple[Key, int, int]  # (request key, payload digest, accepted epoch)
 
-def verify(broken=False):
-    states = {(1, 0, frozenset())}
+@dataclass(frozen=True)
+class State:
+    epoch: int
+    log: Tuple[Record, ...] = ()
+
+@dataclass(frozen=True)
+class Action:
+    kind: str
+    token: int = 0
+    key: Key = (0, 0, 0, 0)
+    digest: int = 0
+
+
+def transition(state: State, action: Action, *, fence=True, dedupe=True):
+    if action.kind == "elect":
+        if action.token == state.epoch:
+            return State(state.epoch + 1, state.log), "elected"
+        return state, "stale-election"
+
+    if action.kind != "write":
+        raise ValueError(f"unknown action: {action.kind}")
+
+    if fence and action.token != state.epoch:
+        return state, "stale-owner"
+
+    existing = [r for r in state.log if r[0] == action.key]
+    if existing and dedupe:
+        if existing[0][1] == action.digest:
+            return state, "duplicate"
+        return state, "id-collision"
+
+    record = (action.key, action.digest, action.token)
+    return State(state.epoch, state.log + (record,)), "committed"
+
+
+def assert_invariants(before: State, after: State, action: Action, result: str):
+    assert after.epoch >= before.epoch, "epoch regressed"
+    keys = [r[0] for r in after.log]
+    assert len(keys) == len(set(keys)), "same request key committed more than once"
+    assert all(1 <= r[2] <= after.epoch for r in after.log), "invalid commit epoch"
+    if action.kind == "write" and action.token != before.epoch:
+        assert result != "committed", "stale owner committed a write"
+    if action.kind == "write" and result in ("duplicate", "id-collision", "stale-owner"):
+        assert after == before, "rejected/retried request mutated state"
+
+
+def explore(*, fence=True, dedupe=True, depth=5):
+    initial = State(epoch=1)
+    keys = [
+        (tenant, actor, incarnation, request)
+        for tenant, actor, incarnation, request in product(range(2), range(2), range(2), range(2))
+    ]
+    actions = [Action("elect", token=t) for t in range(1, 4)]
+    actions += [Action("write", token=t, key=k, digest=d)
+                for t, k, d in product(range(1, 4), keys[:4], range(2))]
+    states = {initial}
+    frontier = {initial}
     checks = 0
-    for _ in range(5):
-        nxt = set()
-        for s in states:
-            for op in product(("elect", "write"), range(1, 7), range(3)):
-                t = step(s, op, broken)
-                assert t[0] >= s[0]
-                assert t[1] == len(t[2])
-                if op[0] == "write" and (op[1] != s[0] or op[2] in s[2]):
-                    assert t == s, "stale or duplicate write changed state"
-                nxt.add(t)
+    for _ in range(depth):
+        next_frontier = set()
+        for state in frontier:
+            for action in actions:
+                after, result = transition(state, action, fence=fence, dedupe=dedupe)
+                assert_invariants(state, after, action, result)
+                next_frontier.add(after)
                 checks += 1
-        states = nxt
-    return checks
+        states |= next_frontier
+        frontier = next_frontier
+    return checks, len(states)
+
+
+def expect_negative_control_to_fail(**kwargs):
+    try:
+        explore(**kwargs)
+    except AssertionError:
+        return True
+    raise AssertionError(f"negative control escaped: {kwargs}")
+
 
 if __name__ == "__main__":
-    print("transition checks:", verify())
-    try:
-        verify(True)
-    except AssertionError:
-        print("negative control detected")
-    else:
-        raise AssertionError("negative control escaped")
+    checks, states = explore()
+    assert expect_negative_control_to_fail(fence=False), "fencing defect not detected"
+    assert expect_negative_control_to_fail(dedupe=False), "deduplication defect not detected"
+    print(f"PASS: {checks} transition checks across {states} reachable states")
+    print("PASS: stale-owner negative control detected")
+    print("PASS: duplicate-commit negative control detected")
+    print("LIMIT: bounded abstract model; not a consensus or persistence proof")
