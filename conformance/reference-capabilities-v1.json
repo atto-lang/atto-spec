@@ -1,0 +1,234 @@
+{
+  "contract": "atto-reference-capabilities-v1",
+  "status": "PROPOSED_NOT_EXECUTED",
+  "note": "Target outcomes only. This registry is not compiler/runtime evidence.",
+  "capability_cases": [
+    {
+      "id": "RC-001",
+      "area": "iso",
+      "scenario": "unique mutable owner may read/write locally",
+      "expect": "ACCEPT"
+    },
+    {
+      "id": "RC-002",
+      "area": "iso",
+      "scenario": "move iso to receiver consumes sender authority",
+      "expect": "ACCEPT"
+    },
+    {
+      "id": "RC-003",
+      "area": "iso",
+      "scenario": "sender dereferences transferred mutable graph after commit",
+      "expect": "REJECT"
+    },
+    {
+      "id": "RC-004",
+      "area": "val",
+      "scenario": "share transitively immutable Sendable graph",
+      "expect": "ACCEPT"
+    },
+    {
+      "id": "RC-005",
+      "area": "val",
+      "scenario": "hidden mutable alias reachable from val graph",
+      "expect": "REJECT"
+    },
+    {
+      "id": "RC-006",
+      "area": "ref",
+      "scenario": "actor-local mutable reference used in owning actor",
+      "expect": "ACCEPT"
+    },
+    {
+      "id": "RC-007",
+      "area": "ref",
+      "scenario": "mutable ref escapes to another actor without transfer or lease",
+      "expect": "REJECT"
+    },
+    {
+      "id": "RC-008",
+      "area": "box",
+      "scenario": "read through box view",
+      "expect": "ACCEPT"
+    },
+    {
+      "id": "RC-009",
+      "area": "box",
+      "scenario": "mutate through box view",
+      "expect": "REJECT"
+    },
+    {
+      "id": "RC-010",
+      "area": "box",
+      "scenario": "share box view as if underlying object were globally immutable",
+      "expect": "REJECT"
+    },
+    {
+      "id": "RC-011",
+      "area": "trn",
+      "scenario": "unique transition graph becomes val and mutable authority is consumed",
+      "expect": "ACCEPT"
+    },
+    {
+      "id": "RC-012",
+      "area": "trn",
+      "scenario": "trn becomes val while captured mutable alias remains",
+      "expect": "REJECT"
+    },
+    {
+      "id": "RC-013",
+      "area": "tag",
+      "scenario": "identity-only comparison",
+      "expect": "ACCEPT"
+    },
+    {
+      "id": "RC-014",
+      "area": "tag",
+      "scenario": "field read or state-inspecting method through tag",
+      "expect": "REJECT"
+    },
+    {
+      "id": "RC-015",
+      "area": "conversion",
+      "scenario": "sound capability weakening within same lifetime/domain",
+      "expect": "ACCEPT"
+    },
+    {
+      "id": "RC-016",
+      "area": "conversion",
+      "scenario": "cast or generic inference strengthens box/ref to iso or val",
+      "expect": "REJECT"
+    },
+    {
+      "id": "RC-017",
+      "area": "generic",
+      "scenario": "generic function preserves declared capability bound",
+      "expect": "ACCEPT"
+    },
+    {
+      "id": "RC-018",
+      "area": "generic",
+      "scenario": "specialization widens capability beyond declared bound",
+      "expect": "REJECT"
+    }
+  ],
+  "lease_cases": [
+    {
+      "id": "RL-001",
+      "scenario": "multiple readers hold READ_LEASE concurrently",
+      "expect": "ACCEPT"
+    },
+    {
+      "id": "RL-002",
+      "scenario": "writer starts while READ_LEASE remains active",
+      "expect": "BLOCK_OR_REJECT"
+    },
+    {
+      "id": "RL-003",
+      "scenario": "reader starts while WRITE_LEASE remains active",
+      "expect": "BLOCK_OR_REJECT"
+    },
+    {
+      "id": "RL-004",
+      "scenario": "second writer starts while WRITE_LEASE remains active",
+      "expect": "BLOCK_OR_REJECT"
+    },
+    {
+      "id": "RL-005",
+      "scenario": "lease release occurs exactly once",
+      "expect": "ACCEPT"
+    },
+    {
+      "id": "RL-006",
+      "scenario": "duplicate or stale-generation release",
+      "expect": "REJECT"
+    },
+    {
+      "id": "RL-007",
+      "scenario": "cancel receiver while derivative task can still dereference",
+      "expect": "DEFER_RECLAMATION"
+    },
+    {
+      "id": "RL-008",
+      "scenario": "reclaim after all accessors quiesce and generation is fenced",
+      "expect": "ACCEPT"
+    },
+    {
+      "id": "RL-009",
+      "scenario": "live local lease serialized to another process",
+      "expect": "REJECT"
+    },
+    {
+      "id": "RL-010",
+      "scenario": "remote capability used with stale epoch or wrong tenant",
+      "expect": "REJECT"
+    }
+  ],
+  "graph_and_lifetime_cases": [
+    {
+      "id": "RG-001",
+      "scenario": "nested object graph contains repeated immutable aliases",
+      "expect": "ACCEPT"
+    },
+    {
+      "id": "RG-002",
+      "scenario": "cyclic graph has an unaccounted mutable edge",
+      "expect": "REJECT"
+    },
+    {
+      "id": "RG-003",
+      "scenario": "closure moves with complete unique captured graph",
+      "expect": "ACCEPT"
+    },
+    {
+      "id": "RG-004",
+      "scenario": "closure captures borrow beyond loan lifetime",
+      "expect": "REJECT"
+    },
+    {
+      "id": "RG-005",
+      "scenario": "exceptional cleanup releases lease exactly once",
+      "expect": "ACCEPT"
+    },
+    {
+      "id": "RG-006",
+      "scenario": "arena reclaimed while actor child task remains live",
+      "expect": "REJECT"
+    },
+    {
+      "id": "RG-007",
+      "scenario": "foreign pointer or unmodeled FFI handle bypasses capability",
+      "expect": "REJECT"
+    },
+    {
+      "id": "RG-008",
+      "scenario": "CFG loop/backedge preserves valid loan liveness",
+      "expect": "ACCEPT"
+    }
+  ],
+  "evidence_requirements": {
+    "negative_guest": "stable diagnostic and no emitted guest artifact",
+    "positive_guest": "compiled guest execution with asserted observable result",
+    "exactness": [
+      "source SHA",
+      "compiler/runtime SHA",
+      "fixture SHA",
+      "toolchain",
+      "executed runner steps",
+      "guest command and output",
+      "verifier result"
+    ],
+    "zero_step_ci": "NOT_EXECUTED",
+    "backend_matrix": [
+      "java",
+      "rs",
+      "llvm",
+      "net",
+      "wasm",
+      "wasmtime",
+      "cranelift",
+      "forge",
+      "js"
+    ]
+  }
+}
