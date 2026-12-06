@@ -149,6 +149,16 @@ Required adversarial families include:
 
 Every negative guest case must produce a stable diagnostic and no guest artifact. Every positive case must execute compiled guest code and assert observable results. Record exact source/compiler/runtime/fixture SHAs, tree/blob integrity, toolchain, real runner steps, guest commands, outputs and verifier results. A zero-step/no-runner check is NOT_EXECUTED.
 
+### 9.1 Reuse existing conformance work
+
+Do not create parallel models for already-covered mechanisms. Reconcile this capability registry with these active conformance drafts and preserve their exact source/proof provenance:
+
+- [atto-platform-conformance#778](https://github.com/atto-lang/atto-platform-conformance/pull/778): channel-send ownership, move escrow, restoration and local lifetime gates. Reuse its transfer linearization and failure-atomicity traces.
+- [atto-platform-conformance#804](https://github.com/atto-lang/atto-platform-conformance/pull/804) and [#805](https://github.com/atto-lang/atto-platform-conformance/pull/805): typed memory IR field projections, verified storage identity and generation. Reuse their checked projection/storage facts rather than inventing a second memory-IR witness.
+- [atto-platform-conformance#880](https://github.com/atto-lang/atto-platform-conformance/pull/880): sealed actor-state read/write loan and generation-fencing traces. Extend these traces for capability admission, revocation and quiescent release rather than duplicating the abstract simulator.
+
+These are related work, not proof that the complete reference-capability algebra is implemented. Their model/host-only status and backend execution gaps remain unchanged. Before implementation or ratification, map each capability case to an existing fixture, add only uncovered cases, and identify one canonical owner for every transition invariant.
+
 ## 10. Rollout and compatibility
 
 1. Ratify the semantic algebra and conversion table before selecting parser spellings.
