@@ -57,16 +57,21 @@ function verifyTaskPlacement() {
   // Placement is independent of purity. Exhaustive truth table for a narrow
   // policy: inline stack only for nonescaping, nonsuspending, proved layout;
   // independent child storage only if exact physical lifetime is fenced.
+  function selectPlacement({known,escape,suspend,independent,pinned,physicalFence}) {
+    if(!known) return "conservative";
+    if(!escape&&!suspend&&!independent) return "stack";
+    if(independent&&pinned&&physicalFence&&!escape) return "scope_region";
+    return "continuation_or_owned";
+  }
   let cases=0;for(let mask=0;mask<128;mask++){
     const [pure,known,escape,suspend,independent,pinned,physicalFence]=Array.from({length:7},(_,i)=>Boolean(mask&(1<<i)));
-    const placement=!known?"conservative":!escape&&!suspend&&!independent?"stack":independent&&pinned&&physicalFence&&!escape?"scope_region":"continuation_or_owned";
+    const facts={pure,known,escape,suspend,independent,pinned,physicalFence};
+    const placement=selectPlacement(facts);
     if(placement==="stack"&&(!known||escape||suspend||independent))throw Error("unsafe stack");
-    if(placement==="scope_region"&&(!independent||!pinned||!physicalFence||escape))throw Error("unsafe region");
+    if(placement==="scope_region"&&(!known||!independent||!pinned||!physicalFence||escape))throw Error("unsafe region");
     if(!known&&placement!=="conservative")throw Error("unknown placement proof");
-    // pure is deliberately not a placement permission.
-    const other=!known?"conservative":!escape&&!suspend&&!independent?"stack":independent&&pinned&&physicalFence&&!escape?"scope_region":"continuation_or_owned";
-    if(placement!==other)throw Error("purity changed placement");
-    void pure;cases++;
+    if(placement!==selectPlacement({...facts,pure:!pure}))throw Error("purity changed placement");
+    cases++;
   }
   return {baseline,mutants,placementCases:cases};
 }
