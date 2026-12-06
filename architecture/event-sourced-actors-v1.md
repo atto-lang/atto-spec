@@ -84,11 +84,11 @@ Minimum logical fields:
 - stable command/operation identifier;
 - canonical payload bytes and payload length;
 - writer fencing epoch;
-- integrity digest over a canonical encoding of all security- and ordering-relevant fields.
+- previous-event digest and integrity digest over a canonical encoding of all security- and ordering-relevant fields. The first event uses a domain-separated genesis value.
 
 The provider MUST bind the event to the authenticated tenant and stream identity. An untrusted caller MUST NOT choose another tenant, actor type or storage partition by forging envelope fields.
 
-Canonical encoding MUST specify field order, integer encoding, string encoding, null handling, duplicate-field rejection and maximum lengths. Unknown required fields, noncanonical encodings, invalid fingerprints and oversized payloads MUST be rejected before allocating unbounded guest memory.
+Canonical encoding MUST specify field order, integer encoding, string encoding, null handling, duplicate-field rejection and maximum lengths. Each stream MUST form a domain-separated integrity chain: the digest for event n binds the stream identity, sequence n, previous-event digest, event type/schema, operation identity, writer epoch and canonical payload. The stream head digest MUST advance atomically with the event append and receipt/outbox transaction. A verifier MUST reject reordered, altered, duplicated or missing interior entries whose chain no longer validates. The digest algorithm and encoding version are durable protocol metadata and MUST be explicit; algorithm changes require versioned migration, not silent substitution. Unknown required fields, noncanonical encodings, invalid fingerprints and oversized payloads MUST be rejected before allocating unbounded guest memory. A hash chain alone does not prove that a trusted storage administrator has not rolled back or truncated the entire suffix; stronger rollback detection requires an independently protected monotonic head/checkpoint anchor or signed external receipt. Implementations MUST state which storage-tampering threat model they cover.
 
 Timestamps may be recorded as metadata, but reducers MUST NOT depend on wall-clock time, storage insertion time, host identity, random values or other ambient state. Values that affect domain semantics must be included in the committed event payload.
 
@@ -109,6 +109,8 @@ A failed transaction MUST leave the committed stream prefix, command receipt and
 The dedupe retention horizon is part of the durability contract. It MUST NOT be advanced merely because a projection checkpoint advanced or old events were compacted. If an operation receipt has expired, the provider MUST expose that fact and the documented retry behavior; it MUST NOT silently treat a potentially old operation as new while claiming indefinite idempotency.
 
 Operation IDs are scoped to the stable logical stream (or another explicitly documented durable scope), not just to a transient activation epoch. The request digest MUST bind all command fields that determine effects, including relevant schema/version identity. Same ID with different content MUST fail closed.
+
+A retry after failover MUST be resolvable by the newly authorized stream owner using the same stable operation ID and identical canonical request, even when the original receipt was committed under an older activation epoch. Receipt resolution by the new owner is read-only and MUST return the original receipt without appending another event. The storage boundary MUST still authenticate the current owner/principal and its current fencing epoch for actor-originated requests. A stale activation MUST NOT regain write authority or query receipts merely by presenting an old epoch; a separately authorized read-only receipt capability may be used where required. This separates retry continuity from stale-writer admission.
 
 ## 7. Deterministic reducers and replay
 
@@ -206,7 +208,7 @@ The following cases are proposed shared conformance IDs. Each requires positive 
 | ES03 | Two writers append at same expected revision | Exactly one append succeeds |
 | ES04 | Retry same operation ID and identical payload after lost reply | Original receipt; no new event |
 | ES05 | Reuse operation ID with different payload/schema | Conflict; no mutation |
-| ES06 | Stale writer epoch after ownership change | Sink rejects append |
+| ES06 | Stale writer epoch after ownership change | Sink rejects stale append and stale-incarnation receipt lookup absent a separate read capability |
 | ES07 | Crash before append commit | No event, receipt or outbox visible |
 | ES08 | Crash after commit before reply | Retry returns original receipt |
 | ES09 | Replay invokes reducer | No external I/O, message send or timer effects |
@@ -232,9 +234,9 @@ For every case record source fixture blob, compiler source commit and tree, comp
 
 The following properties are candidates for inductive proofs or bounded model checks. Proof assumptions and bounds must be published with every result.
 
-1. **Prefix integrity:** committed stream sequences are contiguous and immutable.
+1. **Prefix integrity:** committed stream sequences are contiguous, immutable and linked by a versioned per-stream digest chain; rollback/truncation claims require an independently protected head anchor.
 2. **CAS exclusivity:** no two conflicting appends both commit from the same expected revision.
-3. **Fencing:** no append from an older epoch commits after a newer epoch is installed at the sink.
+3. **Fencing:** no append or actor-originated receipt read from an older epoch succeeds after a newer epoch is installed at the sink; the newly authorized owner can still resolve an exact prior receipt.
 4. **Atomicity:** a rejected/rolled-back append changes none of events, revision, receipt or outbox.
 5. **Idempotency:** one stable operation ID plus identical canonical request produces at most one logical stream transition within the declared retention horizon.
 6. **Replay equivalence:** live state and replay state are equal for the same committed event prefix.
