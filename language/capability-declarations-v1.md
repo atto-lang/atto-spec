@@ -108,3 +108,11 @@ Use model checking for concurrent grant/revoke/admission races and negative gues
 - Define how static linking represents issuer identity without embedding secrets.
 - Specify FFI capability summaries and resource canonicalization rules.
 - Reconcile with the existing flags-2-env permission schema without duplicating its manifest or changing its deny-by-default behavior.
+
+## Lifecycle and asynchronous authority obligations (proposed refinement)
+
+Reconcile with migration model PR #556 and logical actor activation PR #574. A grant is scoped to its issuer, tenant, resource identity, operation set, validity interval and applicable actor incarnation. Delegation must preserve all ancestor ceilings and revocation dependencies; migration and restart cannot renew or widen authority implicitly. A durable checkpoint stores logical requirements, not a reusable authority token. Restoration requires fresh admission under current policy.
+
+For asynchronous operations distinguish admission, irreversible external effect and completion. Define the authorization linearization boundary per operation class; queued work must not rely solely on an earlier authorization snapshot. Revocation denies subsequent admission, but cannot promise reversal of already committed external effects. Unknown outcomes remain uncertain until reconciled; cancellation alone is not evidence of rollback. Quota delegation must conserve the parent budget across concurrent grants, with exactly-once settlement.
+
+Target cases (NOT_EXECUTED): narrowed child grant, ancestor revocation, expired queued request, restart with changed policy, stale incarnation after migration, competing quota reservations, duplicate settlement and uncertain external completion. These are defensive contract obligations, not a new API or claim of runtime enforcement.
