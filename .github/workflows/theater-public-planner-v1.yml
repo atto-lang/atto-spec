@@ -17,14 +17,14 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           repository: atto-lang/atto-proof-of-concepts
-          ref: d6cb30cbe5c87c55a9cb0edfd2b36f7be59abfe0
+          ref: a75e0657b19ed96c89ed918e82881d30bf2f7b2e
           persist-credentials: false
           path: planner-source
       - name: Verify source identity and run actual Rust differential tests
         working-directory: planner-source
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD)" = 'd6cb30cbe5c87c55a9cb0edfd2b36f7be59abfe0'
+          test "$(git rev-parse HEAD)" = 'a75e0657b19ed96c89ed918e82881d30bf2f7b2e'
           git rev-parse HEAD^{tree}
           test "$(git hash-object theater/affected-unit-planner/planner.rs)" = 'd942f3a312128d390e44bf4c2ff4be069833bab1'
           test "$(git hash-object theater/affected-unit-planner/closure-model.mjs)" = '1e2434a64b01f2504238bf1afccdfd499eceffd3'
@@ -37,6 +37,9 @@ jobs:
           test "$(git hash-object theater/affected-unit-planner/snapshot-plan.mjs)" = '0e838e005b9aafa8dcce276f6b44058225c667c6'
           test "$(git hash-object theater/affected-unit-planner/snapshot-plan.test.mjs)" = 'b510bad75790c4fd4b6eccbca3a56a6e0a70ff78'
           node --test theater/affected-unit-planner/snapshot-plan.test.mjs
+          test "$(git hash-object theater/affected-unit-planner/import-graph-compare.mjs)" = 'a80d9ab9e4b0ca0e64e9f7f059522e6a41ac7cc5'
+          test "$(git hash-object theater/affected-unit-planner/import-graph-compare.test.mjs)" = 'e245864aee3ca08f37d27c42349313913cca004e'
+          node theater/affected-unit-planner/import-graph-compare.test.mjs
           rustc --version
           node --version
           tmp="$(mktemp -d)"
