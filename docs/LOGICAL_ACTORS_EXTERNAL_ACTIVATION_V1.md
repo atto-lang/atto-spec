@@ -1,166 +1,126 @@
-# Logical actors and external activation — proposal v1
+# External activation and lost-wakeup protocol for suspended actors — proposal v1
 
-**Status:** Draft proposal. This document does not claim that durable actors, process-independent actor identity, checkpointed continuations, or cloud adapters are implemented.
+**Status:** Design proposal only. This document defines how work activates an actor whose execution is absent. It does not define distributed actor identity, consistency modes, mailbox storage, replication or durable continuation serialization.
 
-## 1. Problem statement
+## 1. The physical constraint
 
-A suspended process cannot poll a queue, run a mailbox loop, receive an in-process signal, renew a lease, or execute a callback. Therefore a serverless actor whose execution has scaled to zero cannot itself be the pull consumer.
+A suspended or nonexistent process cannot poll a queue, execute a mailbox loop, receive an in-process callback, renew a lease or run application code. Therefore an actor that has scaled to zero cannot itself remain the pull consumer.
 
-The runtime must separate the logical actor from the process currently executing it. Some live component must observe pending work and arrange activation: a managed event-source integration, an external poller, or a resident runtime control plane. The logical actor remains the owner of its mailbox protocol; the activation component is not the actor's application-level message handler.
+Some component that is still executing must detect work and arrange activation. This component may be a managed queue integration, push endpoint, resident poller or scheduled reconciler. Activation is a control-plane action; it is not a callback delivered into a process that does not exist.
 
-## 2. Logical actor model
+## 2. Responsibility boundaries
 
-Proposed conceptual decomposition:
+This proposal owns only the external activation protocol:
 
-- **Logical identity:** stable actor ID, tenant/namespace, incarnation and schema/program identity.
-- **Durable mailbox:** accepted message records, ordering domain, delivery attempts and terminal disposition.
-- **Durable state:** application state explicitly admitted to the persistence contract.
-- **Continuation descriptor:** compiler-produced resumable program point and live values, only for functions admitted by the durable-suspension profile.
-- **Execution:** a temporary process, isolate, thread/task or serverless invocation.
-- **Control metadata:** supervision relationship, placement hints, lifecycle, activation epoch and resource budgets.
+- detect that authoritative work may be pending;
+- preserve a durable obligation to activate an actor;
+- coalesce, retry and reconcile wake hints;
+- activate a bounded execution when capacity is available;
+- avoid lost wakeups across enqueue, idle transition and process crash.
 
-The actor ID does not identify a process, container, host, Lambda environment or Cloud Run instance. Those are replaceable execution placements.
+Canonical adjacent contracts:
+- [atto-spec #575](https://github.com/atto-lang/atto-spec/pull/575) owns logical actor identity, incarnation and distributed state/consistency semantics;
+- [atto-common-source #284](https://github.com/atto-lang/atto-common-source/pull/284) owns mailbox admission, delivery leases, acknowledgement and activation/mailbox lifecycle invariants;
+- [atto-common-source #285](https://github.com/atto-lang/atto-common-source/pull/285) owns replicated authority, election and takeover contracts;
+- [atto-durable-objects.atto #16](https://github.com/atto-lang/atto-durable-objects.atto/pull/16) owns replicated durable actor state design;
+- [atto-spec #543](https://github.com/atto-lang/atto-spec/pull/543) owns durable continuation / uncertain external-effect modeling;
+- [atto-source.java #1480](https://github.com/atto-lang/atto-source.java/pull/1480) owns Java task continuation-frame implementation work.
 
-## 3. Lifecycle
+Do not restate their identity, storage, consistency, lease, replication or checkpoint contracts here. This proposal composes with them.
 
-The proposed lifecycle is:
+## 3. Activation adapter modes
 
-`Created -> Ready -> Running -> Quiescing -> Suspended`
+An adapter may use one of these modes:
 
-A suspended actor may transition back to `Ready` when work is available and resources are admitted. Failure transitions through supervision/recovery; it must not silently create a second concurrent owner.
+1. **Managed event source:** a cloud platform observes a queue and invokes a function when work exists.
+2. **Push wake endpoint:** the queue sends an HTTP/event notification to an activation endpoint. The notification is a hint unless the provider's delivery lease is explicitly adopted as the message-delivery authority.
+3. **Resident puller:** a live worker polls the durable queue and asks the actor runtime to activate the logical actor.
+4. **Periodic reconciler:** a scheduled or continuous control-plane task scans durable activation obligations and reissues missing wakeups.
 
-Distinguish these states:
+For a strict pull-consumer API, prefer a wake-only push signal: after activation, the actor requests a bounded batch through the mailbox adapter. A managed queue integration that directly leases and passes a batch is a different delivery mode and must preserve its own acknowledgement/visibility semantics.
 
-- **Task suspension:** execution awaits while the process and in-memory continuation remain resident.
-- **Process-idle suspension:** execution is absent but the same process may later be reused; no progress is possible while asleep.
-- **Durable suspension:** execution resources are released and the actor can be reconstructed from committed durable state and a compatible continuation descriptor.
-- **Stopped:** the logical actor is no longer eligible for ordinary activation.
+## 4. Durable activation obligation
 
-A runtime must never describe ordinary `await` as durable suspension.
+A successful enqueue must durably create both:
+- the accepted mailbox record; and
+- an activation obligation identifying the mailbox revision that may require execution.
 
-## 4. Activation is external to a suspended actor
+They must commit atomically, or through a separately verified transactional-outbox protocol. A process-local callback or best-effort publish after enqueue is insufficient: a crash between message commit and notification could strand work.
 
-Activation is a control-plane operation, not an actor callback. A suspended actor cannot receive the callback that would wake it.
+Model the obligation as a monotonic mailbox/activation revision, not a boolean that an old worker can clear unconditionally. A clear/settle operation must include the observed revision and current authority epoch; it may clear only the exact obligation it observed and only when the authoritative mailbox has no eligible work at that revision. A newer enqueue must not be erased by a delayed clear.
 
-An activation adapter may be:
-1. a managed queue-to-function event source (for example, SQS event source mapping);
-2. a push subscription invoking an HTTP endpoint;
-3. an always-on poller/worker that pulls messages and asks the actor runtime to activate the logical actor; or
-4. a scheduler that performs bounded periodic reconciliation.
+## 5. Atomic check-and-register
 
-The queue/registry remains authoritative. Notifications are hints and may be duplicated, coalesced, delayed or lost. On every activation, the runtime rechecks durable mailbox state before deciding the actor is idle.
+The transition to idle must not have a gap between checking the mailbox and registering interest.
 
-## 5. Avoiding the lost-wakeup race
+Required semantic operation:
 
-The runtime must provide an atomic or linearizable equivalent of **check mailbox + register interest**. A consumer must not observe an empty mailbox, race with an enqueue, and then go to sleep with no future wakeup.
+`check_mailbox_and_register_interest(actor, observed_revision)`
 
-Acceptable designs include:
-- a transactional enqueue that records a durable pending-activation bit/outbox event;
-- an atomic compare-and-register waiter operation in the mailbox coordinator; or
-- periodic reconciliation as a bounded safety net in addition to notifications.
+It must behave as one linearizable operation:
+- if eligible work already exists, return `work_pending` and arrange activation;
+- otherwise, register interest before returning `waiting`;
+- an enqueue ordered after waiter registration must create a durable activation obligation and make the waiter eligible for notification;
+- an enqueue ordered before the check must be observed by the check.
 
-The notification itself is never proof that a message exists, and absence of a notification is never proof that the mailbox is empty.
+An implementation may use a transaction, compare-and-swap on a revision, a broker primitive with equivalent guarantees, or a durable outbox plus reconciliation. Two unrelated reads/writes are not equivalent.
 
-## 6. Single execution ownership
+## 6. Notifications are hints
 
-Only one execution lease may authorize mutation of an actor incarnation at a time. Leases carry a monotonically increasing fencing epoch. Every state commit and mailbox acknowledgement validates the current epoch at the authoritative commit point.
+Wake hints may be duplicated, delayed, reordered, coalesced or lost. They must never be the source of truth.
 
-A process whose lease expired must be unable to publish state, acknowledge messages, renew ownership, or commit external receipts. Lease expiry alone is not proof that an old process has stopped; fencing is mandatory.
+The activation manager:
+- rechecks the authoritative mailbox/obligation before starting execution;
+- coalesces many hints for one actor into bounded activation work;
+- tolerates a hint arriving after the mailbox has become empty;
+- does not clear a newer obligation when acknowledging an older hint;
+- periodically reconciles durable obligations so a lost hint does not strand work.
 
-Actor migration changes placement and epoch, not logical identity. Capability rights are re-evaluated at the destination; migration must not amplify authority.
+A single notification should not imply one serverless invocation per message. The scheduler should admit bounded batches under explicit concurrency and resource budgets.
 
-## 7. Delivery and effects
+## 7. Activation and process failure
 
-The baseline durable mailbox profile is at-least-once delivery. The runtime must not claim exactly-once execution merely because a message has an acknowledgement.
+An activation request does not itself grant authority to mutate actor state or acknowledge mailbox messages. The activated execution obtains current ownership through the canonical mailbox/lease contract. Stale executions must be rejected at the authoritative commit/ack boundary.
 
-Required concepts:
-- stable message ID and immutable payload identity;
-- bounded visibility/delivery lease with renewal rules;
-- ack, retry/release and dead-letter disposition;
-- bounded delivery attempts and poison-message policy;
-- inbox deduplication for committed message effects;
-- idempotency keys for external effects;
-- transactional outbox or durable effect-intent records where state and outgoing messages must commit together;
-- an explicit uncertain-outcome/reconciliation state for providers whose response is lost after the effect may have happened.
+After process crash:
+- mailbox records and activation obligations remain authoritative;
+- in-memory hints and waiters may be discarded;
+- a reconciler or queue integration rediscovers pending obligations;
+- a replacement execution rechecks current state and authority before processing;
+- any prior execution that resumes late cannot commit using stale authority.
 
-Acknowledge only after the required state/effect receipt is durable. For external systems without transactional participation, document the remaining atomicity gap and require idempotency/reconciliation.
+Activation is at-least-once. Duplicate activation is safe because it is idempotent and because ownership/ack is fenced elsewhere; it is not evidence of exactly-once message processing.
 
-## 8. Checkpointable continuation boundary
+## 8. Liveness assumptions
 
-Durable suspension must not serialize native stacks, arbitrary pointers, locks, thread-local values, file descriptors or opaque runtime objects.
+Safety properties can be checked without assuming the actor process is alive. Eventual activation requires additional environmental assumptions:
+- durable mailbox/obligation storage remains available;
+- some adapter or reconciler is eventually scheduled;
+- scheduler capacity eventually becomes available;
+- retry/reconciliation is fair and not permanently suppressed;
+- provider outages eventually recover or are surfaced as terminal operational errors.
 
-The compiler should lower admitted async functions to explicit state machines with:
-- stable function/program identity;
-- versioned continuation schema;
-- program counter / logical resume point;
-- typed live-value slots;
-- explicit cleanup/defer state;
-- owned resource descriptors or reacquisition instructions;
-- cancellation and deadline state;
-- bounded checkpoint size and validation.
+Do not claim a fixed activation-latency bound without a bounded provider, scheduler and storage model.
 
-Borrowed references, raw pointers, thread-affine resources and non-serializable values must be rejected across durable suspension unless a separately specified stable resource capability exists. Ordinary in-process suspension can retain richer values because it does not cross this persistence boundary.
+## 9. Verification requirements
 
-Restore must validate program compatibility and schema migration before executing guest code. Unknown or incompatible versions fail closed into a recoverable quarantine/migration path; they must not be interpreted using a new layout.
+The reference finite-state model is tracked in [atto-formal-verification #4](https://github.com/atto-lang/atto-formal-verification/pull/4). It models bounded enqueue revisions, waiter registration, droppable hints, reconciliation, activation, process crash, claim/ack and stale acknowledgement.
 
-## 9. Resource policy
+Required follow-up implementation tests:
+1. enqueue immediately before, during and after idle registration;
+2. crash after durable enqueue but before notification;
+3. drop, duplicate, reorder and coalesce wake hints;
+4. stale obligation-clear racing with a newer enqueue;
+5. activate twice and prove only one current execution can commit;
+6. crash after claim but before ack and verify redelivery;
+7. ensure one wake drains a bounded batch rather than spawning unbounded invocations;
+8. stop/cancel while activation is in flight;
+9. exact-head provider adapter and compiled guest tests for each claimed backend/profile.
 
-Activation is subject to explicit budgets: active actors, concurrent turns, CPU, memory, checkpoint bytes, mailbox depth, per-tenant concurrency, cold-start limits and deadlines. Backpressure is applied before unbounded activation.
+The finite model is a bounded safety oracle under stated assumptions. It is not a provider proof, unbounded liveness theorem, consensus proof or backend implementation receipt.
 
-Multiple queued messages may coalesce into one actor activation and one bounded batch. The runtime must not create one invocation per wake hint. Per-actor message ordering and serialization rules remain observable and backend-independent.
+## 10. Non-goals
 
-## 10. Non-goals and staged adoption
+No new language keyword or public syntax is proposed here. No claim is made that AttoLang currently supports durable actor processes, queue activation, AWS Lambda/GCP Cloud Run adapters, cross-process continuations, provider-level exactly-once effects or five-backend parity.
 
-This proposal does not require every actor to be durable. The default local actor remains an in-process, low-overhead actor.
-
-Suggested profiles:
-- **local:** in-memory mailbox and ordinary task suspension;
-- **recoverable:** durable mailbox and actor state, restart from a message/turn boundary;
-- **checkpointable:** compiler-generated durable continuation descriptors;
-- **serverless:** external activation plus bounded ephemeral execution;
-- **migratable:** fenced ownership transfer between execution placements.
-
-Support must be reported per target profile. A backend may reject an unsupported profile; it must not silently emulate it with weaker guarantees.
-
-## 11. Relationship to existing work
-
-This contract is complementary to the durable-continuation / uncertain-effect model (PR #543), capability attenuation and epoch fencing during actor migration (PR #556), and Java actor CALL continuation ownership work (atto-source.java PR #1480). Those efforts address important pieces; this proposal defines the missing end-to-end boundary between logical identity, external wakeup, mailbox authority and execution ownership. Integrate rather than duplicate their models.
-
-## 12. Required verification
-
-Before calling a profile supported, require:
-1. lost-wakeup race tests across enqueue, waiter registration, suspension and activation;
-2. duplicate/coalesced notification tests;
-3. two-activator race tests proving at most one current fenced owner;
-4. stale-owner rejection for state commit, ack, lease renewal and effect receipt;
-5. crash injection before/after state commit, external effect, receipt persistence and ack;
-6. mailbox ordering, retry, visibility expiry and dead-letter tests;
-7. checkpoint schema compatibility and negative tests for borrowed/opaque live values;
-8. resource-budget and activation-storm tests;
-9. exact-head compiled guest evidence for each claimed backend/profile.
-
-Bounded model checking can prove finite-state safety properties under explicit assumptions; it does not prove provider correctness, unbounded liveness, or implementation refinement by itself.
-
-## 13. Open design questions
-
-- Which durable storage/transaction boundary is normative for a logical actor?
-- Is mailbox partition ordering per actor, per key or provider-defined?
-- Which actor state transitions are transactionally coupled to message acknowledgement?
-- How are long-running external effects represented when provider outcome is unknown?
-- Which continuation schema compatibility guarantees are required across releases?
-- How should supervision and restart budgets compose with provider retry policies?
-
-Until these questions are resolved, this document is a proposal, not a stable language guarantee.
-
-
-## 14. Crash consistency and execution ownership refinement (proposed)
-
-An execution lease identifies an authoritative placement, not a universal serial-receive policy. Preserve the existing actor execution classes and scheduling contracts: concurrent turns within an admitted placement require independently checked state access, turn identities, concurrency budgets and commit semantics. A serial profile additionally limits admitted receives to one. Migration fences every outstanding turn of the retired placement; it does not prove physical retirement merely by changing the epoch.
-
-For a recoverable profile, define the storage transaction boundary explicitly. Acceptance means the mailbox record and its activation obligation are durable together. Settlement means the committed state transition, inbox disposition and any required outgoing intent are durable together, or an independently verified equivalent protocol preserves those invariants. Acknowledgement follows settlement; replay of a settled message must not repeat the committed state transition. A provider acknowledgement is not a substitute for the authoritative local transaction. SQLite is a candidate local implementation, not a distributed lease authority by itself; asynchronous replication does not imply synchronous remote durability or safe multi-writer failover.
-
-A pending activation obligation must survive a crash until a current owner has admitted work or a transaction proves no eligible work remains. Clearing an obligation must be conditional on the observed mailbox revision and ownership epoch. Duplicate hints may be coalesced but must not erase newer obligations. Reconciliation liveness depends on an available coordinator, fair scheduling, durable storage and eventual resource admission; safety alone does not establish a latency bound.
-
-Persist message identity, attempt identity and epoch separately. Do not reuse exhausted generations. External effects require the uncertainty discipline in #543 and fresh authority admission in #572/#556; a checkpoint cannot restore an expired grant. Count queued messages independently of payload bytes, reserve peak checkpoint and migration storage, and release owned reservations exactly once, consistent with #573. An unresolved external effect is not automatically refundable or safe to repeat.
-
-Additional target cases (NOT_EXECUTED): crash after durable enqueue before notification; stale activation-clear racing with enqueue; duplicate wake after settlement; crash after local commit before provider ack; stale placement commit after migration; concurrent turns within one placement; zero-byte mailbox saturation; checkpoint peak-budget rejection; restore under revoked authority; remote replica lag during failover. These are contract targets, not a claim of SQLite, provider, compiler or backend implementation.
+A local actor remains cheap and process-resident by default. External activation is an optional runtime/deployment capability; unsupported target profiles must be explicitly reported rather than silently downgraded.
