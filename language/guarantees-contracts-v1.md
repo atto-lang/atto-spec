@@ -107,3 +107,11 @@ Evidence receipts must include exact source/compiler/runtime/dependency identiti
 - Define the evidence receipt format and trusted verifier boundary.
 - Decide which guarantees are mandatory in strict AOT, untrusted-actor and hard-real-time profiles.
 - Integrate with the existing unified effects/capability IR without duplicating those analyses.
+
+## Independent resource accounting (proposed refinement)
+
+Resource predicates must specify their accounting scope, unit, limit, lifetime and admission boundary. A byte limit does not imply an element or operation limit: zero-sized elements still consume logical slots and may incur metadata, destructor or scheduling work. Preserve the collection storage contract in PR #474 and the subtree budget model in PR #553; this section introduces no new source grammar or collection API.
+
+For each independently bounded dimension, admission requires a nonnegative requested charge no greater than limit minus current charge, using checked arithmetic. Multi-dimensional admission is atomic: failure leaves all counters and ownership unchanged. Reserve peak live charge, including temporary storage and metadata, before publication. Cancellation and cleanup release only the reservation they own, exactly once; an uncertain external outcome does not justify premature refund. A logical payload byte bound is not a physical memory or execution-time bound.
+
+Additional target cases (NOT_EXECUTED): zero-byte elements at count limit; count below limit but byte limit exhausted; overflow at maximum representable charge; failed second dimension leaves first unchanged; competing admissions cannot overcommit; duplicate cancellation cannot refund twice; temporary relocation exceeds peak budget despite acceptable final size. Bounded abstract models must state atomicity assumptions; actual allocator, mailbox and guest execution evidence remain separate obligations.
