@@ -151,3 +151,16 @@ Bounded model checking can prove finite-state safety properties under explicit a
 - How should supervision and restart budgets compose with provider retry policies?
 
 Until these questions are resolved, this document is a proposal, not a stable language guarantee.
+
+
+## 14. Crash consistency and execution ownership refinement (proposed)
+
+An execution lease identifies an authoritative placement, not a universal serial-receive policy. Preserve the existing actor execution classes and scheduling contracts: concurrent turns within an admitted placement require independently checked state access, turn identities, concurrency budgets and commit semantics. A serial profile additionally limits admitted receives to one. Migration fences every outstanding turn of the retired placement; it does not prove physical retirement merely by changing the epoch.
+
+For a recoverable profile, define the storage transaction boundary explicitly. Acceptance means the mailbox record and its activation obligation are durable together. Settlement means the committed state transition, inbox disposition and any required outgoing intent are durable together, or an independently verified equivalent protocol preserves those invariants. Acknowledgement follows settlement; replay of a settled message must not repeat the committed state transition. A provider acknowledgement is not a substitute for the authoritative local transaction. SQLite is a candidate local implementation, not a distributed lease authority by itself; asynchronous replication does not imply synchronous remote durability or safe multi-writer failover.
+
+A pending activation obligation must survive a crash until a current owner has admitted work or a transaction proves no eligible work remains. Clearing an obligation must be conditional on the observed mailbox revision and ownership epoch. Duplicate hints may be coalesced but must not erase newer obligations. Reconciliation liveness depends on an available coordinator, fair scheduling, durable storage and eventual resource admission; safety alone does not establish a latency bound.
+
+Persist message identity, attempt identity and epoch separately. Do not reuse exhausted generations. External effects require the uncertainty discipline in #543 and fresh authority admission in #572/#556; a checkpoint cannot restore an expired grant. Count queued messages independently of payload bytes, reserve peak checkpoint and migration storage, and release owned reservations exactly once, consistent with #573. An unresolved external effect is not automatically refundable or safe to repeat.
+
+Additional target cases (NOT_EXECUTED): crash after durable enqueue before notification; stale activation-clear racing with enqueue; duplicate wake after settlement; crash after local commit before provider ack; stale placement commit after migration; concurrent turns within one placement; zero-byte mailbox saturation; checkpoint peak-budget rejection; restore under revoked authority; remote replica lag during failover. These are contract targets, not a claim of SQLite, provider, compiler or backend implementation.
