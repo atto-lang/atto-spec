@@ -86,3 +86,11 @@ This is additive and does not change existing default AoS behavior. Existing `in
 - Decide whether a layout can compose named field groups or refer to another layout.
 - Specify versioning and persistence compatibility for public layout ABIs.
 - Define how hot-loaded code may evolve layout metadata without invalidating live instances.
+
+## Physical storage and migration proof obligations (proposed refinement)
+
+Reconcile with collection storage PR #474 and recursive layout/graph wire contracts. Check the entire allocated extent, including tail padding, partial tiles, metadata and alignment rounding; a zero-sized logical element still has an initialized-slot lifetime. Padding and inactive lanes are not logical values and must not be exposed by serialization or observed by guest reads. Vectorized stores must preserve all live neighboring cells and must not access beyond the admitted physical extent.
+
+Relocation requires exclusive ownership or a proven compatible loan set, checked peak allocation reservation, and a single publication boundary. Before publication failure preserves the old descriptor and live elements; after publication retire old storage exactly once. Hot upgrade must pin the layout version for live values and continuations until retirement or an explicitly admitted migration. No implicit reinterpretation of persisted or FFI data.
+
+Target cases (NOT_EXECUTED): zero extent, partial final tile, alignment rounding overflow, padding-independent serialization, overlapping physical write granules, peak-budget rejection, cancellation before publication, and old-generation continuation retaining its layout. These obligations extend existing rules without selecting a new use-site spelling or asserting backend support.
