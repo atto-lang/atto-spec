@@ -4,6 +4,7 @@ on:
     paths:
       - 'models/theater-*.mjs'
       - 'conformance/theater-distributed-deployment-v1.json'
+      - 'conformance/check-theater-deployment-targets-v1.mjs'
       - '.github/workflows/theater-release-model-v1.yml'
   workflow_dispatch:
 permissions:
@@ -27,3 +28,4 @@ jobs:
           node --version
           node models/theater-release-model-v1.mjs
           node models/theater-mixed-version-rollout-v1.mjs
+          node conformance/check-theater-deployment-targets-v1.mjs
