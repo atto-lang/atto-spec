@@ -4,6 +4,7 @@ on:
     paths:
       - '.github/workflows/theater-public-planner-v1.yml'
       - 'architecture/theater-workspace-deployment-v1.md'
+      - 'models/theater-workspace-retirement-v1.mjs'
   workflow_dispatch:
 permissions:
   contents: read
@@ -34,3 +35,20 @@ jobs:
           rustc --edition=2021 -D warnings --test theater/affected-unit-planner/planner.rs -o "$tmp/planner-tests"
           "$tmp/planner-tests" --test-threads=1
           node theater/affected-unit-planner/closure-model.mjs
+
+  retirement-model:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - name: Verify exact head and retirement authorization model
+        env:
+          EXPECTED_HEAD: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
+          git rev-parse HEAD^{tree}
+          node models/theater-workspace-retirement-v1.mjs
