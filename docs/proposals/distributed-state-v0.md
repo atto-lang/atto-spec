@@ -1,0 +1,5 @@
+# Distributed actor state v0 (proposal)
+Logical identity is (cluster, namespace, actor key); placement is not identity. Remote references are opaque capabilities, never memory addresses. Each authoritative write carries a monotonically increasing fencing epoch validated atomically by storage. Epoch exhaustion fails closed.
+Modes: local, linearizable (quorum commit and quorum-confirmed reads), eventual (explicit CRDT merge). No silent downgrade on partition. Requests carry authenticated client identity and request ID; durable deduplication and mutation commit atomically. Retries outside the retention window return unknown outcome, not automatic replay.
+Canonical serialization is versioned and bounded; reject pointers, borrowed values and unknown required fields. Migration transfers committed snapshot and log suffix before activating a higher epoch.
+Acceptance: stale epoch rejection, duplicate mutation, partition minority refusal, crash after commit before reply, incompatible schema, cross-backend byte equality. Model check ownership and committed-prefix invariants; no implementation or proof claimed.
