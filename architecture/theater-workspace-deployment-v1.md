@@ -35,3 +35,12 @@ Next: Rust host reference planner in a proof-of-concepts repo; CLI integration a
 
 ## Two-tree planning and retirement
 Authenticate and validate both base and head package graphs, including stable unit identifiers and exact dependency identities. A graph change conservatively rebuilds all remaining deployment units until a finer independently verified impact algorithm exists. A removed unit or a unit that ceases to be deployable is a **retirement candidate**, not a delete instruction. Retirement requires separate authorization, dependency and live-traffic checks, state-retention/migration review, and a reversible or explicitly approved forward-recovery plan. The build planner never mutates running infrastructure. A graph permutation with identical canonical members is not a graph change. The experimental planner and bounded closure model are in [atto-proof-of-concepts #12](https://github.com/atto-lang/atto-proof-of-concepts/pull/12); the model is not execution evidence for Rust or deployed Atto actors.
+
+## Experimental manifest-to-graph adapter
+[PoC #12](https://github.com/atto-lang/atto-proof-of-concepts/pull/12) now contains a deliberately restricted single-line TOML-subset parser that emits the existing Rust planner's member shape. For this prototype, every workspace member must declare a stable ID, root and explicit dependency list, including nondeployable libraries:
+```toml
+[packages.contracts]
+root = "packages/contracts"
+dependencies = []
+```
+Dependencies in the manifest name member roots; the parser resolves them to canonical IDs. Missing dependency metadata, duplicate IDs/roots, overlapping roots, cycles and ambiguous path aliases are errors. This prototype is not a full TOML implementation, package discovery or independently verified compiler import graph. Before production use, validate package/import metadata against both exact Git snapshots, reject unsupported filesystem objects, and compare inferred compiler dependencies with declared edges. A missing or discrepant edge must fail closed or conservatively rebuild all applicable units. Never authorize deployment from this parser. The 4 positive and 21 negative parser checks executed in the authoring JS runtime; exact-head hosted CI remains pending.
