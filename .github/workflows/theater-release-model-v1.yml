@@ -1,0 +1,29 @@
+name: Theater release host models
+on:
+  pull_request:
+    paths:
+      - 'models/theater-*.mjs'
+      - 'conformance/theater-distributed-deployment-v1.json'
+      - '.github/workflows/theater-release-model-v1.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  model:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - name: Execute bounded host models
+        env:
+          EXPECTED_HEAD: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
+          git rev-parse HEAD^{tree}
+          node --version
+          node models/theater-release-model-v1.mjs
+          node models/theater-mixed-version-rollout-v1.mjs
