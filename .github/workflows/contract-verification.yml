@@ -1,0 +1,47 @@
+name: Contract verification
+on:
+  push:
+    branches: ['draft/contract-verification-ci']
+  pull_request:
+    paths:
+      - 'verification/contracts/**'
+      - '.github/workflows/contract-verification.yml'
+permissions:
+  contents: read
+jobs:
+  reference:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - run: |
+          set -eu
+          git rev-parse HEAD
+          rustc --version
+          rustc --test verification/contracts/refinement.rs -o /tmp/refinement
+          /tmp/refinement
+  smt:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - run: |
+          set -eu
+          sudo apt-get update
+          sudo apt-get install -y z3
+          git rev-parse HEAD
+          z3 --version
+          z3 verification/contracts/refinement.smt2 > /tmp/result
+          cat /tmp/result
+          printf 'unsat\nsat\n' > /tmp/expected
+          diff -u /tmp/expected /tmp/result
+  lean:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - run: |
+          set -eu
+          sudo apt-get update
+          sudo apt-get install -y elan
+          elan toolchain install leanprover/lean4:v4.19.0
+          git rev-parse HEAD
+          elan run leanprover/lean4:v4.19.0 lean --version
+          elan run leanprover/lean4:v4.19.0 lean verification/contracts/Refinement.lean
