@@ -184,6 +184,14 @@ The shared 20-case registry is in atto-platform-conformance. Every supported bac
 
 A source audit, host-only TCP pool test, model, synthetic receipt, or zero-step Actions job is not compiled guest evidence. Publish exact source commit/tree, compiler binary, runtime/provider version, test names, actual stepful receipts and explicit unsupported profiles.
 
+## AttoCo deployment/control-plane companions
+
+- [Control-plane deployment intent v1 — atto-co/atto-cloud-control-plane.rs #10](https://github.com/atto-co/atto-cloud-control-plane.rs/pull/10).
+- [Network ingress and drain contract — atto-co/atto-network.rs #5](https://github.com/atto-co/atto-network.rs/pull/5).
+- [AWS/GCP IaC deployment blueprints — atto-co/atto-infra #3](https://github.com/atto-co/atto-infra/pull/3).
+
+These are hosted/deployment-layer companions. The portable AttoLang runtime remains locally usable and does not depend on AttoCo cloud control plane to execute.
+
 ## 12. Dependencies / non-goals
 
 Composes with:
