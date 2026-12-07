@@ -42,7 +42,7 @@ A provider may implement more than one model, but a snapshot-only record MUST NO
 
 Event sourcing defines the durable per-stream history and deterministic state reconstruction. It does **not** itself define cluster membership, leader election, quorum formation, replication transport, split-brain resolution, or availability during a partition.
 
-The related proposals [durable actor recovery #17](https://github.com/atto-lang/atto-durable-objects.atto/pull/17) and [replication/takeover #285](https://github.com/atto-lang/atto-common-source/pull/285) cover adjacent but distinct concerns:
+The related proposals [durable actor recovery #17](https://github.com/atto-lang/atto-durable-objects.atto/pull/17), [replication/takeover #285](https://github.com/atto-lang/atto-common-source/pull/285), and [NonStop protocol verification #3](https://github.com/atto-lang/atto-formal-verification/pull/3) cover adjacent but distinct concerns:
 
 - The journal contract owns ordered domain events, append CAS, stable command receipts, deterministic reducers, replay, snapshots and the outbox.
 - The replication/takeover contract owns membership, quorum, election, durable term/vote state, leader/candidate/follower transitions, commit index and loss-of-quorum write policy.
@@ -52,6 +52,8 @@ The related proposals [durable actor recovery #17](https://github.com/atto-lang/
 - Joint-consensus membership changes, quorum intersection and data-bearing replica requirements belong to the replication RFC and its own formal model; they are not implied or proven by ES01–ES24.
 
 These proposals should cross-review one another, but must not merge their acceptance claims. A local SQLite WAL journal can qualify a single-host append/replay contract without qualifying distributed takeover. Conversely, a replicated state/checkpoint store is not event sourcing unless it stores and verifies the append-only domain-event history defined here.
+
+The formal-methods PR is the owner for the bounded quorum/fencing reference oracle and its stated counterexamples. Its results do not substitute for the journal's ES conformance suite, and its synchronous reference model does not prove production storage atomicity, distributed implementation refinement or unbounded consensus safety/liveness.
 
 ## 3. Stream identity and ordering
 
