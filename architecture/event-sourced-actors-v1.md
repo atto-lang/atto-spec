@@ -38,6 +38,21 @@ Implementations MUST keep these models distinguishable in APIs, metadata and evi
 
 A provider may implement more than one model, but a snapshot-only record MUST NOT be represented as a domain event. A state change feed whose entries contain complete snapshots is not, by that fact alone, an event journal.
 
+### Orthogonal replication and takeover contract
+
+Event sourcing defines the durable per-stream history and deterministic state reconstruction. It does **not** itself define cluster membership, leader election, quorum formation, replication transport, split-brain resolution, or availability during a partition.
+
+The related proposals [durable actor recovery #17](https://github.com/atto-lang/atto-durable-objects.atto/pull/17) and [replication/takeover #285](https://github.com/atto-lang/atto-common-source/pull/285) cover adjacent but distinct concerns:
+
+- The journal contract owns ordered domain events, append CAS, stable command receipts, deterministic reducers, replay, snapshots and the outbox.
+- The replication/takeover contract owns membership, quorum, election, durable term/vote state, leader/candidate/follower transitions, commit index and loss-of-quorum write policy.
+- A replication layer may transport journal entries, but followers may expose only a verified committed prefix. A replicated-but-uncommitted suffix MUST NOT be acknowledged as committed domain history.
+- A leader/epoch token is meaningful only when the journal's durable sink atomically enforces the current fencing authority. An election result or local lease is not a substitute for sink-side fencing.
+- On quorum loss, a provider that promises quorum durability MUST refuse new writes rather than silently downgrade to local-only acceptance. Any single-node profile must name its weaker fault model explicitly.
+- Joint-consensus membership changes, quorum intersection and data-bearing replica requirements belong to the replication RFC and its own formal model; they are not implied or proven by ES01–ES24.
+
+These proposals should cross-review one another, but must not merge their acceptance claims. A local SQLite WAL journal can qualify a single-host append/replay contract without qualifying distributed takeover. Conversely, a replicated state/checkpoint store is not event sourcing unless it stores and verifies the append-only domain-event history defined here.
+
 ## 3. Stream identity and ordering
 
 An event stream is scoped by a canonical, authenticated logical actor identity:
@@ -192,6 +207,8 @@ The implementation MUST distinguish at least: Rejected, NotCommitted, Committed,
 - Strict hard-real-time profiles MUST reject or isolate disk/network commit and unbounded replay from the real-time turn; they must not block the scheduler carrier.
 
 ## 12. Backend capability reporting
+
+In addition to the event-journal capabilities below, providers MUST report replication capabilities independently: replication factor, quorum rule, leader-election authority, durable term/vote persistence, commit-index rule, partition write policy, data-bearing replica requirements, membership-change protocol and sink-side fence enforcement. A provider that does not implement distributed consensus MUST say so; a single-host SQLite journal MUST NOT imply distributed takeover safety.
 
 A backend/provider reports each capability separately. Minimum capability dimensions include append CAS, provider-side epoch fencing, atomic event+receipt+outbox, stable dedupe horizon, verified snapshots, deterministic replay, schema upcasting, durable projections and crash-recovery evidence.
 
