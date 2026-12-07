@@ -149,6 +149,26 @@ These are deployment choices, not language guarantees.
 
 Any provider may be used if it supplies an authenticated listener/front door, durable queue, bounded worker invocation, reply route/store, and an observable reconnect/drain policy. Report provider semantics (ordering, retry, retention, max connection age, idle timeout, payload limits) explicitly.
 
+### Queue consumption modes: provider-managed or Atto-resident
+
+There are two valid queue-to-worker paths. They are alternatives for a given subscription/consumer group unless an explicit fanout/competing-consumer design says otherwise.
+
+**Provider-managed activation (preferred for scale-to-zero workers):**
+- AWS: ChannelActor publishes to SQS; SQS event source mapping polls and invokes Lambda.
+- GCP: ChannelActor publishes to Pub/Sub; authenticated push subscription invokes Cloud Run over HTTPS.
+- The Atto ChannelActor need not remain awake to consume that worker queue. It owns the logical routing/request path and reply correlation only.
+
+**Atto-resident pull dispatcher (the specialized listener pattern):**
+- Run one long-lived ChannelActor per configured queue/channel/partition or consumer group. It is mostly a bounded passthrough: pull a batch, validate the server-configured route, attach request/idempotency context, dispatch to the worker, and route the result/retry receipt.
+- The dispatcher must have an actual running placement while it pulls. A suspended or scale-to-zero actor cannot poll. Deployment policy must keep at least one dispatcher replica, bound the pull batch/in-flight count, and extend the provider visibility/ack lease while forwarding.
+- AWS: the ChannelActor long-polls SQS and invokes Lambda asynchronously or dispatches to a worker service. Delete/ack the SQS message only after the next hop has durably accepted it; do not wait synchronously while holding a session socket operation.
+- GCP: the ChannelActor pulls Pub/Sub, then dispatches to Cloud Run using an authenticated service identity. ACK the Pub/Sub message only after the durable worker/request handoff succeeds; on known failure, NACK or let the ack deadline expire. Extend ack deadlines only within the bounded in-flight lease budget.
+- If the handoff outcome is uncertain, keep/reconcile the idempotency receipt; do not both ACK and blindly replay a potentially committed non-idempotent effect.
+
+The per-channel pull actor may serve many sessions and many requests. It must not create a physical TCP socket per message, own client sockets, or create an unbounded in-memory backlog. A provider-managed trigger and an Atto puller must not independently consume the same subscription unless deliberate competing-consumer semantics are configured.
+
+Control-plane intent distinguishes `aws_sqs_event_source_lambda` / `gcp_pubsub_push_cloud_run` from `aws_sqs_pull_lambda` / `gcp_pubsub_pull_cloud_run`. The latter require `queue_dispatcher_min_replicas >= 1`; provider-managed modes set it to zero. Raw TCP listener replicas are a separate resource budget from queue-dispatcher replicas.
+
 ## 9. Backend portability and support reporting
 
 The language contract is portable; capabilities are not identical:
