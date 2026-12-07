@@ -42,7 +42,7 @@ A provider may implement more than one model, but a snapshot-only record MUST NO
 
 Event sourcing defines the durable per-stream history and deterministic state reconstruction. It does **not** itself define cluster membership, leader election, quorum formation, replication transport, split-brain resolution, or availability during a partition.
 
-The related proposals [durable actor recovery #17](https://github.com/atto-lang/atto-durable-objects.atto/pull/17), [replication/takeover #285](https://github.com/atto-lang/atto-common-source/pull/285), and [NonStop protocol verification #3](https://github.com/atto-lang/atto-formal-verification/pull/3) cover adjacent but distinct concerns:
+The related proposals [replication/takeover #285](https://github.com/atto-lang/atto-common-source/pull/285) and [NonStop protocol verification #3](https://github.com/atto-lang/atto-formal-verification/pull/3) cover adjacent but distinct concerns. The abbreviated journal-only proposal in [durable-objects #17](https://github.com/atto-lang/atto-durable-objects.atto/pull/17) was closed as superseded by this RFC; that repository should now own concrete provider implementation rather than duplicate the semantic specification:
 
 - The journal contract owns ordered domain events, append CAS, stable command receipts, deterministic reducers, replay, snapshots and the outbox.
 - The replication/takeover contract owns membership, quorum, election, durable term/vote state, leader/candidate/follower transitions, commit index and loss-of-quorum write policy.
