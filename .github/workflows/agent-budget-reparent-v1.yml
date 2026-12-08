@@ -1,0 +1,26 @@
+name: Agent budget bounded tree reparenting
+on:
+  pull_request:
+    paths:
+      - 'tests/agent-budget-reparent-v1-model.mjs'
+      - '.github/workflows/agent-budget-reparent-v1.yml'
+permissions:
+  contents: read
+jobs:
+  model:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - name: Exact bounded topology model and receipt
+        env:
+          EXPECTED_HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
+          test "$(git hash-object tests/agent-budget-reparent-v1-model.mjs)" = 3233fb826dbfdab20fc00f4927fb648b5b35757b
+          node tests/agent-budget-reparent-v1-model.mjs | tee "$RUNNER_TEMP/reparent.json"
+          node -e 'require("assert").deepStrictEqual(require(process.argv[1]),{"trees":16,"states":7018,"moves":63162,"accepted":26268,"denied":36894,"same_ancestor":8868,"mutants":{"skip_ancestor":390,"allow_cycle":32838}})' "$RUNNER_TEMP/reparent.json"
