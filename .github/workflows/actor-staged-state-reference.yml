@@ -4,6 +4,7 @@ on:
     paths:
       - 'language/actor-failure-atomic-scalar-state-v1.md'
       - 'verification/actor-staged-*'
+      - 'verification/staged-mir/**'
       - '.github/workflows/actor-staged-state-reference.yml'
   push:
     branches:
@@ -12,6 +13,7 @@ on:
     paths:
       - 'language/actor-failure-atomic-scalar-state-v1.md'
       - 'verification/actor-staged-*'
+      - 'verification/staged-mir/**'
       - '.github/workflows/actor-staged-state-reference.yml'
 permissions:
   contents: read
@@ -35,6 +37,19 @@ jobs:
           node --version
           node verification/actor-staged-lifecycle-v1.mjs
           node verification/actor-staged-differential-v1.mjs
+          # Keep generated native/Wasm artifacts outside the source checkout.
+          work="$(mktemp -d)"
+          trap 'rm -rf "$work"' EXIT
+          cp verification/staged-mir/{staged_mir.c,verify.py,verify.mjs} "$work/"
+          cd "$work"
+          gcc --version
+          clang --version
+          gcc -std=c11 -O2 -Wall -Wextra -Werror -shared -fPIC -fsanitize=undefined -fno-sanitize-recover=all -o staged_mir.so staged_mir.c
+          clang --target=wasm32 -O2 -nostdlib -fno-builtin -Wl,--no-entry -Wl,--export-all -o staged_mir.wasm staged_mir.c
+          sha256sum staged_mir.so staged_mir.wasm
+          python3 verify.py
+          node verify.mjs
+          cd "$GITHUB_WORKSPACE"
           sudo apt-get update
           sudo apt-get install -y z3
           z3 -version
