@@ -1,0 +1,43 @@
+name: Failure-atomic actor state reference (HOST_ONLY)
+on:
+  pull_request:
+    paths:
+      - 'language/actor-failure-atomic-scalar-state-v1.md'
+      - 'verification/actor-staged-*'
+      - '.github/workflows/actor-staged-state-reference.yml'
+  push:
+    branches:
+      - main
+      - draft/actor-failure-atomic-scalar-state-20261208
+    paths:
+      - 'language/actor-failure-atomic-scalar-state-v1.md'
+      - 'verification/actor-staged-*'
+      - '.github/workflows/actor-staged-state-reference.yml'
+permissions:
+  contents: read
+jobs:
+  reference:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - name: Verify exact head and run host-only references
+        env:
+          EXPECTED_HEAD: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
+          test -z "$(git status --porcelain --untracked-files=all)"
+          git hash-object verification/actor-staged-*
+          node --version
+          node verification/actor-staged-lifecycle-v1.mjs
+          node verification/actor-staged-differential-v1.mjs
+          sudo apt-get update
+          sudo apt-get install -y z3
+          z3 -version
+          z3 -smt2 verification/actor-staged-update-v1.smt2 | tee "$RUNNER_TEMP/staged-model.log"
+          printf '%s\n' unsat unsat unsat unsat sat sat sat sat | diff - "$RUNNER_TEMP/staged-model.log"
+          echo 'HOST_ONLY: staged state reference passed; no compiler guest qualification'
