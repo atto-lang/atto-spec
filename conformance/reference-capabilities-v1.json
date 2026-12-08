@@ -338,6 +338,18 @@
       "scenario": "direct named owner borrow and projected field snapshot are misclassified despite matching owner identity",
       "expect": "REJECT",
       "host_mir_diagnostic": "E_LOAN_CENSUS"
+    },
+    {
+      "id": "RS-CAP-019",
+      "scenario": "same-type sibling field offset is jointly substituted in typed projection and recorder despite original named field",
+      "expect": "REJECT",
+      "host_mir_diagnostic": "E_LOAN_CENSUS"
+    },
+    {
+      "id": "RS-CAP-020",
+      "scenario": "active storage owner is forwarded as a call operand without modelled callee effect evidence",
+      "expect": "REJECT",
+      "host_mir_diagnostic": "E_LOAN_CENSUS"
     }
   ],
   "strict_profile_evidence": {
@@ -358,13 +370,13 @@
     "compiler_census": {
       "repo": "atto-lang/atto-source.rs",
       "pr": 1628,
-      "head": "ddec26f5161d2973250bc37d2334353b4f5dfa16",
-      "scope": "closed straight-line diagnostic source witness; lexical owner declaration site and direct/projected classification checked against typed slot and recorded facts",
+      "head": "535dbfc263e38e8d9a050643e60f65a300b71ccc",
+      "scope": "closed source witness checks direct scalar field snapshots of explicitly constructed source classes against nominal index, declared type and eight-byte browser ABI slot offset; rejects active owner call operands",
       "host_smt": "owner site 2 UNSAT + 2 SAT controls; abstract equality assumes declaration-slot mapping",
       "rust_execution": "NOT_EXECUTED",
       "guest_parity": "NOT_VERIFIED",
       "host_kind_model_cases": 1889568,
-      "limitation": "Same parser implementation; source declaration-slot mapping assumed; exact field-name to offset, nested capture graphs and emitted instruction completeness not independently authenticated"
+      "limitation": "Same parser implementation; class order and browser slot ABI assumed; not independently authenticated emitted bytecode or runtime allocation, arbitrary graphs or external calls."
     }
   }
 }
