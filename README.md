@@ -150,8 +150,6 @@ Define normative syntax and semantics; document actor isolation, effects, owners
 
 - [Generic callable signatures v1](language/generic-callables-v1.md): target contract for `fnc foo<T>(...) : T { ... }`, `fnc foo<T>(...) -> T ... end`, bounded inference, named/defaulted type arguments, and full-AOT specialization. Its case registry is **NOT_EXECUTED**; compiler support remains independently gated.
 
-- [Reference capabilities v1](language/reference-capabilities-v1.md) and [target conformance registry](conformance/reference-capabilities-v1.json): proposed Pony-inspired `iso`/`val`/`ref`/`box`/`trn`/`tag` authority algebra, Atto scoped read/write leases, closure/graph safety, distributed-domain separation, formal invariants and exact-head execution gates. **PROPOSAL / NOT_EXECUTED**; no parser syntax, runtime ABI or backend parity is claimed.
-
 - [Mailman actor delivery v1](language/mailman-actor-delivery-v1.md): candidate proof-gated ownership transfer, checked cross-actor leases, immutable sharing and deep-copy/copy-elision contract. [Host-only model fixtures](conformance/mailman-actor-delivery-v1.json) and [tests](tests/mailman-actor-delivery-v1.test.mjs); no compiler/runtime execution or backend parity claimed.
 
 - [Single-threaded runtime mode v1](language/runtime-threading-mode-v1.md): canonical `--single-threaded` / `--max-threads-per-space=1` and `--mode=single-threaded` request at most one guest-executing OS thread per shared memory space. **PROPOSED:** SOURCE_FREE CLI reference tests are not guest-runtime execution or backend parity evidence.
@@ -288,3 +286,5 @@ Actual compiler, actor isolation, AOT and multi-backend parity claims require se
 - [Host-only registry tests](tests/specification-framework-v1.test.mjs): checks traceability and negative vectors; does not execute compilers or formatters.
 
 `atto-format` (current AttoLang formatter) and `oreslang-format` (historical Oreslang name; not the recommended tool for new AttoLang projects) are independent consumers of this specification and must separately report parser/semantic round-trip evidence. Runtime/guest results belong in `atto-platform-conformance`, with exact SHA provenance. Do not infer parity from file presence or source-only CI.
+
+- [Reference capabilities v1](language/reference-capabilities-v1.md) and [target conformance registry](conformance/reference-capabilities-v1.json): proposed Pony-inspired `iso`/`val`/`ref`/`box`/`trn`/`tag` authority algebra, Atto scoped read/write leases, closure/graph safety, distributed-domain separation, formal invariants and exact-head execution gates. **PROPOSAL / NOT_EXECUTED**; no parser syntax, runtime ABI or backend parity is claimed.

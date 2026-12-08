@@ -1,0 +1,33 @@
+name: Distributed state bounded model
+
+on:
+  push:
+    branches:
+      - draft/distributed-state-v0
+    paths:
+      - verification/distributed_state_fencing_v0.py
+      - .github/workflows/distributed-state-model.yml
+  pull_request:
+    paths:
+      - verification/distributed_state_fencing_v0.py
+      - .github/workflows/distributed-state-model.yml
+
+permissions:
+  contents: read
+
+jobs:
+  fencing-and-dedup-model:
+    name: fencing-and-dedup-model
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check out exact workflow head
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Record interpreter version
+        run: python3 --version
+      - name: Compile model
+        run: python3 -m py_compile verification/distributed_state_fencing_v0.py
+      - name: Explore finite state space and require negative controls
+        run: python3 verification/distributed_state_fencing_v0.py
