@@ -302,6 +302,18 @@
       "scenario": "source mutable class loan is reported as shared at an otherwise matching typed assignment",
       "expect": "REJECT",
       "host_mir_diagnostic": "E_LOAN_CENSUS"
+    },
+    {
+      "id": "RS-CAP-013",
+      "scenario": "source shared borrow is changed to mutable in both checker-originated evidence lists, while separately parsed original source still declares shared",
+      "expect": "REJECT",
+      "host_mir_diagnostic": "E_LOAN_CENSUS"
+    },
+    {
+      "id": "RS-CAP-014",
+      "scenario": "producer deletes scalar snapshot borrow from both lists although original source retains borrow site",
+      "expect": "REJECT",
+      "host_mir_diagnostic": "E_LOAN_CENSUS"
     }
   ],
   "strict_profile_evidence": {
@@ -322,13 +334,13 @@
     "compiler_census": {
       "repo": "atto-lang/atto-source.rs",
       "pr": 1628,
-      "head": "051859dc2f604d85f06e3c111aa8ce59091f6599",
-      "scope": "closed straight-line diagnostic class-local alias census; source AST borrow mutability matched against reported kind, typed IR independently enumerates alias presence",
-      "host_smt": "previous set equality 3 UNSAT + 2 SAT; authority kind 4 UNSAT + 2 SAT controls; abstract only",
+      "head": "a17762210588711f5b86a9a4e8c8081aca2e4179",
+      "scope": "closed straight-line diagnostic profile; separately parse original source before recording; compare statement count and source loan sites/kinds; independently enumerate typed class alias presence",
+      "host_smt": "set equality 3 UNSAT + 2 SAT; authority kind 4 UNSAT + 2 SAT; separate witness 3 UNSAT + 2 SAT; abstract only",
       "rust_execution": "NOT_EXECUTED",
       "guest_parity": "NOT_VERIFIED",
       "host_kind_model_cases": 1889568,
-      "limitation": "Typed IR alone erases source mutability. Independently authenticate the source AST and all actual graph facts before strict production admission."
+      "limitation": "Same parser implementation; independently retained source witness is not independent parser correctness, arbitrary graph/capture completeness or source-to-emission validation."
     }
   }
 }
