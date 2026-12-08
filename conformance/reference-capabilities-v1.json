@@ -362,6 +362,18 @@
       "scenario": "task capture name resolves to multiple enclosing declarations with identical type and mutability",
       "expect": "REJECT",
       "host_mir_diagnostic": "E_TASK_CAPTURE"
+    },
+    {
+      "id": "RS-CAP-023",
+      "scenario": "task capture references a name with ambiguous match payload, recovery, cleanup or telemetry binding identity",
+      "expect": "REJECT",
+      "host_mir_diagnostic": "E_TASK_CAPTURE"
+    },
+    {
+      "id": "RS-CAP-024",
+      "scenario": "suspending lambda parameter shadows a function-wide enclosing binding in the conservative capture profile",
+      "expect": "REJECT",
+      "host_mir_diagnostic": "E_TASK_CAPTURE"
     }
   ],
   "strict_profile_evidence": {
@@ -393,8 +405,8 @@
     "capture_shadowing": {
       "repository": "atto-lang/atto-source.rs",
       "pr": 1644,
-      "head": "3ca9af31065248f398df9282d4db9000e9c05fdb",
-      "scope": "conservative task desugaring guard; not a lexical resolver",
+      "head": "14ce89de151fd30602b0cbb92b23d5e72f8ed9ea",
+      "scope": "conservative flat capture profile rejects ambiguous outer names, nested shadowing, unmodelled pattern/cleanup/telemetry binders and suspending lambda parameter shadows",
       "rust_execution": "NOT_EXECUTED",
       "guest_parity": "NOT_VERIFIED"
     }
