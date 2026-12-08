@@ -4,18 +4,19 @@ function verify(){
  // Failures may occur before evaluation or after a temporary is acquired.
  const kinds=["copy","frozen","moved","unreadable","mutable-alias","affine-unproved"];
  const names=["a","b","a-b","__proto__"];
- function preflight(items,domain){
+ function preflight(items,domain,mutation){
   const keys=new Set();
   for(const i of items){
-   if(!["copy","frozen"].includes(i.kind)||keys.has(i.key)
-    ||(domain==="normalized"&&!/^[A-Za-z_][A-Za-z_0-9]*$/.test(i.key)))return false;
+   if((mutation!=="admit-forbidden-kind"&&!["copy","frozen"].includes(i.kind))
+    ||(mutation!=="admit-duplicate"&&keys.has(i.key))
+    ||(mutation!=="admit-raw-normalized-key"&&domain==="normalized"&&!/^[A-Za-z_][A-Za-z_0-9]*$/.test(i.key)))return false;
    keys.add(i.key);
   }
   return true;
  }
  function build(items,domain,failure,mutation="none"){
   let trace=[],live=[],drops=[],published=false;
-  if(!preflight(items,domain)&&mutation!=="skip-preflight")return {trace,drops,live,published};
+  if(!preflight(items,domain,mutation)&&mutation!=="skip-preflight")return {trace,drops,live,published};
   for(let j=0;j<items.length;j++){
    if(failure===2*j)break;
    trace.push(j);live.push(j);
@@ -32,8 +33,20 @@ function verify(){
   }
   return {trace,drops,live,published};
  }
+ // Independent finite-domain admission oracle: explicit classifications, pairwise
+ // label comparison, no shared regex, Set, or implementation preflight call.
+ function expectedAdmission(items,domain){
+  const allowedKinds={copy:true,frozen:true,moved:false,unreadable:false,"mutable-alias":false,"affine-unproved":false};
+  const normalizedLabels={a:true,b:true,"a-b":false,["__proto__"]:true};
+  for(let i=0;i<items.length;i++){
+   if(allowedKinds[items[i].kind]!==true)return false;
+   if(domain==="normalized"&&normalizedLabels[items[i].key]!==true)return false;
+   for(let j=0;j<i;j++)if(items[j].key===items[i].key)return false;
+  }
+  return true;
+ }
  function valid(items,domain,failure,r){
-  const admitted=preflight(items,domain);
+  const admitted=expectedAdmission(items,domain);
   const n=items.length;
   const count=!admitted?0:Math.min(n,Math.floor((failure+1)/2));
   const expected=Array.from({length:count},(_,i)=>i);
@@ -57,9 +70,12 @@ function verify(){
  }
  const witness=[{key:"a",kind:"copy"},{key:"b",kind:"frozen"},{key:"__proto__",kind:"copy"}];
  const mutations=[
- ["skip-preflight",[{key:"a",kind:"moved"}],2],
- ["publish-partial",witness,1],["wrong-drop-order",witness,3],["leak",witness,3]];
- for(const [m,i,f] of mutations)assert(!valid(i,"exact",f,build(i,"exact",f,m)),"undetected "+m);
+ ["skip-preflight",[{key:"a",kind:"moved"}],2,"exact"],
+ ["admit-forbidden-kind",[{key:"a",kind:"mutable-alias"}],2,"exact"],
+ ["admit-duplicate",[{key:"a",kind:"copy"},{key:"a",kind:"frozen"}],4,"exact"],
+ ["admit-raw-normalized-key",[{key:"a-b",kind:"copy"}],2,"normalized"],
+ ["publish-partial",witness,1,"exact"],["wrong-drop-order",witness,3,"exact"],["leak",witness,3,"exact"]];
+ for(const [m,i,f,d] of mutations)assert(!valid(i,d,f,build(i,d,f,m)),"undetected "+m);
  // Conversion requires complete statically proved key inventory and exact
  // identifier labels. This is a checked conversion, never a raw Map spread.
  let conversionCases=0;
