@@ -1,0 +1,116 @@
+# Unified define declarations v1
+
+**Status: owner-requested design target for unit, dimension and protocol; remaining spellings and semantics are recommendations for review. NOT_EXECUTED on compilers.** This is a declaration-family proposal, not a blanket change to reserved keywords or existing source grammar.
+
+## Grammar and identity
+
+`define [pub] Kind Name ...` introduces a named definition in its admitted lexical/module context. The existing kind-specific grammar is authoritative for old profiles: this proposal does not automatically admit braces, as/end, modifiers, type parameters or with blocks for every kind. Keep `declare` as a distinct declaration/signature without a definition where already admitted. Ordinary const/val/let bindings, import/export, spawn, new/make and expression literals need no define. Reserve new kind words contextually after define and admitted modifiers, not globally. Unsupported kind/suffix rejects; do not silently lower it to another kind.
+
+| Kind | Identity / meaning | Status |
+| --- | --- | --- |
+| class | nominal identity-bearing object | existing family |
+| actor | nominal isolated concurrent entity | existing family |
+| struct | nominal value type | existing family |
+| enum | nominal enumeration/tagged union | existing family |
+| trait | nominal reusable requirement/behavior contract | existing family |
+| interface | nominal member contract | existing family |
+| fnc | named routine | existing family |
+| type | transparent alias/type expression (proposed define wrapper) | target |
+| module | scoped declaration container | existing family |
+| namespace | name scope, no runtime object | contextual target; reconcile import rules |
+| supervisor | runtime-owned nominal supervision entity | existing target |
+| singleton | one instance per declared lifetime/scope, not global by assumption | contextual target; lifecycle unresolved |
+| macro | compile-time expansion definition | existing proposed feature |
+| marker | nominal tag | existing proposed feature |
+| brand | nominal structural-identity constraint | existing proposed feature |
+| capability | authority class, never grants authority | existing open RFC #572 |
+| record | transparent closed named structural shape | recommended |
+| tuple | transparent ordered tuple type shape | recommended |
+| map | transparent Map<K,V> specialization | recommended |
+| dimension | normalized compile-time dimensional identity/algebra | requested |
+| unit | named exact measurement scale relative to a dimension | requested |
+| protocol | nominal interaction contract with roles and states | requested |
+
+The table is an explicit initial allowlist, not proof of lexer support. `mtd` and `constructor` remain receiver/member-specific grammar; a new `define mtd` wrapper needs separate review. Array/List/Set/Vector/Pair/Entry/Option/Result/function-type aliases use define type initially. Service, resource, event, error, effect, annotation, model, test and operator are not automatically new declaration kinds; evaluate existing actor/enum/trait/macro/effect contracts first.
+
+## Structural declaration sugar
+
+Candidate syntax (not parser-certified):
+
+```atto
+define record Customer {
+    string name;
+    int age;
+    string email;
+}
+define tuple Coordinate (float, float);
+define map Headers <string, string>;
+define type Scores = Map<string, int>;
+
+const Customer c = .{name="Alex", age=32, email="alex@example.com"};
+const Coordinate p = .(10.5, 20.5);
+const Headers h = {"Accept" => "application/json"};
+```
+
+Records compare canonical named field shapes under existing record visibility, mutability, ownership, and brand rules. Field declaration order alone is not a nominal distinction; physical ABI layout remains separately defined. Duplicate fields reject. Tuples preserve arity/order, including explicit zero and singleton forms from unit-tuple-record-v3. In declarations the tuple parameter list is a tuple-type context; it is not a new anonymous expression rule. Map declaration is exactly a transparent specialization alias, not a new nominal runtime container, key-domain restriction, constructor or independent method namespace. All three alias identities expand before type checking and retain declaration provenance in the index; no implicit allocation, boxing, shape coercion, ownership conversion or structural-to-nominal conversion. Nominal differences require struct/class or an admitted brand. No attached methods/constructors on these aliases in v1; deliberate extension mechanisms require separate review. Generic aliases, recursive aliases and open Record syntax use existing or separately ratified type grammar; reject unresolved aliases and unguarded cycles.
+
+## Dimensions and units
+
+Candidate syntax:
+
+```atto
+define dimension Length;
+define dimension Time;
+define dimension Mass;
+define dimension Speed = Length / Time;
+define dimension Force = Mass * Length / Time^2;
+
+define unit meter : Length;
+define unit kilometer : Length = 1000 * meter;
+define unit centimeter : Length = meter / 100;
+define unit second : Time;
+define unit hour : Time = 3600 * second;
+define unit meters_per_second : Speed = meter / second;
+define unit kilometers_per_hour : Speed = kilometer / hour;
+```
+
+Root dimensions use resolved qualified identities, not bare strings. Derived dimensions normalize a finite exponent vector; rational exponent rules follow numerical semantics v1 (initial integer-power surface). Multiplication adds exponents, division subtracts, zero components disappear. Dimensionless is the empty vector, not the Unit type inhabited by (). A base unit without an initializer establishes the dimension's reference scale; additional base declarations require explicit coherent scale. Unit expressions are exact positive rational scales in a declared dimension, checked at compile time. Normalize aliases; reject cycles, zero/negative scale, dimension mismatch, invalid exponent, and unbounded coefficient/exponent work. Offset/log units (e.g. Celsius absolute versus temperature difference) need a separate affine/nonlinear contract; no silent treatment as multiplicative scales. No runtime registry or GC required. Representation is explicit via existing proposed Quantity<Dimension,Rep>; unit conversions preserve dimensional identity and require declared numeric rounding/overflow policy. No implicit suffix notation or expression-level unit multiplication admitted by this document.
+
+```atto
+// Illustrative type usage; constructor and conversion API not ratified here.
+define type Distance = Quantity<Length, decimal>;
+define type Velocity = Quantity<Speed, decimal>;
+```
+
+Examples: meter and kilometer are same dimension, distinct scales. Length/Time normalizes to Speed; Time/Time is dimensionless. 36 km/h equals 10 m/s in exact rational reference arithmetic. Addition of Length and Time rejects. A unit definition does not redefine the built-in Unit type, tuple or empty Record.
+
+## Protocols
+
+Candidate interaction-contract syntax for review, extending existing typed mailbox/session research (spec #525); not ordinary trait/interface method matching:
+
+```atto
+define protocol RequestReply {
+    role Client;
+    role Server;
+
+    initial AwaitRequest;
+    terminal Finished;
+
+    state AwaitRequest {
+        Client -> Server : Request => AwaitReply;
+    }
+
+    state AwaitReply {
+        Server -> Client : Response => Finished;
+        Server -> Client : Failure => Finished;
+    }
+}
+```
+
+Roles, messages, states and transitions are checked and resolved statically. This syntax is illustrative; arrow punctuation, role attachment to actor, projection, recursion and failure edges need grammar review. A protocol governs allowed communication order and role/state obligations; an interface governs available operations; a trait may supply behavior. A protocol has nominal identity and may reference existing message enum/struct/record definitions. Actor mailbox admission alone is not protocol completion. For verified profiles require initial/terminal state validity, declared roles/types/targets, deterministic transition selection, legal branching and projection, affine endpoint ownership where required, explicit cancellation/failure edges, stale incarnation fencing and bounded mailbox checks. Reject send/receive in wrong state, wrong role, wrong message type, use-after-terminal, ambiguous transitions and unknown effects; do not claim deadlock freedom without explicit assumptions and proof. Protocol version negotiation and migration require explicit compatibility, not silently reused identities. Runtime checks remain where external/untrusted messages cannot be statically proven. No new host permissions.
+
+## Integration and verification
+
+Reconcile with spec/01-source-and-syntax.md, spec/16-lexical-and-grammar-reference.md, spec/23-keyword-taxonomy-and-highlighting.md, language/unit-tuple-record-v3.md, language/numeric-semantics-v1.md, language/markers-brands-and-structural-identity-v1.md, capability RFC #572, protocol research #525, comparison contracts #484 (comparison protocols remain trait/interface witnesses, not automatically session declarations). Do not overwrite their grammar or evidence. Existing class/actor/struct syntax remains unchanged.
+
+Use a machine-readable registry for parser-contextual kind recognition and atto-index.rs declaration identity (kind, qualified symbol, canonical type/shape, source provenance, dependencies and profile). Add formatting round-trip, source spans, contextual identifier tests and negative unknown kind tests. Parser/index and typechecker changes first; backend lowering must preserve exact dimension/scale and protocol obligations. AOT requires normalized type metadata and no hidden runtime allocation; proof/evidence tiers distinguish parser, static checking, model, compiled guest and runtime. Require identical shared positive/negative fixtures and exact-head executed receipts across java, rs, llvm, net, cranelift, wasm, js, forge, and wasmtime (host, not separate compiler). All are NOT_EXECUTED for this declaration proposal.
