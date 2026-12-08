@@ -168,3 +168,24 @@ The [64-bit model](../formal/define-scalar-leaf-budget-v1.smt2) checks equivalen
 to a 65-bit sum, no wrap, monotonicity and inclusive bounds: 4 UNSAT and 2 SAT
 expected. Executed locally on Z3 4.13.3.0; hosted replay pending. No compiler
 execution or backend parity is inferred.
+
+## Candidate scalar byte layout (reference-only)
+
+Rust #280's staged ScalarAbiV1 assigns int/float size and alignment 8,
+bool size and alignment 1. Rust #1675 extends the candidate metadata to
+closed nested Record/Tuple DAGs, not a universal guest ABI. Preserve #277's
+canonical record names and source-initializer order separately, and #1651's
+admission budgets. Each direct child occurrence has its own relative offset;
+interned identity never shares value storage. Compute least aligned start
+at or above the preceding end, checked end, and final tail padding to the
+maximum alignment. Empty products have size zero and alignment one; zero
+size is not a nonzero storage or identity witness. Reject unsupported
+strings, maps, nominal values, malformed graph edges, overflow and totals
+above an inclusive explicit cap. No allocation, generated guest, address
+dereference, layout equivalence across targets or ownership proof is claimed.
+
+Local [independent oracle](../reference-checks/define-scalar-layout-v1.py):
+23,328 cases (10,090 admitted, 13,238 denied), four detected mutant families.
+[SMT model](../formal/define-scalar-layout-v1.smt2): 8 UNSAT, 3 SAT in Z3 4.13.3.0.
+The model covers one 64-bit alignment/size step with alignments 1 or 8, not
+an implementation refinement theorem. Hosted replay pending.
