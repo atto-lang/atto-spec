@@ -1,0 +1,29 @@
+name: Layout geometry verification
+on:
+  pull_request:
+    paths:
+      - 'verification/contracts/layout_geometry.*'
+      - '.github/workflows/layout-geometry.yml'
+  push:
+    branches: ['draft/contract-layout-geometry']
+permissions:
+  contents: read
+jobs:
+  geometry:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - run: |
+          set -eu
+          git rev-parse HEAD
+          rustc --version
+          rustc --test verification/contracts/layout_geometry.rs -o /tmp/layout
+          /tmp/layout
+          sudo apt-get update
+          sudo apt-get install -y z3
+          z3 --version
+          z3 -T:60 verification/contracts/layout_geometry.smt2 > /tmp/result
+          cat /tmp/result
+          printf 'unsat\nsat\n' > /tmp/expected
+          diff -u /tmp/expected /tmp/result
