@@ -290,6 +290,18 @@
       "scenario": "producer duplicates or invents an alias fact not present at that typed site",
       "expect": "REJECT",
       "host_mir_diagnostic": "E_LOAN_CENSUS"
+    },
+    {
+      "id": "RS-CAP-011",
+      "scenario": "source shared class loan is reported as mutable at an otherwise matching typed assignment",
+      "expect": "REJECT",
+      "host_mir_diagnostic": "E_LOAN_CENSUS"
+    },
+    {
+      "id": "RS-CAP-012",
+      "scenario": "source mutable class loan is reported as shared at an otherwise matching typed assignment",
+      "expect": "REJECT",
+      "host_mir_diagnostic": "E_LOAN_CENSUS"
     }
   ],
   "strict_profile_evidence": {
@@ -310,11 +322,13 @@
     "compiler_census": {
       "repo": "atto-lang/atto-source.rs",
       "pr": 1628,
-      "head": "5461706f1a040728370b0c681d67963cef869b7d",
-      "scope": "opt-in closed straight-line typed class-local alias census only",
-      "host_smt": "3 UNSAT, 2 SAT controls; abstract set equality",
+      "head": "051859dc2f604d85f06e3c111aa8ce59091f6599",
+      "scope": "closed straight-line diagnostic class-local alias census; source AST borrow mutability matched against reported kind, typed IR independently enumerates alias presence",
+      "host_smt": "previous set equality 3 UNSAT + 2 SAT; authority kind 4 UNSAT + 2 SAT controls; abstract only",
       "rust_execution": "NOT_EXECUTED",
-      "guest_parity": "NOT_VERIFIED"
+      "guest_parity": "NOT_VERIFIED",
+      "host_kind_model_cases": 1889568,
+      "limitation": "Typed IR alone erases source mutability. Independently authenticate the source AST and all actual graph facts before strict production admission."
     }
   }
 }
