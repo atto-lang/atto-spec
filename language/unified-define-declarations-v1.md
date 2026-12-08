@@ -114,3 +114,31 @@ Roles, messages, states and transitions are checked and resolved statically. Thi
 Reconcile with spec/01-source-and-syntax.md, spec/16-lexical-and-grammar-reference.md, spec/23-keyword-taxonomy-and-highlighting.md, language/unit-tuple-record-v3.md, language/numeric-semantics-v1.md, language/markers-brands-and-structural-identity-v1.md, capability RFC #572, protocol research #525, comparison contracts #484 (comparison protocols remain trait/interface witnesses, not automatically session declarations). Do not overwrite their grammar or evidence. Existing class/actor/struct syntax remains unchanged.
 
 Use a machine-readable registry for parser-contextual kind recognition and atto-index.rs declaration identity (kind, qualified symbol, canonical type/shape, source provenance, dependencies and profile). Add formatting round-trip, source spans, contextual identifier tests and negative unknown kind tests. Parser/index and typechecker changes first; backend lowering must preserve exact dimension/scale and protocol obligations. AOT requires normalized type metadata and no hidden runtime allocation; proof/evidence tiers distinguish parser, static checking, model, compiled guest and runtime. Require identical shared positive/negative fixtures and exact-head executed receipts across java, rs, llvm, net, cranelift, wasm, js, forge, and wasmtime (host, not separate compiler). All are NOT_EXECUTED for this declaration proposal.
+
+
+## Compatibility with the existing Verified Core profile (normative precedence)
+
+The already merged [Verified Core quantities v1](../proposals/verified-core-quantities-v1.md), [protocol declarations v1](../proposals/verified-core-protocol-declarations-v1.md), [local mailbox v1](../proposals/verified-core-protocol-mailbox-v1.md), and [standard measurement/refinement staging](../proposals/standard-measure-refinements-v1.md) remain authoritative for their bounded profiles. The unified registry is not a replacement. In particular, the following is the existing profile's source spelling, rather than the illustrative multiparty syntax above:
+
+```atto
+define dimension Time;
+define unit Second: Time;
+define unit Millis: Time = Second / 1000;
+
+define protocol Connection as
+    initial Disconnected;
+    Disconnected -> Connecting on connect(int timeout);
+    Connecting -> Connected on ready;
+    Connecting -> Failed on fail;
+    Connected -> Disconnected on disconnect;
+    terminal Failed;
+end
+
+pub fnc main() -> int { return 42; }
+```
+
+Existing quantity source forms include contiguous `5000<Millis>`, exact literal `.to_unit<Second>()`, explicit unit attachment in the separate staged #236 proposal, and same-dimension **same-scale** addition/subtraction. Do not erase a non-unit scale merely because dimensions cancel. The existing i64 profile rejects fractional conversions and out-of-range results; no automatic rounding or cross-scale addition. Its earlier-only resolution rejects cycles and duplicate bases, and its bounded budgets (128 declarations, 32 dimensions per unit, exponents -64..64, 256-bit reduced scale components) remain in force. The new rational model checks mathematical identities only, not bounded compiler admissibility: a reassociation whose intermediate expression exceeds the active limit cannot be accepted on the basis of algebraic equality. General derived dimension syntax and user-defined compound unit declarations require a versioned extension. Preserve the standard SI catalog names, case-sensitive symbols and affine-unit separation.
+
+For existing local protocols, preserve exactly one initial state, known terminal states without outgoing application edges, unique (source state, message tag) transitions, consistent ordered typed payloads, and the established limits (64 protocols/file, 128 states and 256 edges/protocol, 16 fields/edge). Do not change wire fingerprints, ordinal ordering, or actor-incarnation authority. The new role/state braces example is a proposed multiparty extension; it does not replace the existing `as/end` graph or certify projection, cancellation, handlers, or runtime dispatch.
+
+Conformance overlap: [derived SI corpus #749](https://github.com/atto-lang/atto-platform-conformance/pull/749) covers checked bounded arithmetic and [typed quantity bindings #606](https://github.com/atto-lang/atto-platform-conformance/pull/606) covers the bounded binding profile. Consume their fixtures and preserve their evidence. The new declaration reference covers registry identity, normalized vectors, exact rational conversion composition and bounded role-aware trace admission only. No previously executed receipt is assigned to a new declaration spelling.
