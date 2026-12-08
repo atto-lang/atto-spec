@@ -230,5 +230,64 @@
       "forge",
       "js"
     ]
+  },
+  "strict_profile_cases": [
+    {
+      "id": "RS-CAP-001",
+      "scenario": "local Box created from live Ref in same actor and domain; owner writes only after all derived read views end",
+      "expect": "ACCEPT",
+      "scope": "strict candidate"
+    },
+    {
+      "id": "RS-CAP-002",
+      "scenario": "direct Box view from local or frozen authority into a different actor or domain",
+      "expect": "REJECT",
+      "host_mir_diagnostic": "E_CAP_LOCAL_VIEW_REQUIRED"
+    },
+    {
+      "id": "RS-CAP-003",
+      "scenario": "direct Tag view into different actor or domain without separate identity protocol",
+      "expect": "REJECT",
+      "host_mir_diagnostic": "E_CAP_LOCAL_VIEW_REQUIRED"
+    },
+    {
+      "id": "RS-CAP-004",
+      "scenario": "loop preserves exact entry state including issued-handle history",
+      "expect": "ACCEPT"
+    },
+    {
+      "id": "RS-CAP-005",
+      "scenario": "loop consumes or reissues an owner without restoring exact entry state",
+      "expect": "REJECT",
+      "host_mir_diagnostic": "E_CAP_MIR_JOIN_UNPROVEN"
+    },
+    {
+      "id": "RS-CAP-006",
+      "scenario": "unreachable cyclic block is not omitted from submitted MIR",
+      "expect": "REJECT",
+      "host_mir_diagnostic": "E_CAP_MIR_UNREACHABLE"
+    },
+    {
+      "id": "RS-CAP-007",
+      "scenario": "parent view ends but a derived Box still reads the same owner",
+      "expect": "REJECT_OWNER_WRITE",
+      "host_mir_diagnostic": "E_CAP_BOX_VIEW_ACTIVE"
+    }
+  ],
+  "strict_profile_evidence": {
+    "note": "Proposed shared targets. Host MIR diagnostics are not yet ratified source diagnostic strings. No parser or backend certification. A backend without this capability profile must reject before emission; unsupported is not a parity pass.",
+    "borrow_checker_pr": 99,
+    "host_mir_head": "18792ab4629c918067d75ad7a2a5120cf7cdb109",
+    "backend_status": {
+      "java": "NOT_VERIFIED",
+      "rs": "NOT_VERIFIED",
+      "llvm": "NOT_VERIFIED",
+      "net": "NOT_VERIFIED",
+      "wasm": "NOT_VERIFIED",
+      "wasmtime": "NOT_VERIFIED",
+      "cranelift": "NOT_VERIFIED",
+      "forge": "NOT_VERIFIED",
+      "js": "NOT_VERIFIED"
+    }
   }
 }
