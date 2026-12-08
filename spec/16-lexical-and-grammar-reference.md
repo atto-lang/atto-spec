@@ -8,9 +8,36 @@ Sources are the Java lexer and `docs/grammar.ebnf` (Oreslang v0.6) in `oreslang-
 
 - Source files are UTF-8. New source uses `.atto`, and legacy source uses `.ores`.
 - Identifiers and keywords are case-sensitive.
-- An identifier starts with a letter or `_` and continues with letters, digits or `_`. The Java lexer accepts any Unicode letter. Whether every backend must do the same is open (S-22).
+- An identifier starts with a letter or `_` and continues with letters, digits or `_`. **TARGET (Unicode identifier minimum, 2026-11-26):** every compiler must accept basic Greek letters α–ω (including final sigma ς), Α–Ρ and Σ–Ω, and Unicode Han-script letters (including Chinese Hanzi and Japanese Kanji, supplementary-plane ideographs and compatibility ideographs classified as letters), plus 〇 (U+3007), at the start or continuation of ordinary identifiers. The reserved keyword set and case-sensitive name resolution are unchanged. Greek and Han names are ordinary variables, not implicit constants, operators or transliterations. This is a minimum, not a limit on existing Unicode support. The full Unicode identifier profile, Unicode version, normalization, and confusable policy remain open under S-22.
+
+### Greek and Han identifier parity acceptance
+
+```atto
+define fnc int greek_sum(int φ, int π) {
+    let int ε = 30;
+    let int ρ = 40;
+    return φ + π + ε + ρ;
+}
+```
+
+Calling `greek_sum(10, 20)` must return 100. Conformance must also exercise Greek local and parameter names with digits, underscores and ASCII letters (e.g. `ρ2`, `ε_value`, `xφ`), case-sensitive distinct bindings (`φ` and `Φ`), and visually similar distinct names (`ρ` and Latin `p`). Unbound names must reject, and existing source-control/bidi rejection must remain intact. A Greek identifier alone must not require guest heap allocation, runtime Unicode decoding, reflection, or a JIT; debug and ABI metadata may retain names when necessary. Do not change quoted or unquoted Symbol literal rules, introduce implicit aliases, or reserve Greek or Han letters as operators. Compiler-backed guest execution and negative tests on the exact revision are required before claiming backend parity.
 - `//` starts a line comment. `/* ... */` is a block comment, and block comments nest.
 - **TARGET (decided, 2026-11-14):** block comments nest at most 128 deep. Opening a 129th level is a compile error, reported as `block comment nesting exceeds 128`, before parsing. Java, .NET and LLVM main all enforce this limit with that wording (LLVM via oreslang-source.llvm#1251, merged 2026-11-15, with fixtures at depth 128 accepted and 129 rejected).
+
+Han acceptance additionally requires executing a guest function such as:
+
+```atto
+define fnc int 合計(int 数量, int 價格) {
+    let int 結果 = 数量 * 價格;
+    return 結果;
+}
+```
+
+`合計(3, 7)` returns 21. Test simplified/traditional characters (`价格`, `價格`), Japanese Kanji (`変数`, `結果`), supplementary ideograph `𠮷` (U+20BB7), and mixed ASCII/Han names. Distinct spellings remain distinct; no automatic simplified/traditional conversion, case folding, or compatibility folding. No extra guest storage solely for an identifier. Hiragana and Katakana are not decided by this minimum.
+
+### Unicode Boolean negation (TARGET)
+
+`¬` (U+00AC) is a prefix Boolean NOT operator with exactly the same typing, precedence, evaluation count, and result as unary `!` (and `not` wherever supported). `¬true` is false, `¬false` is true, `¬¬b` is b, and `¬a && b` means `(¬a) && b`. An operand must be Boolean; no integer truthiness, bitwise complement, postfix or infix form, or composite `¬=` / `¬eq` is introduced. Keep `!=`, `!eq`, ownership bangs, and exception bangs separate. Lex the original character as a distinct source spelling and map it only in unary-expression parsing to the existing typed NOT operation. Comments and strings retain the original character. No runtime Unicode processing or allocation is required for this operator. Verify guest execution, precedence, side-effect evaluation exactly once, invalid operand rejection, and unchanged legacy operator boundaries.
 
 ## Canonical exceptional bang keywords (target)
 
@@ -50,7 +77,7 @@ Some of these are narrower than the table suggests:
 | Exclusive mutable loan | `borrow! mut value` | `rt borrow mut value`, `rt mut borrow value` |
 | Share/freeze admission | `share! value` | `rt share value` |
 
-These are parser-contextual **operator forms**, not new reserved words. The parser recognizes adjacent word and `!` only in a valid prefix-expression or parameter-ownership context. No whitespace or comment between verb and `!`; never consume `!=` or `!eq` as a suffix. The operand can immediately follow the bang; formatters emit the bang forms with one separating space. `copy!!` is one deep-copy operator, not shallow copy followed by logical NOT. Legacy aliases have identical typed ownership checks, diagnostics and lowering. Do not add `ref!`, `deref!` or `unref!`; `rt ref`, `rt deref` and `rt unref` remain separate checked-handle operations pending a separate decision.
+These are parser-contextual **operator forms**, not new reserved words. The parser recognizes adjacent word and `!` only in a valid prefix-expression or parameter-ownership context. No whitespace or comment between verb and `!`; never consume `!=` or `!eq` as a suffix. The operand can immediately follow the bang; formatters emit the bang forms with one separating space. `copy!!` is one deep-copy operator, not shallow copy followed by logical NOT. Legacy aliases have identical typed ownership checks, diagnostics and lowering. Do not add `ref!`, `deref!` or `unref!` as unconditional aliases in this generic ownership grammar. The separate [Pointer<T> v1 profile](../language/pointer-aot-safety-v1.md) admits these contextual operators only with a proven borrowed-local Pointer<T> authority; they then use the same typed effects as `rt ref`, `rt deref` and `rt unref`. Unsupported or ambiguous contexts reject. Keep unary address-of and dereference forbidden; binary arithmetic and bitwise operators remain unchanged.
 
 Ownership prefix operations bind at unary precedence; postfix member/index access binds more tightly (`borrow! foo.bar` borrows that place, while `copy! a + b` copies `a`). The legacy `mut borrow!` normalizes to `borrow! mut`; duplicate qualifiers reject. `borrow!mutfoo` borrows the identifier, not a mutable `foo`. `block { statements }` is the explicit nested lexical scope; the checked-handle profile requires all-path cleanup and a nonescaping loan. See [checked-handle call-loan profile](../language/checked-handle-call-loans-v1.md).
 
@@ -59,6 +86,20 @@ Ownership prefix operations bind at unary precedence; postfix member/index acces
 Keywords may also be described linguistically as nouns (e.g. `actor`), relational verbs (e.g. `implements`), adjectives (e.g. `pub`), or execution qualifiers (e.g. `suspends`). These analogies are for readers and editor tooling, not additional syntax rules. The proposed taxonomy, semantic scopes, reserved-versus-contextual distinctions, and conformance gates appear in [chapter 23](23-keyword-taxonomy-and-highlighting.md).
 
 **The historical 93-word inventory remains authoritative for its cited revisions; the two explicitly staged target additions are not historical observations.** The taxonomy does not make TARGET spellings reserved or prove that any backend accepts them.
+
+## Enum-pattern arm syntax — TARGET (not certified)
+
+The canonical enum syntax is `define enum Name { Variant, Data { field: Type } }`. Match arms begin with contextual `on` and use unqualified variants when the scrutinee's enum is known: `do match msg over on Run { job_id } as r -> { ... } end`. `as r` names a scoped readonly view of the entire narrowed variant, not a copied payload. A prefix dot such as `.Run` is not canonical. A qualified `EnumName.Run` may resolve ambiguity. Field-level renaming such as `job_id as j` remains deferred. See [chapter 27](27-typed-enum-pattern-aliases.md). The keyword inventory above is the observed Java lexer, **not** proof of target support.
+
+**Target scoped-resource grammar (`using`):** AttoLang already designates
+`using` as a language keyword. Its accepted `using expression as identifier
+{ ... }` spelling is now required by the first-class resource-scope target in
+[chapter 03](03-functions-and-effects.md#existing-using-keyword-deterministic-scoped-resources-v1-target).
+The historical Java lexer keyword table above is the earlier audited snapshot
+and does **not** by itself establish that this new form parses in the cited
+compiler revisions. Add `using` to lexer/parser/compiler tests and formatter
+round-trip cases per backend; do not treat documenting a target as tested
+lexical support.
 
 ## Literals
 
@@ -92,7 +133,7 @@ Historical v0.6 operator table (not current target precedence; see the operator 
 | Unary | `!` `-` `+` `await` `&` `&mut` `readch` `writech` | Prefix |
 | Postfix | call, `.member`, `[index]` | Left |
 
-- `eq` and `neq` are the canonical comparisons. `==` and `!=` are accepted aliases.
+- `eq` and `neq` are the canonical comparisons; contiguous `!eq` is accepted. The legacy profile accepts `==` and `!=` as value aliases. The Java strict Atto profile rejects both tokens rather than interpreting them as identity. Profile selection is explicit; see the [Java reference baseline](../language/java-reference-baseline-v1.md).
 - `is` tests identity. Type tests use `is type`, as in `if animal is type Dog dog then`.
 - Inside an `if` or `while` condition, `,` means AND and `|` means OR, and comma binds tighter.
 - **SUPERSEDED TARGET (2026-11-14):** the former Boolean `^^` proposal is historical. The 2026-11-20 owner decision reserves `^^` for integer XOR; Boolean XOR uses `Xor(bool,bool)`. Boolean `&&` and `||` retain strict bool operands and left-to-right short circuit. See [operator contract](../language/bitwise-and-stream-operators-v1.md).
@@ -122,6 +163,14 @@ All three body families are supported for return-first declarations: `{ ... }`, 
 See [normative return-first contract](https://github.com/atto-lang/atto-spec/blob/main/language/return-first-and-begin-callables-v1.md). Backend support and tests require independent evidence.
 
 The [logical punctuation fixture registry](../contracts/logical-punctuation-v1/contract.json) follows the current target, not the historical v0.6 table. `Xor` is an eager call, not an infix precedence tier; `&&` binds more tightly than `||`.
+
+## Conditional form boundaries (TARGET)
+
+Use `do if ... then ... fi` or `if ... { ... }` for imperative code. The bare keyword-delimited form requires a value-producing else arm. `ifnot`/`unless` invert the initial bool only, with identical delimiter and type rules. The separately gated v2 conditional arm block permits final arm-local return; ordinary statement return remains callable-local. See [conditional grammar](27-value-conditionals-and-do-if.md) and [v2 extension](27-conditional-expression-modes.md). Preserve the historical lexer inventory and all existing callable forms.
+
+## Explicit lifetime argument syntax (target)
+
+Named lifetime parameters use `lt! a` (alias `lifetime! a`), with `lt=a` as a named type argument in supported borrow types. Lifetime names use their own type-level namespace; reject unbound, positional and apostrophe lifetime syntax. These forms do not change checked-handle spelling, ordinary arithmetic or boolean operators. See [lifetime design](27-inferred-lifetimes.md).
 
 ## Function forms
 
@@ -173,6 +222,10 @@ Only the first two forms run on free functions today. See [chapter 19](19-observ
 
 **PROPOSED** formatter rule: the formatter keeps the form the author wrote and does not rewrite one into another.
 
+### Zero-arity lambda expressions
+
+In expression-start position, `-> expression`, `-> { statements; }`, `|| { statements; }`, and `{ -> statements; }` denote zero-parameter lambdas. Infix arrows and boolean OR retain their existing grammar. `const v = -> "foo";` infers the callable result type; `const ((). -> String) v = -> "foo";` groups the explicit callable type. See [normative lambda grammar](../language/lambda-return-types-v1.md#zero-arity-lambda-shorthand-393).
+
 ### Candidate comma and inline lambda forms
 
 The versioned comma-body candidate is documented in [chapter 03](03-functions-and-effects.md#comma-callable-bodies-versioned-candidate). In the existing profile `::` remains a header delimiter, including after return-first effects. In a separately admitted profile, name-first `-> T :: ... end` sequences top-level comma items and returns its final expression; unmarked semicolon bodies require explicit return. Reject empty/trailing items, terminal declarations in non-void bodies and ambiguous inline argument commas.
@@ -190,6 +243,12 @@ See [static binding type queries](../language/return-binding-type-query-target-v
 ## Typed local constant syntax (target)
 
 `T name = expression;` and `const T name = expression;` are equivalent typed local constants; `const name: T = expression;` is the type-right form. A runtime initializer cannot silently become `val`. `const mut` is explicit, and bare `mut T name` is rejected in this local grammar. Fields and contextual pattern bindings are separate. See [chapter 27](27-implicit-const-and-const-mut.md).
+
+## Byte and bit patterns (TARGET, not parser-supported today)
+
+See [chapter 27](27-aot-overloads-nested-and-binary-patterns.md#31-byte-sequence-and-bit-sequence-patterns-target) for the normative intended `match` syntax. In *pattern position only*, `bytes[71, 69, 84 | tail]` tests a byte prefix and `bits[1, 0, 1 | tail]` tests MSB-first individual bits. `|` introduces a tail only in these brackets, never bitwise OR. `bytes[]` / `bits[]` are exact empty-sequence patterns. A bracket's meaning is determined by its syntactic role: `on bytes[3]` matches exactly one byte with value 3, whereas `packet { payload: bytes[3] }` captures a three-byte segment. `binary { ... }` and `packet { ... }` use typed field/length patterns, not positional byte elements. The frontend must build distinct AST nodes and must not rewrite ordinary value expressions or type shapes based on whitespace.
+
+**Current backend status:** Java `parsePattern()` explicitly rejects `[` list patterns; the new `bytes[...]`, `bits[...]`, `binary { ... }` and `packet { ... }` forms remain TARGET until real parser/type/borrow/lowering support is delivered. The Node reference tests are not execution evidence. Literal `0xNN` source notation likewise remains outside currently accepted Java/LLVM lexical grammar; use decimal bytes in canonical target fixtures.
 
 ## Statements and semicolons
 

@@ -74,7 +74,7 @@ qualified_name = identifier, { ".", identifier } ;
 builtin_name = ("core" | "alloc" | "std"), ".", identifier ;
 ```
 
-Disambiguation: a comma-separated namespace list requires the explicit `namespace` keyword; untyped comma lists are legacy selective imports. A bare single namespace selector can be dotted. Compatibility star-as always binds a source's public export view. Strings are static literals, no interpolation or computed imports. Semicolons follow existing source grammar. Built-in units remain flat in this amendment; nested exported namespaces inside a unit are not new library units. `use namespace` and `use default namespace` remain distinct optional first source headers; `using` is a resource scope, not import.
+Disambiguation: a comma-separated namespace list requires the explicit `namespace` keyword; untyped comma lists are legacy selective imports. A bare single namespace selector can be dotted. Compatibility star-as always binds a source's public export view. Strings are static literals, no interpolation or computed imports. Semicolons follow existing source grammar. Built-in units remain flat in this amendment; nested exported namespaces inside a unit are not new library units. The [namespace modes v2 amendment](namespace-modes-v2.md) governs the five source-header spellings: named (including explicit numeric default(N)), default/file/omitted (file-local), and folder; `using` is a resource scope, not import.
 
 ### 2.1 Mixed-kind selectors with explicit delimited groups
 
@@ -163,12 +163,13 @@ use namespace network.http;
 
 import pkg.network.http;    // current package's logical export hierarchy
 import pkg.config;
-import super.config;        // parent namespace
-import super.super.config;  // grandparent
+import parent.config;       // parent namespace
+import super.config;        // equivalent spelling
+import parent.parent.config; // grandparent
 import self.utils;          // current namespace
 ```
 
-The contextual roots pkg, self and super are namespace paths only in this import grammar; pkg followed by a string remains the external dependency selector. Root paths use the pinned current package's declared namespace graph, not a physical directory walk. They do not modify the separate pkg:: / imports:: callable lookup semantics. self/super require an explicit or derived source namespace; no invented implicit namespace for headerless units. Reject traversal above package root. Apply existing same-package and private visibility rules; no access to another package via super. Do not treat a group self leaf as a lexical self root.
+The contextual roots pkg, self, parent and super are namespace paths only in this import grammar; pkg followed by a string remains the external dependency selector. [Namespace modes v2](namespace-modes-v2.md#relative-namespace-references-proposed-parent-spelling) defines tagged named/derived, folder and file-local parent anchors. Parent and super are equivalent, repeatable leading ancestor components. Resolve only through the pinned logical graph, not a filesystem walk or implicit aggregation; a file-local source may navigate through its verified containing-folder anchor but never gains membership. Pathless virtual units cannot ascend. Reject traversal above package root, absent targets and unauthorized visibility. Do not modify pkg:: / imports:: callable lookup or treat a group self leaf as a lexical self root.
 
 ```atto
 import pkg '@atto-lang/network/http';
@@ -183,14 +184,14 @@ direct_import = [ mixed_kind ], direct_tree ;
 direct_tree = direct_path, [ "as", qualified_name ]
             | direct_path, ".", import_group ;
 direct_path = import_root, { ".", identifier } ;
-import_root = identifier | "pkg" | "self" | "super" ;
+import_root = identifier | "pkg" | "self" | "parent" | "super" ;
 import_group = "{", group_leaf, { ",", group_leaf }, [ "," ], "}" ;
 group_leaf = [ mixed_kind ], ( direct_tree | "self", [ "as", identifier ] ) ;
 ```
 
-This is a target grammar sketch: parser must distinguish a terminal dot followed by a group from a dotted identifier; repeated super components are contextual only at the root, and self as a group leaf is special. Typed group prefixes are not required: specify kinds on individual leaves. Reject use as the import verb and :: as an import-path separator. Validate all new names before publishing bindings; duplicate explicit declarations and ambiguous automatic candidates follow sections 5–6.
+This is a target grammar sketch: parser must distinguish a terminal dot followed by a group from a dotted identifier; repeated parent/super components are contextual only at the root, and self as a group leaf is special. Typed group prefixes are not required: specify kinds on individual leaves. Reject use as the import verb and :: as an import-path separator. Validate all new names before publishing bindings; duplicate explicit declarations and ambiguous automatic candidates follow sections 5–6.
 
-Additional NOT_EXECUTED acceptance cases: mixed lists (equivalent outer parentheses, brackets and explicit undelimited lists, kind-first and kind-inside groups using either delimiter independently, mixed delimiters, singleton groups, parenthesized x/y/z module group, explicit repeated kinds, no cross-item inheritance, aliases, wrong-kind, mismatched delimiters, malformed and excessive-nesting negatives), all source domains, duplicate names and no partial binding; direct leaf inferred/typed kind, nested group expansion, self leaf aliases, current/parent/grandparent lookup, root escape and headerless negative, external suffix ambiguity and no discovery, cyclic alias graph, private exports, invalid/empty groups, trailing comma behavior, and flattened-star denial. Compare equivalent from/direct/group/mixed guests and formatter round-trips at exact compiler heads.
+Additional NOT_EXECUTED acceptance cases: mixed lists (equivalent outer parentheses, brackets and explicit undelimited lists, kind-first and kind-inside groups using either delimiter independently, mixed delimiters, singleton groups, parenthesized x/y/z module group, explicit repeated kinds, no cross-item inheritance, aliases, wrong-kind, mismatched delimiters, malformed and excessive-nesting negatives), all source domains, duplicate names and no partial binding; direct leaf inferred/typed kind, nested group expansion, self leaf aliases, current/parent/grandparent lookup, root escape, pathless file negative, file-local folder-anchor lookup, parent/super equivalence, external suffix ambiguity and no discovery, cyclic alias graph, private exports, invalid/empty groups, trailing comma behavior, and flattened-star denial. Compare equivalent from/direct/group/mixed guests and formatter round-trips at exact compiler heads.
 
 ### 2.3 Equivalent built-in namespace spellings and exact binding sets
 
@@ -230,7 +231,9 @@ import namespace http, http3, c from pkg '@org/project/package';
 import namespace c from pkg '@org/project/package/a/b/c';
 ```
 
-Illustrative proposed .atto.pkg.toml extension (schema to be reconciled with the actual package manager before implementation):
+### 3.1 Namespace manifest contract
+
+The package root contains `.atto.pkg.toml`. Keep the existing `[package]` name/version table and extend it with optional `[namespaces]` and `[exports]` tables:
 
 ```toml
 [package]
@@ -238,15 +241,32 @@ name = "@org/project/package"
 version = "1.0.0"
 
 [namespaces]
-c = "src/a/b/c/"
+c = "src/a/b/c.atto"
 http = "src/network/http/"
-http3 = "src/network/protocols/http3/"
+http3 = "src/network/protocols/http3/namespace.atto"
+"network.tools" = "src/tools.atto"
 
 [exports]
-"a/b/c" = "src/a/b/c/"
+"a/b/c" = "c"
+"network/http" = "http"
 ```
 
-Namespace paths map to declared public namespace export tables, not every file in a directory. Public subpaths must be expressly exported; path traversal, symlink escapes, private modules and ambiguous/missing exports fail closed. Resolve public namespace by exact selector first; for a dotted requested binding, a final-component match is permitted only if unique in the manifest (e.g. `std.http` binding selecting exported `http`). If no such selector exists, allow a matching natural package basename to bind its root public tree; an explicitly exported subpath or direct source supplies one static namespace view and may be bound under any valid requested name. For other renaming use `as`. Never silently select a different namespace or invent exports. This exact-match/final-component/root selection rule is a draft implementation clarification, subject to review. The manifest and lockfile pin package identity, version, source digest and dependency graph. No implicit re-export.
+- `[namespaces]` keys are exact public logical namespace names, case-sensitive; quote dotted names so TOML does not interpret them as nested keys. Values are canonical package-relative .atto entry files. A trailing slash is shorthand for exactly `namespace.atto` within that directory (e.g. `src/network/http/namespace.atto`); no enumeration, globbing, filename inference or implicit exports. That provider must declare the exact namespace name (explicit or deterministically derived) and publish members using their normal visibility rules. One provider cannot own two distinct manifest namespaces.
+- `[exports]` maps a quoted public slash subpath to a declared namespace key, not a filesystem path. Multiple subpaths may intentionally refer to the same namespace identity. Dangling targets, duplicate keys/tables, invalid/reserved identifiers, traversal, symlink escapes, hidden/internal paths and undeclared subpaths fail closed. A manifest is metadata, not authority to access private members or compiler-owned capabilities.
+- Manifest resolution is independent of working directory, import order, and incidental layout. The package identity and version, manifest bytes, and every reachable original source file must be pinned by the authenticated lock for frozen dependency compilation. A transformed source edge never substitutes for checking the original source digest.
+- Resolve public namespace by exact selector first; for a dotted requested binding, a final-component match is permitted only if unique in the manifest. If no selector exists, allow a matching natural package basename to bind the root public tree if declared. An explicitly exported subpath or direct source supplies one static namespace view and may be bound under any valid requested name. Other renaming uses `as`. Never silently select another namespace or invent exports.
+- Shorthand namespace selection: `import http from pkg '@org/project/package/network/http';` and `import namespace http from pkg '@org/project/package/network/http';` must select the identical namespace when authenticated manifest metadata unambiguously declares that export as a namespace. The same rule applies to a package-root namespace selector and homogeneous lists (e.g. `import http, http3, c from pkg '@org/project/package';`). Never infer kind from a filename, directory name or member usage. In the full typed resolver, ambiguity across kinds requires an explicit kind. A namespace-only backend must not guess the kind of any unrepresented export.
+- Candidate Rust host resolver profile (backend verification tracked separately): bounded strict TOML subset (8 KiB, up to 64 namespace and 64 subpath entries, ASCII strings, no escapes/arrays/inline tables); natural or qualified namespace selections, explicit or shorthand, including homogeneous comma lists within the selected local package and its explicit subpaths. Scoped names require three components; existing unscoped manifests remain supported. A root selector first matches the exact manifest key, then (only for dotted selectors) a unique final component; a subpath selects its declared canonical namespace independently of the local binding. An explicit `as` alias replaces the requested binding. Examples:
+
+```atto
+import http as web from pkg '@org/project/package';
+import namespace http as api.v1 from pkg '@org/project/package/network/http';
+import network.http from pkg '@org/project/package';
+import network.tools from pkg '@org/project/package';
+```
+
+The candidate guest linker lowers direct namespace calls to canonical source-owned identities; aliases and synthetic prefixes are not values. It conservatively rejects local shadowing, object-member lookalikes, duplicate/overlapping bindings, multiple providers with the same leaf, and mixing non-natural manifest bindings with legacy import clauses. These are implementation limitations, not general language prohibitions. Root-tree imports, other declaration kinds, external package acquisition and dependency graph linking need further backend support and must reject unsupported forms rather than downgrade to local lookup.
+
 
 ## 4. URL dependencies
 

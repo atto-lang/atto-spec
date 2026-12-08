@@ -22,3 +22,6 @@ jobs:
           test "$(git rev-parse HEAD)" = "$EXPECTED"
       - name: Run source-free normative typing oracle
         run: node --test tests/nested-wrapper-contract.test.mjs
+      - name: Execute bounded Record delimiter/capture reference when present
+        if: hashFiles('conformance/record-capture-delimiter-model.mjs') != ''
+        run: node conformance/record-capture-delimiter-model.mjs

@@ -23,6 +23,10 @@ val result = await work
 
 `do nb { ... }` explicitly discards a Task handle but not its supervision obligation. A Task has a structured parent, may be cancelled, and must not capture mutable actor state or escaping stack borrows. `await task` joins its result; a Task is not an actor and has no default mailbox.
 
+## TaskFuture and inline task target
+
+The [typed task contract](../language/typed-task-payload-sync-v1.md) and [TaskFuture control contract](../language/task-future-control-v1.md) refine historical task spellings: independently scheduled `task<T>` produces `TaskFuture<T>`, with one ownership-consuming result projection to `Future<T>`; `sync task<T>` produces T inline on the caller thread, with no fabricated child. The historical `nb` task spelling above is separately versioned migration syntax. A potentially migrating inline continuation must reject; never park a carrier to implement same-thread execution. All retirement and ownership gates remain mandatory. This is a target, not portable guest evidence.
+
 ## Channels, select and backpressure
 
 ### Channel wait modes and result discard
@@ -39,7 +43,7 @@ logical task**, never blocking the underlying actor/scheduler worker.
 | `nb readch ch` | `Future<T>` | Atomically register a pending read and return immediately |
 | `nb writech ch, value` | `Future<void>` | Atomically register a pending write and return immediately |
 | `try readch ch` | `Option<T>` | Return `None`, **without registering** |
-| `try writech ch, value` | `bool` | Return `false`, **without registering** |
+| `try writech ch, value` | `TryWriteResult<T>` | Return `Accepted`, `Full(original)` or `Closed(original)` **without registering** |
 | `do readch ch` | `void` statement | Exactly `readch`, but discard the received value |
 | `do writech ch, value` | `void` statement | Exactly `writech`, but discard the unit result |
 
@@ -71,29 +75,9 @@ across a channel suspension. Callers must have a checked suspension effect or
 a verified resumable task path; a legacy direct evaluator that cannot resume
 must fail closed rather than park an actor worker.
 
-### Channel shift-operator shorthand (TARGET, NOT IMPLEMENTED)
+### Directional channel shorthand (target)
 
-`<<` and `>>` are **already integer shift operators** in the Java source
-compiler. Channel overloading must therefore be type-directed, never an
-unconditional parser rewrite or an accidental bitwise fallback.
-
-Proposed contextually typed statement aliases (pending separate compiler
-implementation and executable conformance fixtures):
-
-```atto
-output << payload;       // writech output, payload; may suspend
-input >> mutable_slot;   // readch input, then assign into a writable lvalue
-```
-
-Only a statically known `Channel<T>` (or a specifically admitted directional
-channel capability) on the left qualifies. `<<` requires a `T`-compatible
-payload. `>>` requires an addressable, mutable, `T`-compatible lvalue on the
-right; do not evaluate it as an arbitrary value expression or mutate it before
-the read commits. Numeric operands retain ordinary integer-shift semantics.
-Invalid or ambiguous operand combinations must fail at compile time. Both
-channel aliases inherit the same suspension, closure, cleanup and ownership
-rules as plain `writech`/`readch`, not `nb` or `try`. Until this lowering
-is verified, use the explicit channel keywords.
+The historical Java numeric double-angle shift and existing-local assignment forms are migration-only observations. The current [directional I/O contract](../language/io-direction-shorthand-v1.md) governs: source >> val item and val item << source bind one checked read, and sink << value performs one checked write. Integer shifts use the separately specified triple-angle operators. Keep read/write checked outcomes, capability, suspension and ownership checks; do not infer a continuous pipe or unchecked reassignment. See [prefix/postfix read contracts](../language/postfix-channel-read-expression-v1.md). Backend-specific lowering still needs compiled evidence.
 
 ### Conformance gates
 
@@ -107,7 +91,7 @@ is verified, use the explicit channel keywords.
 - Cancellation versus admission, closing/teardown versus resume, quota
   exhaustion and fairness under adversarial schedules
 - Reject `do nb` silent Future discard and suspend-across-critical-loan;
-  preserve integer `<<`/`>>` until type-directed channel lowering is proven
+  preserve legacy integer-shift behavior only in its explicitly selected migration profile
 - Record backend-specific fixture and CI run links; parser-only acceptance
   never counts as runtime parity
 
@@ -121,22 +105,103 @@ blob SHAs and three relevant test files (319 pinned paths including `pom.xml`).
 passed 14 JVM guest/channel tests (6 new, 8 existing) with zero
 failures, errors or skips. The production compiler change is **in review,
 not merged**; the run was focused rather than full-repository, Native Image
-AOT or multi-backend conformance. Channel `<<`/`>>` remains
-**TARGET / NOT IMPLEMENTED**, tracked by
-[issue #3171](https://github.com/ores-truffle-oreslang/oreslang-source.java/issues/3171).
+AOT or multi-backend conformance. Channel `<<`/`>>` I/O statements (`sink << value;`, `source >> val name;`,
+`val name << source;`) are implemented on Java (atto-source.java 12ded133d8, desugared
+to exactly `writech`/`readch`); LLVM and .NET reject them before code emission.
 
-Channels are typed and capacity-bounded. `readch` and `writech` operations obey ownership transfer, closure, cancellation and fairness. `select` observes readiness and chooses one admitted case, without silently losing a message. `nb-select` (or admitted compatibility `nb select`) does not block the underlying worker. Typed `select<T>` must produce a `T`-compatible result from each value arm; a `do select` with `return` exits the enclosing callable where admitted.
+### Static select: expression versus procedural statement (TARGET)
+
+The static form arbitrates one set of channel/Future operations. The following
+target reconciles the Java static-select contract with the language-level
+statement/expression distinction. It is not a certification of any backend.
+
+A value select is a Future: `select` registers its arms and returns
+immediately, and `await` waits for the result. There is no separate
+nonblocking spelling for the value form (decided 2026-11-27).
+
+| Form | Result and control boundary |
+| --- | --- |
+| `select { ... }` / `select over ... end` | `Future<T>`, returned immediately. The arms are registered atomically at evaluation; the Future settles with the winning arm's value of the common arm type `T` |
+| `await select { ... }` / `await select over ... end` | `T`: suspends the logical task (never the carrier) until one arm commits, then evaluates that arm's value in place, so the arm's value expression may itself suspend |
+| `try select { ... }` | `Option<T>`: one immediate probe; `None` on a miss, with no pending registration |
+| `do select { ... }` / `do select over ... end` | Procedural statement, no value. Block arms; `return` exits the enclosing callable, `break`/`continue` target its lexical loop |
+| `nb select { ... }` (value position) | Rejected: `select` already returns a Future. Migrate to `select` (Future) or `await select` (value) |
+| `do nb select` | Legacy detached Java statement only; target migration is an observed Future<void>, not silent result discard |
+| `do try select` | Not admitted in the current Java grammar |
+
+Value arms are expressions after the slim arrow: `when readch ch: int v -> v + 1`,
+`when await f: v -> v`, `when writech ch, x: -> 1`, `default: -> 0`, optionally
+separated by `,` or `;`. Every arm must produce a value, and all arms must have
+one common type `T`. The arm values of a `select` Future are evaluated after the
+winning arm commits, so they must not suspend; use `await select` to suspend
+inside the winning arm.
+
+A select Future must not be discarded: an unawaited registration could still
+consume a message or publish a send. A statement `select { ... };` whose value
+is dropped is rejected; bind it, `await` it, or use `do select` with block
+arms. Explicit `select<T>` remains a separately gated syntax proposal.
 
 ```atto
-do select<int> over
-  readch updates as value -> value
-  after timeout -> 0
+do select over
+  when readch updates: int value -> {
+    if value < 0 then
+      return -1;
+    fi
+    process(value);
+  }
+  default: -> {}
 end
+
+val int result = await select over
+  when readch updates: int value -> value,
+  default: -> 0
+end;
+
+val Future<int> pending = select { when readch updates: int value -> value * 2 };
+val int doubled = await pending;
 ```
 
-This is proposed syntax; exact arm grammar and timeout handling need compiler fixtures. Blocking `readch` is not allowed inside a nonblocking select arm unless an explicit typed adapter exists.
+Only the enclosing select specifies its wait mode and policy; do not perform
+independent eager read/write operations to form an arm. Both delimiters preserve
+identical control and arbitration semantics. A static selection has at least
+one arm and at most one default, last; executable arm arrows are slim
+`->`, never `=>` or repeated arrows. `among` is not part of the current
+Java delimiter contract. Legacy arrowless arms and `case` are compatibility
+syntax, not new semantics.
+
+Dynamic `select from cases` returns a selected outcome (or a corresponding
+Future/probe outcome). Reject `do select from cases` and `do nb select from
+cases`: silently discarding the outcome could discard an admitted message.
+
+Select operands evaluate once in source order; only one arm commits, losing
+read/write arms have no channel effect, and only the winning arm runs.
+Observation of an already-started Future does not undo its producer's effects.
+Cancellation before commit detaches all waiters; cancellation after commit
+must not roll back transferred ownership. Deferred guest code must run on its
+own authorized scheduler lane, not inline on an I/O completion thread.
+Actor stop/restart fences late continuations by generation and must settle
+tracked results exactly once. Cleanup and non-escaping ownership remain
+mandatory through suspension, return, failure and cancellation. Default
+dispatch must not register a waiter; explicit priority/random and default fair
+selection require backend-specific conformance tests.
+
+Current Java main preserves bare statement and detached nonblocking forms for
+compatibility. Java implements the value forms above (`select` Future,
+`await select`, `try select`, with the `nb select` value form rejected).
+Tracked `Future<void>` completion for detached statements
+([Java #973](https://github.com/atto-lang/atto-source.java/pull/973)) remains
+separately gated. The older value-select integration
+([Java #696](https://github.com/atto-lang/atto-source.java/pull/696)) uses the
+superseded `select -> T` / `nb select -> Future<T>` split. Do not merge
+historical parser/runtime files wholesale.
+Require exact-head guest execution, negative parser/type/ownership fixtures,
+return/defer and actor STOP races, native AOT and formatter round-trip proof.
+Backends without checked lowering must reject unsupported forms before code
+emission. Host runtime tests alone do not establish source parity.
 
 `process.stdout` / `stderr` / `stdin` and `stdio.out` / `err` / `in` are channel-style standard streams by design; `stdio.in.stream()` and `Observable.from_ch(stdio.in)` are target adapters. Network stream framing and backpressure are part of the contract, not consequences of merely using a Channel type.
+
+The [immediate channel probe target](27-channel-immediate-probes.md) replaces the historical Boolean guest-write probe with a typed recoverable ownership result; `try readch` remains `Option<T>` with closed/drained failure. This is a target, not cross-backend proof.
 
 ## Scheduling guarantees
 
@@ -149,7 +214,7 @@ This is proposed syntax; exact arm grammar and timeout handling need compiler fi
 
 ## Worker pools and boot topology
 
-The runtime **design goal** is a minimal bootstrap of approximately two explicit service threads, one reactor/event loop and one supervisor/main control path, with shared, isolated/private and untrusted actor worker pools **populated lazily** on first eligible actor creation. Creating an actor in an empty pool should arrange at least one worker in that domain when needed.
+The runtime **design goal** is a minimal bootstrap: the calling thread plus a lazily populated shared pool. It starts with 2 carriers on a multicore host and 1 on a single CPU, and grows on demand up to `clamp(cpus, 2, 10)` carriers per memory space unless explicitly configured. `--single-threaded` forces 1. Isolated/private and untrusted pools are **populated lazily** on first eligible work; creating an actor in an empty pool arranges at least one worker in that domain when needed. **There is no dedicated reactor thread by default.** Poll ownership is a temporary role of one idle carrier per domain (the keeper), which blocks in the poller with the next timer deadline as timeout ([runtime control loop v1](../language/runtime-control-loop-v1.md) §6). A dedicated reactor or timer thread is permitted only as an explicit, observable profile and counts against the domain thread budget (decisions D3 and D7, accepted 2026-11-29).
 
 This is **not a portable guarantee of exactly two process threads**: JVM, CLR, GC, JIT, host embedders and OS runtimes can create internal threads. Task capacity, actor count and worker count are independent. Pool sizes must respect detected processor/cgroup budgets where feasible and use bounded admission rather than spawning one OS thread per actor. Real-time profiles may require preallocation instead of lazy workers.
 
@@ -160,3 +225,13 @@ Normal hosted I/O returns `Future<T>` or another explicit asynchronous result an
 ## Failure and cancellation
 
 Cancellation is a structured control effect, not a normal `throw` to be swallowed by `catch`. It must release owned message slots, wake waiters, settle or fence Futures and Tasks exactly once, run eligible cleanup, and delay resource reclamation until native operations physically retire. This includes timer, socket, channel and actor shutdown races.
+
+
+## Pull/push reactive admission target
+
+[Reactive admission](23-pull-push-and-lazy-collections.md) separates synchronous pull, demand-controlled push, one-shot Future receipts and graph pipes. Terminal choices are irrevocable and physical ACK debt remains charged after logical termination.
+
+
+## Browser carrier mapping
+
+A [browser tenant Worker](23-browser-compiler-profile.md) can host multiple actors but must keep separate actor memories and bounded continuations. TaskFuture and inline task contracts remain independently gated.
