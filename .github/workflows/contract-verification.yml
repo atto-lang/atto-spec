@@ -6,42 +6,75 @@ on:
     paths:
       - 'verification/contracts/**'
       - '.github/workflows/contract-verification.yml'
+env:
+  EXPECTED_HEAD: ${{ github.event.pull_request.head.sha || github.sha }}
 permissions:
   contents: read
 jobs:
   reference:
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.id == github.event.repository.id
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - name: Assert exact source revision
+        run: |
+          set -eu
+          test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
+          git log -1 --format='SOURCE_HEAD_TREE %H %T'
       - run: |
           set -eu
-          git rev-parse HEAD
+          test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
           rustc --version
           rustc --test verification/contracts/refinement.rs -o /tmp/refinement
           /tmp/refinement
   smt:
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.id == github.event.repository.id
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - name: Assert exact source revision
+        run: |
+          set -eu
+          test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
+          git log -1 --format='SOURCE_HEAD_TREE %H %T'
       - run: |
           set -eu
           sudo apt-get update
           sudo apt-get install -y z3
-          git rev-parse HEAD
+          test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
           z3 --version
           z3 verification/contracts/refinement.smt2 > /tmp/result
           cat /tmp/result
           printf 'unsat\nsat\n' > /tmp/expected
           diff -u /tmp/expected /tmp/result
+          z3 verification/contracts/refinement-mutations.smt2 > /tmp/mutations-result
+          cat /tmp/mutations-result
+          printf 'unsat\nunsat\nunsat\nunsat\nsat\nsat\nsat\nsat\nsat\n' > /tmp/mutations-expected
+          diff -u /tmp/mutations-expected /tmp/mutations-result
   lean:
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.id == github.event.repository.id
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - name: Assert exact source revision
+        run: |
+          set -eu
+          test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
+          git log -1 --format='SOURCE_HEAD_TREE %H %T'
       - run: |
           set -eu
           sudo apt-get update
           sudo apt-get install -y elan
           elan toolchain install leanprover/lean4:v4.19.0
-          git rev-parse HEAD
+          test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
           elan run leanprover/lean4:v4.19.0 lean --version
           elan run leanprover/lean4:v4.19.0 lean verification/contracts/Refinement.lean
