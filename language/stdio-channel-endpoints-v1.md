@@ -77,6 +77,98 @@ task fixtures. These are target examples, not claims of compiled guest
 parity. Unsupported profiles must fail closed and must not silently
 substitute an unrelated output adapter.
 
+## Static display utilities — owner-directed v1 target (2026-12-03)
+
+These are namespace-level functions on the resolved built-in `stdio`, not
+methods on a newly allocated object. They use the existing authorized stdout
+endpoint and its existing implicit-parking, error, ownership and delivery
+contract. No new descriptor, writer or ambient capability is introduced.
+
+| Utility | Between arguments | Suffix | Zero arguments |
+| --- | --- | --- | --- |
+| `stdio.print(...)` | empty | empty | no output |
+| `stdio.println(...)` | empty | LF (U+000A) | LF |
+| `stdio.log(...)` | ASCII space (U+0020) | LF | LF |
+
+For evaluated values v[0..n), let D(v) be the portable display text. The
+record is D(v[0]) followed by each remaining display text preceded by the
+mode separator, then the mode suffix. Insert separators by **argument
+position**, not by nonempty content. Do not trim, quote strings, normalize
+Unicode, replace NUL, add a platform CR, or suppress an already-present LF.
+For example:
+
+```atto
+stdio.print("A", 42, true);
+stdio.println("A", 42, true);
+stdio.log("A", 42, true);
+stdio.log("a", "", "b");
+stdio.println();
+```
+
+The respective output byte strings are `A42true`, `A42true\n`,
+`A 42 true\n`, `a  b\n`, and `\n`. The calls accept heterogeneous
+variadic arguments; evaluate each exactly once, left-to-right, before
+admitting this call's output. Display must preserve ownership: observing
+a value does not move it or extend an unsafe borrow across parking.
+Strings pass through unchanged; bool is lowercase true/false; signed
+integers use locale-independent decimal with no leading plus or padding.
+Aggregate, floating-point, custom display and spread rules require the
+separately applicable type-specific contract; do not invent host-specific
+representations or silently stringify an unsupported value. Unsupported
+types must be rejected at compile time when statically known. The exact
+display-trait name, return/error ABI and general spread grammar are not
+changed by this section.
+
+A successful nonempty record is admitted once, without another display
+call's bytes interleaving through the shared stdout endpoint. A zero-byte
+record has no output side effect (normal namespace/permission checks still
+apply). This is logical endpoint ordering, not an OS-level guarantee that
+a failing external sink cannot have written a prefix. A formatting or
+quota failure must not publish a partial record. Use bounded byte
+accounting, checked size arithmetic, bounded staging or equivalent
+reservation, and release reservations exactly once on failure or
+cancellation. No mandatory heap allocation, boxing, JIT, GC or scheduler
+thread blocking; implement compile-time specialization where possible.
+Do not park with an unsafe live loan. Preserve the existing I/O error ABI
+and distinguish admission from flush. A shadowed `stdio` must use ordinary
+name resolution, not receive builtin variadic privileges.
+
+The portable profile shall accept zero arguments and at least 32 fixed
+scalar arguments; larger calls are subject to an explicitly specified
+profile limit rather than silent truncation. Existing Java tests reject
+zero-argument println and therefore need deliberate reconciliation.
+The host reference model in
+[conformance/stdio-static-display-v1.mjs](../conformance/stdio-static-display-v1.mjs)
+checks separator/suffix algebra and scalar display cases; it is not a
+compiler, scheduler proof, or guest execution receipt.
+
+### Formatting proof obligations
+
+For a list of n already-rendered byte strings of lengths b_i, the
+record length is sum(b_i) + max(0,n-1)*s + t, where s is 1 for log and
+0 otherwise, and t is 0 for print and 1 otherwise. Induction on n proves
+the separator count: extending a nonempty prefix inserts exactly one
+separator of length s; extending the empty prefix inserts none.
+The suffix is appended exactly once after the traversal. Thus
+println(V) = print(V) followed by LF, including the empty list.
+This proof is over display texts, not over evaluation effects,
+allocations, scheduler state or OS delivery. The arithmetic must be
+checked against byte quotas before record publication.
+
+[Exact-byte compiled-guest target vectors](../conformance/stdio-static-display-v1.json)
+are deliberately marked NOT_EXECUTED_REAL_GUESTS until each compiler
+and target actually builds and executes them. Compare byte hex, not
+trimmed console text.
+
+Acceptance requires independently compiled real .atto guests on Java,
+Rust, LLVM, Forge, Wasm, .NET, Cranelift and JS (where the selected profile
+provides stdout); assert exact UTF-8 bytes, zero-argument behavior, mixed
+values, empty strings, Unicode, NUL, embedded LF, existing aliases,
+evaluation order, ownership, authorization, bounded admission, slow sink,
+cancellation and terminal failure. Unsupported profiles must report a
+diagnostic, never claim successful output. Existing async logging
+interfaces and endpoint aliases are not redefined here.
+
 ## Default buffered output and implicit runtime parking
 
 **Accepted language direction (2026-11-27).** The canonical stdout methods

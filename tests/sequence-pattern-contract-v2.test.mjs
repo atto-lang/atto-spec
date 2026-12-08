@@ -324,3 +324,67 @@ test('cumulative matcher budget also covers nested DP and repeated lookahead',()
   const simple=parse('List.of(...(2 of Tuple.of(is int, is bool)))');
   assert.deepEqual(match(simple,[tuple(1,true),tuple(2,false)]),{matched:true,bindings:{}});
 });
+
+test('exhaustive small-domain comparison with independent ordered witness search',()=>{
+  const atoms=['...', '_', '0', '1', 'is int', 'is bool'];
+  const alphabet=[0,1,false];
+  function words(symbols,max) {
+    const all=[[]]; let layer=[[]];
+    for(let n=1;n<=max;n++) {
+      layer=layer.flatMap(prefix=>symbols.map(symbol=>[...prefix,symbol]));
+      all.push(...layer);
+    }
+    return all;
+  }
+  function accepts(atom,value) {
+    switch(atom) {
+      case '_': return true;
+      case '0': return value===0;
+      case '1': return value===1;
+      case 'is int': return typeof value==='number';
+      case 'is bool': return typeof value==='boolean';
+      default: throw Error('oracle atom');
+    }
+  }
+  // Tiny finite reference deliberately does not use the candidate DP.
+  // Try every split in increasing order, and record captures only from
+  // the first complete witness. No speculative guard evaluation.
+  function oracle(pattern,subject) {
+    function visit(i,j,bindings) {
+      if(i===pattern.length) return j===subject.length?bindings:null;
+      const atom=pattern[i];
+      if(atom==='...') {
+        for(let end=j;end<=subject.length;end++) {
+          const found=visit(i+1,end,bindings);
+          if(found!==null) return found;
+        }
+        return null;
+      }
+      if(j===subject.length||!accepts(atom,subject[j])) return null;
+      return visit(i+1,j+1,atom==='_'?bindings:{...bindings,['v'+i]:subject[j]});
+    }
+    return visit(0,0,{});
+  }
+  const patterns=words(atoms,4).filter(p=>!p.some((a,i)=>a==='...'&&p[i-1]==='...'));
+  const subjects=words(alphabet,5);
+  let cases=0, positives=0;
+  for(const pattern of patterns) {
+    const source='List.of('+pattern.map((atom,i)=>
+      atom==='...'||atom==='_'?atom:atom+' as val v'+i).join(',')+')';
+    const candidate=parse(source);
+    for(const subject of subjects) {
+      const expected=oracle(pattern,subject);
+      const actual=match(candidate,subject);
+      if(actual.matched!==(expected!==null)||
+          JSON.stringify(actual.bindings)!==JSON.stringify(expected??{})) {
+        assert.deepEqual(actual,{matched:expected!==null,bindings:expected??{}},
+          source+' / '+JSON.stringify(subject));
+      }
+      cases++; if(expected!==null) positives++;
+    }
+  }
+  assert.equal(cases,526708);
+  assert.equal(positives,56343);
+  assert.equal(cases-positives,470365);
+  console.log('SEQUENCE_V2_DIFFERENTIAL_HOST_ONLY cases='+cases+' matched='+positives);
+});

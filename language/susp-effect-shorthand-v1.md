@@ -2,6 +2,18 @@
 
 **Decision:** `susp` is the preferred, canonical spelling of the suspension effect. `suspends`, `⧖` (U+29D6 WHITE HOURGLASS) and `∂` (U+2202 PARTIAL DIFFERENTIAL) are fully equivalent source-level aliases. `▽` is not an accepted marker. `#` is **not** a suspension marker. This contract changes spelling, **not** runtime behavior or effect permissions.
 
+## Potential suspension, not mandatory suspension
+
+The suspension effect is a **may-suspend** effect, not a must-suspend effect. A callable carrying any of the four markers may suspend its logical execution zero or more times before completing. A marked callable with no explicit suspension on a particular path (including an immediately-ready operation) is legal; the marker does not require an artificial yield, scheduler turn, task, or Future allocation. The static effect remains present even when a particular invocation finishes without suspension.
+
+An unmarked callable may not perform explicit language-level suspension or invoke an effect-bearing callable outside an admitted effect context. Transparent runtime parking (for example, bounded standard-I/O backpressure or scheduler cooperation) is distinct from explicit language suspension and does not by itself change the callable's declared effect. This does not relax actor non-reentrancy, borrow/ownership, cleanup, purity, or capability rules.
+
+A direct-style suspending call preserves its declared result type. Explicit task creation and an explicitly declared `Future<T>` are independent of the suspension effect. No new must-suspend keyword or conditional marker is introduced by this clarification.
+
+### Execution conformance obligations
+
+For each of the four spellings and each executable backend, test a marked callable that returns immediately; a conditional branch that skips suspension; an immediately-ready operation; and a genuinely pending operation that suspends and resumes. Assert the declared result type, result, exactly-once side effects and cleanup, and unchanged actor-turn ownership. Also verify that an unmarked caller cannot erase the static effect merely because the callee would complete immediately. Tests for runtime parking must distinguish parking from explicit suspension. Where a backend does not support the executable form, require a positioned diagnostic and no executable artifact rather than reporting parity. Parser-only checks, forced-yield mocks and zero-step CI are not guest execution evidence.
+
 ## Grammar and positions
 
 ```ebnf

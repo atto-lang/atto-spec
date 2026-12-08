@@ -31,6 +31,8 @@ Define normative syntax and semantics; document actor isolation, effects, owners
 
 ## Language contracts
 
+- [Unit, contextual tuples and record literals v3](language/unit-tuple-record-v3.md): owner-directed literal grammar amendment and [158 target vectors](conformance/unit-tuple-record-v3.json); explicit brace-bar Records and patterns, dot-prefix aggregate aliases, anonymous empty Map default, explicit Unit tuple slots, static quoted-equals labels; guest execution NOT_EXECUTED. [135 callable/Entry target vectors](conformance/dotted-callable-types-v1.json) include the return-first `Fnc<R, ParameterTuple>` constructor; anonymous positional tuples retain explicit delimiters unless context is definitive.
+
 - [Pipeline-native control-flow subject patterns v1](language/pipeline-control-subject-patterns-v1.md): pipe-delimited unary subject binders, canonical switch case/default and match on, shared destructuring and once-only evaluation; guest execution not verified.
 
 - [Temporary Java behavioral reference and AOT/zero-GC acceptance baseline](language/java-reference-baseline-v1.md): explicit profiles and evidence boundaries; language-owner decisions remain authoritative.
@@ -40,6 +42,8 @@ Define normative syntax and semantics; document actor isolation, effects, owners
 - [Actor DATA codec selection](architecture/actor-data-codec-selection-v1.md) and [grammar-neutral policy](architecture/actor-data-codec-policy-v1.md): design target, existing wire compatibility and separately gated host reference subsets; no new ABI or compiler support.
 
 - [Actor execution classes](language/actor-execution-classes-v1.md), [scheduler domains](language/actor-scheduler-domains-v1.md) and [scheduling policy](language/actor-scheduling-policy-v1.md): candidate carrier topology and affinity; physical serial ceiling independently gated.
+
+- [Runtime control loop v1](language/runtime-control-loop-v1.md): **TARGET** (owner decisions D1–D7 accepted 2026-11-29) consolidated `run()`/`tick()` loop contract: phases, event routing (actor-to-supervisor traffic is CONTROL/DATA/WAKE, not NIO), per-domain keeper PARK with carrier-integrated timers and readiness, wake-ticket sources, single-threaded mode, and serial versus ordinary actor scheduling. The resolved conflicts are in [control-loop owner decisions v1](proposals/control-loop-owner-decisions-v1.md). No backend parity claimed.
 
 - [Authenticated incremental build cache](proposals/incremental-compilation-unit-boundaries-v1.md): proposed unit identity and provenance, never an authorization to reuse an untrusted artifact.
 
@@ -281,4 +285,4 @@ Actual compiler, actor isolation, AOT and multi-backend parity claims require se
 - [Formal refinement obligations](formal/specification-refinement-obligations-v1.md): parse, type/ownership, actor, formatter and compilation proof targets.
 - [Host-only registry tests](tests/specification-framework-v1.test.mjs): checks traceability and negative vectors; does not execute compilers or formatters.
 
-`atto-format` and historical `oreslang-format` are independent consumers of this specification and must separately report parser/semantic round-trip evidence. Runtime/guest results belong in `atto-platform-conformance`, with exact SHA provenance. Do not infer parity from file presence or source-only CI.
+`atto-format` (current AttoLang formatter) and `oreslang-format` (historical Oreslang name; not the recommended tool for new AttoLang projects) are independent consumers of this specification and must separately report parser/semantic round-trip evidence. Runtime/guest results belong in `atto-platform-conformance`, with exact SHA provenance. Do not infer parity from file presence or source-only CI.

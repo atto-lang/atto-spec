@@ -1,0 +1,36 @@
+name: Native return reservation reference (HOST_ONLY)
+on:
+  pull_request:
+    paths:
+      - 'language/aggregate-return-reservation-native-v2.md'
+      - 'conformance/formal/aggregate-return-reservation-native-v2.c'
+      - '.github/workflows/aggregate-return-reservation-native.yml'
+permissions:
+  contents: read
+jobs:
+  reference:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - name: Verify exact source and native oracle matrix
+        env:
+          EXPECTED: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$EXPECTED"
+          src=conformance/formal/aggregate-return-reservation-native-v2.c
+          test "$(git hash-object "$src")" = 2505cd692b901ddac4d6a2f11c82dcdedc6e0b63
+          for cc in gcc clang; do
+            for opt in 0 2; do
+              "$cc" -std=c11 -Wall -Wextra -Werror -O"$opt" -fsanitize=address,undefined -fno-omit-frame-pointer -no-pie -DTEST_RESERVATION "$src" -o /tmp/reserve-test
+              /tmp/reserve-test | tee /tmp/reserve-output
+              grep -Fx 'cases=755493 accepted=323762 denied=431731 stale_denials=174451 sequential_pairs=148917' /tmp/reserve-output
+              "$cc" -std=c11 -Wall -Wextra -Werror -O"$opt" -c "$src" -o /tmp/reserve.o
+              nm -u /tmp/reserve.o > /tmp/reserve-undefined
+              if grep -E '(malloc|calloc|realloc|free|gc_alloc)' /tmp/reserve-undefined; then exit 1; fi
+            done
+          done

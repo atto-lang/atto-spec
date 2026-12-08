@@ -1,0 +1,33 @@
+name: Structural modifier host-only reference
+on:
+  pull_request:
+    paths:
+      - 'language/structural-modifier-safety-v2.md'
+      - 'conformance/structural-modifier-safety-v2.*'
+      - '.github/workflows/structural-modifier-safety-v2.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  host-reference:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - name: Verify exact checkout and clean tree
+        env:
+          EXPECTED_HEAD: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          set -eu
+          test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
+          test "$(git write-tree)" = "$(git rev-parse HEAD^{tree})"
+          test -z "$(git status --porcelain)"
+          git rev-parse HEAD HEAD^{tree}
+      - name: Run host-only reference
+        run: node conformance/structural-modifier-safety-v2.mjs
+      - name: Verify target-only inventory
+        run: |
+          node --input-type=module -e 'import fs from "node:fs"; import assert from "node:assert/strict"; const m=JSON.parse(fs.readFileSync("conformance/structural-modifier-safety-v2.json","utf8")); assert.equal(m.status,"TARGET_ONLY"); assert.equal(m.cases.length,278); assert.equal(new Set(m.cases.map(c=>c.id)).size,278); assert(m.cases.every(c=>c.evidence==="TARGET_ONLY")); console.log("278 target-only cases; NOT guest parity");'
