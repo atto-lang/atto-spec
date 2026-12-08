@@ -33,3 +33,7 @@ Default metadata-only export; names/messages must come from approved templates o
 ## Conformance and evidence
 
 Host tests exercise strict raw JSON framing, duplicate keys, UTF-8, identity domains, numeric boundaries, loss and unknown fields. Runtime conformance must additionally execute paired real guest scenarios (successful span, error, recovery, actor restart, hot upgrade, mailbox fan-out, slow exporter, overflow, denied export, crash truncation), bind exact source/executable/build/generation, and separately prove bounded recording and no allocation/blocking on actor paths. Compare normalized records and causality, not host stack text or scheduling order. Every backend remains NOT_EXECUTED until qualified. The existing actor trace v2 complete-run receipt is a different evidence format; telemetry loss cannot certify its invariants.
+
+## Shared machine-readable diagnostic registry
+
+The proposed [diagnostic registry v1](../contracts/diagnostic-registry-v1.json) is the canonical code/domain/phase/source-rejection mapping for these companion contracts. The conformance repository pins identical registry bytes (Git blob `357476343e5cabaef04a254c5506fa6c2077e3e4`). A code's domain and phase cannot be inferred from localized text. Registry changes must update the pin and compatibility mappings together; a runtime, capability, internal or I/O failure never qualifies as a source rejection. The registry is a proposed contract, not evidence of implemented backend support.
