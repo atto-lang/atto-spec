@@ -24,7 +24,7 @@ These names are candidate assignments; preserve mappings from previously publish
 
 ## 2. Machine profile
 
-Proposed CLI: `attoc --diagnostic-format=jsonl`. Emit UTF-8 JSON Lines to stderr, one complete object per line, no banners, ANSI, stack traces or source echoes as separate records. stdout is not a diagnostic evidence channel. No duplicate keys; reject unknown schema versions and malformed/truncated output. JSON property order is not significant. v1 fields:
+Proposed CLI: `attoc --diagnostic-format=jsonl`. Emit UTF-8 JSON Lines to stderr, one complete object per line, no banners, ANSI, stack traces or source echoes as separate records. stdout is not a diagnostic evidence channel. No duplicate keys (including escaped aliases); reject unknown schema versions, unknown fields in the strict v1 subset and malformed/truncated output. Strict profile requires LF framing without BOM or CRLF, nesting depth at most 16, valid Unicode scalar strings and canonical nonnegative safe-integer JSON numbers (no exponent, fractional or rounded aliases). JSON property order is not significant. v1 fields:
 
 - schemaVersion: integer 1.
 - code: stable registered identifier; severity: error, warning, note, or help; phase: registry phase.
@@ -60,6 +60,6 @@ error[ATTO-E-NAME-UNRESOLVED]: Cannot resolve name 'missing'.
 
 Successful compilation exits zero and has no error-severity record. A source rejection exits nonzero with the expected portable error and no newly published successful artifact. A crash, timeout, signal, spawn error, infrastructure failure, malformed diagnostics, unsupported feature, or missing expected diagnostic never qualifies as that source rejection. A warning, source echo, note, substring, incorrect case, wrong span, wrong phase, or different primary error cannot substitute. For isolated single-error fixtures require exactly one primary error; allow validated warnings/notes. Compile paired valid/invalid source fixtures with the same compiler configuration and pin source bytes, exact compiler SHA, executable identity, command, diagnostic profile, exit status and artifact checks. An unexecuted backend is NOT_EXECUTED, not a pass.
 
-Legacy text adapters are separate compatibility evidence. Do not claim portable JSONL support from regex matching. The first conformance milestone is the unresolved-name semantic projection (code/phase/severity/subject/span, bounded records, process and artifact evidence). Full raw-wire parser, registry validation across all codes, edit validation, LSP mapping, and guest execution are separate gates.
+Legacy text adapters are separate compatibility evidence. Do not claim portable JSONL support from regex matching. The first conformance milestone is the unresolved-name semantic projection (code/phase/severity/subject/span, bounded records, process and artifact evidence). The strict raw-wire parser is a host gate, not proof of emitter support. Registry validation across all codes, edit validation, LSP mapping, and guest execution remain separate gates.
 
 Target profiles: Java, Rust, LLVM, .NET, Cranelift, Wasm, JS, Forge and Wasmtime; evaluate each independently. Browser/LSP adapters must preserve the same semantic projection when applicable.
