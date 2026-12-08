@@ -330,3 +330,36 @@ compiled guest obligations execute.
 ### Hierarchical accounting (candidate)
 
 Logical charges cover live owned bytes and transfer escrow exactly once. Reserve against the actor, supervisor and process ceilings before publishing allocation authority. A same-supervisor transfer conserves supervisor and process charges; a cross-supervisor transfer must admit the destination ceiling before committing debit and credit together. Reject without state change on overflow, stale generation, exhausted identity or failed reservation. Physical RSS, allocator reserves and foreign allocations need separate accounting. No eventual cleanup or backend certification follows from this safety invariant alone. Model evidence: atto-formal-verification #21.
+
+### Escrow receipt authority (candidate)
+
+Generation equality alone does not authorize an operation. An allocation
+identity must be bound to its issuer domain and actor incarnation, and its
+receipt kind must authorize the current lifecycle transition. Ownership,
+escrow settlement and retirement receipts are distinct authorities. Numeric
+fields alone are not authentication; trusted runtime issuance and validation
+must prevent callers from manufacturing an alternative receipt kind.
+
+A send invalidates the old ownership receipt before escrow is exposed.
+Receive and cancellation compete to settle that escrow once. Receiver
+admission must precede charge transfer. Cancellation returns fresh ownership
+authority to the live sender, or enters retirement if the sender is closed.
+Endpoint shutdown must settle associated escrows without reopening admission.
+No old escrow receipt may authorize a subsequent send, dereference or free,
+even if its generation and issuer still equal those of the settled slot.
+Generation exhaustion denies new authority transitions requiring advancement;
+it must not prevent valid reclamation.
+
+Keep escrow charged to the sender until successful receipt settlement transfers
+the charge or reclamation completes. Reject wrong receipt kind, wrong issuer,
+wrong incarnation, stale generation, duplicate settlement and unauthorized
+caller without changing any charge or slot. Trusted retirement authority
+requires independent quiescence evidence, not merely a logical STOP.
+
+Qualification targets include cancellation followed by escrow-as-owner replay,
+wrong-kind and wrong-issuer attempts with matching generation, both endpoint
+shutdown orders, return transfer to a previous owner, and exhaustion without
+wraparound. The bounded models in atto-formal-verification #21 and host
+references in atto-source.llvm #1910, atto-source.js #928 and
+atto-source.java #3374 are research evidence only. Compiler-generated guest
+qualification and authenticated runtime transport remain NOT_EXECUTED.
