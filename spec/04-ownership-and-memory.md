@@ -219,3 +219,114 @@ Deterministic destructor/defer behavior applies to owned guest resources on ordi
 ## Verification minimum
 
 Use negative compile tests for use-after-take, double release, cross-`await` borrow, cross-actor state escape, stale generation and forged shared rights; use sanitizer/heap proofs for LLVM, source-level borrow tests on all backends, and executable actor-retirement/GC characterization. A compiler error test is not a runtime memory-safety proof.
+
+## Composition of ownership, regions and reclamation (proposed qualification profile)
+
+This section is a candidate operational refinement of this chapter, [effect and
+lifetime admission](23-effects-and-lifetimes.md), [inferred lifetimes](27-inferred-lifetimes.md),
+[escape analysis](../language/escape-analysis-v1.md), and [actor memory](../language/hybrid-actor-memory-v1.md).
+It neither introduces source syntax nor replaces existing transfer, loan, drop or
+handle contracts. Reconcile with the borrow-default migration (#527), channel
+transfer (#398), and escape corpus (#518) before ratification.
+
+### Abstract state and invariant
+
+A typed execution state records allocation identities (including generation),
+regions and outlives constraints, owning authorities, projected live loans,
+retaining edges (including closure environments and continuation frames),
+transfer escrows, physical pins, cleanup obligations and retirement state.
+Storage location is independent of ownership authority. Region outlives is
+reflexive and transitive within the admitted lifetime relation; incompatible
+actor/tenant domains do not gain outlives authority from physical co-location.
+
+For every reachable dereferenceable loan, its referent must be live at the
+matching generation and its owner/region must outlive all uses on every
+feasible successor, including exceptional and cancellation edges. Overlapping
+live mutable/read loans obey the existing projection-overlap and reborrow
+rules. A graph traversal must distinguish retention from copied scalar
+derivation, and handle cycles using visited identities or a monotone
+fixed point. Unknown edges, unresolved call summaries or incomplete CFGs are
+not an absence of retention.
+
+### Abstract transition obligations
+
+| Event | Preconditions | State change |
+| --- | --- | --- |
+| Allocate | Admitted region, layout, quota and lifetime | Fresh identity and cleanup obligation; failure does not publish an owner |
+| Borrow / reborrow | Live authority, compatible projected loans and proved lifetime | Scoped loan, no additional owner; parent access restricted as required until child loan retires |
+| Store / capture / return | Every retained edge proved valid for its destination and all relevant exit paths | Retain typed provenance; copying reference-free values adds no retaining edge |
+| Move | Unique transferable authority and no conflicting live loan/pin | Invalidate old authority and preserve exactly one owner; do not duplicate cleanup |
+| Stage actor transfer | Existing transport and domain checks, bounded complete payload graph | Reserve escrow without making both actors owners |
+| Commit / abort transfer | Existing mailbox admission linearization and cancellation contract | Commit delivers one owner; abort preserves a unique recoverable owner through the specified recovery API |
+| Suspend / resume | Verified continuation storage, loan lifetime, pin and cancellation fences | Preserve admitted provenance; ordinary unproved stack/state loans reject |
+| Retire loan / release pin | Valid matching live identity and no outstanding dependent access | Retire exactly once; no resurrection of a stale generation |
+| Request destruction | Owning authority or specified collector/reclamation authority | Seal against new access; execute required cleanup once under supported unwind semantics |
+| Reclaim region / reuse slot | All owners, retained access, live loans, escrows, pins and cleanup obligations accounted for; physical quiescence | Invalidate generation before reuse; prevent generation wrap from admitting stale authority |
+
+Transitions with an unmet static obligation reject before guest emission in
+the strict profile. A separately specified runtime-guarded profile may defer
+only explicitly identified checks; a failed guard cannot publish authority or
+silently legalize a loan. No speculative ownership transition may be committed
+on a failed admission.
+
+### Cycles and storage profiles
+
+An internal cyclic owned graph is not inherently an escape. Its region may be
+reclaimed collectively only when the external retaining frontier is proven
+closed and destruction obligations are discharged by a specified cycle-safe
+algorithm. Ordinary reference counting does not reclaim strong cycles by
+itself. Weak references cannot extend lifetime and must fail to upgrade after
+retirement. Cycle collection or tracing GC may be offered only in a separately
+versioned profile with compatible finalization and ownership rules; neither
+is an implicit fallback for strict zero-guest-GC admission. Tracing reachability
+does not legalize overlapping mutable loans, a stale handle or foreign actor
+access. Stack promotion and scalar replacement require additional observable
+identity, cleanup, effect and layout proofs after ownership admission.
+
+### Required shared semantic cases (targets, not executed fixtures)
+
+| Case | Expected semantic outcome |
+| --- | --- |
+| Owned cycle entirely within an actor region, no external roots, cycle-safe cleanup | Reclaim after cleanup and quiescence |
+| Borrow retained through a nested aggregate and escaping closure | Reject if destination outlives referent |
+| Reference-free scalar copied from a borrowed aggregate | Independent value; no inherited loan |
+| Reborrow of disjoint fields versus overlapping ancestor place | Admit disjoint proven access; reject conflicting overlap |
+| Loop or phi joins with one path moving the owner | Reject subsequent use unless all feasible paths prove validity |
+| Cross-actor send of graph containing a hidden local loan | Reject despite a serializer or apparently owned root |
+| Cancellation before escrow commit versus after commit | Exactly one recoverable or delivered owner, respectively |
+| Actor logical stop with outstanding physical pin | No physical reclamation until pin and dependent operations quiesce |
+| Unknown edge in a recursive closure graph | No no-escape or transfer proof; reject strict admission if needed |
+| Stale generation after region reuse | Reject access without touching the new allocation |
+| Reference-counted cycle with no cycle-safe strategy in strict profile | No automatic reclamation claim; reject unsupported lifecycle |
+
+The checker should emit typed CFG/region/projection facts tied to exact source
+and dependency identity. The production consumers are atto-borrow-checker.rs
+(projected loan checks and cyclic CFGs) and atto-source.rs (region escape and
+closure reachability), followed by the other compiler adapters. Negative
+controls must drop a retention edge, bypass a conflicting loan, duplicate an
+escrow owner, and allow early reclamation; each must be rejected by the
+independent checker or guest qualification harness. Bounded graph exploration
+can establish results only within declared bounds; production soundness
+requires a preservation argument and independently checked extraction/lowering.
+All cases remain TARGET / NOT_EXECUTED until actual compiler and runtime
+receipts establish the applicable profile. No backend certification is implied.
+
+### Reference-capability composition (candidate)
+
+The separate reference-capability proposal (#577) restricts authority over the
+same allocation identity, region, generation and retaining frontier defined
+here. It does not create a parallel owner, extend a lifetime, authorize a
+cross-domain pointer, or make an abstract transfer physically committed.
+A read-only view is a projected loan, not proof of transitive immutability;
+derived views retain the relevant loan obligation until their last use.
+An identity-only handle conveys neither dereference nor a strong lifetime
+extension unless a separate contract explicitly grants it. Freeze consumes
+unique authority and requires complete graph and external-alias evidence,
+while sharing additionally requires domain admission and lifetime retention.
+Retirement and generation fencing remain mandatory regardless of capability.
+These composition rules remain proposed until the independent checker and
+compiled guest obligations execute.
+
+### Hierarchical accounting (candidate)
+
+Logical charges cover live owned bytes and transfer escrow exactly once. Reserve against the actor, supervisor and process ceilings before publishing allocation authority. A same-supervisor transfer conserves supervisor and process charges; a cross-supervisor transfer must admit the destination ceiling before committing debit and credit together. Reject without state change on overflow, stale generation, exhausted identity or failed reservation. Physical RSS, allocator reserves and foreign allocations need separate accounting. No eventual cleanup or backend certification follows from this safety invariant alone. Model evidence: atto-formal-verification #21.
