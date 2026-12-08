@@ -326,6 +326,18 @@
       "scenario": "source witness recursive expression traversal exceeds profile depth or work bound",
       "expect": "REJECT",
       "host_mir_diagnostic": "E_LOAN_CENSUS"
+    },
+    {
+      "id": "RS-CAP-017",
+      "scenario": "reported owner and typed borrow operand are jointly substituted with a different prior lexical declaration",
+      "expect": "REJECT",
+      "host_mir_diagnostic": "E_LOAN_CENSUS"
+    },
+    {
+      "id": "RS-CAP-018",
+      "scenario": "direct named owner borrow and projected field snapshot are misclassified despite matching owner identity",
+      "expect": "REJECT",
+      "host_mir_diagnostic": "E_LOAN_CENSUS"
     }
   ],
   "strict_profile_evidence": {
@@ -346,13 +358,13 @@
     "compiler_census": {
       "repo": "atto-lang/atto-source.rs",
       "pr": 1628,
-      "head": "61dddfafadc56a78e764fbe4f3d92e3b389e602f",
-      "scope": "closed straight-line source witness recursively checks supported expression trees; direct local/single-field borrows only; unmodelled ownership and expressions rejected; separate typed alias census",
-      "host_smt": "set equality 3 UNSAT + 2 SAT; authority kind 4 UNSAT + 2 SAT; separate witness 3 UNSAT + 2 SAT; abstract only",
+      "head": "ddec26f5161d2973250bc37d2334353b4f5dfa16",
+      "scope": "closed straight-line diagnostic source witness; lexical owner declaration site and direct/projected classification checked against typed slot and recorded facts",
+      "host_smt": "owner site 2 UNSAT + 2 SAT controls; abstract equality assumes declaration-slot mapping",
       "rust_execution": "NOT_EXECUTED",
       "guest_parity": "NOT_VERIFIED",
       "host_kind_model_cases": 1889568,
-      "limitation": "Same parser implementation; independently retained source witness is not independent parser correctness, arbitrary graph/capture completeness or source-to-emission validation."
+      "limitation": "Same parser implementation; source declaration-slot mapping assumed; exact field-name to offset, nested capture graphs and emitted instruction completeness not independently authenticated"
     }
   }
 }
