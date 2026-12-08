@@ -189,3 +189,19 @@ Local [independent oracle](../reference-checks/define-scalar-layout-v1.py):
 [SMT model](../formal/define-scalar-layout-v1.smt2): 8 UNSAT, 3 SAT in Z3 4.13.3.0.
 The model covers one 64-bit alignment/size step with alignments 1 or 8, not
 an implementation refinement theorem. Hosted replay pending.
+
+## Checked nested field projections (candidate metadata only)
+
+A projection traverses named Record fields and ordered Tuple positions, rejecting
+missing fields, mismatched selectors and invalid DAG edges. Reuse each node's
+checked layout but charge each occurrence independently. At each step require
+the child extent to fit inside its immediate parent, checked addition of the
+relative offset, root extent containment, and alignment. An empty product may
+end at the root boundary; it confers no storage authority. Bound traversal depth
+to 128 for the Rust #1675 candidate. These are relative offsets, not pointers,
+ownership grants, guest loads or stores. The [SMT step model](../formal/define-nested-projection-v1.smt2)
+passed six UNSAT obligations and four SAT witnesses locally (Z3 4.13.3.0);
+its induction premises must hold at each edge. Rust #1675 adds an independent
+scan-based Rust differential test over 4,961 planned layout cases and targeted
+nested projection tests; actual Rust execution remains pending. Prefer Rust
+for new executable verification harnesses and SMT-LIB for symbolic proofs.
