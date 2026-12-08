@@ -144,6 +144,19 @@ these invalid forms into a valid prefix statement. No backend may claim
 support based on silently lifting a pipeline stage into its caller's
 registration context.
 
+**Function-pipeline scope:** A named or anonymous callable stage owns
+its lexical registrations; normal return runs its own defers and retires
+its unused recover handlers before the caller resumes. A later caller
+failure cannot invoke a retired stage handler. Escaping failures use the
+existing two-phase caller-chain dispatch, never a transfer of registration
+ownership. Both bare and full input-first defer/recover stages reject,
+even as standalone statements. A prefix registration may compute its
+captures through ordinary stages, but installs only after successful
+evaluation. Non-escaping capture and unwind metadata should use checked
+frame slots; reject unsupported ownership/escape cases rather than
+requiring a managed closure. Native direct match/switch/if stages are
+lexical control-flow regions, not synthetic callable invocations.
+
 The inferred handler parameters are compiler-issued `ErrorView` and
 `RecoveryCursor`; explicit annotations must use these respective special
 types. The formatter should prefer `defer { ... };` and
