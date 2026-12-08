@@ -63,3 +63,7 @@ Successful compilation exits zero and has no error-severity record. A source rej
 Legacy text adapters are separate compatibility evidence. Do not claim portable JSONL support from regex matching. The first conformance milestone is the unresolved-name semantic projection (code/phase/severity/subject/span, bounded records, process and artifact evidence). The strict raw-wire parser is a host gate, not proof of emitter support. Registry validation across all codes, edit validation, LSP mapping, and guest execution remain separate gates.
 
 Target profiles: Java, Rust, LLVM, .NET, Cranelift, Wasm, JS, Forge and Wasmtime; evaluate each independently. Browser/LSP adapters must preserve the same semantic projection when applicable.
+
+## Shared machine-readable diagnostic registry
+
+The proposed [diagnostic registry v1](../contracts/diagnostic-registry-v1.json) is the canonical code/domain/phase/source-rejection mapping for these companion contracts. The conformance repository pins identical registry bytes (Git blob `357476343e5cabaef04a254c5506fa6c2077e3e4`). A code's domain and phase cannot be inferred from localized text. Registry changes must update the pin and compatibility mappings together; a runtime, capability, internal or I/O failure never qualifies as a source rejection. The registry is a proposed contract, not evidence of implemented backend support.
