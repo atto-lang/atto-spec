@@ -6,6 +6,7 @@ on:
       - 'contracts/define-declaration-kinds-v1.json'
       - 'contracts/define-declaration-acceptance-v1.json'
       - 'tests/define-declaration-model-v1.mjs'
+      - 'tests/define-structural-alias-model-v1.mjs'
       - 'formal/define-protocol-role-v1.smt2'
       - '.github/workflows/define-declaration-model-v1.yml'
   workflow_dispatch:
@@ -36,6 +37,11 @@ jobs:
           cat "$RUNNER_TEMP/define-census.json"
           node -e 'const assert=require("node:assert/strict"); assert.deepEqual(require(process.argv[1]), {registryKinds:22,registryMutants:5,dimensionPairs:15625,dimensionAssertions:78125,dimensionTriples:19683,scaleTriples:15625,scaleAssertions:31250,protocol:{traces:19607,accepted:3,rejections:19604},protocolMutants:3})' "$RUNNER_TEMP/define-census.json"
           echo 'DEFINE_DECLARATION_REFERENCE_PASS MODEL_ONLY'
+          test "$(git hash-object tests/define-structural-alias-model-v1.mjs)" = 56f3f60a771958cc5d3cef2782074db68615f933
+          node tests/define-structural-alias-model-v1.mjs > "$RUNNER_TEMP/alias-census.json"
+          cat "$RUNNER_TEMP/alias-census.json"
+          node -e 'const a=require("node:assert/strict"); a.deepEqual(require(process.argv[1]),{graphs:512,cyclic:487,acyclic:25,cycleMutants:175,recordPairs:729,perms:79,orderDefects:52,typeDefects:98,kindOrderChecks:5})' "$RUNNER_TEMP/alias-census.json"
+          echo 'DEFINE_STRUCTURAL_ALIAS_REFERENCE_PASS MODEL_ONLY'
       - name: Replay role admission solver model (not guest parity)
         run: |
           set -euo pipefail
