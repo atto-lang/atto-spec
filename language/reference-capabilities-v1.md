@@ -47,6 +47,35 @@ No spelling may bypass the capability checker. The type checker must reject use-
 
 Capability weakening may be permitted only where sound (for example, `ref -> box` within the same authority domain and lifetime). Capability strengthening requires a proof or runtime-minted grant; casts, annotations, generic inference, reflection, FFI and deserialization cannot manufacture authority.
 
+### 3.0 Conservative first-slice conversion contract (candidate)
+
+The initial strict profile admits only the following transitions. This table
+restricts the implementation slice, not the complete future capability algebra.
+An identity operation on a capability preserves its existing linearity and does
+not duplicate an owner. All transitions require live source authority.
+
+| Transition | Required conditions |
+| --- | --- |
+| `iso/ref/trn/val/box -> box` | Same actor and memory domain; projected read-loan scope, including all derived views |
+| Any capability to local `tag` | Same actor and memory domain; no dereference or implicit lifetime extension |
+| `iso/trn -> val` | Consuming freeze; complete graph proof, no mutable external alias or live conflicting loan, same actor/domain |
+| `val -> val` share | Transitive graph proof and independent boundary/lifetime admission; no mutable authority |
+| `iso -> iso` transfer | Consuming move, complete graph proof, no mutable external alias or live loan, independent transfer/domain admission |
+
+Every unlisted conversion, including direct recovery of ref to iso, is
+unsupported in this first slice. Cross-domain share/transfer describes an
+abstract authority transition, not permission to transport raw local addresses.
+Remote identity handles, graph recovery, pinning and FFI require separate
+qualified rules. This table composes with chapter 04 and #528: capability,
+retaining frontier, region, generation and physical cleanup are independent
+obligations. A Boolean graph claim is not a compiler-generated graph witness.
+
+An executable finite host model is provided at
+`tests/reference-capability-conversion-model-v1.test.mjs`. It enumerates
+five transitions, all 36 capability pairs and eight Boolean premises,
+with five deliberately defective admission controls. It does not establish
+compiler extraction, graph completeness, runtime transport or guest parity.
+
 ### 3.1 Recovery and transition
 
 A `trn` to `val` transition is allowed only when the compiler proves that no mutable aliases, outstanding loans, captured closures, deferred actions, FFI references, pinned tasks or external handles can mutate or observe the graph as mutable. The transition consumes the `trn` authority and invalidates all mutable views. If proof is unavailable, reject the transition or require a real deep copy; never silently freeze shared mutable state.
