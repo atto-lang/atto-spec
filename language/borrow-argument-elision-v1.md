@@ -61,6 +61,69 @@ a borrow-by-default call only if all are true:
 This is deliberately narrower than general-purpose inlining. It is a
 proof-gated optimization, not a new `borrow!` variant or new user keyword.
 
+### BAE-FWD-v1: frame-free forwarding without inlining
+
+An explicit formal `borrow! Data data` declares a readonly nonowning
+parameter; `borrow! mut Data data` declares an exclusive loan. The bang
+is contiguous with the keyword. The notation is contextual in formal
+position and does not allocate a new runtime borrow object.
+
+```atto
+fnc calculate(borrow! Data data) -> int {
+    return data.x + data.y;
+}
+fnc process(borrow! Data data) -> int {
+    return calculate(data);
+}
+```
+
+Forwarding an already borrowed formal to a resolved synchronous readonly
+formal with compatible type and provenance is a checked reborrow.
+`calculate(data)` and `calculate(borrow! data)` must preserve identical
+owner identity, access rights, lexical argument evaluation and lifetime.
+This explicit-formal forwarding rule is independent of the migration to
+plain owner arguments. It grants no implicit mutable escalation, ownership
+transfer, or longer lifetime. Ordinary ownership/type admission remains
+authoritative.
+
+In addition to the pure-getter inline subset above, a backend may retain
+the call boundary and eliminate a reference move (e.g. through argument
+register coalescing or a tail branch). For a frame-eliding forwarder it
+must establish all of:
+
+- The forwarded operand is the original incoming handle, with live,
+  compatible loan authority and the same authenticated allocation domain.
+  Shared borrows may alias; mutable forwarding needs exclusivity.
+- The target is resolved, synchronous and ABI-compatible, including
+  hidden heap/region arguments and return/effect convention.
+- No address into a retiring caller frame, pending cleanup, cancellation
+  obligation, suspension, required tracing, scheduler event or hot-load
+  boundary is elided. Preserve callee checked arithmetic and exceptions.
+- Zero physical movements additionally require register/location identity
+  and no intervening clobber. SSA identity or a tail-call hint alone is
+  insufficient evidence.
+
+Use the original checked ABI if any condition is unknown. A normal
+non-tail reborrow can still be legal when frame elision is not. Do not
+make optimization eligibility a source-language rejection.
+
+### Executed evidence (bounded native slice)
+
+LLVM [#1370](https://github.com/atto-lang/atto-source.llvm/pull/1370)
+implemented canonical explicit class formals and direct incoming-class
+readonly reborrowing. Actual compiler execution at O0/O2 and explicit /
+implicit LLVM IR equality passed in
+[run 47202215554](https://github.com/athlet-o/athleto-e2e/actions/runs/47202215554).
+LLVM [#1373](https://github.com/atto-lang/atto-source.llvm/pull/1373)
+adds a non-inlined x86-64 Linux machine-code gate; the
+[executed job](https://github.com/athlet-o/athleto-e2e/actions/runs/47204226110/job/144603850900)
+observed three source forwarding symbols consisting of a single direct
+jump, zero moves/spills and two successful linked guest executions.
+This does not certify arbitrary method/struct/closure forwarding, actor
+heap offsets, Java speedup, other targets or independent backend parity.
+The bounded model in [atto-index.rs #126](https://github.com/atto-lang/atto-index.rs/pull/126)
+is an independent abstract check, not machine proof.
+
 ## Distinguish read and write authority
 
 - Two BorrowRead references **may alias**. Do not mark readonly loans
@@ -102,7 +165,8 @@ proof-gated optimization, not a new `borrow!` variant or new user keyword.
   [atto-source.rs borrow-getter-elision-v1 branch](https://github.com/atto-lang/atto-source.rs/tree/feat/borrow-getter-elision-v1-20261122),
   stacked on borrow-default and mutable-borrow drafts; requires executed
   compiler and guest verification before promotion.
-- **Java/GraalVM, LLVM, Forge, .NET Native AOT, independent Wasm and other
+- **LLVM:** the explicit-class-formal forwarding slice and x86-64 gate described above are implemented; the full borrow-default and getter-inlining profile is not certified.
+- **Java/GraalVM, Forge, .NET Native AOT, independent Wasm and other
   atto-source.* targets:** audit existing optimization and alias metadata;
   preserve the common semantic contract and add equivalent guarded tests.
   Their implementations are NOT asserted by this document.
