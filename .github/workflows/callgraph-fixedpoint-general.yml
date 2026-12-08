@@ -1,0 +1,30 @@
+name: Finite callgraph proof lemmas
+on:
+  pull_request:
+    paths:
+      - 'formal/callgraph-fixedpoint-general-v1.*'
+      - '.github/workflows/callgraph-fixedpoint-general.yml'
+permissions:
+  contents: read
+jobs:
+  proof:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - name: Execute elementary SMT lemmas
+        env:
+          EXPECTED: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$EXPECTED"
+          git log -1 --format='%H %T'
+          sudo apt-get update -qq
+          sudo apt-get install -y z3
+          z3 formal/callgraph-fixedpoint-general-v1.smt2 | tee /tmp/proof
+          grep -E '^(sat|unsat|unknown)$' /tmp/proof > /tmp/actual
+          { for i in {1..6}; do echo unsat; done; for i in {1..2}; do echo sat; done; } >/tmp/expected
+          diff -u /tmp/expected /tmp/actual

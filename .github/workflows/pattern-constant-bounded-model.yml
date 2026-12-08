@@ -1,0 +1,27 @@
+name: Pattern constant bounded model
+on:
+  pull_request:
+    paths:
+      - 'tests/pattern-constant-bounded-model-20261128.mjs'
+      - '.github/workflows/pattern-constant-bounded-model.yml'
+permissions:
+  contents: read
+jobs:
+  model:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - name: Run exact source reference model (not compiler or AOT)
+        env:
+          EXPECTED: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$EXPECTED"
+          git log -1 --format='%H %T'
+          sha256sum tests/pattern-constant-bounded-model-20261128.mjs
+          node tests/pattern-constant-bounded-model-20261128.mjs | tee /tmp/model.json
+          node -e 'const r=require("/tmp/model.json"); if(!(r.sets===584&&r.membership===4672&&r.dispatch===9344&&r.mutants.length===3&&r.mutants.every(n=>n>0))) process.exit(1)'

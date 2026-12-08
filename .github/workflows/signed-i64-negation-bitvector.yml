@@ -1,0 +1,36 @@
+name: Signed i64 negation bitvector refinement (model only)
+on:
+  pull_request:
+    paths:
+      - 'formal/signed-i64-negation-bitvector.*'
+      - '.github/workflows/signed-i64-negation-bitvector.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  prove:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq z3
+      - name: Check exact model and complete solver transcript
+        env:
+          EXPECTED_HEAD: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
+          test "$(git write-tree)" = "$(git rev-parse HEAD^{tree})"
+          test -z "$(git status --porcelain)"
+          git rev-parse HEAD HEAD^{tree}
+          z3 --version
+          printf '%s\n' 'e659fa28174b65947ee74ff52db6d775c5a7dce9bdeb01e6d2e08c7874a46189  formal/signed-i64-negation-bitvector.smt2' '1385ef29fdaad4568c55a874a72cc72100a94299d42dd497ff1df5158e2f9e04  formal/signed-i64-negation-bitvector.expected' | sha256sum -c -
+          z3 -smt2 formal/signed-i64-negation-bitvector.smt2 > "$RUNNER_TEMP/negation-bitvector.out" 2> "$RUNNER_TEMP/negation-bitvector.err"
+          test ! -s "$RUNNER_TEMP/negation-bitvector.err"
+          diff -u formal/signed-i64-negation-bitvector.expected "$RUNNER_TEMP/negation-bitvector.out"
+          cat "$RUNNER_TEMP/negation-bitvector.out"
+          echo 'NEGATION_BITVECTOR_MODEL_PASS queries=9 unsat=6 sat=3 MODEL_ONLY'
+          git diff --exit-code HEAD --

@@ -1,0 +1,38 @@
+name: Signed i64 literal bit-vector contract (model only)
+on:
+  pull_request:
+    paths:
+      - 'formal/signed-i64-literal-bitvector.smt2'
+      - '.github/workflows/signed-i64-literal-bitvector.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  prove:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq z3
+      - name: Verify exact model and solver transcript
+        env:
+          EXPECTED_HEAD: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
+          test "$(git write-tree)" = "$(git rev-parse HEAD^{tree})"
+          test -z "$(git status --porcelain)"
+          git rev-parse HEAD HEAD^{tree}
+          proof=formal/signed-i64-literal-bitvector.smt2
+          test "$(git hash-object --no-filters "$proof")" = 456b31fa6cdd2912aba5e2ec7910eadcd13f189b
+          z3 --version
+          printf '%s\n' unsat unsat unsat unsat unsat unsat unsat unsat sat sat sat sat > "$RUNNER_TEMP/expected"
+          timeout 60s z3 -smt2 "$proof" > "$RUNNER_TEMP/actual" 2> "$RUNNER_TEMP/errors"
+          test ! -s "$RUNNER_TEMP/errors"
+          diff -u "$RUNNER_TEMP/expected" "$RUNNER_TEMP/actual"
+          cat "$RUNNER_TEMP/actual"
+          echo 'LITERAL_BITVECTOR_MODEL_PASS queries=12 unsat=8 sat=4 MODEL_ONLY'
+          git diff --exit-code HEAD --

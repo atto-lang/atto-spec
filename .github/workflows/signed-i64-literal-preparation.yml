@@ -1,0 +1,36 @@
+name: Signed i64 literal preparation (model only)
+on:
+  pull_request:
+    paths:
+      - 'formal/signed-i64-literal-preparation.*'
+      - '.github/workflows/signed-i64-literal-preparation.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  prove:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq z3
+      - name: Check exact model and complete solver transcript
+        env:
+          EXPECTED_HEAD: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
+          test "$(git write-tree)" = "$(git rev-parse HEAD^{tree})"
+          test -z "$(git status --porcelain)"
+          git rev-parse HEAD HEAD^{tree}
+          z3 --version
+          printf '%s\n' '8a9636d17740f1a191666820247d008c7d48748a8fd59ce1425ffc8f2e154f96  formal/signed-i64-literal-preparation.smt2' '07405c857ee3d1f82161c45e1c5fffd10eaf99d50ee5423ec12cefa85c7f8e51  formal/signed-i64-literal-preparation.expected' | sha256sum -c -
+          z3 -smt2 formal/signed-i64-literal-preparation.smt2 > "$RUNNER_TEMP/literal-preparation.out" 2> "$RUNNER_TEMP/literal-preparation.err"
+          test ! -s "$RUNNER_TEMP/literal-preparation.err"
+          diff -u formal/signed-i64-literal-preparation.expected "$RUNNER_TEMP/literal-preparation.out"
+          cat "$RUNNER_TEMP/literal-preparation.out"
+          echo 'LITERAL_PREPARATION_MODEL_PASS queries=11 unsat=7 sat=4 MODEL_ONLY'
+          git diff --exit-code HEAD --

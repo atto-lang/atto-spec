@@ -1,0 +1,102 @@
+name: Direct Pattern arms reference (HOST ONLY)
+on:
+  pull_request:
+    paths:
+      - 'language/direct-pattern-match-arms-v2.md'
+      - 'tests/direct-pattern-match-arms-reference.test.mjs'
+      - 'tests/pattern-admission-refinement.smt2'
+      - 'tests/direct-pattern-lowering-refinement.smt2'
+      - 'tests/static-pattern-index.smt2'
+      - 'tests/adt-selection-flag.smt2'
+      - 'tests/static-pattern-i64-refinement.smt2'
+      - 'tests/adt-capture-admission.smt2'
+      - 'tests/pattern-ref32-indexed-access.smt2'
+      - 'tests/closed-option-refinement.smt2'
+      - 'tests/direct-pattern-lowering-refinement.test.mjs'
+      - '.github/workflows/direct-pattern-match-arms-reference.yml'
+permissions:
+  contents: read
+jobs:
+  model:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - name: Exact-head finite ordered match model
+        env:
+          EXPECTED: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$EXPECTED"
+          git log -1 --format='%H %T'
+          git hash-object tests/direct-pattern-match-arms-reference.test.mjs
+          node tests/direct-pattern-match-arms-reference.test.mjs | tee /tmp/direct-pattern.json
+          node -e 'const r=require("/tmp/direct-pattern.json"); if(r.cases!==23872 || Object.keys(r.mutants).length!==5 || Object.values(r.mutants).some(n=>n<=0) || r.admission?.cases!==19448 || r.admission.ordinaryAccepted!==84 || r.admission.orderedAccepted!==175 || r.admission.opaqueCoverageMutants!==7314 || r.admission.overlapMutants!==5134) process.exit(1)'
+      - name: Install SMT solver
+        run: sudo apt-get update && sudo apt-get install -y z3
+      - name: Replay abstract admission induction (HOST ONLY)
+        run: |
+          set -euo pipefail
+          z3 -version
+          git hash-object tests/pattern-admission-refinement.smt2
+          z3 tests/pattern-admission-refinement.smt2 > /tmp/pattern-admission.actual
+          cat /tmp/pattern-admission.actual
+          printf 'unsat\nunsat\nunsat\nunsat\nunsat\nunsat\nunsat\nsat\nsat\nsat\nsat\n' > /tmp/pattern-admission.expected
+          diff -u /tmp/pattern-admission.expected /tmp/pattern-admission.actual
+      - name: Candidate MIR trace and loan refinement (HOST ONLY)
+        run: |
+          set -euo pipefail
+          git hash-object tests/direct-pattern-lowering-refinement.smt2 tests/direct-pattern-lowering-refinement.test.mjs
+          node --test tests/direct-pattern-lowering-refinement.test.mjs
+          z3 tests/direct-pattern-lowering-refinement.smt2 > /tmp/pattern-lowering.actual
+          cat /tmp/pattern-lowering.actual
+          printf 'unsat\nunsat\nunsat\nunsat\nunsat\nunsat\nunsat\nunsat\nunsat\nsat\nsat\nsat\nsat\nsat\nsat\n' > /tmp/pattern-lowering.expected
+          diff -u /tmp/pattern-lowering.expected /tmp/pattern-lowering.actual
+      - name: Static descriptor table order and union preservation (HOST ONLY)
+        run: |
+          set -euo pipefail
+          git hash-object tests/static-pattern-index.smt2
+          z3 tests/static-pattern-index.smt2 > /tmp/pattern-index.actual
+          cat /tmp/pattern-index.actual
+          printf 'unsat\nunsat\nunsat\nunsat\nunsat\nsat\nsat\nsat\n' > /tmp/pattern-index.expected
+          diff -u /tmp/pattern-index.expected /tmp/pattern-index.actual
+      - name: ADT selection flag induction and lazy projection (HOST ONLY)
+        run: |
+          set -euo pipefail
+          git hash-object tests/adt-selection-flag.smt2
+          z3 tests/adt-selection-flag.smt2 > /tmp/adt-selection.actual
+          cat /tmp/adt-selection.actual
+          printf 'unsat\nunsat\nunsat\nunsat\nunsat\nunsat\nunsat\nsat\nsat\nsat\n' > /tmp/adt-selection.expected
+          diff -u /tmp/adt-selection.expected /tmp/adt-selection.actual
+      - name: Exact i64 static descriptor predicate equivalence (HOST ONLY)
+        run: |
+          set -euo pipefail
+          git hash-object tests/static-pattern-i64-refinement.smt2
+          z3 tests/static-pattern-i64-refinement.smt2 > /tmp/pattern-i64.actual
+          cat /tmp/pattern-i64.actual
+          printf 'unsat\nunsat\nunsat\nunsat\nunsat\nsat\nsat\nsat\nsat\n' > /tmp/pattern-i64.expected
+          diff -u /tmp/pattern-i64.expected /tmp/pattern-i64.actual
+      - name: ADT capture scope and discard authority (HOST ONLY)
+        run: |
+          set -euo pipefail
+          z3 tests/adt-capture-admission.smt2 > /tmp/adt-capture.actual
+          cat /tmp/adt-capture.actual
+          printf 'unsat\nunsat\nunsat\nunsat\nunsat\nunsat\nsat\nsat\nsat\n' > /tmp/adt-capture.expected
+          diff -u /tmp/adt-capture.expected /tmp/adt-capture.actual
+      - name: Indexed descriptor Ref32 spatial and lifetime admission (HOST ONLY)
+        run: |
+          set -euo pipefail
+          z3 tests/pattern-ref32-indexed-access.smt2 > /tmp/pattern-ref32.actual
+          cat /tmp/pattern-ref32.actual
+          printf 'unsat\nunsat\nunsat\nunsat\nunsat\nsat\nsat\nsat\n' > /tmp/pattern-ref32.expected
+          diff -u /tmp/pattern-ref32.expected /tmp/pattern-ref32.actual
+      - name: Nested closed Option descriptor predicate refinement (HOST ONLY)
+        run: |
+          set -euo pipefail
+          z3 tests/closed-option-refinement.smt2 > /tmp/closed-option.actual
+          cat /tmp/closed-option.actual
+          printf 'unsat\nunsat\nunsat\nunsat\nunsat\nsat\nsat\nsat\n' > /tmp/closed-option.expected
+          diff -u /tmp/closed-option.expected /tmp/closed-option.actual

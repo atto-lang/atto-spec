@@ -1,0 +1,26 @@
+name: Arena incarnation receipt refinement
+on:
+  pull_request:
+    paths:
+      - 'formal/check-arena-incarnation-receipt-refinement-v1.mjs'
+      - '.github/workflows/arena-incarnation-receipt-refinement.yml'
+permissions:
+  contents: read
+jobs:
+  model:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - name: Execute exact-head bounded refinement
+        env:
+          EXPECTED: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$EXPECTED"
+          git log -1 --format='%H %T'
+          node formal/check-arena-incarnation-receipt-refinement-v1.mjs | tee /tmp/arena.json
+          node -e 'const r=require("/tmp/arena.json"); if(r.states!==729||r.actions!==24||r.edges!==17496||r.denials!==15768||Object.keys(r.killed).length!==7||Object.values(r.killed).some(x=>x<=0)) process.exit(1)'
