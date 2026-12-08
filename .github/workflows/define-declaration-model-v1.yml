@@ -5,6 +5,7 @@ on:
       - 'language/unified-define-declarations-v1.md'
       - 'contracts/define-declaration-kinds-v1.json'
       - 'tests/define-declaration-model-v1.mjs'
+      - 'formal/define-protocol-role-v1.smt2'
       - '.github/workflows/define-declaration-model-v1.yml'
   workflow_dispatch:
 permissions:
@@ -12,7 +13,7 @@ permissions:
 jobs:
   reference:
     runs-on: ubuntu-24.04
-    timeout-minutes: 5
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
@@ -32,3 +33,14 @@ jobs:
           cat "$RUNNER_TEMP/define-census.json"
           node -e 'const assert=require("node:assert/strict"); assert.deepEqual(require(process.argv[1]), {registryKinds:22,registryMutants:5,dimensionPairs:15625,dimensionAssertions:78125,dimensionTriples:19683,scaleTriples:15625,scaleAssertions:31250,protocol:{traces:19607,accepted:3,rejections:19604},protocolMutants:3})' "$RUNNER_TEMP/define-census.json"
           echo 'DEFINE_DECLARATION_REFERENCE_PASS MODEL_ONLY'
+      - name: Replay role admission solver model (not guest parity)
+        run: |
+          set -euo pipefail
+          test "$(git hash-object formal/define-protocol-role-v1.smt2)" = ea42a6ff0185ed114d6f71da6181917b9260bc03
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends z3
+          z3 --version
+          z3 -smt2 formal/define-protocol-role-v1.smt2 > "$RUNNER_TEMP/role-verdicts"
+          { for i in $(seq 1 8); do echo unsat; done; for i in $(seq 1 6); do echo sat; done; } > "$RUNNER_TEMP/role-expected"
+          diff -u "$RUNNER_TEMP/role-expected" "$RUNNER_TEMP/role-verdicts"
+          echo 'DEFINE_PROTOCOL_ROLE_MODEL_PASS unsat=8 sat=6 MODEL_ONLY'
