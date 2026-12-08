@@ -6,6 +6,7 @@ on:
       - 'contracts/specification-rules-v1.json'
       - 'formal/specification-refinement-obligations-v1.md'
       - 'tests/specification-framework-v1.test.mjs'
+      - 'research/2026-12/executable-trace-semantics.mjs'
       - '.github/workflows/specification-framework-v1.yml'
       - 'README.md'
   push:
@@ -14,6 +15,7 @@ on:
       - 'contracts/specification-rules-v1.json'
       - 'formal/specification-refinement-obligations-v1.md'
       - 'tests/specification-framework-v1.test.mjs'
+      - 'research/2026-12/executable-trace-semantics.mjs'
       - '.github/workflows/specification-framework-v1.yml'
       - 'README.md'
 permissions:
@@ -38,6 +40,8 @@ jobs:
         run: |
           node --version
           node --test tests/specification-framework-v1.test.mjs
+      - name: Independent finite trace denotation checks (HOST_MODEL)
+        run: node research/2026-12/executable-trace-semantics.mjs
       - name: Evidence boundary
         run: |
           echo 'Registry integrity != formatter/parser conformance, formal proof or compiled Atto guest.'
