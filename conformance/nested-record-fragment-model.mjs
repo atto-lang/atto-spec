@@ -152,7 +152,8 @@ console.log(JSON.stringify({scope:'bounded reference fragment only',uniqueParses
 
 // Capture reference fragment: ordinary expression sites only. The candidate key-domain
 // check uses a restricted ASCII identifier subset, not the production Unicode policy.
-// Parenthesized declaration-local legacy rules and proposed colon/comma forms are excluded.
+// All parenthesized capture and colon/comma forms are outside this fragment.
+// A fragment rejection is not a language-level rejection; consult current unit-tuple-record-v3.md.
 function captureReference() {
   const must=(v,msg)=>{if(!v)throw Error(msg)};
   const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
@@ -221,7 +222,7 @@ function captureReference() {
     let err;try{evaluate(ast(s),[]);}catch(e){err=e.message;}must(["duplicate","unbound"].includes(err),"expected binding error");denials++;
   }
   for(const s of [":v","{v::v}","{v: :v}","{v:(:v)}","(:v)","(:,v)","{:v,v=>5}",".{v=>5}","{|v=>5|}","{:v,, :r}","{:v:5}",". {:v}"]){
-    must(parse(s).length===0,"unexpected ordinary expression admission "+s);denials++;
+    must(parse(s).length===0,"unexpected admission within restricted fragment "+s);denials++;
   }
   must(same(ast("{}", "Record"),ast(".{}")),"typed empty record");
   must(!same(ast("{}"),ast(".{}")),"anonymous Map confused with Record");
@@ -239,4 +240,4 @@ function captureReference() {
 }
 const captureChecks=captureReference();
 if(JSON.stringify(captureChecks)!=="{\"captureAliases\":36,\"nestedAliases\":108,\"negativeCases\":16,\"keyDomainPairs\":100,\"loggingArgumentCount\":3}")throw Error('capture model drift');
-console.log(JSON.stringify({scope:'record capture reference fragment, not compiler evidence',...captureChecks}));
+console.log(JSON.stringify({scope:'restricted brace capture reference fragment; excluded syntax is not a language rejection; not compiler evidence',...captureChecks}));

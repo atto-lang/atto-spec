@@ -1,0 +1,22 @@
+name: Finite matcher 64-prefix reference (HOST ONLY)
+on:
+  pull_request:
+    paths:
+      - tests/finite-matcher-prefix-proof.mjs
+      - .github/workflows/finite-matcher-prefix-proof.yml
+permissions:
+  contents: read
+jobs:
+  proof:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y z3
+          z3 -version
+          node tests/finite-matcher-prefix-proof.mjs

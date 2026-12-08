@@ -11,3 +11,33 @@ function suite(report){
  report(`${n} abstract borrow-elision proof-gate scenarios passed`);
 }
 suite(console.log);
+
+// Separate tail-forwarding admission: not a register allocator or machine proof.
+function forwardingSuite(report){
+  const must=(ok,m)=>{if(!ok)throw Error(m)};
+  const keys=["resolved","synchronous","live","sameOrigin","sameDomain","sameAbi","sameHandle","frameSafe","cleanupFree","observableBoundaryFree","sameRegister","noClobber"];
+  const all=Object.fromEntries(keys.map(k=>[k,true]));
+  const semantic=p=>p.resolved&&p.synchronous&&p.live&&p.sameOrigin&&p.sameDomain&&(p.source==="BorrowRead"||p.source==="BorrowWrite")&&(p.destination==="BorrowRead"||(p.destination==="BorrowWrite"&&p.source==="BorrowWrite"&&p.exclusive));
+  const frame=p=>semantic(p)&&p.sameAbi&&p.sameHandle&&p.frameSafe&&p.cleanupFree&&p.observableBoundaryFree;
+  const zero=p=>frame(p)&&p.sameRegister&&p.noClobber;
+  let checks=0,admitted=0;
+  for(let mask=0;mask<1<<keys.length;mask++){
+    const bits=Object.fromEntries(keys.map((k,i)=>[k,Boolean(mask&(1<<i))]));
+    for(const source of ["BorrowRead","BorrowWrite","Take","Share"])for(const destination of ["BorrowRead","BorrowWrite","Take","Share"])for(const exclusive of [false,true]){
+      const p={...bits,source,destination,exclusive};
+      const authority=["BorrowRead","BorrowWrite"].includes(source)&&(destination==="BorrowRead"||destination==="BorrowWrite"&&source==="BorrowWrite"&&exclusive);
+      const expected=mask===(1<<keys.length)-1&&authority;
+      must(zero(p)===expected,"invalid zero-move eligibility");checks++;
+      if(zero(p))admitted++;
+      must(!zero(p)||frame(p),"zero without frame proof");checks++;
+    }
+  }
+  const read={...all,source:"BorrowRead",destination:"BorrowRead",exclusive:false};
+  must(zero(read),"shared alias rejected");checks++;
+  must(semantic({...read,sameRegister:false})&&!zero({...read,sameRegister:false}),"ABI fallback must remain legal");checks++;
+  must(semantic({...read,cleanupFree:false})&&!frame({...read,cleanupFree:false}),"cleanup must keep caller");checks++;
+  must(!semantic({...read,destination:"BorrowWrite"}),"read loan escalated");checks++;
+  must(admitted===5,"wrong admitted count");
+  report(`${checks} abstract forwarding guard checks; ${admitted} eligible mode combinations`);
+}
+forwardingSuite(console.log);

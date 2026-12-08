@@ -43,6 +43,8 @@ Define normative syntax and semantics; document actor isolation, effects, owners
 
 - [Actor execution classes](language/actor-execution-classes-v1.md), [scheduler domains](language/actor-scheduler-domains-v1.md) and [scheduling policy](language/actor-scheduling-policy-v1.md): candidate carrier topology and affinity; physical serial ceiling independently gated.
 
+- [Runtime control loop v1](language/runtime-control-loop-v1.md): **TARGET** (owner decisions D1–D7 accepted 2026-11-29) consolidated `run()`/`tick()` loop contract: phases, event routing (actor-to-supervisor traffic is CONTROL/DATA/WAKE, not NIO), per-domain keeper PARK with carrier-integrated timers and readiness, wake-ticket sources, single-threaded mode, and serial versus ordinary actor scheduling. The resolved conflicts are in [control-loop owner decisions v1](proposals/control-loop-owner-decisions-v1.md). No backend parity claimed.
+
 - [Authenticated incremental build cache](proposals/incremental-compilation-unit-boundaries-v1.md): proposed unit identity and provenance, never an authorization to reuse an untrusted artifact.
 
 - [Recursive layouts and typed identity graphs](language/recursive-layout-graph-wire-v1.md): target independent alias, layout and inhabitation proofs, candidate graph profile distinct from existing tree codecs. No wire or guest admission.
@@ -282,5 +284,8 @@ Actual compiler, actor isolation, AOT and multi-backend parity claims require se
 - [Machine-readable rule index](contracts/specification-rules-v1.json): stable rule IDs and formatter target vectors linking existing language clauses to conformance; **not yet executable guest certification**.
 - [Formal refinement obligations](formal/specification-refinement-obligations-v1.md): parse, type/ownership, actor, formatter and compilation proof targets.
 - [Host-only registry tests](tests/specification-framework-v1.test.mjs): checks traceability and negative vectors; does not execute compilers or formatters.
+
+`atto-format` (current AttoLang formatter) and `oreslang-format` (historical Oreslang name; not the recommended tool for new AttoLang projects) are independent consumers of this specification and must separately report parser/semantic round-trip evidence. Runtime/guest results belong in `atto-platform-conformance`, with exact SHA provenance. Do not infer parity from file presence or source-only CI.
+
 
 `atto-format` and historical `oreslang-format` are independent consumers of this specification and must separately report parser/semantic round-trip evidence. Runtime/guest results belong in `atto-platform-conformance`, with exact SHA provenance. Do not infer parity from file presence or source-only CI.

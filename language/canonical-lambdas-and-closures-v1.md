@@ -2,7 +2,7 @@
 
 **Status: DRAFT / TARGET — not implementation or parity certification.**
 
-AttoLang's canonical lambda spelling is **`|x| -> expression`**. Every formatter, compiler, documentation example, and conformance fixture MUST favor this form. This is a design target; actual guest admission remains independently gated.
+AttoLang's canonical lambda spelling is **`|x| -> expression`**. Parameterized lambdas retain this form; zero-arity lambdas may also use the equally admitted shorthand in [#393](https://github.com/atto-lang/atto-spec/issues/393). This is a design target; actual guest admission remains independently gated.
 
 ## Canonical grammar (single-expression v1)
 
@@ -23,9 +23,13 @@ users |> filter(|user| -> user.active) |> map(|user| -> user.name)
 
 The merged typed-lambda contract permits both `int x` and `x: int`, zero parameters `||`, discarded parameters `|_|`, explicit typed inline annotations `=> T ->` (colon compatibility), and separately admitted braced statement bodies. See [lambda return types](lambda-return-types-v1.md). This expression-only subset does not override those forms. The lambda is an ordinary expression and MUST parse in argument positions, parentheses, nested lambda bodies, `match`/`switch` arms, and the RHS of functional `|>`.
 
-The lexer MUST distinguish `|`, `|>`, `||`, and `->` without text replacement. The parameter bars are not binary bitwise operators. A lambda body associates with its owning `->` and normal expression delimiters. Duplicate parameter bindings are rejected. Lexical shadowing of an outer binding by an inner lambda parameter is allowed under ordinary scoping. Formatter output MUST be idempotent, preserve explicit types, parameter order, precedence and source spans, and keep the canonical `|...| ->` syntax.
+The lexer MUST distinguish `|`, `|>`, `||`, and `->` without text replacement. The parameter bars are not binary bitwise operators. A lambda body associates with its owning `->` and normal expression delimiters. Duplicate parameter bindings are rejected. Lexical shadowing of an outer binding by an inner lambda parameter is allowed under ordinary scoping. Formatter output MUST be idempotent, preserve explicit types, parameter order, precedence and source spans, and preserve the chosen admitted lambda spelling.
 
-Elixir captures (`& &1.active`), implicit numbered placeholders (`_1` without a lexical binding), and omitted-arrow forms are **not** recognized lambda shorthand. This does not prohibit an ordinary, explicitly bound identifier named `_1` if allowed by the normal identifier grammar. Unsupported shorthand MUST fail closed rather than silently desugar.
+Elixir captures (`& &1.active`), implicit numbered placeholders (`_1` without a lexical binding), and omitted-arrow parameterized forms are **not** recognized lambda shorthand. The zero-arity `|| { ... }` block is an explicit exception. This does not prohibit an ordinary, explicitly bound identifier named `_1` if allowed by the normal identifier grammar. Unsupported shorthand MUST fail closed rather than silently desugar.
+
+## Zero-arity expressions
+
+`-> expression`, `-> { statements; }`, `|| { statements; }`, and `{ -> statements; }` are equally valid with the existing `|| -> body`. See [normative syntax and inference](lambda-return-types-v1.md#zero-arity-lambda-shorthand-393). Each has an empty parameter list, and no expected type is necessary when the body determines its result. Nonzero arity still requires pipes and the body arrow. The shorthand does not change capture or allocation semantics.
 
 ## Static typing, invocation and pipelines
 
@@ -57,6 +61,8 @@ Check lambda effects as for named callables: `await`, `throws`, `raises`, `panic
 5. Reject unsupported dynamic specialization, reflection, or capture transport at compile time rather than silently falling back to another execution strategy.
 
 Java/GraalVM Native Image, LLVM, WASM, Forge, and .NET Native AOT must agree on observable semantics even where their emitted ABIs and storage layouts differ.
+
+See [closure placement and u32 actor heaps](closure-placement-u32-v1.md) for the proposed storage-specific refinement and independent reference model.
 
 ## Required conformance and evidence
 

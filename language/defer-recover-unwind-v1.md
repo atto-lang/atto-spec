@@ -94,6 +94,38 @@ recover (|int fallback| -> |err, cursor| -> {
 })(9);
 ```
 
+## Prefix-only pipeline registration (owner-confirmed correction)
+
+A pipeline has its own evaluation context; it is not the containing
+function's cleanup registration context. The registration keyword must
+precede the capture pipeline:
+
+```atto
+defer 5 |> |int x| -> || -> {
+  stdio.println(x);
+};
+
+recover 5 |> |int x| -> |e,c| -> {
+  return x;
+};
+```
+
+The parenthesized factory stage and immediately invoked factory forms
+remain admitted. Evaluate the capture input/stages once, in source order,
+and install the resulting handler in the eligible containing lexical
+cleanup context only after successful capture evaluation. A failed
+capture must leave prior registrations intact without installing a
+partial handler. Capture ownership and scope lifetimes remain checked.
+
+The input-first forms `5 |> defer |int x| -> || -> {}` and
+`5 |> recover |int x| -> |e,c| -> { return x; }` are **retracted**.
+Reject them at compile time, including after chained stages, in
+initializers, return expressions, and nested call arguments. Neither
+keyword is an ordinary pipeline stage. The formatter must not rewrite
+these invalid forms into a valid prefix statement. No backend may claim
+support based on silently lifting a pipeline stage into its caller's
+registration context.
+
 The inferred handler parameters are compiler-issued `ErrorView` and
 `RecoveryCursor`; explicit annotations must use these respective special
 types. The formatter should prefer `defer { ... };` and

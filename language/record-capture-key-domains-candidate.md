@@ -1,6 +1,6 @@
 # Record capture and key-domain separation — design candidate
 
-Status: proposed clarification following #329, not a ratified change to key identity or anonymous parentheses. Model-only evidence; all compiler and formatter refinement is NOT_EXECUTED.
+Status: historical proposal following #329, retained for provenance only. Superseded where inconsistent by [Unit, contextual tuple and record literals — v3](unit-tuple-record-v3.md), including approved normalized constructors and current legacy capture rules. Statements below describe the original restricted model, not current normative grammar. Model-only evidence; all compiler and formatter refinement of this fragment is NOT_EXECUTED.
 
 ## Ordinary expression capture
 `{:v}`, `.{:v}` and `{|:v|}` construct a Record with static label v and the entire value read from the accessible binding v. At a Record item boundary `:IDENT` lowers to Field(IDENT, Read(IDENT)); no standalone colon-prefix operator is introduced. `{v: v}` is equivalent, with one read and no implicit flatten/copy/move. Mixed explicit fields/captures check duplicate labels before evaluation. Unresolved bindings and mixed Map/Record entries reject. Destructuring is a separate pattern grammar: a capture selects the matching field and introduces a checked binding, with normal alias/loan rules, not a read of a pre-existing local. Do not infer new pattern support from this expression model.

@@ -1,0 +1,46 @@
+name: Closure multilease reference
+on:
+  pull_request:
+    paths:
+      - 'formal/check-closure-multilease-v1.mjs'
+      - 'formal/check-closure-admission-interleaving-v1.mjs'
+      - 'formal/closure-inline-layout.smt2'
+      - 'formal/closure-scalar-replacement.smt2'
+      - 'formal/check-closure-inline-return-v1.mjs'
+      - 'language/closure-multilease-v1.md'
+      - '.github/workflows/closure-multilease.yml'
+permissions:
+  contents: read
+jobs:
+  model:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - name: Execute exact-head finite model
+        env:
+          EXPECTED: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$EXPECTED"
+          git log -1 --format='%H %T'
+          node formal/check-closure-multilease-v1.mjs
+          node formal/check-closure-admission-interleaving-v1.mjs
+          node formal/check-closure-inline-return-v1.mjs
+      - name: Check full-width inline capture layout
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq z3
+          test "$(git hash-object formal/closure-inline-layout.smt2)" = 88e175d1085d0206606b28b481ee92dae5d02582
+          z3 -smt2 formal/closure-inline-layout.smt2 | tee "$RUNNER_TEMP/layout.out"
+          node -e 'const l=require("node:fs").readFileSync(process.argv[1],"utf8").trim().split(/\r?\n/);if(l.length!==22)throw Error("count");for(let i=0;i<l.length;i+=2){const expected=i<16?"unsat":"sat";if(!l[i].endsWith(" "+expected.toUpperCase())||l[i+1]!==expected)throw Error(l[i]+" "+l[i+1]);}' "$RUNNER_TEMP/layout.out"
+      - name: Scalar replacement proof and negative witnesses
+        run: |
+          set -euo pipefail
+          test "$(git hash-object formal/closure-scalar-replacement.smt2)" = 61b725d9b2ef78cbd078de56a552217a389e0809
+          z3 -smt2 formal/closure-scalar-replacement.smt2 | tee "$RUNNER_TEMP/replacement.out"
+          node -e 'const l=require("node:fs").readFileSync(process.argv[1],"utf8").trim().split(/\r?\n/);if(l.length!==16)throw Error("count");for(let i=0;i<l.length;i+=2){if(!["sat","unsat"].includes(l[i+1])||!l[i].endsWith(" "+l[i+1].toUpperCase()))throw Error(l[i]+" "+l[i+1]);}' "$RUNNER_TEMP/replacement.out"
