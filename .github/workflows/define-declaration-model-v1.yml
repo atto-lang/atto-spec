@@ -4,6 +4,7 @@ on:
     paths:
       - 'language/unified-define-declarations-v1.md'
       - 'contracts/define-declaration-kinds-v1.json'
+      - 'contracts/define-declaration-acceptance-v1.json'
       - 'tests/define-declaration-model-v1.mjs'
       - 'formal/define-protocol-role-v1.smt2'
       - '.github/workflows/define-declaration-model-v1.yml'
@@ -28,6 +29,8 @@ jobs:
           git log -1 --format='SOURCE_HEAD_TREE %H %T'
           test "$(git hash-object contracts/define-declaration-kinds-v1.json)" = 34232e7b2584748ecabbae375015654f14ff16c0
           test "$(git hash-object tests/define-declaration-model-v1.mjs)" = 90a9fc8bbcf1c049b24f817ff4a6886303233f48
+          test "$(git hash-object contracts/define-declaration-acceptance-v1.json)" = 3877d89867b142a52dc0ea6384f20cdf96058e2a
+          node -e 'const a=require("node:assert/strict"),m=require("./contracts/define-declaration-acceptance-v1.json"); a.equal(m.cases.length,22); a.equal(new Set(m.cases.map(c=>c.id)).size,22); a.equal(m.profiles.length,9); a.equal(new Set(m.profiles).size,9); a.equal(m.cases.filter(c=>c.expected==="accept").length,9); for(const c of m.cases){a.deepEqual(Object.keys(c.evidence).sort(),[...m.profiles].sort()); a.ok(Object.values(c.evidence).every(x=>x==="NOT_EXECUTED"));} console.log("DEFINE_TARGET_MATRIX_PASS 198 NOT_EXECUTED cells; integrity only")'
           node --version
           node tests/define-declaration-model-v1.mjs > "$RUNNER_TEMP/define-census.json"
           cat "$RUNNER_TEMP/define-census.json"
