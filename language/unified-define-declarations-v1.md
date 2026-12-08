@@ -149,3 +149,22 @@ Conformance overlap: [derived SI corpus #749](https://github.com/atto-lang/atto-
 [Rust #1675](https://github.com/atto-lang/atto-source.rs/pull/1675) stages a bounded type-only preflight for simple Record, Tuple and Map aliases. In that existing profile the historical spelling is `define type Alias as Map<string,string>;` and `declare type Alias = Map<string,string>;`. The equals-sign define spelling in the proposed unified syntax is a separate grammar target, not an instruction to silently change existing parser behavior. The draft does not add visibility, mixed declaration/function bodies, generic nesting, runtime lowering, or nominal-to-structural coercion. Field shapes compare simple unresolved reference spellings at preflight; full canonical identity must resolve imported and aliased types before assignment or code generation. Preserve inline nominal definitions (`define type Alias as interface Name {}`) and existing union semantics. The standalone alias reference exercises three-node dependency-cycle equivalence with a topological oracle, resolved nominal identities, record order invariance, tuple ordering and Map key/value order. It is MODEL_ONLY, not compiler evidence.
 
 [Reusable contracts and budgets RFC #581](https://github.com/atto-lang/atto-spec/pull/581) proposes `define contract` and `define budget`. Both are candidates for a later version of the initial 22-kind registry; do not auto-reserve these words or conflate a contract with a capability grant. Keep their separate composition, authority ceiling and resource accounting rules. Coordinate with formatter #62 and #65 and existing Rust collection and type alias work #274/#277/#298 before merging compiler implementations.
+
+## Scalar leaf expansion budget (reference-only)
+
+Type interning shares compiler metadata, not runtime values or storage. For a closed
+scalar product, each child occurrence contributes its full leaf count even if
+its ID is repeated. Empty products have zero leaves. Unsupported dynamic or nominal
+representations cannot be treated as zero leaves. Add counts with checked unsigned
+arithmetic and reject totals above the configured inclusive cap before allocating
+or cloning any lowering plan. This is not a physical ABI layout or permission to
+emit a guest. Rust #1675 stages an opt-in bounded bool/int/float Record/Tuple
+counter and retains the existing executable `define record ... as ... end` path;
+braced alias definitions remain separate preflight targets.
+
+The [bounded reference](../reference-checks/define-scalar-leaf-budget-v1.py)
+checks 2,016 cases against integer arithmetic and detects four mutant families.
+The [64-bit model](../formal/define-scalar-leaf-budget-v1.smt2) checks equivalence
+to a 65-bit sum, no wrap, monotonicity and inclusive bounds: 4 UNSAT and 2 SAT
+expected. Executed locally on Z3 4.13.3.0; hosted replay pending. No compiler
+execution or backend parity is inferred.

@@ -8,6 +8,8 @@ on:
       - 'tests/define-declaration-model-v1.mjs'
       - 'tests/define-structural-alias-model-v1.mjs'
       - 'formal/define-protocol-role-v1.smt2'
+      - 'formal/define-scalar-leaf-budget-v1.smt2'
+      - 'reference-checks/define-scalar-leaf-budget-v1.py'
       - '.github/workflows/define-declaration-model-v1.yml'
   workflow_dispatch:
 permissions:
@@ -53,3 +55,14 @@ jobs:
           { for i in $(seq 1 8); do echo unsat; done; for i in $(seq 1 6); do echo sat; done; } > "$RUNNER_TEMP/role-expected"
           diff -u "$RUNNER_TEMP/role-expected" "$RUNNER_TEMP/role-verdicts"
           echo 'DEFINE_PROTOCOL_ROLE_MODEL_PASS unsat=8 sat=6 MODEL_ONLY'
+      - name: Replay checked scalar-leaf budget reference
+        run: |
+          set -euo pipefail
+          test "$(git hash-object formal/define-scalar-leaf-budget-v1.smt2)" = f2ab06452c5c5c93ff84b93ba2daa866be7fbccb
+          test "$(git hash-object reference-checks/define-scalar-leaf-budget-v1.py)" = daa7f8b458800d928f6c1680058e42905f5ea7db
+          python3 reference-checks/define-scalar-leaf-budget-v1.py > "$RUNNER_TEMP/leaf-counts"
+          grep -Fx "{'cases': 2016, 'mutants': {'erase-unsupported': 1267, 'wrap': 646, 'dedup': 200, 'inclusive': 119}}" "$RUNNER_TEMP/leaf-counts"
+          z3 -smt2 formal/define-scalar-leaf-budget-v1.smt2 > "$RUNNER_TEMP/leaf-verdicts"
+          { for i in $(seq 1 4); do echo unsat; done; for i in $(seq 1 2); do echo sat; done; } > "$RUNNER_TEMP/leaf-expected"
+          diff -u "$RUNNER_TEMP/leaf-expected" "$RUNNER_TEMP/leaf-verdicts"
+          echo 'DEFINE_SCALAR_LEAF_BUDGET_PASS MODEL_ONLY'
