@@ -350,6 +350,18 @@
       "scenario": "active storage owner is forwarded as a call operand without modelled callee effect evidence",
       "expect": "REJECT",
       "host_mir_diagnostic": "E_LOAN_CENSUS"
+    },
+    {
+      "id": "RS-CAP-021",
+      "scenario": "flat task capture census suppresses outer free use through a local shadow, including nested child task",
+      "expect": "REJECT",
+      "host_mir_diagnostic": "E_TASK_CAPTURE"
+    },
+    {
+      "id": "RS-CAP-022",
+      "scenario": "task capture name resolves to multiple enclosing declarations with identical type and mutability",
+      "expect": "REJECT",
+      "host_mir_diagnostic": "E_TASK_CAPTURE"
     }
   ],
   "strict_profile_evidence": {
@@ -377,6 +389,14 @@
       "guest_parity": "NOT_VERIFIED",
       "host_kind_model_cases": 1889568,
       "limitation": "Same parser implementation; class order and browser slot ABI assumed; not independently authenticated emitted bytecode or runtime allocation, arbitrary graphs or external calls."
+    },
+    "capture_shadowing": {
+      "repository": "atto-lang/atto-source.rs",
+      "pr": 1644,
+      "head": "3ca9af31065248f398df9282d4db9000e9c05fdb",
+      "scope": "conservative task desugaring guard; not a lexical resolver",
+      "rust_execution": "NOT_EXECUTED",
+      "guest_parity": "NOT_VERIFIED"
     }
   }
 }
