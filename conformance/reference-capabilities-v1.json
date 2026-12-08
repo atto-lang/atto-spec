@@ -314,6 +314,18 @@
       "scenario": "producer deletes scalar snapshot borrow from both lists although original source retains borrow site",
       "expect": "REJECT",
       "host_mir_diagnostic": "E_LOAN_CENSUS"
+    },
+    {
+      "id": "RS-CAP-015",
+      "scenario": "ownership operation hidden inside nested expression or call argument in a closed source witness profile",
+      "expect": "REJECT",
+      "host_mir_diagnostic": "E_LOAN_CENSUS"
+    },
+    {
+      "id": "RS-CAP-016",
+      "scenario": "source witness recursive expression traversal exceeds profile depth or work bound",
+      "expect": "REJECT",
+      "host_mir_diagnostic": "E_LOAN_CENSUS"
     }
   ],
   "strict_profile_evidence": {
@@ -334,8 +346,8 @@
     "compiler_census": {
       "repo": "atto-lang/atto-source.rs",
       "pr": 1628,
-      "head": "a17762210588711f5b86a9a4e8c8081aca2e4179",
-      "scope": "closed straight-line diagnostic profile; separately parse original source before recording; compare statement count and source loan sites/kinds; independently enumerate typed class alias presence",
+      "head": "61dddfafadc56a78e764fbe4f3d92e3b389e602f",
+      "scope": "closed straight-line source witness recursively checks supported expression trees; direct local/single-field borrows only; unmodelled ownership and expressions rejected; separate typed alias census",
       "host_smt": "set equality 3 UNSAT + 2 SAT; authority kind 4 UNSAT + 2 SAT; separate witness 3 UNSAT + 2 SAT; abstract only",
       "rust_execution": "NOT_EXECUTED",
       "guest_parity": "NOT_VERIFIED",
