@@ -272,6 +272,24 @@
       "scenario": "parent view ends but a derived Box still reads the same owner",
       "expect": "REJECT_OWNER_WRITE",
       "host_mir_diagnostic": "E_CAP_BOX_VIEW_ACTIVE"
+    },
+    {
+      "id": "RS-CAP-008",
+      "scenario": "compiler producer omits all typed class loan facts and matching reported source census",
+      "expect": "REJECT",
+      "host_mir_diagnostic": "E_LOAN_CENSUS"
+    },
+    {
+      "id": "RS-CAP-009",
+      "scenario": "compiler producer omits one of multiple typed class loan facts while repairing its own census",
+      "expect": "REJECT",
+      "host_mir_diagnostic": "E_LOAN_CENSUS"
+    },
+    {
+      "id": "RS-CAP-010",
+      "scenario": "producer duplicates or invents an alias fact not present at that typed site",
+      "expect": "REJECT",
+      "host_mir_diagnostic": "E_LOAN_CENSUS"
     }
   ],
   "strict_profile_evidence": {
@@ -288,6 +306,15 @@
       "cranelift": "NOT_VERIFIED",
       "forge": "NOT_VERIFIED",
       "js": "NOT_VERIFIED"
+    },
+    "compiler_census": {
+      "repo": "atto-lang/atto-source.rs",
+      "pr": 1628,
+      "head": "5461706f1a040728370b0c681d67963cef869b7d",
+      "scope": "opt-in closed straight-line typed class-local alias census only",
+      "host_smt": "3 UNSAT, 2 SAT controls; abstract set equality",
+      "rust_execution": "NOT_EXECUTED",
+      "guest_parity": "NOT_VERIFIED"
     }
   }
 }
