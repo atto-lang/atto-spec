@@ -310,3 +310,19 @@ can establish results only within declared bounds; production soundness
 requires a preservation argument and independently checked extraction/lowering.
 All cases remain TARGET / NOT_EXECUTED until actual compiler and runtime
 receipts establish the applicable profile. No backend certification is implied.
+
+### Reference-capability composition (candidate)
+
+The separate reference-capability proposal (#577) restricts authority over the
+same allocation identity, region, generation and retaining frontier defined
+here. It does not create a parallel owner, extend a lifetime, authorize a
+cross-domain pointer, or make an abstract transfer physically committed.
+A read-only view is a projected loan, not proof of transitive immutability;
+derived views retain the relevant loan obligation until their last use.
+An identity-only handle conveys neither dereference nor a strong lifetime
+extension unless a separate contract explicitly grants it. Freeze consumes
+unique authority and requires complete graph and external-alias evidence,
+while sharing additionally requires domain admission and lifetime retention.
+Retirement and generation fencing remain mandatory regardless of capability.
+These composition rules remain proposed until the independent checker and
+compiled guest obligations execute.
