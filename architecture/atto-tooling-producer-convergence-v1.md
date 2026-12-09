@@ -196,3 +196,34 @@ The actual Rust emitter and parser tests are authored and require
 execution on an admitted Rust toolchain. Ordinary program resolution,
 typed UUID expression/parameter/return lowering, and alternative
 non-SIMD backend representations remain unqualified.
+
+### Closed typed UUID function profile
+
+Rust #932 extends the experimental standalone artifact interface to
+a complete, restricted single-function source profile with one explicit
+core.trace namespace import, a public main declaration, at most sixteen
+Uuid parameters, at most 256 explicit immutable Uuid bindings, and a
+single Uuid return or boolean equality/inequality return. Initializers
+are admitted trace macro invocations or previously initialized UUID
+locals. The same immutable outer snapshot is used throughout. A fresh
+compilation-local registry admits labeled declarations under distinct
+local declaration ordinal keys; rejected programs publish no artifact
+or external registry state. Package, path and canonical routine key
+remain trusted caller inputs.
+
+A separate nominal UUID operand/return IR rejects unknown or forward
+local references and scalar coercion. The experimental export
+uuid_main uses v128 parameters and v128 or i32 result, with immutable
+source values copied through SIMD locals, bytewise equality and an
+all-lanes reduction. No import, memory, heap, global state or guest
+hashing is emitted. This is not the general compiler Type enum, standard
+main ABI, mutable assignment support, inter-function calling convention
+or native layout qualification. Actual compiler execution is required.
+
+An independent Node fixture executed 13,443 return/equality/inequality
+checks over 4,481 input pairs, including all 128 individual bit
+positions and a 130-local copy chain crossing the one-byte local
+index encoding boundary. The Rust-driven tests exercise the same
+adapter contract and reject unsupported source and malformed local IR.
+The fixture is not evidence of Rust compiler execution or general AOT
+qualification.
