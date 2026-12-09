@@ -36,6 +36,8 @@ Define normative syntax and semantics; document actor isolation, effects, owners
 
 ## Language contracts
 
+- [Confidential computing v1](language/confidential-computing-v1.md): host-side TEE attestation and key-release target, independent of secure per-TenantVM shared-process isolation; hardware support **NOT VERIFIED**.
+
 - [Unit, contextual tuples and record literals v3](language/unit-tuple-record-v3.md): owner-directed literal grammar amendment and [158 target vectors](conformance/unit-tuple-record-v3.json); explicit brace-bar Records and patterns, dot-prefix aggregate aliases, anonymous empty Map default, explicit Unit tuple slots, static quoted-equals labels; guest execution NOT_EXECUTED. [135 callable/Entry target vectors](conformance/dotted-callable-types-v1.json) include the return-first `Fnc<R, ParameterTuple>` constructor; anonymous positional tuples retain explicit delimiters unless context is definitive.
 
 - [Pipeline-native control-flow subject patterns v1](language/pipeline-control-subject-patterns-v1.md): pipe-delimited unary subject binders, canonical switch case/default and match on, shared destructuring and once-only evaluation; guest execution not verified.
@@ -199,7 +201,7 @@ Define normative syntax and semantics; document actor isolation, effects, owners
 
 - [Bitwise operators and directional streams v1](language/bitwise-and-stream-operators-v1.md): int-only `& | ^^ ~`, statement-return `^`, checked triple shifts `<<< >>> ashr`, and typed I/O `<< >>`; target semantics, not backend parity.
 
-- [Trap-to-Result v1](language/trap-result-v1.md): caller-side `trap` preserves returned `Result`/`Option` layers and catches ordinary `throw` as `Err(original Error)`; unverified backends must fail closed rather than emit legacy Option results.
+- [Trap Option normalization v2](language/trap-option-normalization-v2.md): owner-directed default direct-Option normalization (`Some` → `Ok`, `None` → distinct typed `Err`), preserving existing Result and nested payloads; [32 target cases](conformance/trap-option-normalization-v2.json), NOT_EXECUTED. [Trap-to-Result v1](language/trap-result-v1.md) retains historical Option-preserving examples and the existing ordinary throw/cleanup contract.
 
 - [File/module `define const` v1](language/file-module-const-v1.md): unconditional static immutable bindings using `=` or `as`; constexpr folds at compile time, direct `os.read_env("KEY")` is evaluated exactly once at runtime initialization. **Proposal; backend guest execution not yet verified.**
 

@@ -199,6 +199,70 @@ return/defer and actor STOP races, native AOT and formatter round-trip proof.
 Backends without checked lowering must reject unsupported forms before code
 emission. Host runtime tests alone do not establish source parity.
 
+### Typed and counted selection (PROPOSED)
+
+Explicit `select<T>` checks each reachable value arm against the result
+parameter T, not a channel payload or Future wrapper. Exactly one type
+argument, ordinary nested generic parsing, no implicit unwrap or flattening.
+The later static-select rules above take precedence: no `nb select` value
+alias, and a bare Future-producing selection has nonsuspending value arms.
+Counted selection and optional continuous selection remain separate targets
+in [counted select v1](../language/counted-select-v1.md); an exact finite
+count returns `Future<Array<T>>`, not a scalar even when the count is one.
+
+### Callable await, channels and actor boundaries (TARGET)
+
+```atto
+const int v = await || -> 33;
+const fnc work = await ch.receive();
+const fnc other = << ch;
+const fnc third << ch;
+```
+
+Awaiting a zero-argument callable invokes it once and yields its result;
+receiving a callable does not invoke it. These three receive spellings
+denote the same operation (independent reads if all are executed).
+Require equivalent types, checked outcomes, suspension effects,
+cancellation and ownership. A plain integer is not made awaitable by
+this rule; callable argument binding and returned-Future flattening need
+explicit type rules.
+
+Ordinary channels may carry transfer-safe callable values; discourage
+with a suppressible lint, not a blanket prohibition. Reject unsafe
+captures. Actor mailbox channels and any cross-actor channel transport
+must reject callable payloads transitively, including erased, boxed,
+nested and bound method values. Ownership transfer cannot waive this
+restriction. Runtime boundary checks must fail closed when static
+information is unavailable.
+
+### Spawn and suspension effects (TARGET)
+
+Bare spawn may suspend during allocation/admission. Awaited spawn must
+provide complete actor readiness information; the proposed readiness
+fence includes successful init, identity, mailbox, generation and
+supervisor association, without exposing private state. Failure,
+cancellation and restart races need explicit terminal semantics.
+
+Track suspension transitively through calls, channel operations and
+cleanup, rather than scanning for await tokens. Preserve checked
+suspends contexts, loan fences, actor scheduling policy and AOT lowering.
+Critical acquisition, generator yield, rt cooperate and scope-exit
+cleanup have distinct effects; unresolved policy must not be treated as
+confirmed syntax changes. Existing readch/writech are not deprecated by
+this correction.
+
+### Required evidence
+
+Compile and execute the same positive/negative source fixtures across
+Java, LLVM, .NET, Wasm, JS, Rust, Forge, Cranelift and applicable
+self-hosted/realtime/HDL profiles. Unsupported features must reject before
+artifact publication. Include ready/pending select, one winner and losing
+data, cancel/commit races, actor restart, callable invocation once,
+receive-only callable, nested/erased mailbox rejection, unsafe capture,
+spawn init failure, suspend-across-loan negatives and AOT. Record exact
+head/root tree, executed build/test steps and guest output. Host-only
+oracles are supplementary. Zero-step CI is not evidence.
+
 `process.stdout` / `stderr` / `stdin` and `stdio.out` / `err` / `in` are channel-style standard streams by design; `stdio.in.stream()` and `Observable.from_ch(stdio.in)` are target adapters. Network stream framing and backpressure are part of the contract, not consequences of merely using a Channel type.
 
 The [immediate channel probe target](27-channel-immediate-probes.md) replaces the historical Boolean guest-write probe with a typed recoverable ownership result; `try readch` remains `Option<T>` with closed/drained failure. This is a target, not cross-backend proof.

@@ -369,6 +369,87 @@ These examples describe target semantics; none of the above new generic/returned
    compiler; annotations alone cannot upgrade a loan to static authority.
    No apostrophe-prefixed spelling is introduced as an alias.
 
+
+## Generic lifetime completeness (2026-12-03 extension target)
+
+**Owner-confirmed syntax decision (2026-12-03):** Rust-comparable generic lifetime expressiveness is required, but Rust-style apostrophe lifetime notation is excluded. Canonical declaration is `lt! a`, canonical reference is `lt=a`, and `lifetime! a` is the long-form source alias normalized by the formatter. Lifetime identifiers occupy a distinct compile-time namespace; `lt=static` denotes only verified static storage. Omit lifetime annotations where inference proves the relation. Do not accept apostrophe declarations or uses, positional lifetime arguments, or `&` / `*` borrow sigils as alternative lifetime grammar. This restriction is contextual: it does not alter otherwise valid string/character literals or arithmetic/boolean operators. Explicit annotations constrain rather than extend authority.
+
+This is an implementation target, not a claim that the current compiler admits these programs. Advanced bound and higher-ranked surface grammar below remains proposed.
+
+### Quantification, substitution and outlives
+
+```atto
+fnc identity<T, lt! a>(Borrow<T, lt=a> value): Borrow<T, lt=a> {
+    return value;
+}
+fnc select_one<T, lt! a>(
+    bool choose_first, Borrow<T, lt=a> first, Borrow<T, lt=a> second
+): Borrow<T, lt=a> {
+    if choose_first { return first; }
+    return second;
+}
+fnc first_only<T, lt! a, lt! b>(
+    Borrow<T, lt=a> first, Borrow<T, lt=b> second
+): Borrow<T, lt=a> {
+    return first;
+}
+```
+
+Treat binders as universally quantified, kind-checked, alpha-renamable variables. Freshly instantiate at each call; do not unify unrelated invocations. The body must validate for every permitted instantiation. A shared output lifetime is bounded by every potential origin, not by the longest input. Returning the second argument from first_only without a suitable independently established outlives constraint must fail. Lifetime equality is not allocation identity, alias disjointness, or mutable-access authority.
+
+Model a region as a set of valid program points; a : b means a outlives b (b is a subset of a). A result's required live points must be included in the active compatible source loans on every reaching CFG edge, not in their union. Track source provenance separately from region membership. Shared loans can shorten covariantly where the pointee's variance permits; exclusive loans can shorten only with legal reborrow/freezing, and their pointee type is invariant. Compute aggregate variance conservatively from every field, including nested mutation/callback uses. Use monotone fixed-point propagation over loops and exceptional/cancellation edges with explicit complexity limits and fail-closed outcomes.
+
+Support explicit lifetime-to-lifetime and type-outlives bounds, lifetime-bearing structs/classes, interface/trait and method signatures, nested Option/Result/collections, higher-ranked callable lifetime binders (fresh per invocation), and borrowed iterator elements. The following are proposed surface extensions for review, not previously approved grammar:
+
+```atto
+fnc shorten<T, lt! a, lt! b>(Borrow<T, lt=a> value): Borrow<T, lt=b>
+    where a: b {
+    return value;
+}
+define struct View<T, lt! a> as
+    final Borrow<T, lt=a> value;
+end
+```
+
+A generic aggregate instance such as `View<Person, lt=a>` carries a bound on stored loans; multiple lifetime slots require distinct named arguments with an unambiguous kind-checked mapping (spelling to be reconciled before parser admission). `T: a` and a higher-ranked callable notation such as `for<lt! a>` are proposed, not final syntax. Semantically a type-outlives bound constrains all borrowed components; it does not make the type static or immutable. Higher-ranked callbacks must accept a fresh caller-chosen lifetime, not capture a particular longer-lived loan, and cannot leak a bound variable outside its quantifier. Interface overrides must satisfy every lifetime substitution allowed by the base contract; never strengthen required bounds or weaken promised result provenance. Preserve capture bounds on closure values, including when returned or stored.
+
+### Lifetime erasure and actor-local memory
+
+Keep binder IDs, origin sets, variance, outlives edges, effect/capture summaries and source spans in canonical typed signature metadata and the compiler-owned MIR/LoanId verifier. Use alpha-normalized lifetime signatures and versioned, authenticated separate-compilation summaries. No overload may differ solely in lifetime names or erased bounds. The index should expose these facts with stable IDs, scope and inference/unknown status; stale snapshots or unknown summaries confer no proof authority. Keep actor/allocation generation distinct from lifetime variables. `lt=static` requires proven static storage and is not permission to access actor state, transmit a pointer, or bypass Sync/Send.
+
+Lifetime variables are erased after verification, not runtime objects or a reason to add a reference word, box, retain/release or GC. Erasure must preserve actual loan/access permissions, runtime generation and pinning checks, drop obligations and all-path cleanup. Stack allocation, continuation placement and 32-bit actor-heap references remain independently proof-gated. A named lifetime cannot rescue a loan across await, actor send, critical state release, unpinned FFI or retirement.
+
+### Mandatory additional conformance
+
+Extend the existing implicit-borrow and lifetime matrices rather than replace them. Use actual independently compiled source positives and negatives, not just parser recognition or host examples.
+
+| ID | Required semantic case | Expected |
+| --- | --- | --- |
+| GL-01 | Generic identity at two unrelated caller lifetimes and two type substitutions | Pass |
+| GL-02 | Shared same-region two-input selector used within the shorter input | Pass |
+| GL-03 | Use selector result after either possible owner retires | Reject |
+| GL-04 | Independent input lifetime; first-only result survives second owner | Pass |
+| GL-05 | Return second input as unrelated first lifetime | Reject |
+| GL-06 | Explicit outlives shortening and transitive bound chain | Pass |
+| GL-07 | Reverse bound or unconstrained widening, including forged static | Reject |
+| GL-08 | Stored borrowed field in generic struct/class, safe projection | Pass |
+| GL-09 | Aggregate or nested Option/Result escapes owner | Reject |
+| GL-10 | Mutable reborrow with parent frozen then restored after child last use | Pass |
+| GL-11 | Mutable alias, invalid variance, or parent access during live child | Reject |
+| GL-12 | Generic method / interface / trait and compatible override | Pass |
+| GL-13 | Override weakens result provenance or adds caller lifetime restriction | Reject |
+| GL-14 | Higher-ranked callback invoked with independent short-lived loans | Pass |
+| GL-15 | Callback captures one fixed loan and pretends universal lifetime | Reject |
+| GL-16 | Returned closure/iterator stays within all captured owner bounds | Pass |
+| GL-17 | Borrow escapes through closure, iterator, dynamic dispatch or FFI | Reject |
+| GL-18 | Branch/loop, unwind and cancellation retain correct provenance | Pass |
+| GL-19 | Loan across unpinned suspension, actor transfer or critical release | Reject |
+| GL-20 | Duplicate/unbound/wrong-kind lifetime, positional argument, apostrophe | Reject |
+| GL-21 | Formatter alias canonicalization, alpha-renaming and stable signature roundtrip | Pass |
+| GL-22 | Imported forged/unknown summary, stale generation, lifetime-only overload | Reject |
+
+Prove region containment (including transitive outlives), fresh instantiation, branch-origin intersection and exclusive reborrow noninterference in a bounded reference model with negative controls; then establish source-to-typed-MIR correspondence and differential execution against compiler-native passes. Model evidence is not compiler evidence. Require positioned semantic diagnostics with no emitted artifact for negatives, real guest observations for positives, and exact head/tree/fixture and stepful test receipts. All new cases are NOT_EXECUTED for Java/GraalVM, LLVM, Forge, .NET NativeAOT, independent Wasm, Rust, Cranelift, JS, HDL, realtime and self-host until demonstrated; unsupported profiles must reject explicitly. No universal Rust-equivalence or zero-GC claim from a bounded subset.
+
 ## NLL and control-flow obligations
 
 Use the shortest lifetime justified by all reachable uses, not automatically
