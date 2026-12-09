@@ -1,0 +1,113 @@
+name: Theatre durable timer model (host only)
+on:
+  pull_request:
+    paths:
+      - 'tests/theatre-durable-timer-v1-model.mjs'
+      - 'tests/theatre-durable-wake-reservation-v1-model.mjs'
+      - 'tests/theatre-durable-activation-generation-v1-model.mjs'
+      - 'tests/theatre-durable-outbox-v1-model.mjs'
+      - 'tests/theatre-durable-retention-v1-model.mjs'
+      - 'tests/theatre-durable-snapshot-horizon-v1-model.mjs'
+      - 'tests/theatre-durable-producer-progress-v1-model.mjs'
+      - 'tests/theatre-durable-compaction-v1-model.mjs'
+      - 'tests/theatre-durable-journal-truncation-v2-model.mjs'
+      - 'tests/theatre-durable-activation-lifecycle-v1.smt2'
+      - 'tests/theatre-durable-journal-reclamation-v2.smt2'
+      - 'tests/theatre-durable-quota-accounting-v1.smt2'
+      - 'tests/theatre-durable-wake-reservation-inductive-v1.smt2'
+      - 'tests/theatre-durable-retained-bytes-v1.smt2'
+      - 'tests/theatre-durable-timer-receipt-reservation-v1.smt2'
+      - 'tests/theatre-durable-lost-reply-v1.smt2'
+      - 'proposals/theatre-durable-services-v1.md'
+      - '.github/workflows/theatre-durable-services-v1.yml'
+permissions:
+  contents: read
+jobs:
+  durable-timer-model:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Reject foreign source head
+        env:
+          HEAD_REPO: ${{ github.event.pull_request.head.repo.full_name }}
+        run: test "$HEAD_REPO" = "$GITHUB_REPOSITORY"
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - name: Verify exact head and execute host model
+        env:
+          EXPECTED_HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -eu
+          test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
+          node --version
+          node tests/theatre-durable-timer-v1-model.mjs
+          node tests/theatre-durable-wake-reservation-v1-model.mjs
+          node tests/theatre-durable-activation-generation-v1-model.mjs
+          node tests/theatre-durable-outbox-v1-model.mjs
+          node tests/theatre-durable-retention-v1-model.mjs
+          node tests/theatre-durable-snapshot-horizon-v1-model.mjs
+          node tests/theatre-durable-producer-progress-v1-model.mjs
+          node tests/theatre-durable-compaction-v1-model.mjs
+          node tests/theatre-durable-journal-truncation-v2-model.mjs
+          echo 'HOST_MODEL_ONLY; compiled guest NOT_EXECUTED'
+      - name: Execute lifecycle SMT obligations and negative controls
+        run: |
+          set -eu
+          sudo apt-get update
+          sudo apt-get install -y z3
+          z3 --version
+          z3 -smt2 tests/theatre-durable-activation-lifecycle-v1.smt2 > "$RUNNER_TEMP/lifecycle-smt.log"
+          cat "$RUNNER_TEMP/lifecycle-smt.log"
+          test "$(grep -cx unsat "$RUNNER_TEMP/lifecycle-smt.log")" -eq 12
+          test "$(grep -cx sat "$RUNNER_TEMP/lifecycle-smt.log")" -eq 4
+          test "$(grep -cx unknown "$RUNNER_TEMP/lifecycle-smt.log" || true)" -eq 0
+      - name: Execute journal reclamation SMT obligations and negative controls
+        run: |
+          set -eu
+          z3 -smt2 tests/theatre-durable-journal-reclamation-v2.smt2 > "$RUNNER_TEMP/reclamation-smt.log"
+          cat "$RUNNER_TEMP/reclamation-smt.log"
+          test "$(grep -cx unsat "$RUNNER_TEMP/reclamation-smt.log")" -eq 10
+          test "$(grep -cx sat "$RUNNER_TEMP/reclamation-smt.log")" -eq 3
+          test "$(grep -cx unknown "$RUNNER_TEMP/reclamation-smt.log" || true)" -eq 0
+      - name: Execute lost-reply recovery SMT model
+        run: |
+          set -eu
+          z3 -smt2 tests/theatre-durable-lost-reply-v1.smt2 > "$RUNNER_TEMP/lost-reply-smt.log"
+          cat "$RUNNER_TEMP/lost-reply-smt.log"
+          test "$(grep -cx unsat "$RUNNER_TEMP/lost-reply-smt.log")" -eq 9
+          test "$(grep -cx sat "$RUNNER_TEMP/lost-reply-smt.log")" -eq 4
+          test "$(grep -cx unknown "$RUNNER_TEMP/lost-reply-smt.log" || true)" -eq 0
+      - name: Execute scoped quota accounting SMT obligations
+        run: |
+          set -eu
+          z3 -smt2 tests/theatre-durable-quota-accounting-v1.smt2 > "$RUNNER_TEMP/quota-smt.log"
+          cat "$RUNNER_TEMP/quota-smt.log"
+          test "$(grep -cx unsat "$RUNNER_TEMP/quota-smt.log")" -eq 7
+          test "$(grep -cx sat "$RUNNER_TEMP/quota-smt.log")" -eq 4
+          test "$(grep -cx unknown "$RUNNER_TEMP/quota-smt.log" || true)" -eq 0
+      - name: Execute wake reservation inductive proof
+        run: |
+          set -eu
+          z3 -smt2 tests/theatre-durable-wake-reservation-inductive-v1.smt2 > "$RUNNER_TEMP/wake-reservation-smt.log"
+          cat "$RUNNER_TEMP/wake-reservation-smt.log"
+          test "$(grep -cx unsat "$RUNNER_TEMP/wake-reservation-smt.log")" -eq 8
+          test "$(grep -cx sat "$RUNNER_TEMP/wake-reservation-smt.log")" -eq 4
+          test "$(grep -cx unknown "$RUNNER_TEMP/wake-reservation-smt.log" || true)" -eq 0
+      - name: Execute retained byte reservation proof
+        run: |
+          set -eu
+          z3 -smt2 tests/theatre-durable-retained-bytes-v1.smt2 > "$RUNNER_TEMP/retained-bytes-smt.log"
+          cat "$RUNNER_TEMP/retained-bytes-smt.log"
+          test "$(grep -cx unsat "$RUNNER_TEMP/retained-bytes-smt.log")" -eq 8
+          test "$(grep -cx sat "$RUNNER_TEMP/retained-bytes-smt.log")" -eq 3
+          test "$(grep -cx unknown "$RUNNER_TEMP/retained-bytes-smt.log" || true)" -eq 0
+      - name: Execute timer receipt reservation safety proof
+        run: |
+          set -eu
+          z3 -smt2 tests/theatre-durable-timer-receipt-reservation-v1.smt2 > "$RUNNER_TEMP/timer-reservation-smt.log"
+          cat "$RUNNER_TEMP/timer-reservation-smt.log"
+          test "$(grep -cx unsat "$RUNNER_TEMP/timer-reservation-smt.log")" -eq 5
+          test "$(grep -cx sat "$RUNNER_TEMP/timer-reservation-smt.log")" -eq 3
+          test "$(grep -cx unknown "$RUNNER_TEMP/timer-reservation-smt.log" || true)" -eq 0

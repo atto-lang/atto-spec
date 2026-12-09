@@ -2,21 +2,60 @@
 
 **Status: DRAFT; this document certifies no backend today.**
 
-## Required backends
+## Compiler, execution-engine and platform scope (proposed clarification)
 
-All five implementations target the **same language-level semantics**:
+The historical five-family lane and additive six-target semantic-floor lane below remain versioned gates; do not retroactively expand their denominators. For new claims the declared scope includes eleven source repositories and six platform adapters. Repository count, independent compiler count, target count and verified-feature count are distinct. This scope map is not a feature-support declaration.
 
-| Backend | Execution family | Target |
+| Source repository | Role | Required distinction |
 | --- | --- | --- |
-| `oreslang-source.java` | Java/Truffle/GraalVM | JVM plus Native Image/full guest AOT progression |
-| `oreslang-source.llvm` | Native LLVM/C++ OresVM | Native AOT; qualified hard-RT profile |
-| `oreslang-source.wasm` | WebAssembly/browser/host workers | Explicit guest linear-memory and host isolation |
-| `oreslang-source.forge` | Forge independent JIT/AOT | Same language and actor contract |
-| `oreslang-source.net` | .NET/CIL | Full Native AOT deployment target |
+| `atto-source.java` | JVM/GraalVM compiler/runtime | JVM execution is not Native Image or full guest AOT evidence |
+| `atto-source.llvm` | Native LLVM compiler/runtime | Native code is not hard-real-time certification |
+| `atto-source.net` | CIL/Native AOT compiler | CIL execution is not native AOT; distinguish OS and ABI |
+| `atto-source.forge` | Independent engine | JIT, interpreter and AOT receipts are distinct |
+| `atto-source.cranelift` | Native code-generation compiler | Cranelift execution is not LLVM evidence |
+| `atto-source.rs` | Rust-authored compiler | Identify emitted artifact and execution host |
+| `atto-source.wasm` | Wasm runtime/integration | When consuming Rust/LLVM output, do not count as another independent compiler |
+| `atto-source.js` | JavaScript lowering/runtime | Exact integer, failure and async semantics require guest checks |
+| `atto-source.hdl` | Synthesizable subset | RTL simulation, synthesis, board and silicon evidence differ |
+| `atto-source.realtime` | Planned real-time compiler | Bootstrap scope is not timing or compiler support |
+| `atto-source.atto` | Atto-authored compiler | External Stage-0 bootstrap is not Stage-1/2/3 self-hosting or fixed-point proof |
 
-A source feature is not "five-backend parity" because a parser recognizes it, one backend passes a host-unit test, or different backends execute different reduced fixtures. Hierarchical `define supervisor` is **TARGET / NOT_VERIFIED** across all five until equivalent nested guest trees, CONTROL events and restarts execute in exact-head builds. The [source-free topology model](13-supervisor-hierarchies.md) checks invariants but is not guest proof.
+| Platform repository | Platform-specific obligations |
+| --- | --- |
+| `atto-platform.desktop` | OS lifecycle, UI affinity, packaging and permissions |
+| `atto-platform.mobile` | Android/iOS lifecycle, suspension, permissions, main-thread admission |
+| `atto-platform.embedded` | Board/MCU, interrupts, memory and scheduling bounds |
+| `atto-platform.iot` | Edge lifecycle, provisioning, protocol and resource limits |
+| `atto-platform.fpga` | Synthesis, clock/reset constraints, board execution |
+| `atto-platform.asic` | Physical constraints, equivalence, timing/signoff and silicon evidence |
+
+A profile composes a compiler, execution engine/mode, target triple or hardware target, platform adapter (if applicable), ABI, toolchain and capability contract revision. It is not a synonym for a repository. Record each component's identity independently.
+
+### Versioned claim denominators and compatibility
+
+- Legacy five-family claims cover Java, LLVM, Wasm, Forge and .NET, not all current repositories.
+- The additive [semantic-floor v1 contract](../contracts/attolang-semantic-floor-v1/contract.json) names `llvm`, `java`, `wasm`, `dotnet`, `forge` and `cranelift`. Preserve those historical lane identifiers and pinned repository mappings; `dotnet` is the lane label, not a new repository name.
+- A new profile registry is a scope declaration only. A comparison must list its required profile IDs and comparison producers before execution, including any unsupported or not-executed cells. Do not infer a new denominator from the number of repositories, emitted formats or adapters.
+- A shared portable source fixture must retain its exact bytes across compared profiles. Production core/alloc/std implementations may differ where the accepted profile permits independent implementation; a historical contract that explicitly requires byte-identical modules retains that requirement until separately amended. Report source-identity compliance separately from behavioral equivalence.
+
+For example, a Rust-produced Wasm module executed in a browser and in Node represents two host profiles but only one source producer. A native LLVM-produced Wasm module can add independent compiler evidence only when its source-to-artifact provenance is actually established. Neither host can replace a native AOT execution receipt.
+
+### Semantic equality and permitted differences
+
+- All profiles admitting a feature must preserve its versioned observable semantics: typed results, evaluation and ownership rules, error classes, observable side effects and applicable actor/channel ordering. Compare allowed traces rather than identical thread interleavings where nondeterminism is specified.
+- IR, layout, allocator, scheduler, codegen, operating system integration and internal representation may differ if observable semantics and specified ABI/wire boundaries are preserved.
+- Capability restrictions (e.g. no dynamic allocation in a bounded hardware subset) must be declared by an immutable profile. Unsupported features must fail closed at the prescribed admission phase. Rejection of a valid positive fixture is never positive execution parity. Unsupported, unknown and not executed are distinct outcomes; exclusions must not silently shrink a required denominator.
+- Bind evidence to stable feature/case ID, accepted spec revision, fixture blob and oracle, compiler identity and artifact digest, runtime identity/mode, target, adapter identity or explicit not-applicable, profile revision and toolchain. Pin repository IDs, commits and trees for participating components. Authenticate runner, workflow, attempt, step and result identities before promotion. A changed component invalidates its receipt unless an independently reviewed equivalence rule explicitly permits reuse.
+- Record parser, static rejection, guest execution, model/proof, RTL simulation, synthesis, emulator, device and physical/signoff evidence separately. A semantic negative must reach its specified rejection phase and have a paired admitted positive control; syntax rejection, compiler crash or infrastructure failure does not prove a later semantic rule.
+- Count independent compiler implementations once per defined comparison; extra hosts and adapters give additional profile coverage, not compiler independence. For an all-profiles claim every required row must be independently verified. Missing rows, stale evidence, host models and zero-step jobs are not passes.
+
+Authority remains with [atto-spec](https://github.com/atto-lang/atto-spec) for language semantics, [atto-target-profiles](https://github.com/atto-lang/atto-target-profiles) for capability declarations, [atto-common-source](https://github.com/atto-lang/atto-common-source) for shared versioned contracts, [atto-platform-conformance](https://github.com/atto-lang/atto-platform-conformance) for fixtures and receipts, and [atto-compilers-parity-testing](https://github.com/atto-lang/atto-compilers-parity-testing) for differential comparisons. Historic examples below retain their original identities; never reinterpret their receipts as current AttoLang execution.
+
+A source feature is not "five-backend parity" because a parser recognizes it, one backend passes a host-unit test, or different backends execute different reduced fixtures. The [nested functor/ADT return-type gate](23-functors-and-nested-adts.md) likewise requires actual guest execution and negative semantic checks on immutable heads; a source-free algebraic model is not guest evidence. Hierarchical `define supervisor` is **TARGET / NOT_VERIFIED** across all five until equivalent nested guest trees, CONTROL events and restarts execute in exact-head builds. The [source-free topology model](13-supervisor-hierarchies.md) checks invariants but is not guest proof.
 
 ## Named generic and named value-call conformance gate
+
+Optional type and omittable formal syntax are independently specified in [chapter 27](27-optional-and-named-arguments.md), with a versioned [source-free reference corpus](../contracts/optional-named-parameters-v1/cases.json). Passing its Node model is **not** native or managed `.atto` guest execution and does not certify optional-argument support.
 
 The normative target is specified in [generics](02-types-and-patterns.md) and [named value calls](03-functions-and-effects.md). The `oreslang-platform-conformance` named-generic-and-call-v1 corpus is a **source-level target and reference-model check only**, not executable guest certification. Every backend starts as `pending` until exact-commit, exact-tree parser/formatter diagnostics, positive and negative guest programs, ownership/effect/source-order checks, and an independent AOT run where applicable are evidenced. `Vector`, `Array` and `ArrayList` names must be resolved against actual exported declarations rather than guessed from other backend standard libraries. Distinguish pre-existing `Vector[int]` shape syntax, named type metadata, generic type binding, and value-call labels in all parser and formatter tests.
 
@@ -100,3 +139,23 @@ draft until appropriate reviews and proof.
 ## Semantic floor v1 (additive candidate lane)
 
 The [AttoLang semantic-floor amendment](21-semantic-floor-and-parity.md) and its versioned [machine contract](../contracts/attolang-semantic-floor-v1/contract.json) define six independently required targets, including Cranelift, for the new candidate lane. This corrects any implication above that the five-family table alone is an exhaustive compiler-parity list. The legacy 53-case `.ores` inventory remains separate. All four new `.atto` candidates are `AUTHORED_NOT_EXECUTED`; none can be called verified on a copied fixture, host-only run or zero-step job.
+
+## Overload and binary pattern target v1 (NOT EXECUTED)
+
+The [AOT overload, nested destructuring and binary-pattern amendment](27-aot-overloads-nested-and-binary-patterns.md) defines the canonical target for fnc/mtd/static and class-constructor overloading, actor constructor rejection, nested [head | tail] destructuring, and binary {} / packet {} typed patterns. The [machine-readable target corpus](../contracts/aot-patterns-and-overloads-v1/cases.json) and its [source-free tests](../tests/aot-patterns-and-overloads-v1.test.mjs) validate only reference semantics and contract coverage.
+
+Every backend is **TARGET / NOT_VERIFIED** until the following independent evidence is attached: exact source/target compiler SHAs; parser + formatter positive/negative diagnostics; static overload selection and constructor chaining checks; AOT-generated control-flow, layout and dispatch manifests; byte ordering, alignment, truncation and length/offset overflow checks; nested pattern and borrow-lifetime gates; actor constructor and sealed-state rejection; compiled positive guest runs and negative source rejection; and native sanitizer/ownership tests where applicable. Source-free Node tests and a CI workflow with zero executed steps are not guest proof.
+
+The sequence-pattern extension adds source-level `bytes[...]` and `bits[...]` with exact/prefix/tail semantics, `ByteView`/`BitView` ownership, MSB-first unaligned bit tails and explicit contextual distinction from `payload: bytes[length]` typed field segments. Its source corpus now has **48 acceptance/rejection entries** and **14 pinned canonical .atto fixtures** (including eight byte/bit sequence fixtures). Reference-model checks cannot verify the compiler's AST, typed IR, emitted branch plans, runtime owner-generation checks or zero-copy behavior. Require actual guest compiled tests that both match and nonmatch byte prefixes, distinguish one-byte literal from a three-byte length field, reject invalid literals/double tails, and verify a borrowed bit tail cannot survive owner retirement.
+
+Neither a function name/arity-only host model nor a typed binary parser that dynamically interprets patterns at runtime satisfies the full AOT requirement. Backends must fail closed until compiled native/wasm code generation for the canonical fixture is demonstrated.
+
+
+## Reactive conformance target
+
+Use the [bounded reactive admission contract](23-pull-push-and-lazy-collections.md). Preserve exact backend classifications; source-free reference tests never establish compiled guest or memory-profile support.
+
+
+## Browser evidence boundary
+
+The [dated browser compiler snapshot](23-browser-compiler-profile.md) reports observed Wasm and ESM results separately from native parity. Unsupported positive cases and skips are not passes.

@@ -4,9 +4,11 @@
 
 ## Error values
 
-`Error` is the nominal base for typed exceptional values; `throw`, `raise` and `panic` accept only an `Error`-derived value. Constructing an error need not eagerly capture a stack trace. Explicit `capture_trace` or equivalent can attach bounded diagnostic context; serialized errors require a versioned JSON/MessagePack/Protobuf surface rather than raw host exception transport.
+`Error` is the built-in nominal base for typed exceptional values and implements the operation-specific `Throwable`, `Raisable` and `Panicable` traits. Under the November 23 target, `throw!`, `raise!` and `panic!` require their respective verified trait; an explicitly conforming non-Error type must preserve nominal identity and payload in an admitted guest error envelope. Until that representation is verified, the existing Error-derived subset is the only supported profile; unsupported cases reject before emission. Bare keywords remain migration aliases. Constructing an error need not eagerly capture a stack trace. Explicit `capture_trace` or equivalent can attach bounded diagnostic context; serialized errors require a versioned JSON/MessagePack/Protobuf surface rather than raw host exception transport.
 
 `Option<T>` and `Result<T,E>` are **ordinary data**, not automatically exceptions. A failed `Result` is not a panic. `unwrap()` on absent/error data intentionally **panics** and cannot be made safe by wrapping it in ordinary `trap`.
+
+Checked numerical overflow and zero division are ordinary typed guest throws, with distinct identities and candidate ABI codes 65537/65538; `trap!` catches ordinary throws as Result. See [numeric v1](../language/numeric-semantics-v1.md) and the existing reconciliation for the current target.
 
 ## Exceptional control paths
 
@@ -24,7 +26,7 @@ For non-actor `main`, an unhandled throw/raise/panic terminates the root guest i
 
 ## trap
 
-**Decided 2026-11-17 (owner): `trap` yields `Result`, and never wraps a `Result` twice.** This replaces the earlier `Option`-returning contract and settles the conflict this section used to record.
+**Decided 2026-11-17 (owner): `trap` yields `Result`, and never wraps a `Result` twice.** This replaces the earlier `Option`-returning contract and settles the conflict this section used to record. The historical `caller-trap-parity/v1` Option manifest is legacy evidence, **not the canonical oracle**. The canonical trap expression may call a declared throwing function, catches its ordinary escaping throw and yields `Result`; it never catches `raise`, `panic` or cancellation.
 
 `trap expression` evaluates `expression` exactly once and catches only **ordinary escaping throws**:
 
@@ -33,9 +35,9 @@ For non-actor `main`, an unhandled throw/raise/panic terminates the root guest i
 | `T` (not a `Result`) | `Result<T, Error>` | `Ok(v)` | `Err(Error)` |
 | `Result<T, E>` | `Result<T, E \| Error>`, or `Result<T, E>` when `E` already accepts `Error` | the value itself; its own `Err(E)` passes through unchanged | `Err(Error)` |
 
-- **No double wrapping.** A `Result` is never wrapped in a second `Result`, so `Result<Result<T, E>, Error>` is never produced. A widened error type `E | Error` never narrows back to `E` implicitly.
+- **No double wrapping.** An existing outer `Result` is not wrapped in a second `Result`; deliberately nested success payloads remain intact. A widened error type `E | Error` never narrows back to `E` implicitly.
 - **Other values are ordinary data.** An `Option` or `void` value is data inside `Ok`, e.g. `Result<Option<T>, Error>` or `Result<void, Error>`.
-- **The caught `Error` is sanitized.** It carries a bounded, printable type name and message, never a host exception object, cause chain or stack trace.
+- **Caught guest error identity is preserved.** Preserve the original nominal type, payload and identity inside the admitted domain. Only crossing a diagnostic/host boundary requires separately governed bounded printable metadata; never expose raw host exception objects, pointers or unverified cause chains.
 - **`trap fnc`** callables have the same call type. An async or scheduled trap boundary settles its Future with it: `Future<Result<T, Error>>`.
 - **`trap await f`** spans the suspension. Whether `f` is already complete or suspends first, its ordinary failure becomes `Err(Error)`. `await trap f` is a type error, because `trap f` is not a Future.
 - **Bypass.** `panic`, `raise`, cancellation, forced termination and VM-fatal failures bypass `trap`. `unwrap()` on an `Err` or `None` is a panic and cannot be made safe with `trap`.
@@ -112,7 +114,7 @@ analysis still includes exceptional behavior of the catch handler and
 neither ordinary catch nor trap can intercept raise or panic. Thus a helper
 that locally handles its own throw may be called from `defer`, `recover`,
 or `finally`, while a helper with an escaping throw/raise remains rejected
-there. A registered recover does not erase a function's inferred effects,
+in this restricted browser profile. A registered recover does not erase a function's inferred effects,
 since an outer caller's catch/trap still has precedence. Conservative
 overapproximation remains for unreachable paths; full CFG-sensitive
 effect inference and actor/async parity are not established.
@@ -144,6 +146,8 @@ registrations to synchronous top-level function bodies and factory captures
 to scalar/string values. This section defines intended language semantics;
 it does not assert actor/async/Java/LLVM parity. See the normative candidate
 in `atto-spec/language/defer-recover-unwind-v1.md`.
+
+**Extended target (2026-11-25):** [Deferred cleanup and recovery chains](../language/defer-recover-unwind-v1.md#extended-callback-and-suspendable-unwind-target-2026-11-25) defines delayed single statements, named/nullary callbacks, explicit bound factories, braceless await, `susp defer` and `susp recover`. A throw/raise escaping an invoked defer/recover callback converts to panic at that boundary, preserving the original pending cause and bounded supplemental diagnostics. A failure during registration is an ordinary lexical effect, not a cleanup panic. Existing restricted browser rejection of escaping callback effects remains until the new target is implemented and verified. Explicit recovery binders, caller catch/trap precedence, non-recoverability of panic/cancellation, and cancellation precedence are unchanged. The existing `finally` profile remains independently gated. No backend support is implied.
 
 ## Cleanup and effect precedence
 

@@ -1,0 +1,40 @@
+name: Deterministic actor schedule source-free oracle
+
+on:
+  pull_request:
+    paths:
+      - 'proposals/deterministic-actor-execution-v1.md'
+      - 'scripts/deterministic-actor-model.mjs'
+      - 'tests/deterministic-actor-model.test.mjs'
+      - '.github/workflows/deterministic-actor-model.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'proposals/deterministic-actor-execution-v1.md'
+      - 'scripts/deterministic-actor-model.mjs'
+      - 'tests/deterministic-actor-model.test.mjs'
+      - '.github/workflows/deterministic-actor-model.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  host-reference-only:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22'
+      - name: Verify source-free deterministic scheduling reference (NOT guest execution)
+        env:
+          EXPECTED_HEAD: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
+          git log -1 --format='SOURCE_HEAD_TREE %H %T'
+          node --test tests/deterministic-actor-model.test.mjs

@@ -1,0 +1,27 @@
+name: Owned Pair transaction refinement
+on:
+  pull_request:
+    paths:
+      - 'formal/check-owned-pair-transaction-refinement-v1.mjs'
+      - '.github/workflows/owned-pair-transaction-refinement.yml'
+permissions:
+  contents: read
+jobs:
+  model:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - name: Exact-head model and mutation controls
+        env:
+          EXPECTED: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$EXPECTED"
+          git log -1 --format='%H %T'
+          sha256sum formal/check-owned-pair-transaction-refinement-v1.mjs
+          node formal/check-owned-pair-transaction-refinement-v1.mjs | tee /tmp/owned-pair.json
+          node -e 'const r=require("/tmp/owned-pair.json"); if(r.states!==50||r.actions!==23||r.edges!==1150||r.denied!==953||r.failedCleanup!==16||Object.keys(r.killed).length!==6||Object.values(r.killed).some(n=>n<=0)) process.exit(1)'

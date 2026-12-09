@@ -3,6 +3,8 @@
 **Status: TARGET specification; browser subset and Rust model only.** Syntax
 admission is not proof of complete native guest runtime implementation.
 
+**Canonical spelling:** New code and formatters prefer `borrow!`, `borrow! mut`, `take!`, `share!`, `copy!` and separately gated `copy!!`. Legacy `rt borrow`, `rt take`, `rt share`, `rt copy` are migration compatibility aliases with identical typed events, ownership proof and lowering; they never bypass borrow checking. `rt ref`, `rt deref`, `rt unref` remain checked-handle operations, not automatically `ref!`, `deref!`, `unref!` aliases. The bare words are not newly reserved. The separate [Pointer<T> v1 profile](pointer-aot-safety-v1.md) defines the explicit borrowed-local exception: `ref!`, `deref!` and `unref!` alias the corresponding rt forms only when proven Pointer<T> authority is present. Other checked-handle families are not automatically admitted.
+
 | Spelling | Meaning | Proof obligation |
 | --- | --- | --- |
 | borrow! value | Explicit scoped shared read loan | No overlapping mutable loan |
@@ -156,3 +158,6 @@ See the [current AttoLang language specification](https://github.com/atto-lang/a
 
 These regressions are required even if native CI minutes are unavailable;
 NOT EXECUTED is never equivalent to PASSED.
+
+
+Bang-suffixed keyword operators require at least one ASCII whitespace character immediately after the complete suffix (`!` or `!!`). No whitespace or comment is allowed between the keyword and its suffix. A comment alone does not satisfy the following whitespace requirement. Formatters emit one separating space. This does not change `!=`, `!eq`, or ordinary logical NOT. Reject a missing separator rather than interpreting Rust-style keyword invocations.

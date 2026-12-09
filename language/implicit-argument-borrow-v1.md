@@ -5,6 +5,9 @@ Scope: AttoLang `.atto` function, class-method and actor-method *argument* owner
 
 ## Motivation and default
 
+The intended AttoLang language default is a scoped read-only borrow for every ordinary nonprimitive argument to fnc and mtd. Versioned opt-in modes are migration mechanisms for existing compiler implementations, not the intended permanent language default. Unmigrated implementations must explicitly reject unsupported ownership semantics under the new profile rather than silently consume the argument. Primitive value scalars remain by-value; explicit consuming formals and `take!` calls are separate. The [Pointer<T> receiver and argument contract](pointer-explicit-methods-v2.md#borrow-by-default-for-all-function-and-method-boundaries) applies this same rule to pointer capabilities, with distinct mutating and consuming receiver effects.
+
+
 A nonprimitive reference-backed argument should not require redundant `borrow!` at every ordinary synchronous call site or `Borrow<T>` in every formal declaration. **The omission changes syntax only, never the borrow-checker proof obligations.**
 
 ```atto
@@ -22,6 +25,8 @@ pub fnc main(): int {
 ```
 
 By default, an ordinary nonprimitive formal `Foo f` is a *non-owning* parameter. It is **not** an implicit move, clone, `share!`, `rt share`, deep copy or cross-actor transport permit. For primitive/value-copy scalars (e.g. `int`, `bool`, `float`), preserve value passing. Nonprimitive collections, aggregates, generics and opaque types follow the same target intent only after their representation and provenance are proven; unsupported targets reject instead of falling back to an owned handle.
+
+An explicit `borrow! Foo f` formal declares a readonly call-scoped loan; `borrow! mut Foo f` declares an exclusive loan. The attached bang is contextual in formal position. Forwarding an existing readonly or exclusive incoming loan to a compatible readonly formal with a bare named argument is a checked reborrow, not a move or a new owner. Explicit `borrow! f` has the same semantics; no implicit escalation to a mutable destination. See [BAE-FWD-v1](borrow-argument-elision-v1.md#bae-fwd-v1-frame-free-forwarding-without-inlining) for independently gated physical reference-move elision. This explicit-formal forwarding rule is separate from the opt-in migration of previously owned plain formals.
 
 An explicit `Borrow<Foo>` formal remains legal as a readonly, lifetime-constrained spelling; it must not become a separate ABI that permits weaker checks. Explicit `borrow! foo` remains useful to disambiguate intent and make a loan boundary visible. The formatter does **not** have to insert it at unambiguous call sites.
 
@@ -41,6 +46,69 @@ The compiler must analyze the callee body and the **transitive**, statically res
 
 `mut` on the argument requests exclusive access; it does not rebind the caller's name or grant mutation of `final` fields, readonly referents, sealed actor state, other actors' heaps or foreign capabilities. The caller must possess writable referent permission and there may be no incompatible active loan. The callee cannot move or retain the borrowed object.
 
+## Explicit parameter rebinding v1
+
+**Status: TARGET, opt-in borrow-default profile; guest execution unverified.** Parameter bindings are fixed by default in the borrow-default profile. A function or method implementation can opt an individual parameter into local assignment with the declaration modifier `rebind`. The operation is `set f = expression;`, never `rebind f = expression;` or bare `f = expression;`. `mut` governs writes through the binding. `take!` independently governs ownership transfer at entry.
+
+```atto
+define class Foo as
+  pub let int foo = 5;
+end
+
+fnc handle_foo(rebind mut Foo f): void {
+  block {
+    val z = borrow! mut f;
+    z.foo = 8;
+  }
+  f.foo = 6;
+  set f = new Foo();
+  f.foo = 9;
+}
+
+pub fnc main(): int {
+  val mut Foo foo = new Foo();
+  handle_foo(mut foo);
+  return foo.foo; // 6
+}
+```
+
+- **Syntax.** `rebind` is contextual in a named formal with a body. The canonical type-first form is `rebind mut Foo f`. The equivalent name-first form is `rebind f: mut Foo` where name-first formals are supported. A copied scalar can use `rebind int n`. Parse a single marker before the existing formal and preserve it through formatting. Existing identifiers spelled `rebind` remain valid. An implicit receiver and bodyless signature have no local parameter binding eligible for this modifier.
+- **Call contract.** The call ABI, argument evaluation, parameter label, and entry ownership and access mode follow the ordinary formal rules. `rebind` belongs to the implementation and does not participate in overload selection, interface matching, or override compatibility. An effect inferred from the body must still reflect actual access to the incoming argument. A write proven to target only a locally owned replacement does not imply a write to that argument.
+- **Assignment.** `set` resolves an existing binding and requires its rebinding permission; `let` creates a fresh shadowing binding under the ordinary lexical rules. `rebind` is not a statement and never grants writable referent or owning authority. `set!` remains subject to its separate language contract; this section does not define a second rebind operation. The binding keeps its declared type and access permissions. A scalar assignment replaces the local copy. A reference-backed binding may receive a compatible, lifetime-checked loan or an owned value under the usual ownership rules. In particular, `new Foo()` produces a locally owned replacement. Assigning a loan cannot promote the borrowed object to ownership. A formal explicitly typed `Borrow<T>` still accepts only values assignable to `Borrow<T>`. Reassigning any fixed parameter is a compile error, independent of field-write permission.
+- **Loan checking.** Track the current value's origin, access and ownership across assignments and control-flow joins. A reassignment that invalidates a live loan or reborrow is illegal. A replacement loan must outlive its uses. A consuming use requires ownership on every reaching path. Borrowed results and captures use the actual current origin, so an owned replacement cannot escape as a borrow tied to the original argument. Existing cross-actor, suspension and cancellation checks apply to both the incoming value and the replacement.
+
+### Borrowed-reference reuse and copy-on-rebind
+
+For ordinary nonprimitive parameters the language default is borrowing; opt-in backend flags are migration mechanisms only. A call evaluates arguments once, establishes the same scoped loan as explicit borrowing, and may pass the existing reference/access path directly. Do not require a copied reference cell, additional pointer indirection, heap box, retain/release pair, or object copy merely to enter a callable. Primitive value-copy types retain value semantics.
+
+`rebind` authorizes a callee-local independent binding, not caller write-back. A compiler may copy the reference word into independent local storage at entry if ABI or observability demands it, but should otherwise preserve the incoming SSA value and create a new SSA definition only at an executed `set`. A conditional set uses an SSA join or equivalent verified control flow. Rebind declared but never used must be eligible for the same lowering as a fixed parameter. Mandatory ABI register moves, spills, GC roots and lifetime guards are not forbidden. Never pass a mutable address of the caller's reference slot in place of the borrowed reference, or infer noalias/ownership merely from fixedness. No pointer-to-pointer source type is created. A stable incoming value and its provenance must survive until last use even if other code changes the caller's binding.
+
+```atto
+fnc void • example(rebind Person p, bool change) {
+    stdio.out.write(p.name);
+    if change {
+        set p = bob;
+    }
+    stdio.out.write(p.name);
+}
+```
+
+Here `bob` denotes an in-scope lifetime-compatible Person. Both branches preserve the caller's binding. The target for every callable/backend is unchanged-input reuse, independently proven replacement authority, exactly-once RHS and cleanup, and no unnecessary reference copies. Compare fixed vs unused-rebind vs conditional-rebind optimized IR and allocation/retain evidence; do not claim a speedup against Java without matched measurement.
+
+### Zero-GC lowering and cleanup
+
+Evaluate the right-hand side once using normal checked assignment order. Keep the old binding in force until the right-hand side succeeds. On replacement, end access through the old binding, release its loan when permitted by liveness, or retire the previous value exactly once if the binding owned it. If evaluation fails, unwind using the current ownership state and ordinary temporary cleanup. A live owned replacement must be moved onward or cleaned up exactly once on normal exit, unwind, or supported cancellation. Releasing the incoming loan never destroys the caller's object.
+
+Use compile-time ownership and drop facts where a path is known. At control-flow joins that need a runtime distinction, a frame-local drop flag or equivalent control flow is sufficient. The binding itself must introduce no heap box, reference-count operation, or tracing requirement. `new Foo()` retains its ordinary allocation semantics. On a [zero-GC target](../spec/24-aot-zero-gc-controlled-dynamism.md), admit this form only when allocation provenance and destruction or reclamation are proven under the target's ownership and region rules. A backend with unproven cleanup or lifetime tracking must reject the affected case before artifact emission.
+
+### Conformance cases
+
+- Compile and execute the example for both a free function and a method. Verify that the caller still holds the same object with field value `6` and that writing through the replacement affects only that replacement. Check scalar reassignment and type-first/name-first formatter round trips.
+- Reject assignment to a formal without `rebind`, writes through a read-only current value, an invalidated live reborrow, a dangling replacement loan, consuming a borrowed value, and returning a replacement as a borrow tied to the incoming argument. Reject overloads distinguished only by `rebind`.
+- Execute both arms of a borrowed/owned join, repeated replacement, RHS failure, and all admitted exits including unwind and cancellation. Instrument guest allocations and cleanup to verify that the original survives, owned replacements retire exactly once, and repeated calls reclaim their storage under the target's region rules. Inspect lowered IR for the absence of boxing, tracing and reference counting introduced by the rebinding operation. Run the same semantic cases across admitted backends and record compiler, target, exact revision, and executed results.
+
+Rust separates reassignment of a local binding from writes through a mutable reference. Kotlin fixes parameter bindings while allowing mutable object fields to be updated. C# demonstrates local reassignment of a class-reference parameter to a newly constructed object. Swift removed its former `var` parameter after confusion with `inout` write-back. The Atto rule combines explicit local reassignment with checked ownership of the replacement. [Rust variables](https://doc.rust-lang.org/reference/variables.html), [Rust mutable references](https://doc.rust-lang.org/std/keyword.mut.html), [Kotlin functions](https://kotlinlang.org/docs/functions.html), [C# method parameters](https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/keywords/method-parameters), [Swift Evolution SE-0003](https://github.com/swiftlang/swift-evolution/blob/main/proposals/0003-remove-var-parameters.md).
+
 ## Resolution, inferred loans and explicit ambiguity
 
 1. Resolve receiver/callee, overload, generic instantiation, named-argument binding and checked parameter modes **before** selecting an ownership action. Prefer no ownership-sensitive overload selection: an owned vs borrowed variant with identical nominal signature must not silently dispatch differently.
@@ -48,7 +116,7 @@ The compiler must analyze the callee body and the **transitive**, statically res
 3. Materialize borrow operations with the **same typed loan/provenance and CFG facts** as explicit `borrow!`: exact place/root, origin, allocation domain, exclusivity, lifetime and exceptional cleanup. Every use, move, mutation, reborrow and drop edge must be accounted for, including branches, exceptions, cancellation and closures. No `Borrow<T>` to owned-`T` erasure that grants drop/move authority.
 4. Reject and require explicit ownership/lifetime clarification when provenance is ambiguous, e.g. unverified aliases, borrowed-return relationships, escaping references, temporary aggregate projections, multiple unresolved candidate owners, borrowed generic substitutions, FFI/dynamic calls or uncertain effect summaries. **An explicit `borrow!` documents intent but cannot bypass a missing proof.**
 5. Loan checks must be at least as strong as the existing explicit-borrow checker: shared readers coexist, exclusive writers exclude all other access, owners cannot be moved while loaned, no dangling return/capture or unproven `await`/select/actor-boundary escape. Failure must happen before artifact emission.
-6. A proven ordinary loan needs no heap allocation, deep copy, reference-count increase or new long-lived owner. Borrowed formals have no destructor/drop/transfer authority.
+6. A proven ordinary loan needs no heap allocation, deep copy, reference-count increase or new long-lived owner. Borrowed values have no destructor/drop/transfer authority. An explicitly rebindable formal may hold an independently owned replacement; the incoming loan never becomes owned.
 
 ## Explicit ownership actions remain explicit
 
@@ -59,9 +127,26 @@ The compiler must analyze the callee body and the **transitive**, statically res
 | `adjust(mut foo)` | explicit exclusive writable loan to statically mutating parameter |
 | `adjust(borrow! mut foo)` | explicit exclusive loan (legacy/long spelling) |
 | `consume(take! foo)` | intentional ownership transfer **only when the resolved formal is explicitly consuming** |
-| `consume(copy!! foo)` | independently owned deep graph copy only where supported by the typed copy contract |
+| `consume(take! clone)` | explicit transfer of a named, independently owned value (e.g. `val clone = copy!! foo;`), requiring a matching `take! T` formal |
 | `retain(share! handle)` | explicit shared-owner handle duplication, not borrowed-object promotion |
 | `rt share foo` | explicit unique-to-readonly-shared conversion within verified domain, not ordinary call lowering |
+
+For the borrow-by-default call profile, `inspect(copy! foo)` creates a
+fresh *shallow* root and lends that temporary root to the non-owning callee.
+`inspect(copy!! foo)` lends a fresh deep graph. Neither transfers ownership
+to the ordinary callee, and neither means just duplicating the original
+pointer. Only proven shareable nested references may remain aliased in the
+shallow copy. The backend may physically pass a pointer to the *new* root,
+but must keep the logical owner and lifetime separate from the original.
+
+An explicitly consuming `take! T` formal does not accept bare `copy! foo`
+or `copy!! foo` rvalues in phase 1. Bind the copy to a live named owner
+first, then invoke `consume(take! clone)`. This is intentional: the phase-1
+grammar only admits named live owning places as take! operands. In particular,
+`consume(copy!! foo)` must NOT be presented as a valid implicit owned
+handoff. Borrowed temporaries cannot escape through a retained parameter,
+return value, task, actor send, or deferred callback without a separately
+verified lifetime/ownership transfer contract.
 
 The compiler MUST NOT quietly interpret `take!`/ `copy!!` / `share!` as an implicit borrow to suppress a type error. Conversely, passing `foo` to an ordinary `Foo` formal MUST NOT consume it. Explicit owned-formal syntax and migration strategy use the separate grammar
 review in this patch: `take! Foo f` (type-first) and `f: take! Foo`
@@ -117,7 +202,7 @@ This specification does not assert general Java/LLVM/.NET/Forge parity or full l
 
 Ordinary nonprimitive `fnc inspect(Foo foo)` or `class M { read(Foo foo) }` inputs have an **inferred lifetime tied to the actual caller owner**, just as `Borrow<Foo>` would. The default hides *notation*, never lifetime constraints.
 
-1. **Ordinary synchronous nonescaping call:** infer a short read loan for each argument. Track its origin, exclusivity, full argument-evaluation window, body last use, cleanup and NLL end. The formal remains permanently tagged `borrowed` even after its active loan ends; expiry does not grant drop/move authority.
+1. **Ordinary synchronous nonescaping call:** infer a short read loan for each argument. Track its origin, exclusivity, full argument-evaluation window, body last use, cleanup and NLL end. The incoming value remains tagged `borrowed` even after its active loan ends; expiry does not grant drop/move authority. Any replacement has separately tracked origin and ownership.
 2. **Borrowed result, single input:** require return type `Borrow<Child>` (to distinguish from an owned `Child`). If every returned view is provably rooted in the sole borrowed parameter or method `self`, elide the result lifetime by associating it with that input. On return the *input's* loan survives as needed for all caller uses; callee's stack cannot be the owner.
 3. **Borrowed result, multiple inputs:** require an explicit owner-to-result lifetime relation when it cannot be independently and unambiguously proven from the exported signature. Canonical `lt! a` binder and `lt=a` named reference; `lifetime! a` is a source alias. Never accept Rust apostrophes or positional lifetime arguments. `Borrow<T>` remains available for such formal annotations.
 4. **Stored/escaping borrows:** require a containing type/closure/task lifetime contract and a proven outlives relationship. Without it, return, field-store, callback capture, FFI export, `await`, actor messaging, or detached task escape rejects with no output artifact. `borrow!` cannot override this.
