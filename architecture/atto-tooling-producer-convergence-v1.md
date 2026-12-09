@@ -1,0 +1,23 @@
+# Tooling identity v1 — existing producer convergence
+
+Companion to atto-tooling-identity-v1.md. Status: proposed, not qualification. Audit on 2026-12-09.
+
+## Existing source of truth
+
+Rust #892 and Java #2139 are merged. Main Rust src/index_export.rs::site_key and Java AttoIndexFactsV1.site both emit <function-key>/site/<ordinal>. The AttoIndex FACTS_V1.md contract already admits these optional keys. Rust uses resolved-index suffixes on same-name/arity collisions; Java reports precision:none and zero positions. The common lexical form does not establish identical checked visitation or overload identity. Existing position-free parity (264 facts, five cases, reported by Java #2139) is historical and must not certify current heads.
+
+Use the unit-qualified site key verbatim for a region obligation only after exact compiler/static manifest/map/artifact admission and explicit checked-site correspondence. Position-free and keyless facts remain useful static facts but must not be mapped by guessed line or ordinal. Build-scoped overload suffixes and ordinals are not cross-build persistent keys. Reject ambiguous, duplicate, foreign-function and wrong-unit mappings; no nearest-position fallback.
+
+## Three distinct coverage profiles
+
+- Main Rust function profile: atto.coverage.functions.v1, __atto_cov_fn_N read-only getter returning i32, private counters. Coverage #36 validates function inventory and explicitly rejects a claimed static manifest. Its wasm-function/N identities are artifact-local, not index region keys.
+- Historical full-site profile: mutable __atto_cov_N i64 exports. Legacy compatibility is distinct from new strict production profiles; do not silently reinterpret them as getters.
+- Proposed full-site profile in Rust #897: __atto_cov_site_N read-only getter returning i64, canonical ranks, independent retained map and exact manifest binding. Not adopted or qualified.
+
+Require explicit profile dispatch and artifact-derived export type/inventory validation before reading counters. No prefix guessing or mixed profile joins. Getter namespace, widths, bounds and saturation semantics are profile-specific. A function-entry hit never proves statement execution or an operation outcome.
+
+## Integration disposition
+
+Rust #897 is an open conflicting draft, not a replacement for merged function mode. Preserve current linked-source/index admission and disabled bytes; reconcile typed lowering, private globals and independent retained probes before enabling full mode. Coverage #36 is an open draft stacked on #27, preserving function mode; do not force-retarget or claim full-site ingestion. Align both before merging. Profiler ABI_V1.md explicitly defines stream/site ordinals, exact session envelope and separate sampling/spans; map those IDs through independent artifact-derived tables rather than reuse coverage ordinals. Debugger event IDs use scoped runtime identity and separate authorization. Neither runtime consumer may fabricate a source site.
+
+Required controls: mismatch of each digest, duplicate and foreign keys, same line/multiple statements, overloads, synthesized/for-init/cleanup sites, missing static IDs, wrong getter width, mutable exports, profile mixing, saturation, multi-instance loss and exact disabled artifacts. Run actual same-compile index+coverage guest tests before claiming parity. This document is not an implementation or a merge clearance.
