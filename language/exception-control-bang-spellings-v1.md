@@ -6,14 +6,15 @@
 
 | Canonical source | Role | Unchanged semantic authority |
 | --- | --- | --- |
-| `trap! expr` | caller-side Result-producing effect boundary | [trap-to-Result v1](trap-result-v1.md) |
+| `trap! expr` | caller-side Result-producing effect boundary, normalize optional success | [trap Result v2 amendment](trap-result-v1.md) |
+| `trap!? expr` | caller-side Result-producing boundary, preserve optional success | [trap Result v2 amendment](trap-result-v1.md) |
 | `throw! expr;` | ordinary typed Error throw | ordinary catch or existing escalation contract |
 | `raise! expr;` | bypass ordinary catch; recover/escalate | actor/error effect rules |
 | `panic! expr;` | terminal actor failure | supervisor-only CONTROL notice; actor cannot intercept its own panic |
 
 The `!` must be **immediately contiguous** with the exact keyword (`trap!`, `throw!`, `raise!`, `panic!`). The combined spelling is a single exceptional-control token, not an identifier followed by logical NOT and not a postfix mutation. Case-sensitive spelling and its meaning are unaffected by line endings, comments, Unicode escapes or formatting. A comment or string literal mentioning these bytes is **not** executable exceptional control.
 
-For example, `trap! parse_id("42")` and `trap!parse_id("42")` have the same tokenization; `trap !x` is **not** the canonical bang spelling. A migration-compatible bare `trap` applied to a separately parsed `!x` expression might still have its ordinary expression semantics if that expression is well typed; a formatter must never conflate the two.
+Require whitespace after the full exceptional keyword suffix, including `trap!?`. For example, `trap! parse_id("42")` and `trap!? parse_id("42")` are valid spellings; `trap!parse_id("42")` and `trap!?parse_id("42")` are rejected; `trap !x` is **not** the canonical bang spelling. A migration-compatible bare `trap` applied to a separately parsed `!x` expression might still have its ordinary expression semantics if that expression is well typed; a formatter must never conflate the two.
 
 ### Delimiters and no accidental keyword capture
 
@@ -23,7 +24,7 @@ For example, `trap! parse_id("42")` and `trap!parse_id("42")` have the same toke
 - `throws`, `raises`, `panics` and related callable effect annotations are declaration effects, **not** `throw!` statements.
 - `?` preserves its own early-return and cleanup rules; `trap!` never swallows or converts `Err`/`None` to another family.
 
-A frontend should tokenize the four exceptional bang forms without changing identifier, comment, string, equality or ownership tokenization. It must not reinterpret a rejected exceptional effect as a host exception, JS `try/catch`, OS process exit, or supervisor notification.
+A frontend should tokenize the exceptional bang forms (including the longest exact `trap!?` token) without changing identifier, comment, string, equality or ownership tokenization. It must not reinterpret a rejected exceptional effect as a host exception, JS `try/catch`, OS process exit, or supervisor notification.
 
 ## Canonical guest example
 
@@ -41,7 +42,7 @@ The source-level result is `42`. The inferred catch binder is an ordinary eligib
 
 ## Semantics and safety invariants
 
-1. `trap! expression` evaluates the operand once. On normal scalar/Option completion it produces the single outer Result specified in [trap-to-Result v1](trap-result-v1.md). On an **already Result-typed** operand it preserves the existing Ok/Err representation and any nested Option/Result layers rather than wrapping twice. Only an ordinary **source** `throw!` may be caught as `Err` of the original thrown value with original subtype, payload and identity. The existing portable Error-based profile is unchanged.
+1. `trap! expression` evaluates the operand once. On normal completion it produces the single outer Result specified in the [trap Result v2 amendment](trap-result-v1.md), normalizing one optional success layer. On an already Result-typed operand it preserves Err and avoids wrapping twice. `trap!?` instead preserves optional success, with all other trap rules unchanged. Only an ordinary **source** `throw!` may be caught as `Err` of the original thrown value with original subtype, payload and identity. The existing portable Error-based profile is unchanged.
 2. `raise!`, `panic!`, cancellation, host failures, memory exhaustion and fatal VM traps bypass the ordinary throw handler inside `trap!`. Nonconforming payloads fail static checks and cannot be silently coerced to an Error. The November 23 reconciliation admits explicitly trait-conforming non-Error payloads only with separately verified identity-preserving representation; otherwise reject before emission. See [the reconciliation](cross-backend-semantics-reconciliation-v1.md#errors-macros-and-pipelines).
 3. `throw!` obeys ordinary catch/effect bounds, `raise!` bypasses catch to the nearest applicable recover/escalation boundary, and actor `panic!` terminates the actor and emits an authenticated **supervisor-priority CONTROL** notice. Application DATA messages and neighboring tenants cannot forge or intercept that notice.
 4. `?` propagation and `defer`/`finally` cleanup remain exactly as specified in [trap-to-Result v1](trap-result-v1.md). The keyword suffix cannot alter evaluation order, host capability admission, actor isolation or tenant generations.
@@ -49,9 +50,9 @@ The source-level result is `42`. The inferred catch binder is an ordinary eligib
 
 ## Migration and compatibility
 
-Existing source using bare `trap`, `throw`, `raise` or `panic` remains migration-compatible during the versioned rollout, but **new canonical Atto source uses the bang spellings**. Their old semantics do not change. A future deprecation/removal of the bare forms requires a distinct versioned decision, migration tool, formatter test and compiler conformance gate. Historical, SHA-pinned source fixtures must be preserved as-is; newer bang-form fixtures require their **own** independent source hashes.
+Existing source using bare `trap`, `throw`, `raise` or `panic` remains migration-compatible during the versioned rollout, but **new canonical Atto source uses the bang spellings**. Bare trap adopts the versioned default optional-success rule; `trap!?` explicitly requests the historical optional-success preservation behavior. Other exceptional keyword semantics do not change. A future deprecation/removal of the bare forms requires a distinct versioned decision, migration tool, formatter test and compiler conformance gate. Historical, SHA-pinned source fixtures must be preserved as-is; newer bang-form fixtures require their **own** independent source hashes.
 
-A formatter may canonicalize a recognized exceptional keyword only after parsing confirms its syntactic role. Blind text replacement in comments, strings, identifiers, equality operations, or user-defined names is forbidden. Require parse equivalence, idempotence and both positive and negative round-trip tests in `atto-format` and the relevant legacy formatter when applicable.
+A formatter may canonicalize a recognized exceptional keyword only after parsing confirms its syntactic role. It must preserve `trap!?` as distinct from `trap!` and postfix propagation. Blind text replacement in comments, strings, identifiers, equality operations, or user-defined names is forbidden. Require parse equivalence, idempotence and both positive and negative round-trip tests in `atto-format` and the relevant legacy formatter when applicable.
 
 ## Cross-backend evidence requirements
 
