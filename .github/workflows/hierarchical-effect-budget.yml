@@ -1,0 +1,33 @@
+name: Hierarchical effect budget SMT obligations (abstract only)
+on:
+  pull_request:
+    paths:
+      - 'tests/hierarchical-effect-budget-v1.smt2'
+      - '.github/workflows/hierarchical-effect-budget.yml'
+permissions:
+  contents: read
+jobs:
+  solver:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - name: Install solver
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y z3
+      - name: Check exact head and ordered solver outcomes
+        env:
+          EXPECTED_HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
+          test "$(git hash-object tests/hierarchical-effect-budget-v1.smt2)" = 0685a6d2e82cea2b299a324b36443db392bb16e3
+          z3 --version
+          timeout 60s z3 tests/hierarchical-effect-budget-v1.smt2 | tee "$RUNNER_TEMP/budget.out"
+          printf '%s\n' delegate unsat reserve unsat settle unsat definitive-refund unsat close-drained unsat closed-no-admission unsat unknown-no-refund unsat machine-width-components unsat mutant-overdelegate sat mutant-double-refund sat mutant-close-live sat mutant-delegate-closed sat feasible-positive sat > "$RUNNER_TEMP/expected.out"
+          diff -u "$RUNNER_TEMP/expected.out" "$RUNNER_TEMP/budget.out"
+          test -z "$(git status --porcelain)"

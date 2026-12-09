@@ -1,0 +1,27 @@
+name: Agent budget concurrent refund bounded linearizability
+on:
+  pull_request:
+    paths:
+      - 'tests/agent-budget-concurrent-refund-v1-model.mjs'
+      - '.github/workflows/agent-budget-concurrent-refund.yml'
+permissions:
+  contents: read
+jobs:
+  model:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - name: Verify exact source and complete model receipt
+        env:
+          EXPECTED_HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
+          test "$(git hash-object tests/agent-budget-concurrent-refund-v1-model.mjs)" = 2aac23eaeabddf44feec2f01d3f541c7ad3d1c0f
+          node tests/agent-budget-concurrent-refund-v1-model.mjs | tee "$RUNNER_TEMP/refunds.json"
+          node -e 'const a=require(process.argv[1]); require("assert").deepStrictEqual(a,{"states":220350,"edges":230412,"completed_histories":53364,"max_clock":14,"witnesses":{"stale_accept":6518,"cached_deny":2618,"duplicate_refund":131586,"refund_without_hold":13860}})' "$RUNNER_TEMP/refunds.json"
+          test -z "$(git status --porcelain)"

@@ -8,9 +8,36 @@ Sources are the Java lexer and `docs/grammar.ebnf` (Oreslang v0.6) in `oreslang-
 
 - Source files are UTF-8. New source uses `.atto`, and legacy source uses `.ores`.
 - Identifiers and keywords are case-sensitive.
-- An identifier starts with a letter or `_` and continues with letters, digits or `_`. The Java lexer accepts any Unicode letter. Whether every backend must do the same is open (S-22).
+- An identifier starts with a letter or `_` and continues with letters, digits or `_`. **TARGET (Unicode identifier minimum, 2026-11-26):** every compiler must accept basic Greek letters α–ω (including final sigma ς), Α–Ρ and Σ–Ω, and Unicode Han-script letters (including Chinese Hanzi and Japanese Kanji, supplementary-plane ideographs and compatibility ideographs classified as letters), plus 〇 (U+3007), at the start or continuation of ordinary identifiers. The reserved keyword set and case-sensitive name resolution are unchanged. Greek and Han names are ordinary variables, not implicit constants, operators or transliterations. This is a minimum, not a limit on existing Unicode support. The full Unicode identifier profile, Unicode version, normalization, and confusable policy remain open under S-22.
+
+### Greek and Han identifier parity acceptance
+
+```atto
+define fnc int greek_sum(int φ, int π) {
+    let int ε = 30;
+    let int ρ = 40;
+    return φ + π + ε + ρ;
+}
+```
+
+Calling `greek_sum(10, 20)` must return 100. Conformance must also exercise Greek local and parameter names with digits, underscores and ASCII letters (e.g. `ρ2`, `ε_value`, `xφ`), case-sensitive distinct bindings (`φ` and `Φ`), and visually similar distinct names (`ρ` and Latin `p`). Unbound names must reject, and existing source-control/bidi rejection must remain intact. A Greek identifier alone must not require guest heap allocation, runtime Unicode decoding, reflection, or a JIT; debug and ABI metadata may retain names when necessary. Do not change quoted or unquoted Symbol literal rules, introduce implicit aliases, or reserve Greek or Han letters as operators. Compiler-backed guest execution and negative tests on the exact revision are required before claiming backend parity.
 - `//` starts a line comment. `/* ... */` is a block comment, and block comments nest.
 - **TARGET (decided, 2026-11-14):** block comments nest at most 128 deep. Opening a 129th level is a compile error, reported as `block comment nesting exceeds 128`, before parsing. Java, .NET and LLVM main all enforce this limit with that wording (LLVM via oreslang-source.llvm#1251, merged 2026-11-15, with fixtures at depth 128 accepted and 129 rejected).
+
+Han acceptance additionally requires executing a guest function such as:
+
+```atto
+define fnc int 合計(int 数量, int 價格) {
+    let int 結果 = 数量 * 價格;
+    return 結果;
+}
+```
+
+`合計(3, 7)` returns 21. Test simplified/traditional characters (`价格`, `價格`), Japanese Kanji (`変数`, `結果`), supplementary ideograph `𠮷` (U+20BB7), and mixed ASCII/Han names. Distinct spellings remain distinct; no automatic simplified/traditional conversion, case folding, or compatibility folding. No extra guest storage solely for an identifier. Hiragana and Katakana are not decided by this minimum.
+
+### Unicode Boolean negation (TARGET)
+
+`¬` (U+00AC) is a prefix Boolean NOT operator with exactly the same typing, precedence, evaluation count, and result as unary `!` (and `not` wherever supported). `¬true` is false, `¬false` is true, `¬¬b` is b, and `¬a && b` means `(¬a) && b`. An operand must be Boolean; no integer truthiness, bitwise complement, postfix or infix form, or composite `¬=` / `¬eq` is introduced. Keep `!=`, `!eq`, ownership bangs, and exception bangs separate. Lex the original character as a distinct source spelling and map it only in unary-expression parsing to the existing typed NOT operation. Comments and strings retain the original character. No runtime Unicode processing or allocation is required for this operator. Verify guest execution, precedence, side-effect evaluation exactly once, invalid operand rejection, and unchanged legacy operator boundaries.
 
 ## Canonical exceptional bang keywords (target)
 
@@ -125,7 +152,7 @@ Ternary conditions must have static type `bool`. AttoLang has no truthiness conv
 
 ## Canonical match-arm introducer (target)
 
-Every arm after `over` starts with contextual `on`; `on Ok(ack)`, `on Err(err)` and `on _` are examples. `on default`, `default`, `else` and bare patterns are invalid match arms; `case` and `default` are switch forms. Use `->`, not `=>`. In `do match`, void arm returns complete the arm; a nonvoid return is rejected. In value match, arm values join the common static result type. The formatter must preserve `on` and `on _`, and must not silently repair invalid bare arms or convert match to switch. Historical accepted spellings in this chapter are evidence only, not normative canonical grammar. Formatter and guest admission require independent proof.
+Every arm after `over` starts with contextual `on`; `on Ok(ack)`, `on Err(err)` and `on _` are examples. `on default`, `default`, `else` and bare patterns are invalid match arms; `case` and `default` are switch forms. Use `->`, not `=>`. In `do match`, `do switch` and blocking `do select`, ordinary callable-body arm returns exit the enclosing callable, with its checked result type and cleanup; fallthrough continues after the construct. This supersedes the historical arm-local void policy. In value match, arm values join the common static result type. The formatter must preserve `on` and `on _`, and must not silently repair invalid bare arms or convert match to switch. Historical accepted spellings in this chapter are evidence only, not normative canonical grammar. Formatter and guest admission require independent proof.
 
 ## Return-first named callables and explicit `begin`/`end` (target)
 
@@ -194,6 +221,10 @@ Only the first two forms run on free functions today. See [chapter 19](19-observ
 3. Newlines do not separate the return type from the body, because AttoLang has no automatic semicolon insertion.
 
 **PROPOSED** formatter rule: the formatter keeps the form the author wrote and does not rewrite one into another.
+
+### Zero-arity lambda expressions
+
+In expression-start position, `-> expression`, `-> { statements; }`, `|| { statements; }`, and `{ -> statements; }` denote zero-parameter lambdas. Infix arrows and boolean OR retain their existing grammar. `const v = -> "foo";` infers the callable result type; `const ((). -> String) v = -> "foo";` groups the explicit callable type. See [normative lambda grammar](../language/lambda-return-types-v1.md#zero-arity-lambda-shorthand-393).
 
 ### Candidate comma and inline lambda forms
 

@@ -186,3 +186,107 @@ The initial codec implementations and isolated host tests are in
 The Java and C++ tests can be locally executed on the reviewed Git source
 blobs; .NET 10 and compiled AttoLang guest execution require funded runner
 admission. No host-only test is to be promoted as compiler/backend parity.
+
+
+## 8. Typed local reply capabilities and CONTROL non-promotion (proposed clarification)
+
+The source grammar for nominal variants and arm-local projections is in
+[typed enum patterns](../spec/27-typed-enum-pattern-aliases.md). For example:
+
+```atto
+define enum WorkerMsg {
+    Run { job_id: int, value: int },
+    CheckStatus
+}
+
+define enum WorkerEvent {
+    Completed { job_id: int, result: int },
+    Ready
+}
+
+define actor Worker receives WorkerMsg sends WorkerEvent as
+    receive(ActorMail<WorkerMsg> mail): void {
+        do match mail.value over
+            on Run { job_id, value } -> {
+                // Application work; send WorkerEvent to an authorized destination.
+            }
+            on CheckStatus -> {}
+        end
+    }
+end
+```
+
+This is a source target, not a compiled fixture. Preserve the legacy
+`ActorRef<ActorClass>` spelling until a separately versioned migration is
+accepted. The `sends` effect is independent of `emits` pipe output and of
+the privileged lifecycle relationship. It never grants a destination handle.
+
+### Capability fields
+
+A DATA ADT may contain a typed reply capability **only** in a local transport
+profile that independently proves it is Sendable, appropriately attenuated,
+and current-generation authorized. A generic `ActorRef<ActorClass>` does
+not automatically satisfy this condition. A borrowed pattern projection
+does not create a fresh transferable handle; use only operations permitted
+by the scoped loan. Receiver/sender identity and permissions must be checked
+before mailbox admission. The presence of a capability in an inactive
+generic branch does not remove the type-level transfer check.
+
+A live actor capability is not a raw Serializable pointer, integer ID,
+or implicit MessagePack value. Transport across an isolate/host boundary
+that requires serialization must reject such fields unless a separately
+negotiated authenticated capability export/import protocol exists.
+Ordinary data codec registration does not authorize such a protocol.
+There is no implied permission to access actor state or CONTROL.
+
+### DATA versus CONTROL
+
+An application enum may legitimately declare a variant named `Panic` or
+a string payload containing "CONTROL". Such a value may be admitted **as
+DATA** if it satisfies the normal nominal type, ownership, capability,
+generation, schema and capacity checks. It does not become a runtime
+failure notice. A forged privileged type, attempted CONTROL dispatch, or
+wrong nominal family must be denied. The distinction is authorization,
+not a reserved spelling of application fields or variants.
+
+When the child genuinely panics, runtime provenance binds the notice to
+the designated parent, child incarnation, event identity and (if applicable)
+accepted turn identity. Dispatch consumes the notice at most once.
+Neither a matching in-band field nor a matching previously valid notice
+from a retired incarnation is authority. The CONTROL admission/dispatch
+path is independent of DATA capacity; no pending application turn may
+start ahead of a pending terminal CONTROL event. An application
+`WorkerEvent.Failed` does not alter the child lifecycle by itself.
+
+### Codec negotiation and hot loading
+
+MessagePack is a candidate DATA encoding, not the universal actor ABI.
+A native same-domain transfer does not need to serialize. A transport
+profile must identify the nominal family, exact specialization, schema
+version and codec out of band or in a validated envelope. Variant IDs
+must be stable within the published schema; reordering source declarations
+must not renumber existing IDs, and retired IDs must not be reused.
+Unknown IDs/versions, invalid field shapes, unnegotiated codec changes,
+or missing transfer authority fail before admission. A codec cannot mint
+CONTROL even if its bytes parse as a valid failure description.
+
+Before a hot-load changes a protocol, validate both ends against a
+registered compatible schema or reject the change. A compatible decode
+does not revive a stale generation or grant a new destination capability.
+
+### Required independent regression cases
+
+- Same-named variants across different nominal families reject.
+- Application `Panic` DATA is permitted as DATA, never CONTROL.
+- A genuine panic with a full DATA queue is dispatched before new work;
+  the failed running turn and discarded queued turns settle exactly once.
+- A replay of the same event, a foreign parent/child, or an old-generation
+  completion cannot mutate the replacement actor, even when a turn ID
+  has been reused.
+- Local authorized reply capability is accepted only under the declared
+  transfer profile; raw serialization and untrusted capability IDs reject.
+- A stable variant ID survives source reordering; incompatible schema or
+  unnegotiated codec rejects before allocating an actor-owned payload.
+
+These are target obligations. Neither a source fixture nor a finite host
+model proves actual actor guest execution.

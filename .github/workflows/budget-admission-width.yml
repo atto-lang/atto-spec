@@ -1,0 +1,31 @@
+name: Agent budget grant width and stale admission (abstract SMT)
+on:
+  pull_request:
+    paths:
+      - 'tests/budget-admission-width-v1.smt2'
+      - '.github/workflows/budget-admission-width.yml'
+permissions:
+  contents: read
+jobs:
+  proof:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - name: Install solver
+        run: sudo apt-get update && sudo apt-get install -y z3
+      - name: Verify exact head and ordered proof transcript
+        env:
+          EXPECTED_HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
+          test "$(git hash-object tests/budget-admission-width-v1.smt2)" = 21a7e946feaf1652122057873ec4a48a314881a0
+          z3 --version
+          z3 -smt2 tests/budget-admission-width-v1.smt2 > actual.txt
+          printf '%s\n' unsat unsat unsat sat sat sat unsat > expected.txt
+          diff -u expected.txt actual.txt
+          cat actual.txt
