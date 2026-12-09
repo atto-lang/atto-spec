@@ -284,3 +284,25 @@ witnesses expose incorrect join/guard choices. The Rust candidate adds
 1,000 planned diamond cases compared with explicit straight-line path
 checks, plus targeted invalid CFGs and mixed initialization/seal tests.
 Actual compiler execution pending; no new parity evidence.
+
+## Cyclic initialization fixed point (candidate IR)
+
+Rust #1675 adds a separate opt-in cyclic CFG checker. All edges are feasible.
+Entry is seeded with empty initialization and seal facts, and backedges must
+join rather than replace this entry path. Summarize each block's gen set,
+propagate on a finite must/may lattice to convergence, and validate every
+reachable instruction against converged input facts before producing any
+checked plan. The transfer only models monotonic initialization and sealing,
+not resets, moves, cleanup or exceptions. A repeatable initializer or seal
+is rejected; read-only loops and initialization after a loop can qualify.
+Require reachable blocks and at least one normal return, but do not claim
+termination. Bound block count, operation count, fact storage and propagation
+credit independently. No guest instructions or authority are produced.
+
+The [finite-lattice model](../formal/define-loop-fixpoint-v1.smt2) executed
+locally with Z3 4.13.3.0: eight UNSAT and four SAT verdicts. It covers gen-only
+monotonicity, distribution over joins, entry seeding and the self-loop may
+fact, for two abstract slots plus seal; it is not a complete worklist
+refinement or termination proof. Rust tests stage 512 loop-CFG combinations
+against an independent concrete-state reachability oracle plus targeted entry
+backedge regressions. Rust execution pending. No backend qualification promoted.

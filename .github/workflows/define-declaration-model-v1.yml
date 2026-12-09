@@ -11,6 +11,7 @@ on:
       - 'formal/define-slot-work-credit-v1.smt2'
       - 'formal/define-scalar-initialization-v1.smt2'
       - 'formal/define-branch-join-v1.smt2'
+      - 'formal/define-loop-fixpoint-v1.smt2'
       - 'reference-checks/define-scalar-leaf-budget-v1.rs'
       - 'formal/define-nested-projection-v1.smt2'
       - 'formal/define-scalar-layout-v1.smt2'
@@ -119,3 +120,11 @@ jobs:
           { for i in $(seq 1 8); do echo unsat; done; for i in $(seq 1 4); do echo sat; done; } > "$RUNNER_TEMP/join-expected"
           diff -u "$RUNNER_TEMP/join-expected" "$RUNNER_TEMP/join-verdicts"
           echo 'DEFINE_BRANCH_JOIN_PASS MODEL_ONLY'
+      - name: Replay finite initialization lattice transfer
+        run: |
+          set -euo pipefail
+          test "$(git hash-object formal/define-loop-fixpoint-v1.smt2)" = 0d5795477c1f4c9056c412a42292192beca0b64b
+          z3 -smt2 formal/define-loop-fixpoint-v1.smt2 > "$RUNNER_TEMP/loop-verdicts"
+          { for i in $(seq 1 8); do echo unsat; done; for i in $(seq 1 4); do echo sat; done; } > "$RUNNER_TEMP/loop-expected"
+          diff -u "$RUNNER_TEMP/loop-expected" "$RUNNER_TEMP/loop-verdicts"
+          echo 'DEFINE_LOOP_FIXPOINT_PASS MODEL_ONLY'
