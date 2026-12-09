@@ -205,3 +205,30 @@ its induction premises must hold at each edge. Rust #1675 adds an independent
 scan-based Rust differential test over 4,961 planned layout cases and targeted
 nested projection tests; actual Rust execution remains pending. Prefer Rust
 for new executable verification harnesses and SMT-LIB for symbolic proofs.
+
+## Bounded scalar-slot expansion (candidate metadata)
+
+Rust #1675 now stages a slot list of nonempty scalar occurrences, ordered by
+candidate physical offset. Distinct occurrences remain distinct even when
+they share a type ID. Validate root layout and leaf count before expansion;
+separately precharge each scheduled nonempty occurrence to a bounded work
+credit. Valid zero-byte subgraphs are skipped, not expanded. Scan work is
+bounded separately by the per-node fanout limit and the worklist/metadata
+bounds; the credit model counts scheduled nonempty nodes, not CPU time.
+Reject unsupported values, inconsistent graph edges, byte overflow, and
+exhausted credit without returning a partial plan. No runtime storage or
+ownership grant is conferred. This is not executable lowering.
+
+The [slot-credit integer model](../formal/define-slot-work-credit-v1.smt2)
+passed six UNSAT and three SAT verdicts locally using Z3 4.13.3.0. It proves
+the abstract processed + pending + credit conservation with a u64-range
+budget; it is not an implementation refinement theorem. A first bitvector
+formulation timed out and is not counted as a pass.
+
+The prior reference job on exact head a66867c77aa970d433b3301443eced03f6a6f097
+completed with all reference and SMT replay steps successful (run 48161157739,
+job 147813699951). That receipt is historical after main reconciliation.
+The [Rust leaf-budget reference](../reference-checks/define-scalar-leaf-budget-v1.rs)
+ports the historical Python oracle to a dependency-free Rust executable;
+the new CI must reproduce its 2,016-case census and four mutant counts.
+Rust execution has not yet been established on the new candidate.
