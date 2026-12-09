@@ -5,6 +5,7 @@ on:
       - 'tests/dynamic-select-debt-induction-v1.smt2'
       - 'tests/select-invocation-identity-v1.smt2'
       - 'tests/select-invocation-reuse-v1.smt2'
+      - 'tests/select-invocation-multislot-v1.smt2'
       - '.github/workflows/dynamic-select-debt-induction-v1.yml'
 permissions:
   contents: read
@@ -37,3 +38,7 @@ jobs:
           z3 -smt2 tests/select-invocation-reuse-v1.smt2 | tee "$RUNNER_TEMP/reuse-actual.txt"
           printf '%s\n' unsat unsat unsat unsat unsat unsat unsat unsat unsat unsat sat sat sat sat > "$RUNNER_TEMP/reuse-expected.txt"
           diff -u "$RUNNER_TEMP/reuse-expected.txt" "$RUNNER_TEMP/reuse-actual.txt"
+          test "$(git hash-object tests/select-invocation-multislot-v1.smt2)" = 33261a5c4ae94ea3d6a56b2013e62741e81e1cae
+          z3 -smt2 tests/select-invocation-multislot-v1.smt2 | tee "$RUNNER_TEMP/multislot-actual.txt"
+          printf '%s\n' unsat unsat unsat unsat unsat unsat unsat unsat unsat unsat unsat sat sat sat sat > "$RUNNER_TEMP/multislot-expected.txt"
+          diff -u "$RUNNER_TEMP/multislot-expected.txt" "$RUNNER_TEMP/multislot-actual.txt"
