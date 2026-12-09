@@ -7,6 +7,7 @@ on:
       - 'tests/struct-construction-v2.test.mjs'
       - 'tests/struct-construction-lifecycle-model.test.mjs'
       - 'tests/struct-construction-nominal-dispatch.test.mjs'
+      - 'tests/struct-construction-argument-atomicity.test.mjs'
       - 'formal/struct-construction-v2.smt2'
       - 'formal/struct-overload-selection-v2.smt2'
       - '.github/workflows/struct-construction-v2.yml'
@@ -28,7 +29,7 @@ jobs:
           test "$(git rev-parse HEAD)" = "$EXPECTED_SHA"
           git rev-parse HEAD^{tree}
       - name: Execute abstract model and mutation controls
-        run: node --test tests/struct-construction-v2.test.mjs tests/struct-construction-lifecycle-model.test.mjs tests/struct-construction-nominal-dispatch.test.mjs
+        run: node --test tests/struct-construction-v2.test.mjs tests/struct-construction-lifecycle-model.test.mjs tests/struct-construction-nominal-dispatch.test.mjs tests/struct-construction-argument-atomicity.test.mjs
       - name: Execute 64-slot symbolic obligations and defective witnesses
         run: |
           set -euo pipefail
