@@ -2,6 +2,7 @@ name: SSA managed reference proof replay
 on:
   pull_request:
     paths:
+      - 'formal/ssa_muldiv_atomic_v1.smt2'
       - 'formal/ssa_checked_atomic_v1.smt2'
       - 'formal/ssa_dynamic_scalar_v1.smt2'
       - 'formal/ssa_wasm_forward_dispatch_v1.smt2'
@@ -35,7 +36,11 @@ jobs:
           test "$(git hash-object --no-filters formal/ssa_llvm_scalar_refinement_v1.smt2)" = aa0df4b83ed864ccecfdb6d18b770f0a728c7677
           test "$(git hash-object --no-filters formal/ssa_dynamic_scalar_v1.smt2)" = 14bbff9abbbabae43e09a9a99e9feedb4e122da7
           test "$(git hash-object --no-filters formal/ssa_checked_atomic_v1.smt2)" = 500a393797799b7bfe10aa45e7005b0a6eacadd2
+          test "$(git hash-object --no-filters formal/ssa_muldiv_atomic_v1.smt2)" = 82ddea5669ae6c01a20e0e5d80aa7c45dbdfeeaf
           z3 -version
+          z3 -smt2 formal/ssa_muldiv_atomic_v1.smt2 > /tmp/ssa-muldiv.out 2>/tmp/ssa-muldiv.err
+          test ! -s /tmp/ssa-muldiv.err
+          printf '%s\n' unsat unsat sat unsat unsat unsat unsat unsat sat sat | diff - /tmp/ssa-muldiv.out
           z3 -smt2 formal/ssa_checked_atomic_v1.smt2 > /tmp/ssa-checked.out 2>/tmp/ssa-checked.err
           test ! -s /tmp/ssa-checked.err
           printf '%s\n' unsat unsat unsat unsat unsat sat sat sat | diff - /tmp/ssa-checked.out
@@ -51,4 +56,4 @@ jobs:
           test ! -s /tmp/ssa-join.err
           printf '%s\n' unsat unsat unsat unsat unsat sat unsat sat | diff - /tmp/ssa-dispatch.out
           printf '%s\n' unsat unsat unsat sat sat unsat | diff - /tmp/ssa-join.out
-          echo 'SSA_MANAGED_PROOF_PASS verdicts=38 unsat=26 sat=12'
+          echo 'SSA_MANAGED_PROOF_PASS verdicts=48 unsat=33 sat=15'
