@@ -146,3 +146,29 @@ sites and remap forwarded or generated syntax before identity registration
 and typed literal emission. The four-MiB source limit is local. This
 candidate is lexical provenance, not complete macro admission or
 cross-backend compiler qualification.
+
+### Restricted parser-owned trace macro fragment
+
+Rust #932 admits an opt-in compiler-host fragment consisting of one
+explicit `import namespace alias from "core.trace";` and one
+`expand! alias.gen_trace_id(...)` invocation, with optional trailing
+semicolon. The static alias is confined to this closed fragment; the
+parser requires exact namespace and macro names, direct snapshot
+membership and complete consumption. Dot and double-colon qualification
+are admitted. No ordinary declarations, duplicate imports, shadowing,
+runtime arguments or general macro lookup are admitted in this lane.
+The supported arguments are zero, one nonempty const string literal,
+or two nonempty const string literals; explicit UUID overloads and
+general constant-expression evaluation remain unimplemented.
+
+The parser-owned handle registers through the existing bounded trace
+identity registry only when supplied the original source snapshot and
+trusted caller-resolved metadata. Automatic coordinate and routine-label
+forms require a routine, and labeled forms require a declaration key.
+This does not authenticate the caller's package, logical path, routine
+or declaration metadata, resolve ordinary program imports, or implement
+a guest UUID value. Coordinates refer to this fragment, not a source
+file from which it may have been extracted. No general parser/program
+integration, user-defined macro hygiene, or AOT emission is claimed.
+The fragment is an intermediate host admission API, not a new language
+syntax or a substitute for actual compile-time expansion.
