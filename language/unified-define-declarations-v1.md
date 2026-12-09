@@ -382,3 +382,32 @@ The two locally executed SMT models passed 10 UNSAT and 7 SAT queries
 residual degree/ready-source property. Not a general implementation
 refinement theorem. No backend execution promotion, guest codegen or
 register allocation claim.
+
+## SSA-to-edge copy integration (candidate virtual-location plan)
+
+Rust #1675 now connects the bounded SSA verifier and dependency-aware
+parallel copy planner. Group operands by original (predecessor, target)
+edge, after validating exact predecessor coverage, scalar types, dominance
+and unique IDs. Each SSA ID denotes a distinct virtual location. Actual
+source availability follows from SSA; fresh destinations need not have
+an old value. Only sources read by a schedule must be initialized.
+For an unconditional edge, append the schedule after the original
+definitions, before the goto. For a conditional edge with a nonempty
+schedule, redirect only that successor through a synthetic block with
+the schedule and a goto to the original target. This splits critical
+edges and also deliberately splits noncritical conditional edges.
+Identity-only bundles require no new block. Keep original block IDs and
+record the original edge on synthetic blocks. The condition is evaluated
+before any edge copies, even if a loop phi overwrites that condition.
+Bound output to at most three times the original block count and 131,072
+copy steps. No physical allocation, actual guest instructions or aggregate
+storage integration is asserted.
+
+The [bounded symbolic edge model](../formal/define-phi-edge-split-v1.smt2)
+was executed locally using Z3 4.13.3.0 (8 UNSAT, 4 SAT). It verifies selected
+successor preservation and isolated execution of two fixed copy bundles,
+not general CFG transformation or compiler refinement. Two Rust regressions
+cover a critical-edge diamond (both condition outcomes) and a conditional
+self-loop carrying a swap, including scratch exhaustion and invalid phi
+entry rejection. Rust compiler execution remains pending. No backend
+parity evidence is promoted.

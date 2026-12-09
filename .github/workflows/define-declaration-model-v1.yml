@@ -16,6 +16,7 @@ on:
       - 'formal/define-parallel-copy-v1.smt2'
       - 'formal/define-copy-cycle-v1.smt2'
       - 'formal/define-copy-residual-v1.smt2'
+      - 'formal/define-phi-edge-split-v1.smt2'
       - 'reference-checks/define-copy-opt-v1.rs'
       - 'reference-checks/define-copy-opt-v1.c'
       - 'contracts/define-parallel-copy-v1.json'
@@ -169,3 +170,11 @@ jobs:
           { for i in $(seq 1 4); do echo unsat; done; for i in $(seq 1 4); do echo sat; done; } > "$RUNNER_TEMP/residual-expected"
           diff -u "$RUNNER_TEMP/residual-expected" "$RUNNER_TEMP/residual-verdicts"
           echo 'DEFINE_COPY_OPT_PASS MODEL_ONLY'
+      - name: Replay conditional phi edge placement
+        run: |
+          set -euo pipefail
+          test "$(git hash-object formal/define-phi-edge-split-v1.smt2)" = b5bc3e6ec5021410dbef0c0f005e09500895162b
+          z3 -smt2 formal/define-phi-edge-split-v1.smt2 > "$RUNNER_TEMP/edge-split-verdicts"
+          { for i in $(seq 1 8); do echo unsat; done; for i in $(seq 1 4); do echo sat; done; } > "$RUNNER_TEMP/edge-split-expected"
+          diff -u "$RUNNER_TEMP/edge-split-expected" "$RUNNER_TEMP/edge-split-verdicts"
+          echo 'DEFINE_PHI_EDGE_SPLIT_PASS MODEL_ONLY'
