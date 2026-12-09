@@ -1,5 +1,7 @@
 # Trap-to-Result typing and ordinary throw capture (v2 Option normalization candidate)
 
+> **December 3 amendment:** [Trap Option normalization v2](trap-option-normalization-v2.md) supersedes this chapter's default outer-Option preservation rules, including `Ok(None)` for a direct Option operand. The v1 examples and receipts below document the historical profile; existing Result idempotence, nested payloads, checked unwrap, cleanup and bypass rules remain in force. Use the v2 target for new default trap conformance; the proposed explicit preservation mode retains v1 Option behavior.
+
 **Status:** v2 owner-directed amendment candidate (2026-12-03); changes v1 optional success semantics. Earlier v1 compiler receipts do not establish v2 support. The remaining v1 language contract is normative; executable compiler/backend support must be proven separately. Supersedes any earlier `trap`-to-`Option` description. The Rust/Wasm draft compiler now executes a **bounded** Result/Error subset (int, Option<int>, void and existing Result<...,Error>) with exact-tree guest validation on PR #275; generic error joins, Error subclasses, actors, remaining backends and publication are **not** thereby certified.
 
 ## Source spelling and migration
