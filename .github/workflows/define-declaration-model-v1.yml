@@ -10,6 +10,7 @@ on:
       - 'formal/define-protocol-role-v1.smt2'
       - 'formal/define-slot-work-credit-v1.smt2'
       - 'formal/define-scalar-initialization-v1.smt2'
+      - 'formal/define-branch-join-v1.smt2'
       - 'reference-checks/define-scalar-leaf-budget-v1.rs'
       - 'formal/define-nested-projection-v1.smt2'
       - 'formal/define-scalar-layout-v1.smt2'
@@ -110,3 +111,11 @@ jobs:
           { for i in $(seq 1 8); do echo unsat; done; for i in $(seq 1 5); do echo sat; done; } > "$RUNNER_TEMP/init-expected"
           diff -u "$RUNNER_TEMP/init-expected" "$RUNNER_TEMP/init-verdicts"
           echo 'DEFINE_SCALAR_INITIALIZATION_PASS MODEL_ONLY'
+      - name: Replay acyclic branch join initialization model
+        run: |
+          set -euo pipefail
+          test "$(git hash-object formal/define-branch-join-v1.smt2)" = 416878bc1dafeee1d1c9ea197ae1a5fec47202b2
+          z3 -smt2 formal/define-branch-join-v1.smt2 > "$RUNNER_TEMP/join-verdicts"
+          { for i in $(seq 1 8); do echo unsat; done; for i in $(seq 1 4); do echo sat; done; } > "$RUNNER_TEMP/join-expected"
+          diff -u "$RUNNER_TEMP/join-expected" "$RUNNER_TEMP/join-verdicts"
+          echo 'DEFINE_BRANCH_JOIN_PASS MODEL_ONLY'

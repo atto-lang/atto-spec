@@ -260,3 +260,27 @@ reference workflow (run 48226568557, job 148039633887, ten successful steps).
 Actual log: rustc 1.100.1, RUST_LEAF_REFERENCE_PASS cases=2016 erase=1267
 wrap=646 dedup=200 exclusive=119. Slot credit replay passed as well.
 This receipt remains historical after this new head.
+
+## Acyclic definite-initialization joins (candidate IR)
+
+At a control-flow merge, definite initialization is the intersection of incoming
+initialized sets, and possible initialization is their union. Track definite
+and possible sealing independently. Load requires definite initialization;
+Init requires absence of possible initialization and possible sealing. Seal
+requires all slots definitely initialized and no possible previous seal.
+Each normal return requires definite sealing. All branch edges are considered
+feasible; no condition inference. The Rust #1675 candidate accepts only
+reachable, topologically ordered blocks with forward edges; cycles, exceptional
+edges, and unreachable blocks are not admitted. Independently bound block count,
+operation count, and block-by-slot fact cells. Return checked metadata only,
+preserving instruction order; no guest execution or runtime authority.
+
+The [join SMT model](../formal/define-branch-join-v1.smt2) passed 8 UNSAT and
+4 SAT verdicts in a native harness using Z3 4.13.3.0. It models two concrete
+incoming paths and two scalar slots, exact must/may abstraction for each
+abstract step and failure atomicity. It is not a refinement theorem for the
+Rust implementation or a proof of general looping CFGs. Four sensitivity
+witnesses expose incorrect join/guard choices. The Rust candidate adds
+1,000 planned diamond cases compared with explicit straight-line path
+checks, plus targeted invalid CFGs and mixed initialization/seal tests.
+Actual compiler execution pending; no new parity evidence.
