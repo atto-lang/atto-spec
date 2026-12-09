@@ -27,3 +27,34 @@ The bounded relation in atto-platform-conformance #1631 separates these scopes, 
 Rust #897 is an open, Git-reconciled draft with the #1703 regression suite consolidated, not a replacement for merged function mode. Build and guest qualification remain pending. Preserve current linked-source/index admission and disabled bytes; reconcile typed lowering, private globals and independent retained probes before enabling full mode. Coverage #36 is an open draft stacked on #27, preserving function mode; do not force-retarget or claim full-site ingestion. Align both before merging. Profiler ABI_V1.md explicitly defines stream/site ordinals, exact session envelope and separate sampling/spans; map those IDs through independent artifact-derived tables rather than reuse coverage ordinals. Debugger event IDs use scoped runtime identity and separate authorization. Neither runtime consumer may fabricate a source site.
 
 Required controls: mismatch of each digest, duplicate and foreign keys, same line/multiple statements, overloads, synthesized/for-init/cleanup sites, missing static IDs, wrong getter width, mutable exports, profile mixing, saturation, multi-instance loss and exact disabled artifacts. Run actual same-compile index+coverage guest tests before claiming parity. This document is not an implementation or a merge clearance.
+
+## Checked scoped trace inventory candidate
+
+Rust #932 introduces an opt-in same-compilation result containing gated
+Wasm bytes and a pre-optimization scope inventory (schema
+`atto.scoped-trace-inventory.v1`). Each entry uses a resolved checked
+function index, zero-based lexical scope pre-order within that function,
+and an optional lexical parent ordinal. Identical operation display names
+do not coalesce sites. This coordinate is compilation-local: it is not
+an AttoIndex region ordinal, phase/probe registry number, runtime span
+ID, dynamic parent, or canonical cross-backend semantic identity.
+
+The producer must enumerate each checked scope exactly once, preserve
+parents within the function, reject missing/mismatched begin/end pairs
+and enforce a finite inventory budget. Returning the inventory alongside
+the bytes does not itself verify provenance or retained sites; consuming
+tools need the separately verified exact source/configuration, compiler,
+artifact and manifest digests and an independent post-lowering map.
+The inventory must not add guest instructions or mandatory runtime
+linkage. A stripped artifact requires explicit eliminated-site disposition,
+not a claim that every inventoried scope remains executable.
+
+For automatic or macro-generated sites, future canonical identity must
+include checked declaration and structural expansion lineage, distinct
+expansion occurrences and generic instantiations. Hygiene and checked
+effects are prerequisites. Until a shared algorithm is ratified and
+implemented, do not derive a semantic identity by hashing a display name,
+source position, local token index, or this lexical ordinal. The current
+inventory does not implement macro expansion, automatic callable probes,
+artifact-local event mapping or cross-backend equality. Actual Rust
+compiler qualification is NOT_EXECUTED at this update.
