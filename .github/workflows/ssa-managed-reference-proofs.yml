@@ -2,6 +2,7 @@ name: SSA managed reference proof replay
 on:
   pull_request:
     paths:
+      - 'formal/ssa_mixed_allocation.smt2'
       - 'formal/ssa_join_reuse_v1.smt2'
       - 'formal/ssa_spill_reuse_v1.smt2'
       - 'formal/ssa_compact_frame_v1.smt2'
@@ -61,7 +62,11 @@ jobs:
           test "$(git hash-object --no-filters formal/ssa_compact_frame_v1.smt2)" = eafc6e550e1e2ea158ed3e135e574713dd67ddc8
           test "$(git hash-object --no-filters formal/ssa_spill_reuse_v1.smt2)" = 38c9e37e8b5329bbc36656ea381b4877f76af541
           test "$(git hash-object --no-filters formal/ssa_join_reuse_v1.smt2)" = a754d0210a75cd451c400e3b95d30233c383dd1f
+          test "$(git hash-object --no-filters formal/ssa_mixed_allocation.smt2)" = 368d90fa7be8e9fca90a2587a7ebc2c5b619386e
           z3 -version
+          z3 -smt2 formal/ssa_mixed_allocation.smt2 >/tmp/ssa-mixed-allocation.out 2>/tmp/ssa-mixed-allocation.err
+          test ! -s /tmp/ssa-mixed-allocation.err
+          printf '%s\n' unsat unsat unsat unsat unsat unsat sat sat | diff - /tmp/ssa-mixed-allocation.out
           z3 -smt2 formal/ssa_join_reuse_v1.smt2 >/tmp/ssa-join-reuse.out 2>/tmp/ssa-join-reuse.err
           test ! -s /tmp/ssa-join-reuse.err
           printf '%s\n' unsat unsat unsat unsat unsat sat sat | diff - /tmp/ssa-join-reuse.out
@@ -101,4 +106,4 @@ jobs:
           test ! -s /tmp/ssa-join.err
           printf '%s\n' unsat unsat unsat unsat unsat sat unsat sat | diff - /tmp/ssa-dispatch.out
           printf '%s\n' unsat unsat unsat sat sat unsat | diff - /tmp/ssa-join.out
-          echo 'SSA_MANAGED_PROOF_PASS verdicts=122 unsat=82 sat=40'
+          echo 'SSA_MANAGED_PROOF_PASS verdicts=130 unsat=88 sat=42'
