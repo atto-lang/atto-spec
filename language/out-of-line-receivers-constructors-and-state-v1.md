@@ -288,7 +288,7 @@ The first parenthesis in `constructor (Foo) ()` is an owner selector, not a runt
 
 ### Closed namespace completion
 
-The [five namespace spellings](namespace-modes-v2.md) resolve to tagged file, named or folder scope keys. Omitted/default/file are equivalent and completion is confined to the current file. Only explicitly enrolled same-package named or folder participants may contribute across files. All following references to namespace identity mean this exact scope key, not a textual name or ambient directory.
+The [five namespace spellings](namespace-modes-v2.md) resolve to tagged file, named or folder scope keys. Omitted/file are equivalent and completion is confined to the current file; bare default is the package-root named scope ([v3](package-manifests-and-namespace-scopes-v3.md)). Only explicitly enrolled same-package named or folder participants may contribute across files. All following references to namespace identity mean this exact scope key, not a textual name or ambient directory.
 
 - `declare` is for types, not standalone functions, runtime variables, constructors or methods. A fully specified type-only alias/contract is distinguished from an incomplete nominal owner; no runtime type value is created.
 - A full `define class Foo as ... end` contains its complete implementation in the new profile. A distributed `declare class Foo;` instead collects owned member and layout attachments across authenticated source units in the same namespace, independently of file and declaration order. Do not require an empty `define class Foo as end` as a completion token. Legacy mixed inline/attached forms require the existing versioned compatibility profile; never silently reinterpret a mixed definition.

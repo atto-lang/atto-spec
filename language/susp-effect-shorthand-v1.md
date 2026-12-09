@@ -10,6 +10,21 @@ An unmarked callable may not perform explicit language-level suspension or invok
 
 A direct-style suspending call preserves its declared result type. Explicit task creation and an explicitly declared `Future<T>` are independent of the suspension effect. No new must-suspend keyword or conditional marker is introduced by this clarification.
 
+### Explicit await and immediately-ready operands
+
+The proposed interpretation of the explicit `await` admission rule is lexical: both prefix `await value` and the pipeline stage `value |> await` require an admitted suspension-effect context, even when the checked operand is a non-suspending, immediately-ready value. Readiness affects execution, not admission. In particular, constant folding or a statically untaken branch must not erase an explicit effect violation.
+
+When an immediately-ready operand is supported, evaluation occurs exactly once and produces the declared value, without publishing a pending host request or forcing a scheduler handoff. Neither spelling grants permission to suspend while a no-yield guard is live or during cleanup. This is independent of compiler-inserted transparent cooperation.
+
+The older Rust portable scalar identity path (atto-source.rs #631) accepted explicit unmarked integer awaits. That behavior conflicts with this lexical interpretation; migration must update its positive and negative tests together, not silently change the expected status of an existing receipt. A backend without the marked pipeline or nested-expression lowering must reject unsupported forms with a positioned diagnostic and no artifact.
+
+| Source form | Proposed admission |
+|---|---|
+| `pub susp fnc f(): int { return await 42; }` | Marked immediately-ready operation; result 42, no external request |
+| `pub fnc f(): int { return await 42; }` | Reject explicit unmarked await |
+| `pub fnc f(): int { return 42 |> await; }` | Reject explicit unmarked pipeline await |
+| `pub fnc f(): int { if false { return await 42; } return 42; }` | Reject explicit unmarked await even on untaken path |
+
 ### Execution conformance obligations
 
 For each of the four spellings and each executable backend, test a marked callable that returns immediately; a conditional branch that skips suspension; an immediately-ready operation; and a genuinely pending operation that suspends and resumes. Assert the declared result type, result, exactly-once side effects and cleanup, and unchanged actor-turn ownership. Also verify that an unmarked caller cannot erase the static effect merely because the callee would complete immediately. Tests for runtime parking must distinguish parking from explicit suspension. Where a backend does not support the executable form, require a positioned diagnostic and no executable artifact rather than reporting parity. Parser-only checks, forced-yield mocks and zero-step CI are not guest execution evidence.

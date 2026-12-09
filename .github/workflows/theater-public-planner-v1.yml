@@ -1,0 +1,69 @@
+name: Theater public planner exact-revision verification
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/theater-public-planner-v1.yml'
+      - 'architecture/theater-workspace-deployment-v1.md'
+      - 'models/theater-workspace-retirement-v1.mjs'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  planner:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      # Both repositories are public. No cross-org token or secret is needed.
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          repository: atto-lang/atto-proof-of-concepts
+          ref: ac9c13c69c98f6fb4fb213ee31a66b05d06026a6
+          persist-credentials: false
+          path: planner-source
+      - name: Verify source identity and run actual Rust differential tests
+        working-directory: planner-source
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = 'ac9c13c69c98f6fb4fb213ee31a66b05d06026a6'
+          git rev-parse HEAD^{tree}
+          test "$(git hash-object theater/affected-unit-planner/planner.rs)" = 'd942f3a312128d390e44bf4c2ff4be069833bab1'
+          test "$(git hash-object theater/affected-unit-planner/closure-model.mjs)" = '1e2434a64b01f2504238bf1afccdfd499eceffd3'
+          test "$(git hash-object theater/affected-unit-planner/git-changes.mjs)" = '51ec05771a92637b75b1ab3a297fc4309d555d6f'
+          test "$(git hash-object theater/affected-unit-planner/git-changes.test.mjs)" = 'cd832acc681047a83f9a8384449b5217ef6fcc2b'
+          test "$(git hash-object theater/affected-unit-planner/workspace-manifest.mjs)" = '1e1450aa74f3e47004165f02cfdf361aed96a08a'
+          test "$(git hash-object theater/affected-unit-planner/workspace-manifest.test.mjs)" = '754d7bbf7c3ed39c1a7c1d45c87096b90ee26234'
+          node --test theater/affected-unit-planner/git-changes.test.mjs
+          node theater/affected-unit-planner/workspace-manifest.test.mjs
+          test "$(git hash-object theater/affected-unit-planner/snapshot-plan.mjs)" = '0e838e005b9aafa8dcce276f6b44058225c667c6'
+          test "$(git hash-object theater/affected-unit-planner/snapshot-plan.test.mjs)" = 'b510bad75790c4fd4b6eccbca3a56a6e0a70ff78'
+          node --test theater/affected-unit-planner/snapshot-plan.test.mjs
+          test "$(git hash-object theater/affected-unit-planner/import-graph-compare.mjs)" = 'a80d9ab9e4b0ca0e64e9f7f059522e6a41ac7cc5'
+          test "$(git hash-object theater/affected-unit-planner/import-graph-compare.test.mjs)" = 'e245864aee3ca08f37d27c42349313913cca004e'
+          node theater/affected-unit-planner/import-graph-compare.test.mjs
+          test "$(git hash-object theater/affected-unit-planner/rust-project-projection.mjs)" = '0ab561d46068b951dca382a10e8da464c6572fe8'
+          test "$(git hash-object theater/affected-unit-planner/rust-project-projection.test.mjs)" = '9ef7ae920ec8435b593237ef8b833139f91a4b58'
+          node theater/affected-unit-planner/rust-project-projection.test.mjs
+          rustc --version
+          node --version
+          tmp="$(mktemp -d)"
+          trap 'rm -rf "$tmp"' EXIT
+          rustc --edition=2021 -D warnings --test theater/affected-unit-planner/planner.rs -o "$tmp/planner-tests"
+          "$tmp/planner-tests" --test-threads=1
+          node theater/affected-unit-planner/closure-model.mjs
+
+  retirement-model:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - name: Verify exact head and retirement authorization model
+        env:
+          EXPECTED_HEAD: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
+          git rev-parse HEAD^{tree}
+          node models/theater-workspace-retirement-v1.mjs
