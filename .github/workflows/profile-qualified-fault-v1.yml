@@ -1,0 +1,46 @@
+name: Profile-qualified terminal fault model and Wasm boundary
+on:
+  pull_request:
+    paths:
+      - 'conformance/profile-qualified-fault-*'
+      - '.github/workflows/profile-qualified-fault-v1.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - name: Verify exact head and clean worktree
+        env:
+          EXPECTED: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$EXPECTED"
+          test "$(git write-tree)" = "$(git rev-parse HEAD^{tree})"
+          test -z "$(git status --porcelain)"
+          git rev-parse HEAD HEAD^{tree}
+      - name: Execute host model and hand-encoded Wasm fixture
+        run: |
+          set -euo pipefail
+          node --version
+          node conformance/profile-qualified-fault-decoding-v1.mjs
+          node conformance/profile-qualified-fault-guest-v1.mjs
+      - name: Install SMT solver
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq z3
+      - name: Execute and compare all solver outcomes
+        run: |
+          set -euo pipefail
+          z3 --version
+          z3 -smt2 conformance/profile-qualified-fault-decoding-v1.smt2 > "$RUNNER_TEMP/fault.out" 2> "$RUNNER_TEMP/fault.err"
+          test ! -s "$RUNNER_TEMP/fault.err"
+          printf '%s\n' unsat unsat unsat unsat unsat unsat unsat unsat unsat sat sat sat sat > "$RUNNER_TEMP/fault.expected"
+          diff -u "$RUNNER_TEMP/fault.expected" "$RUNNER_TEMP/fault.out"
+          cat "$RUNNER_TEMP/fault.out"
+          git diff --exit-code HEAD --
+          echo 'MODEL_AND_HAND_ENCODED_WASM_ONLY; NOT compiler-generated guest parity'

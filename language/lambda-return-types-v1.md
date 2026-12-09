@@ -255,6 +255,138 @@ leading_result_lambda = ("<", result_type, ">" | result_type, "•"), pipe_head,
 
 The result type precedes the entire pipe-delimited lambda head. `•` is U+2022 BULLET, not a multiplication operator or middle dot. Recognize these productions only in expression-start context with a complete type and pipe head, using bounded syntactic lookahead rather than capitalization or symbol-table guesses. Once a prefix production is selected, malformed parameters, missing body arrow or invalid types must fail; do not silently reinterpret them. Existing comparison, infix pipe/OR, declaration and stream/move productions retain their meaning. Qualified and nested generic result types use the ordinary type grammar. The annotation statically constrains every reachable result, including expression and braced bodies; duplicates on the same lambda are rejected. The prefix is not a cast, does not change arity, capture, effects, ownership, const admission or ABI, and introduces no allocation. Preserve source spelling in the formatter. The left-arrow prefix remains a proposal; this approval does not relax the mandatory pipe head. Require paired positive/negative compiler controls and exact-tree guest receipts before claiming backend support. TARGET_NOT_EXECUTED.
 
+
+### Leading result annotation versus parenthesized conversion (December 3 proposal)
+
+The approved leading result forms remain unchanged. Reserve an independently
+reviewed grammar boundary for a possible prefix conversion of a whole value:
+
+```atto
+const f = <int> |int x| -> x * 2;       // declared result int
+const g = int • |int x| -> x * 2;       // declared result int
+const h = <(int) => int> (|int x| -> x * 2); // proposed whole-value conversion
+const bad = <int> (|int x| -> x * 2);   // proposed incompatible conversion
+```
+
+At expression start, after a complete angle-delimited type, the immediate
+pipe opener selects the existing leading-result production. A parenthesized
+operand is a different syntactic category, reserved for a prospective
+whole-expression conversion. Do not strip grouping and reinterpret it as a
+result annotation. Neither alternative may relax mandatory parameter pipes.
+A result annotation constrains the lambda body's result; a whole-value
+conversion targets the callable value and uses independently defined
+conversion/assignability rules. No unchecked cast, implicit thunk,
+arity adapter, effects erasure, ownership transfer, allocation, or
+numeric narrowing is implied. The conversion's operand is evaluated once.
+
+```ebnf
+(* Proposed only; not part of the required compiler acceptance grammar. *)
+prefix_conversion = "<", type, ">", "(", expression, ")" ;
+```
+
+The canonical signature candidate is `(int) => int`. The two proposed
+return-first aliases `Fnc<int,(int).>` and `Fnc<int,(int)>` require separate
+grammar and compatibility review, especially against existing Fnc generic
+ordering and tuple/group syntax. Neither is declared equivalent yet.
+The presence of a callable type inside angle brackets alone does not select
+conversion: `<(int) => int> |int x| -> |int y| -> x + y` declares a callable
+result on the outer lambda. A conversion wrapping an independently annotated
+lambda has two distinct nodes, not duplicate result annotations.
+
+Conformance must separate parse classification, static rejection of an
+incompatible target, successful compatible conversion, guest behavior,
+and effects/ownership/AOT correspondence. The new registry rows are proposals,
+not backend qualification or permission to add a general conversion feature.
+No new cast execution is claimed. The approved leading forms have a focused
+Java implementation receipt at
+https://github.com/fiducia-cloud/fiducia-e2e/actions/runs/47136279028/job/144359144678
+(Java #2547, 24 JUnit passed); this is not evidence for the cast proposal.
+
+### Executed Java implementation profile (December 3)
+
+The prototype implements the parenthesized conversion production using an
+independent static callable conversion node/mode. This is evidence for a
+closed implementation profile, not blanket admission of the proposed
+general conversion grammar. It accepts a fresh explicitly typed lambda
+with a resolved exact scalar callable signature, including zero or multiple
+parameters. Target scalar spellings are int, bool, string and void,
+subject to the usual type validity rules. The checker compares resolved
+parameter/result contracts, mutability, async and effects metadata, and
+requires exact parameter source types and matching explicit result
+annotations. Unresolved contracts, scalar targets, incompatible signatures
+and unsupported operand shapes fail closed. It is not a runtime callable
+type test; existing checked/optional runtime-reifiable casts are unchanged.
+The evaluator returns the evaluated callable value rather than creating an
+adapter. Capability admission validates the target, callable types and
+entire fresh lambda under the existing policy.
+
+Exact Java receipt: 1a266a790756de671c2a6b5f0f428871f00be0bc,
+tree d1c515341ccf9d4bea7c6c8aaa40a3250c9ed6ab,
+79 JUnit tests in 15 suites, zero errors/failures/skips, four finite
+reference models and three SMT models (29 expected outcomes).
+https://github.com/fiducia-cloud/fiducia-e2e/actions/runs/47143519960/job/144385166072
+This is a historical exact-tree receipt; #2576 remains subject to
+current-main qualification and review. Actual guest tests exercise
+fresh-lambda conversion and paired capability controls. The abstract
+identity/evaluation reference is not a proof of actual factory invocation
+counts or full compiler refinement. General factory/variable operands,
+numeric width provenance beyond the tested slice, effect and lifetime
+correspondence, AOT, zero-GC and backend parity remain separate gates.
+
+The existing Java `Ast.TypeRef.functionType` stores parameter types followed
+by the result. Consequently a bare reordering of existing `Fnc<...>`
+arguments would be incompatible. The two return-first, tuple-like spellings
+must be separately disambiguated and tested; neither is admitted by this
+receipt. The signature spelling `(int) => int` is the tested conversion
+target. When an angle prefix directly follows a lambda body arrow, the
+existing post-arrow result annotation context must remain distinct from
+a grouped whole-value conversion; explicit grouping of the complete
+conversion expression is the conservative boundary until covered by
+paired grammar tests.
+
+### Callable signature spelling: compatibility decision under review
+
+The existing comma form is parameter-first/result-last. In particular,
+`Fnc<int, (string)>` means `(int) => string`, because parentheses around a
+single type are grouping, not a parameter-list marker. The existing
+`Fnc<int, (string, bool)>` represents a single int parameter returning a
+tuple. Reinterpreting either undotted form as return-first would change
+existing source semantics. Preserve both meanings. The existing signature
+in generics `Fnc<int(string)>` already means `(string) => int`.
+
+The explicit dotted list is a separately reviewable candidate:
+`Fnc<R, (P1, P2).>` normalizes to `(P1, P2) => R` and to the existing
+parameter-first internal signature. Empty and singleton lists have arity
+zero and one respectively. The dot must be after the complete balanced
+parameter list, not inside a nested signature. A dot followed by an arrow
+belongs to the existing callable-arrow type grammar. The alias must not
+change the type-checker, ownership, effect or runtime contract, or confer
+admission of a previously unsupported operand. Require heterogeneous
+parameter/result tests, tuple-result legacy controls, nested-signature
+controls, malformed suffix rejection and actual guest execution.
+
+Java candidate #2600 (https://github.com/atto-lang/atto-source.java/pull/2600)
+implements this parser proposal on top of merged #2576. The first carrier
+attempt stopped at a stale file hash before Maven: NOT_EXECUTED, not a
+compiler failure. Corrected candidate f615cbe2932fd051920b8c715f6f7aaf34bacd46
+is being qualified; no admission or successful alias execution is claimed.
+
+### Next callable conversion profile: provenance before widening
+
+A resolved Function type alone cannot prove exact source numeric widths:
+the existing Java primitive representation erases distinctions such as
+i8 and int. For a named operand require a binding-identity-scoped witness
+from a checked initializer, preserving the actual source parameter/result
+signature rather than trusting a widened declared type. Shadowing,
+reassignment, uncertain inference, generic substitution, borrowed or moved
+values and effects must remain rejected unless independently proven.
+For direct factories require checked callee identity and source result
+signature; evaluate once under the existing capability and ownership
+checks. A syntactic callable type match is insufficient. Add negative
+controls for erased-width mismatch, shadowing and lost ownership before
+enabling these profiles. This is an implementation requirement, not
+admission of arbitrary callable operands.
+
 ### Remaining shared-chat syntax candidates (not admitted by this amendment)
 
 Source discussion: https://chatgpt.com/share/6b10b290-a214-83e8-9a05-7466ad9c4573 (2026-12-02). The following spellings are explicitly tracked for grammar review, not silently enabled by the grouped-clause extension:
