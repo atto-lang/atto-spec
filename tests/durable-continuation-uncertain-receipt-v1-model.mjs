@@ -78,3 +78,64 @@ function verifyDurableContinuation() {
   return {states:queue.length,transitions,coverage,mutationWitnesses:witnesses};
 }
 console.log(JSON.stringify(verifyDurableContinuation(), null, 2));
+
+// Non-idempotent external provider: unknown outcome is not authorization to retry.
+function verifyNonIdempotentRecovery(){
+  // Abstract atomic authority: cancellation is definitive only after the provider fences the old request.
+  // No provider, storage engine, network or guest execution is implied.
+  const initial={epoch:1,active:true,attempt:0,phase:"intent",remote:["none","none"],effects:0,receipt:false,acked:false};
+  const mutants=["blindRetry","lateAfterCancel","earlyAck","staleReconcile"];
+  const put=(a,i,v)=>a.map((x,j)=>i===j?v:x);
+  function edges(s,mut="none"){
+    const out=[],add=(op,t,epoch=s.epoch)=>out.push({op,t,epoch});
+    if(s.active)add("crash",{...s,active:false});
+    else if(s.epoch<3)add("recover",{...s,active:true,epoch:s.epoch+1});
+    if(s.active&&s.phase==="intent")add("issue",{...s,attempt:1,phase:"unknown",remote:put(s.remote,0,"pending")});
+    for(let i=0;i<2;i++){
+      if(s.remote[i]==="pending"||(mut==="lateAfterCancel"&&s.remote[i]==="cancelled"))add("effect",{...s,remote:put(s.remote,i,"applied"),effects:s.effects+1});
+      if(s.remote[i]==="pending")add("definitiveCancel",{...s,remote:put(s.remote,i,"cancelled")});
+    }
+    const current=s.attempt-1;
+    if(s.phase==="unknown"&&current>=0){
+      for(let e=1;e<=s.epoch;e++){
+        if(!(s.active&&e===s.epoch)&&mut!=="staleReconcile")continue;
+        if(s.remote[current]==="applied")add("receipt",{...s,phase:"confirmed",receipt:true},e);
+        if(s.attempt<2&&(s.remote[current]==="cancelled"||mut==="blindRetry"))add("retry",{...s,attempt:2,remote:put(s.remote,1,"pending")},e);
+      }
+    }
+    if(s.active&&!s.acked&&(s.receipt||mut==="earlyAck"))add("ack",{...s,acked:true});
+    return out;
+  }
+  function valid(s,e){
+    const t=e.t;
+    if(t.effects>1||t.effects<s.effects||t.attempt<s.attempt)return false;
+    if(t.acked&&(!t.receipt||t.effects!==1))return false;
+    if(t.receipt&&(t.effects!==1||t.phase!=="confirmed"))return false;
+    if(s.receipt&&!t.receipt||s.acked&&!t.acked)return false;
+    if(["issue","retry","receipt","ack"].includes(e.op)&&(!s.active||e.epoch!==s.epoch))return false;
+    if(e.op==="retry"&&s.remote[s.attempt-1]!=="cancelled")return false;
+    if(s.remote.some((x,i)=>x==="cancelled"&&t.remote[i]!=="cancelled"))return false;
+    return true;
+  }
+  const q=[initial],seen=new Set([JSON.stringify(initial)]),witnesses=Object.fromEntries(mutants.map(m=>[m,0]));
+  const coverage={lostResponseCrash:0,recovery:0,lateEffect:0,definitiveRetry:0,ack:0,unresolved:0};
+  let transitions=0;
+  for(let i=0;i<q.length;i++){
+    const s=q[i];
+    if(s.phase==="unknown"&&s.remote[s.attempt-1]==="pending")coverage.unresolved++;
+    for(const e of edges(s)){
+      if(!valid(s,e))throw Error(JSON.stringify({s,e}));
+      transitions++;
+      if(e.op==="crash"&&s.phase==="unknown"&&s.effects===1)coverage.lostResponseCrash++;
+      if(e.op==="recover"&&s.phase==="unknown")coverage.recovery++;
+      if(e.op==="effect"&&!s.active)coverage.lateEffect++;
+      if(e.op==="retry")coverage.definitiveRetry++;
+      if(e.op==="ack")coverage.ack++;
+      const k=JSON.stringify(e.t);if(!seen.has(k)){seen.add(k);q.push(e.t);}
+    }
+    for(const m of mutants)for(const e of edges(s,m))if(!valid(s,e))witnesses[m]++;
+  }
+  if(Object.values(witnesses).some(n=>!n)||Object.values(coverage).some(n=>!n))throw Error("missing witness or coverage");
+  return {states:q.length,transitions,coverage,witnesses};
+}
+console.log(JSON.stringify(verifyNonIdempotentRecovery(), null, 2));
