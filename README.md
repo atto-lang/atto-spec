@@ -36,6 +36,8 @@ Define normative syntax and semantics; document actor isolation, effects, owners
 
 ## Language contracts
 
+- [Confidential computing v1](language/confidential-computing-v1.md): host-side TEE attestation and key-release target, independent of secure per-TenantVM shared-process isolation; hardware support **NOT VERIFIED**.
+
 - [Unit, contextual tuples and record literals v3](language/unit-tuple-record-v3.md): owner-directed literal grammar amendment and [158 target vectors](conformance/unit-tuple-record-v3.json); explicit brace-bar Records and patterns, dot-prefix aggregate aliases, anonymous empty Map default, explicit Unit tuple slots, static quoted-equals labels; guest execution NOT_EXECUTED. [135 callable/Entry target vectors](conformance/dotted-callable-types-v1.json) include the return-first `Fnc<R, ParameterTuple>` constructor; anonymous positional tuples retain explicit delimiters unless context is definitive.
 
 - [Pipeline-native control-flow subject patterns v1](language/pipeline-control-subject-patterns-v1.md): pipe-delimited unary subject binders, canonical switch case/default and match on, shared destructuring and once-only evaluation; guest execution not verified.
