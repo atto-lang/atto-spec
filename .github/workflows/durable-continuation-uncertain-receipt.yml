@@ -3,6 +3,7 @@ on:
   pull_request:
     paths:
       - 'tests/durable-continuation-uncertain-receipt-v1-model.mjs'
+      - 'tests/durable-continuation-sqlite-crash-v1.py'
       - '.github/workflows/durable-continuation-uncertain-receipt.yml'
 permissions:
   contents: read
@@ -23,3 +24,8 @@ jobs:
           test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
           node --version
           node tests/durable-continuation-uncertain-receipt-v1-model.mjs
+      - name: Execute real SQLite transaction crash boundaries (host only)
+        run: |
+          set -euo pipefail
+          test "$(git hash-object tests/durable-continuation-sqlite-crash-v1.py)" = 0906d7ead7dd6ed53ccca3ac11997ec3324fda8c
+          python3 tests/durable-continuation-sqlite-crash-v1.py
