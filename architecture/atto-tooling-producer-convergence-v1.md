@@ -102,3 +102,22 @@ invocation syntax is added. The canonical invocation remains
 Complete build-local collision/duplicate-label admission, parser
 snapshot binding, hygienic expansion, and typed UUID literal lowering
 remain required before macro qualification.
+
+### Bounded build-local trace identity admission
+
+Rust #932 now has a candidate registry for the five trace-domain
+projections above. A typed registration request computes its UUID and
+exact preimage internally; labeled forms require a nonempty
+resolver-issued declaration key. Equal UUID and preimage and declaration
+are idempotent replay; a different preimage under that UUID is a
+collision, and a distinct declaration with the same labeled preimage
+is a duplicate label. Admission checks precede logical mutation and
+rejected requests preserve retained payload accounting. The registry
+does not evict; limits are explicit (at most 65,536 entries and 64 MiB
+of retained preimage/key payload, excluding allocator overhead).
+Allocation failure is not a recoverable logical rejection in this
+implementation. The synthetic UUID collision test hook is private.
+A registry is not resolver authentication or a complete build inventory:
+a future compiler integration must supply trusted declaration keys,
+enroll all relevant sites and refuse output on any rejected admission.
+No new guest ABI or macro syntax is introduced.
