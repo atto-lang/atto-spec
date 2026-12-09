@@ -14,6 +14,10 @@ on:
       - 'formal/define-loop-fixpoint-v1.smt2'
       - 'formal/define-ssa-phi-edge-v1.smt2'
       - 'formal/define-parallel-copy-v1.smt2'
+      - 'formal/define-copy-cycle-v1.smt2'
+      - 'formal/define-copy-residual-v1.smt2'
+      - 'reference-checks/define-copy-opt-v1.rs'
+      - 'reference-checks/define-copy-opt-v1.c'
       - 'contracts/define-parallel-copy-v1.json'
       - 'reference-checks/define-scalar-leaf-budget-v1.rs'
       - 'formal/define-nested-projection-v1.smt2'
@@ -148,3 +152,20 @@ jobs:
           { for i in $(seq 1 6); do echo unsat; done; for i in $(seq 1 3); do echo sat; done; } > "$RUNNER_TEMP/copy-expected"
           diff -u "$RUNNER_TEMP/copy-expected" "$RUNNER_TEMP/copy-verdicts"
           echo 'DEFINE_PARALLEL_COPY_PASS MODEL_ONLY'
+      - name: Replay optimized scalar copy schedule
+        run: |
+          set -euo pipefail
+          test "$(git hash-object formal/define-copy-cycle-v1.smt2)" = c6720df614c5fad5996bd364e18183b4d20840ce
+          test "$(git hash-object formal/define-copy-residual-v1.smt2)" = a410bac6a514defa1dfda130b222200cd0f3f020
+          test "$(git hash-object reference-checks/define-copy-opt-v1.rs)" = 014549ac619c315c2d646750342f94ac0631a722
+          test "$(git hash-object reference-checks/define-copy-opt-v1.c)" = 309ad9d417fe3b2f3e54540c69161ce0809209e6
+          rustc --edition=2021 -D warnings -O reference-checks/define-copy-opt-v1.rs -o "$RUNNER_TEMP/copy-opt"
+          "$RUNNER_TEMP/copy-opt" > "$RUNNER_TEMP/copy-opt-census"
+          grep -Fx 'RUST_COPY_OPT_PASS cases=235298 acyclic=131072 cyclic=104226 max_cycle_saves=3 naive_defects=187170 no_snapshot_defects=104226' "$RUNNER_TEMP/copy-opt-census"
+          z3 -smt2 formal/define-copy-cycle-v1.smt2 > "$RUNNER_TEMP/cycle-verdicts"
+          { for i in $(seq 1 6); do echo unsat; done; for i in $(seq 1 3); do echo sat; done; } > "$RUNNER_TEMP/cycle-expected"
+          diff -u "$RUNNER_TEMP/cycle-expected" "$RUNNER_TEMP/cycle-verdicts"
+          z3 -smt2 formal/define-copy-residual-v1.smt2 > "$RUNNER_TEMP/residual-verdicts"
+          { for i in $(seq 1 4); do echo unsat; done; for i in $(seq 1 4); do echo sat; done; } > "$RUNNER_TEMP/residual-expected"
+          diff -u "$RUNNER_TEMP/residual-expected" "$RUNNER_TEMP/residual-verdicts"
+          echo 'DEFINE_COPY_OPT_PASS MODEL_ONLY'

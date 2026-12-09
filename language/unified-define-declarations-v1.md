@@ -354,3 +354,31 @@ NOT_EXECUTED. The [three-location SMT model](../formal/define-parallel-copy-v1.s
 was executed locally with Z3 4.13.3.0 (6 UNSAT, 3 SAT); this proves the
 bounded abstract 64-bit payload semantics, not general compiler refinement.
 No Rust or cross-backend execution claimed for this slice.
+
+## Dependency-aware scalar parallel copy (candidate optimization)
+
+Preserve the conservative snapshot planner as an oracle. After validating
+all destinations, sources, types and uniqueness, eliminate identities.
+Drain destinations with no outstanding uses of their original value. Each
+removed copy decrements the corresponding source use count. If no ready
+destination remains, the residual finite functional graph contains only
+disjoint cycles: each remaining destination has at least one incoming use
+and the number of remaining edges equals the number of destinations.
+Rotate one cycle using a single saved pivot, then reuse that scratch only
+after its previous cycle has closed. Mixed scalar kinds require appropriate
+scratch representation per cycle. No physical register or memory aliasing
+claim is made. Acyclic maps need zero abstract scratch slots; cyclic maps
+need one for this algorithm, not a universal hardware lower bound.
+
+Native C reference (retained for reproducibility) executed 235,298 cases
+(117,649 six-cell maps in two selection orders), 131,072 acyclic and 104,226
+cyclic. Maximum three sequential saves, at most one live scratch; naive
+order mutant 187,170 mismatches, omitted pivot snapshot mutant 104,226.
+The standalone Rust replay is authored but unexecuted locally; hosted
+CI must reproduce that census. Rust #1675 also stages 1,250 compiler
+candidate comparisons and targeted mixed-kind/budget regressions.
+The two locally executed SMT models passed 10 UNSAT and 7 SAT queries
+(Z3 4.13.3.0): concrete symbolic chain/cycle patterns and a four-location
+residual degree/ready-source property. Not a general implementation
+refinement theorem. No backend execution promotion, guest codegen or
+register allocation claim.
