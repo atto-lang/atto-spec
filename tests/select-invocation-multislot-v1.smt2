@@ -27,7 +27,11 @@
 (define-fun gn () (Array Int Int) (store generations target (+ g (ite admit 1 0))))
 (define-fun dn () Int (+ debt (ite admit 1 (ite ack (- 1) 0))))
 ; 1 base, 2 induction, 3 rejection stutter.
-(push) (assert (not (inv ((as const (Array Int Int)) 0) ((as const (Array Int Int)) 0) 0))) (check-sat) (pop)
+(declare-const initial-phases (Array Int Int))
+(declare-const initial-generations (Array Int Int))
+(push) (assert (= (select initial-phases 0) 0)) (assert (= (select initial-phases 1) 0))
+(assert (= (select initial-generations 0) 0)) (assert (= (select initial-generations 1) 0))
+(assert (not (inv initial-phases initial-generations 0))) (check-sat) (pop)
 (push) (assert (not (inv pn gn dn))) (check-sat) (pop)
 (push) (assert (not (or admit settle ack))) (assert (or (distinct pn phases) (distinct gn generations) (distinct dn debt))) (check-sat) (pop)
 ; 4 other slot framed, 5 wrong-slot receipt inert even with matching generation.
