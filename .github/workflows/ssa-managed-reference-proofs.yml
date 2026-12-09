@@ -2,6 +2,7 @@ name: SSA managed reference proof replay
 on:
   pull_request:
     paths:
+      - 'formal/ssa_constant_materialization.smt2'
       - 'formal/ssa_copy_elimination.smt2'
       - 'formal/ssa_mixed_allocation.smt2'
       - 'formal/ssa_join_reuse_v1.smt2'
@@ -65,7 +66,11 @@ jobs:
           test "$(git hash-object --no-filters formal/ssa_join_reuse_v1.smt2)" = a754d0210a75cd451c400e3b95d30233c383dd1f
           test "$(git hash-object --no-filters formal/ssa_mixed_allocation.smt2)" = 368d90fa7be8e9fca90a2587a7ebc2c5b619386e
           test "$(git hash-object --no-filters formal/ssa_copy_elimination.smt2)" = 7b57d75b97d568b9c70fa15e248df43fe1c22916
+          test "$(git hash-object --no-filters formal/ssa_constant_materialization.smt2)" = 391b02822fe39db3ce6105727eefdc2b38a3923a
           z3 -version
+          z3 -smt2 formal/ssa_constant_materialization.smt2 >/tmp/ssa-constant-materialization.out 2>/tmp/ssa-constant-materialization.err
+          test ! -s /tmp/ssa-constant-materialization.err
+          printf '%s\n' unsat unsat unsat unsat unsat unsat sat sat | diff - /tmp/ssa-constant-materialization.out
           z3 -smt2 formal/ssa_copy_elimination.smt2 >/tmp/ssa-copy-elimination.out 2>/tmp/ssa-copy-elimination.err
           test ! -s /tmp/ssa-copy-elimination.err
           printf '%s\n' unsat unsat unsat unsat unsat sat sat | diff - /tmp/ssa-copy-elimination.out
@@ -111,4 +116,4 @@ jobs:
           test ! -s /tmp/ssa-join.err
           printf '%s\n' unsat unsat unsat unsat unsat sat unsat sat | diff - /tmp/ssa-dispatch.out
           printf '%s\n' unsat unsat unsat sat sat unsat | diff - /tmp/ssa-join.out
-          echo 'SSA_MANAGED_PROOF_PASS verdicts=137 unsat=93 sat=44'
+          echo 'SSA_MANAGED_PROOF_PASS verdicts=145 unsat=99 sat=46'
