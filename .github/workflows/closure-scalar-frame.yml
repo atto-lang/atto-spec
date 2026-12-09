@@ -1,0 +1,36 @@
+name: Closure scalar frame mapping
+on:
+  pull_request:
+    paths:
+      - 'formal/check-closure-scalar-frame-v1.mjs'
+      - 'formal/closure-frame-separation.smt2'
+      - 'language/closure-multilease-v1.md'
+      - '.github/workflows/closure-scalar-frame.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  model:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - name: Execute bounded symbolic frame mapping
+        env:
+          EXPECTED: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$EXPECTED"
+          git log -1 --format='%H %T'
+          node formal/check-closure-scalar-frame-v1.mjs
+      - name: Verify symbolic capture store separation
+        run: |
+          set -euo pipefail
+          test "$(git hash-object formal/closure-frame-separation.smt2)" = de1cd206efbf4c24685df8eca9abaae39b061807
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq z3
+          z3 -smt2 formal/closure-frame-separation.smt2 | tee "$RUNNER_TEMP/frame-proof"
+          node -e 'const l=require("node:fs").readFileSync(process.argv[1],"utf8").trim().split(/\r?\n/);if(l.length!==18)throw Error("count");for(let i=0;i<9;i++){const want=i<6?"unsat":"sat";if(l[2*i+1]!==want||!l[2*i].endsWith(" "+want.toUpperCase()))throw Error(l[2*i]);}' "$RUNNER_TEMP/frame-proof"

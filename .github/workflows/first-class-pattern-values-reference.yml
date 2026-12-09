@@ -1,0 +1,67 @@
+name: First-class Pattern values reference (HOST ONLY)
+on:
+  pull_request:
+    paths:
+      - 'language/first-class-pattern-values-v1.md'
+      - 'tests/first-class-pattern-values-reference.test.mjs'
+      - 'tests/pattern-closed-layout-bounds.smt2'
+      - 'tests/pattern-lifetime-state-model.test.mjs'
+      - 'tests/pattern-multi-loan-induction.smt2'
+      - 'tests/direct-pattern-dispatch.smt2'
+      - '.github/workflows/first-class-pattern-values-reference.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  reference:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22'
+      - name: Exact source and finite Pattern reference
+        env:
+          EXPECTED_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          test "$(git rev-parse HEAD)" = "$EXPECTED_SHA"
+          git rev-parse HEAD^{tree}
+          git hash-object tests/first-class-pattern-values-reference.test.mjs
+          node --test tests/first-class-pattern-values-reference.test.mjs
+      - name: Install SMT solver
+        run: sudo apt-get update && sudo apt-get install -y z3
+      - name: Exact descriptor layout arithmetic obligations
+        shell: bash
+        run: |
+          set -euo pipefail
+          git hash-object tests/pattern-closed-layout-bounds.smt2
+          z3 -version
+          z3 tests/pattern-closed-layout-bounds.smt2 > /tmp/pattern-proof.out
+          cat /tmp/pattern-proof.out
+          printf 'unsat\nunsat\nunsat\nunsat\nunsat\nsat\nsat\nsat\n' > /tmp/pattern-proof.expected
+          diff -u /tmp/pattern-proof.expected /tmp/pattern-proof.out
+      - name: Closed Pattern finite lifetime reachability
+        run: |
+          git hash-object tests/pattern-lifetime-state-model.test.mjs
+          node --test tests/pattern-lifetime-state-model.test.mjs
+      - name: Multi-loan inductive conservation and reclaim accounting
+        shell: bash
+        run: |
+          set -euo pipefail
+          git hash-object tests/pattern-multi-loan-induction.smt2
+          z3 tests/pattern-multi-loan-induction.smt2 > /tmp/pattern-multi-loan.out
+          cat /tmp/pattern-multi-loan.out
+          printf 'unsat\nunsat\nunsat\nunsat\nunsat\nunsat\nunsat\nunsat\nunsat\nunsat\nsat\nsat\nsat\nsat\n' > /tmp/pattern-multi-loan.expected
+          diff -u /tmp/pattern-multi-loan.expected /tmp/pattern-multi-loan.out
+      - name: Direct Pattern dispatch inductive step and progress (HOST ONLY)
+        shell: bash
+        run: |
+          set -euo pipefail
+          git hash-object tests/direct-pattern-dispatch.smt2
+          z3 tests/direct-pattern-dispatch.smt2 > /tmp/direct-pattern-dispatch.out
+          cat /tmp/direct-pattern-dispatch.out
+          printf 'unsat\nunsat\nunsat\nunsat\nunsat\nunsat\nunsat\nunsat\nunsat\nsat\nsat\nsat\nsat\n' > /tmp/direct-pattern-dispatch.expected
+          diff -u /tmp/direct-pattern-dispatch.expected /tmp/direct-pattern-dispatch.out

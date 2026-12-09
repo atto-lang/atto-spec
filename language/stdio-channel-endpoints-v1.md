@@ -45,6 +45,211 @@ flush. A typed write result may not be discarded when the checker requires
 inspection. The existing channel `try` and `nb` variants retain their
 separate ownership/ready/Future contracts and must not be substituted.
 
+## Canonical stdout method spellings
+
+The canonical source-level stdout method calls are both:
+
+```atto
+stdio.out.write("Hello");
+process.stdout.write("Hello");
+```
+
+Both names resolve to the same authorized context-owned stdout endpoint.
+Neither is a shorthand for stderr or a new host capability. For the
+portable string-output profile, the same payload produces the same raw
+UTF-8 bytes without an implied newline, with the same ordering and
+failure behavior under the selected endpoint profile. Ordinary namespace
+resolution applies: a shadowed name must not be treated as a privileged
+host intrinsic. Preserve existing permission, cancellation, generation and ownership
+checks and apply the implicit runtime parking rules below. These spellings do not add implicit
+overloads, grant unrestricted host I/O, or establish the precise
+return type of every existing implementation's write method.
+
+New source examples and fixtures use one of these spellings, not
+`stdio.stdout.write(...)`. Any compatibility acceptance of that older
+spelling must remain explicit, not advertised as canonical. Historical
+hash-pinned fixtures and receipts must retain their original bytes.
+Formatter and LSP support must preserve either canonical spelling.
+
+[Canonical stdout conformance candidate #703](https://github.com/atto-lang/atto-platform-conformance/pull/703)
+adds independent raw-output, mixed-alias deferred cleanup, and trapped
+task fixtures. These are target examples, not claims of compiled guest
+parity. Unsupported profiles must fail closed and must not silently
+substitute an unrelated output adapter.
+
+## Static display utilities — owner-directed v1 target (2026-12-03)
+
+These are namespace-level functions on the resolved built-in `stdio`, not
+methods on a newly allocated object. They use the existing authorized stdout
+endpoint and its existing implicit-parking, error, ownership and delivery
+contract. No new descriptor, writer or ambient capability is introduced.
+
+| Utility | Between arguments | Suffix | Zero arguments |
+| --- | --- | --- | --- |
+| `stdio.print(...)` | empty | empty | no output |
+| `stdio.println(...)` | empty | LF (U+000A) | LF |
+| `stdio.log(...)` | ASCII space (U+0020) | LF | LF |
+
+For evaluated values v[0..n), let D(v) be the portable display text. The
+record is D(v[0]) followed by each remaining display text preceded by the
+mode separator, then the mode suffix. Insert separators by **argument
+position**, not by nonempty content. Do not trim, quote strings, normalize
+Unicode, replace NUL, add a platform CR, or suppress an already-present LF.
+For example:
+
+```atto
+stdio.print("A", 42, true);
+stdio.println("A", 42, true);
+stdio.log("A", 42, true);
+stdio.log("a", "", "b");
+stdio.println();
+```
+
+The respective output byte strings are `A42true`, `A42true\n`,
+`A 42 true\n`, `a  b\n`, and `\n`. The calls accept heterogeneous
+variadic arguments; evaluate each exactly once, left-to-right, before
+admitting this call's output. Display must preserve ownership: observing
+a value does not move it or extend an unsafe borrow across parking.
+Strings pass through unchanged; bool is lowercase true/false; signed
+integers use locale-independent decimal with no leading plus or padding.
+Aggregate, floating-point, custom display and spread rules require the
+separately applicable type-specific contract; do not invent host-specific
+representations or silently stringify an unsupported value. Unsupported
+types must be rejected at compile time when statically known. The exact
+display-trait name, return/error ABI and general spread grammar are not
+changed by this section.
+
+A successful nonempty record is admitted once, without another display
+call's bytes interleaving through the shared stdout endpoint. A zero-byte
+record has no output side effect (normal namespace/permission checks still
+apply). This is logical endpoint ordering, not an OS-level guarantee that
+a failing external sink cannot have written a prefix. A formatting or
+quota failure must not publish a partial record. Use bounded byte
+accounting, checked size arithmetic, bounded staging or equivalent
+reservation, and release reservations exactly once on failure or
+cancellation. No mandatory heap allocation, boxing, JIT, GC or scheduler
+thread blocking; implement compile-time specialization where possible.
+Do not park with an unsafe live loan. Preserve the existing I/O error ABI
+and distinguish admission from flush. A shadowed `stdio` must use ordinary
+name resolution, not receive builtin variadic privileges.
+
+The portable profile shall accept zero arguments and at least 32 fixed
+scalar arguments; larger calls are subject to an explicitly specified
+profile limit rather than silent truncation. Existing Java tests reject
+zero-argument println and therefore need deliberate reconciliation.
+The host reference model in
+[conformance/stdio-static-display-v1.mjs](../conformance/stdio-static-display-v1.mjs)
+checks separator/suffix algebra and scalar display cases; it is not a
+compiler, scheduler proof, or guest execution receipt.
+
+### Formatting proof obligations
+
+For a list of n already-rendered byte strings of lengths b_i, the
+record length is sum(b_i) + max(0,n-1)*s + t, where s is 1 for log and
+0 otherwise, and t is 0 for print and 1 otherwise. Induction on n proves
+the separator count: extending a nonempty prefix inserts exactly one
+separator of length s; extending the empty prefix inserts none.
+The suffix is appended exactly once after the traversal. Thus
+println(V) = print(V) followed by LF, including the empty list.
+This proof is over display texts, not over evaluation effects,
+allocations, scheduler state or OS delivery. The arithmetic must be
+checked against byte quotas before record publication.
+
+[Exact-byte compiled-guest target vectors](../conformance/stdio-static-display-v1.json)
+are deliberately marked NOT_EXECUTED_REAL_GUESTS until each compiler
+and target actually builds and executes them. Compare byte hex, not
+trimmed console text.
+
+Acceptance requires independently compiled real .atto guests on Java,
+Rust, LLVM, Forge, Wasm, .NET, Cranelift and JS (where the selected profile
+provides stdout); assert exact UTF-8 bytes, zero-argument behavior, mixed
+values, empty strings, Unicode, NUL, embedded LF, existing aliases,
+evaluation order, ownership, authorization, bounded admission, slow sink,
+cancellation and terminal failure. Unsupported profiles must report a
+diagnostic, never claim successful output. Existing async logging
+interfaces and endpoint aliases are not redefined here.
+
+## Default buffered output and implicit runtime parking
+
+**Accepted language direction (2026-11-27).** The canonical stdout methods
+and corresponding stderr methods use bounded runtime-owned buffered
+channels by default. When space is available, admit the encoded payload
+and return; when capacity is temporarily exhausted, park the logical
+producer cooperatively until admission is possible, or report terminal
+failure/cancellation. Fullness alone must not drop output, reject the
+write, spin, sleep a carrier, or create an unbounded overflow queue.
+
+Ordinary authorized `stdio.out.write(...)` and `process.stdout.write(...)`
+(and stderr equivalents) are callable from ordinary functions, methods,
+and routines without `suspends`, `susp`, `∂`, or `⧖`, directly and
+transitively. No explicit `await` is required. Implicit runtime parking
+is a compiler-known safepoint, not a language-level suspension effect.
+The four effect spellings grant permission for explicit suspension, not a
+requirement to suspend and not a return-type constructor. A suspendable
+callable preserves its declared result type `T` (including `void` or an
+explicitly declared `Future<T>`); an explicitly awaited direct call
+produces that declared result. No implicit Future wrapping, flattening,
+new task or mandatory Future allocation is implied. Runtime parking
+requires resumability of ordinary transitive callers, including indirect
+calls where a nonparking target cannot be proven. A missing suspension
+modifier is not a guarantee of non-yielding execution.
+
+This is not permission to call arbitrary explicit-suspending functions
+without their declared effect. Explicit checked `readch` / `writech`
+and other explicit suspension operations retain their existing rules.
+Do not change method result types or error ABI as part of this decision.
+
+Compiler implementation must preserve two independent facts: explicit
+source suspension and implicit runtime parking. Propagate both through
+resolved call edges, recursive components and specialized callback
+targets; ordinary error handlers must not erase either fact. Dynamic
+or unresolved calls cannot prove nonparking. Pure/effect-free admission
+must still reject output; an absent suspension annotation grants no
+I/O authority.
+
+Cancellation of a FIFO head must release its reservation and advance a
+fitting successor without waiting for an unrelated sink completion.
+Terminal shutdown failure must settle outstanding delivery/flush
+receipts without later reporting success for those failed receipts.
+Host bytes already written cannot be undone. Tests distinguish
+admission, physical delivery and continuation dispatch.
+
+Implementation requirements:
+- One ordered admission/consumer path per descriptor, shared across aliases
+  and all adapters. stdout and stderr have separate order; use finite
+  item, byte, in-flight and waiter budgets, including retained payloads.
+  A producer may retain a bounded owned payload while waiting; charge
+  all retained memory. Oversize records and permanent quota failures
+  are explicit errors, not waits that can never complete.
+- A consumer must be able to drain independently of parked guest producers.
+  Fair wakeups, cancellation and generation fencing must prevent duplicate
+  admission, stale resume, lost wakeups and permit leaks. Do not park
+  while holding a scheduler lock or a shared/critical borrow that makes
+  suspension unsafe; statically reject potentially parking calls in such
+  regions unless nonparking admission is proven. A runtime guard must
+  fail before committing output if parking would violate an invariant.
+- Compiler lowering must propagate internal resumability through ordinary
+  callers, preserve locals and cleanup across parking, and avoid actor
+  mailbox reentrancy. This is required even for AOT/NativeAOT and
+  stackless Wasm; a synchronous host import is not sufficient proof.
+  No mandatory GC, JIT or OS-thread-per-actor. Preserve per-actor stack
+  and heap ownership, isolation, existing host grants and error ABI.
+- Successful admission means acceptance, not durable delivery. A stalled
+  sink must not prevent unrelated authorized actors/tasks from progressing.
+  Broken/closed sinks, revocation, cancellation, flush and shutdown must
+  have bounded resource retention and observable failure; never silently
+  discard successfully admitted records during normal successful drain.
+
+Backend acceptance: run an ordinary unannotated direct and transitive
+caller with a deterministic tiny queue and gated consumer. Fill the
+queue; show the next write parks, unrelated guest work progresses,
+release the sink, and show exactly-once wake/admission and exact mixed-alias
+output. Repeat for stderr, cancellation, sink failure, unsafe critical
+regions and process shutdown. Measure item/byte/waiter high-water marks.
+Reject explicit suspension in unannotated callers as before. Include
+real compiled guests and actual scheduler traces on each supported
+backend, not merely a host queue model or parser acceptance.
+
 ## Text and frame portability
 
 The portable CLI text profile uses UTF-8 and LF-delimited stdin records;
@@ -182,7 +387,8 @@ typed, suspending, checked semantics above.
    unterminated line, CRLF, Unicode, and NUL, and assert status and
    exact stdout/stderr bytes. No implicit prompt newline.
 3. Reject writing the unread `Result<Option<string>,IoError>`,
-   wrong-direction endpoints, non-suspending callable, missing `io`
+   wrong-direction endpoints, explicit suspending channel operations in a
+   non-suspending callable, missing `io`
    permission, parallel stdin consumers, and wrong-tenant grants.
 4. Instrument blocked read/write registration to prove no parked
    carrier, no busy polling, bounded queue memory, exactly-once

@@ -152,8 +152,10 @@ bridge. .NET execution authority likewise needs an actual timer adapter.
   must not be accessed via a stale timer callback. Resource quotas
   return TimerError instead of unbounded handle accumulation.
 * Simultaneous deadlines on one queue must not lose wakes; no global
-  ordering guarantee across actors/runtimes. Use the scheduler CONTROL
-  wake mechanism, not a normal mailbox message susceptible to closure.
+  ordering guarantee across actors/runtimes. Use a scheduler-owned wake
+  (the WAKE turn class): never a normal mailbox message susceptible to
+  closure, and never the supervisor CONTROL lane, which stays reserved for
+  supervision (decision D2, accepted 2026-11-29).
 * Normal throw/raise/defer/recover behavior applies to resumed frames.
   Panic propagates to supervisor CONTROL, never swallowed. Cancellation
   is CancelledError (Error subclass), not successful elapsed time.

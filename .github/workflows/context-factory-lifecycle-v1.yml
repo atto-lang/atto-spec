@@ -1,0 +1,19 @@
+name: Context factory lifecycle model
+on:
+  pull_request:
+    paths:
+      - 'formal/context-factory-lifecycle-v1.js'
+      - 'proposals/contextual-specialization-core-v1.md'
+      - '.github/workflows/context-factory-lifecycle-v1.yml'
+permissions:
+  contents: read
+jobs:
+  lifecycle-model:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Execute bounded lifecycle checks and negative controls
+        run: node formal/context-factory-lifecycle-v1.js
