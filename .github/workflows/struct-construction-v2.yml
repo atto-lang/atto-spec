@@ -1,0 +1,40 @@
+name: Struct construction v2 (host and SMT only)
+on:
+  pull_request:
+    paths:
+      - 'language/struct-construction-v2.md'
+      - 'conformance/struct-construction-v2.json'
+      - 'tests/struct-construction-v2.test.mjs'
+      - 'tests/struct-construction-lifecycle-model.test.mjs'
+      - 'formal/struct-construction-v2.smt2'
+      - '.github/workflows/struct-construction-v2.yml'
+permissions:
+  contents: read
+jobs:
+  bounded-and-symbolic:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          ref: ${{ github.event.pull_request.head.sha }}
+      - name: Verify exact head
+        env:
+          EXPECTED_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          test "$(git rev-parse HEAD)" = "$EXPECTED_SHA"
+          git rev-parse HEAD^{tree}
+      - name: Execute abstract model and mutation controls
+        run: node --test tests/struct-construction-v2.test.mjs tests/struct-construction-lifecycle-model.test.mjs
+      - name: Execute 64-slot symbolic obligations and defective witnesses
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y z3
+          z3 --version
+          z3 formal/struct-construction-v2.smt2 > /tmp/struct-smt-results
+          printf '%s\n' unsat unsat unsat unsat unsat sat sat sat sat sat > /tmp/struct-smt-expected
+          diff -u /tmp/struct-smt-expected /tmp/struct-smt-results
+      - name: Evidence boundary
+        run: echo 'HOST_MODEL and SMT_ABSTRACT only; no compiler refinement or guest parity.'
