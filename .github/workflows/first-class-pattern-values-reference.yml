@@ -7,6 +7,7 @@ on:
       - 'tests/pattern-closed-layout-bounds.smt2'
       - 'tests/pattern-lifetime-state-model.test.mjs'
       - 'tests/pattern-multi-loan-induction.smt2'
+      - 'tests/direct-pattern-dispatch.smt2'
       - '.github/workflows/first-class-pattern-values-reference.yml'
   workflow_dispatch:
 permissions:
@@ -55,3 +56,12 @@ jobs:
           cat /tmp/pattern-multi-loan.out
           printf 'unsat\nunsat\nunsat\nunsat\nunsat\nunsat\nunsat\nunsat\nunsat\nunsat\nsat\nsat\nsat\nsat\n' > /tmp/pattern-multi-loan.expected
           diff -u /tmp/pattern-multi-loan.expected /tmp/pattern-multi-loan.out
+      - name: Direct Pattern dispatch inductive step and progress (HOST ONLY)
+        shell: bash
+        run: |
+          set -euo pipefail
+          git hash-object tests/direct-pattern-dispatch.smt2
+          z3 tests/direct-pattern-dispatch.smt2 > /tmp/direct-pattern-dispatch.out
+          cat /tmp/direct-pattern-dispatch.out
+          printf 'unsat\nunsat\nunsat\nunsat\nunsat\nunsat\nunsat\nunsat\nunsat\nsat\nsat\nsat\nsat\n' > /tmp/direct-pattern-dispatch.expected
+          diff -u /tmp/direct-pattern-dispatch.expected /tmp/direct-pattern-dispatch.out

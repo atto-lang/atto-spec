@@ -1,0 +1,21 @@
+name: Named context schema model
+on:
+  pull_request:
+    paths:
+      - 'formal/named-context-schema-v1.js'
+      - 'proposals/contextual-specialization-core-v1.md'
+      - '.github/workflows/named-context-schema-v1.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  schema-model:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - run: git rev-parse HEAD && git hash-object formal/named-context-schema-v1.js
+      - run: node formal/named-context-schema-v1.js

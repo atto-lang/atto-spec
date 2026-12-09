@@ -1,0 +1,27 @@
+name: Reference capability finite conversion model (host only)
+on:
+  pull_request:
+    paths:
+      - 'language/reference-capabilities-v1.md'
+      - 'tests/reference-capability-conversion-model-v1.test.mjs'
+      - '.github/workflows/reference-capability-conversion-model-v1.yml'
+permissions:
+  contents: read
+jobs:
+  finite-conversion:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - name: Verify exact head and execute bounded host model
+        env:
+          EXPECTED_HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
+          test "$(git hash-object tests/reference-capability-conversion-model-v1.test.mjs)" = "7c39ce674fae3483d4bc87b14a07b33ca1499abf"
+          node --version
+          node tests/reference-capability-conversion-model-v1.test.mjs
