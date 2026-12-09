@@ -2,6 +2,7 @@ name: SSA managed reference proof replay
 on:
   pull_request:
     paths:
+      - 'formal/ssa_xmm_root_effects_v1.smt2'
       - 'formal/ssa_mixed_transfer_v1.smt2'
       - 'formal/ssa_backedge_parallel_copy_v1.smt2'
       - 'formal/ssa_transaction_atomic_v1.smt2'
@@ -51,7 +52,11 @@ jobs:
           printf '%s\n' unsat unsat unsat unsat unsat sat sat | diff - /tmp/ssa_cyclic_phi_v1.out
           test "$(git hash-object --no-filters formal/ssa_backedge_parallel_copy_v1.smt2)" = c485a669959071901809084bd54b04e4dcc932d6
           test "$(git hash-object --no-filters formal/ssa_mixed_transfer_v1.smt2)" = cff8572648664ddc260363a0e1d59061499cdd43
+          test "$(git hash-object --no-filters formal/ssa_xmm_root_effects_v1.smt2)" = 8488d0bfa15e47ab968408d2a10ca222a20450d8
           z3 -version
+          z3 -smt2 formal/ssa_xmm_root_effects_v1.smt2 >/tmp/ssa-xmm.out 2>/tmp/ssa-xmm.err
+          test ! -s /tmp/ssa-xmm.err
+          printf '%s\n' unsat unsat unsat unsat unsat unsat sat sat sat | diff - /tmp/ssa-xmm.out
           z3 -smt2 formal/ssa_mixed_transfer_v1.smt2 >/tmp/ssa-mixed.out 2>/tmp/ssa-mixed.err
           test ! -s /tmp/ssa-mixed.err
           printf '%s\n' unsat unsat unsat unsat unsat sat sat sat | diff - /tmp/ssa-mixed.out
@@ -76,4 +81,4 @@ jobs:
           test ! -s /tmp/ssa-join.err
           printf '%s\n' unsat unsat unsat unsat unsat sat unsat sat | diff - /tmp/ssa-dispatch.out
           printf '%s\n' unsat unsat unsat sat sat unsat | diff - /tmp/ssa-join.out
-          echo 'SSA_MANAGED_PROOF_PASS verdicts=79 unsat=53 sat=26'
+          echo 'SSA_MANAGED_PROOF_PASS verdicts=88 unsat=59 sat=29'
