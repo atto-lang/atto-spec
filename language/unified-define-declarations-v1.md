@@ -232,3 +232,31 @@ The [Rust leaf-budget reference](../reference-checks/define-scalar-leaf-budget-v
 ports the historical Python oracle to a dependency-free Rust executable;
 the new CI must reproduce its 2,016-case census and four mutant counts.
 Rust execution has not yet been established on the new candidate.
+
+## Typed scalar construction plan (candidate IR, not emitted instructions)
+
+Rust #1675 stages an opt-in straight-line plan with typed Init and Load
+operations over scalar occurrences derived from the checked shape, plus
+one explicit Seal. Init may occur only once per slot, with matching scalar
+kind, before sealing. Loads require the same kind and a previously initialized
+slot. Seal requires every nonempty scalar slot to be initialized; an empty
+product may seal immediately. Exactly one Seal is required. After sealing,
+reads are permitted and further initialization is denied. Preserve supplied
+operation/evaluation order rather than sorting initializers by physical offset.
+The returned plan contains relative storage metadata only, no actual values,
+addresses, generated instructions, effects, ownership authority or control-flow
+join semantics. Rejected plans return no partial instruction list. Operation
+count is bounded independently of slot/byte/work budgets.
+
+The [initialization model](../formal/define-scalar-initialization-v1.smt2)
+passed 8 UNSAT and 5 SAT queries with Z3 4.13.3.0 locally. It models two
+scalar occurrences, abstract type agreement, and atomic individual steps;
+it is not a refinement proof of the Rust checker, a CFG verifier, or proof
+of guest loads/stores. New Rust tests include 19,608 planned operation traces
+against an independent order predicate; compiler execution is pending.
+
+Historical exact head ff7f1068a8939c90bb77d7b847ca92383aed2ede passed the
+reference workflow (run 48226568557, job 148039633887, ten successful steps).
+Actual log: rustc 1.100.1, RUST_LEAF_REFERENCE_PASS cases=2016 erase=1267
+wrap=646 dedup=200 exclusive=119. Slot credit replay passed as well.
+This receipt remains historical after this new head.

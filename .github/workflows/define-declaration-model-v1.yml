@@ -9,6 +9,7 @@ on:
       - 'tests/define-structural-alias-model-v1.mjs'
       - 'formal/define-protocol-role-v1.smt2'
       - 'formal/define-slot-work-credit-v1.smt2'
+      - 'formal/define-scalar-initialization-v1.smt2'
       - 'reference-checks/define-scalar-leaf-budget-v1.rs'
       - 'formal/define-nested-projection-v1.smt2'
       - 'formal/define-scalar-layout-v1.smt2'
@@ -101,3 +102,11 @@ jobs:
           { for i in $(seq 1 6); do echo unsat; done; for i in $(seq 1 3); do echo sat; done; } > "$RUNNER_TEMP/slot-expected"
           diff -u "$RUNNER_TEMP/slot-expected" "$RUNNER_TEMP/slot-verdicts"
           echo 'DEFINE_SLOT_CREDIT_PASS MODEL_ONLY'
+      - name: Replay typed scalar initialization model
+        run: |
+          set -euo pipefail
+          test "$(git hash-object formal/define-scalar-initialization-v1.smt2)" = c0965249c800e0219ef3044f44dcbc5aafb5577b
+          z3 -smt2 formal/define-scalar-initialization-v1.smt2 > "$RUNNER_TEMP/init-verdicts"
+          { for i in $(seq 1 8); do echo unsat; done; for i in $(seq 1 5); do echo sat; done; } > "$RUNNER_TEMP/init-expected"
+          diff -u "$RUNNER_TEMP/init-expected" "$RUNNER_TEMP/init-verdicts"
+          echo 'DEFINE_SCALAR_INITIALIZATION_PASS MODEL_ONLY'
