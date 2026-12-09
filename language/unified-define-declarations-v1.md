@@ -331,3 +331,26 @@ not the general dominance algorithm or compiler refinement. Rust tests
 stage 72 operand/order combinations, malformed predecessor coverage,
 type mismatches, duplicate IDs, same-block forward uses and loop-carried
 phi values. Compiler execution pending; no backend qualification promoted.
+
+## Edge-local parallel copy (candidate lowering metadata)
+
+Phi elimination must preserve simultaneous assignment semantics. Validate
+known, type-compatible scalar locations and unique destinations before
+eliminating identity copies. For the simple two-phase planner, snapshot
+each distinct source that is also a nonidentity destination, then perform
+writes using those snapshots or untouched sources. Bound location, copy and
+scratch counts; reject rather than returning a partial plan. Scratch IDs
+are separate from ordinary locations. The snapshot count is conservative
+and not minimal. An optimized cycle-breaking implementation may use fewer
+temporaries if it preserves the same semantics.
+
+The candidate assumes disjoint initialized abstract scalar cells; it does
+not establish register allocation, storage aliasing, memory authority,
+edge splitting, actual SSA integration or guest emission. Rust #1675
+adds 1,250 planned four-cell maps/order comparisons plus rejection and
+budget tests. [Shared copy targets](../contracts/define-parallel-copy-v1.json)
+record ten positive/negative targets, 90 backend evidence cells
+NOT_EXECUTED. The [three-location SMT model](../formal/define-parallel-copy-v1.smt2)
+was executed locally with Z3 4.13.3.0 (6 UNSAT, 3 SAT); this proves the
+bounded abstract 64-bit payload semantics, not general compiler refinement.
+No Rust or cross-backend execution claimed for this slice.

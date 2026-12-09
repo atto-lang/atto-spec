@@ -13,6 +13,8 @@ on:
       - 'formal/define-branch-join-v1.smt2'
       - 'formal/define-loop-fixpoint-v1.smt2'
       - 'formal/define-ssa-phi-edge-v1.smt2'
+      - 'formal/define-parallel-copy-v1.smt2'
+      - 'contracts/define-parallel-copy-v1.json'
       - 'reference-checks/define-scalar-leaf-budget-v1.rs'
       - 'formal/define-nested-projection-v1.smt2'
       - 'formal/define-scalar-layout-v1.smt2'
@@ -137,3 +139,12 @@ jobs:
           { for i in $(seq 1 8); do echo unsat; done; for i in $(seq 1 5); do echo sat; done; } > "$RUNNER_TEMP/phi-expected"
           diff -u "$RUNNER_TEMP/phi-expected" "$RUNNER_TEMP/phi-verdicts"
           echo 'DEFINE_SSA_PHI_EDGE_PASS MODEL_ONLY'
+      - name: Replay parallel copy payload proof
+        run: |
+          set -euo pipefail
+          test "$(git hash-object formal/define-parallel-copy-v1.smt2)" = 77c0aa7624708d37a83e4929c8a09c14f552fe2e
+          test "$(git hash-object contracts/define-parallel-copy-v1.json)" = 26cd5246d0877ce639449c57498f9a2300af5594
+          z3 -smt2 formal/define-parallel-copy-v1.smt2 > "$RUNNER_TEMP/copy-verdicts"
+          { for i in $(seq 1 6); do echo unsat; done; for i in $(seq 1 3); do echo sat; done; } > "$RUNNER_TEMP/copy-expected"
+          diff -u "$RUNNER_TEMP/copy-expected" "$RUNNER_TEMP/copy-verdicts"
+          echo 'DEFINE_PARALLEL_COPY_PASS MODEL_ONLY'
