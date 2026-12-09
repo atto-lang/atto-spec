@@ -306,3 +306,28 @@ fact, for two abstract slots plus seal; it is not a complete worklist
 refinement or termination proof. Rust tests stage 512 loop-CFG combinations
 against an independent concrete-state reachability oracle plus targeted entry
 backedge regressions. Rust execution pending. No backend qualification promoted.
+
+## Bounded scalar SSA phi admission (separate candidate)
+
+A separate Rust #1675 candidate verifies pure scalar SSA constants, copies,
+phi nodes, typed returns and conditional branches. Require exactly one phi
+operand per CFG predecessor; operand order is immaterial. Phi operands are
+uses at predecessor exits. A definition must dominate that edge source,
+or precede its exit in that same block. Ordinary uses require dominance
+and strict same-block definition order. All result IDs are unique, kinds
+agree, branch conditions are Boolean, and return types match. Entry has
+no incoming edges or phis. Every block must be graph-reachable and there
+must be at least one return. Cycles do not imply termination. Bound the
+graph to 128 blocks and definitions plus phi operands to 65,536 entries.
+
+This is independent of the aggregate initialization checker; combining
+SSA values with initialized storage, exceptional edges, ownership and
+code generation remains future work.
+
+The [phi-edge SMT model](../formal/define-ssa-phi-edge-v1.smt2) executed
+locally with native libz3 4.13.3.0: eight UNSAT and five SAT verdicts.
+It verifies bounded diamond predecessor selection and loop-edge admission,
+not the general dominance algorithm or compiler refinement. Rust tests
+stage 72 operand/order combinations, malformed predecessor coverage,
+type mismatches, duplicate IDs, same-block forward uses and loop-carried
+phi values. Compiler execution pending; no backend qualification promoted.
