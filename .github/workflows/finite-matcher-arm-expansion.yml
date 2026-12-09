@@ -1,0 +1,25 @@
+name: Finite matcher expansion refinement (HOST ONLY)
+on:
+  pull_request:
+    paths:
+      - tests/finite-matcher-arm-expansion.smt2
+      - .github/workflows/finite-matcher-arm-expansion.yml
+permissions:
+  contents: read
+jobs:
+  proof:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Prove grouped versus disjoint expanded arms
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y z3
+          z3 -version
+          timeout 60s z3 tests/finite-matcher-arm-expansion.smt2 | tee /tmp/actual
+          { for i in {1..9}; do echo unsat; done; for i in {1..4}; do echo sat; done; } > /tmp/expected
+          diff -u /tmp/expected /tmp/actual

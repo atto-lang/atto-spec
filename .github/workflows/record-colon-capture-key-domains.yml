@@ -1,0 +1,88 @@
+name: Record colon capture bounded reference
+on:
+  pull_request:
+    paths:
+      - 'formal/record-colon-capture-v2.mjs'
+      - 'formal/record-capture-transaction-v3.mjs'
+      - 'formal/record-capture-publication-model.mjs'
+      - 'formal/record-checked-insertion-induction.smt2'
+      - 'formal/record-capture-expansion-budget.mjs'
+      - 'formal/record-key-domain-conversion-model.mjs'
+      - 'formal/record-aot-cleanup-model.mjs'
+      - 'formal/record-static-layout.smt2'
+      - 'formal/record-static-stride.smt2'
+      - 'formal/record-array-size.smt2'
+      - 'language/record-aot-zero-gc-qualification.md'
+      - 'formal/record-capture-transaction-v3.md'
+      - 'formal/record-colon-capture-v2.smt2'
+      - 'formal/check-record-colon-capture-v2.py'
+      - 'language/record-colon-capture-key-domains-v2.md'
+      - '.github/workflows/record-colon-capture-key-domains.yml'
+permissions:
+  contents: read
+jobs:
+  model:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - name: Exact source and bounded reference
+        env:
+          EXPECTED: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$EXPECTED"
+          git log -1 --format='%H %T'
+          node formal/record-colon-capture-v2.mjs
+
+      - name: Bounded SMT counterexample checks
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y z3
+          z3 --version
+          python3 formal/check-record-colon-capture-v2.py
+
+      - name: Execute bounded transactional capture and mutation controls
+        run: node formal/record-capture-transaction-v3.mjs
+
+      - name: Verify conservative borrowed-capture publication
+        run: node formal/record-capture-publication-model.mjs
+
+      - name: Symbolic checked insertion and collision controls
+        run: |
+          set -euo pipefail
+          actual="$(z3 formal/record-checked-insertion-induction.smt2)"
+          printf '%s\n' "$actual"
+          test "$actual" = "$(printf 'unsat\nunsat\nunsat\nunsat\nsat\nsat')"
+
+      - name: Check unfolded capture expansion budget
+        run: node formal/record-capture-expansion-budget.mjs
+
+      - name: Verify fixed-shape key-domain conversions
+        run: node formal/record-key-domain-conversion-model.mjs
+
+      - name: Verify deterministic move-only cleanup
+        run: node formal/record-aot-cleanup-model.mjs
+
+      - name: Prove checked static field placement
+        run: |
+          set -euo pipefail
+          actual="$(z3 formal/record-static-layout.smt2)"
+          printf '%s\n' "$actual"
+          test "$actual" = "$(printf 'unsat\nunsat\nunsat\nsat\nsat')"
+
+      - name: Prove aggregate trailing padding and stride
+        run: |
+          set -euo pipefail
+          actual="$(z3 formal/record-static-stride.smt2)"
+          printf '%s\n' "$actual"
+          test "$actual" = "$(printf 'unsat\nunsat\nunsat\nsat\nsat')"
+
+      - name: Prove checked allocation size and element bounds
+        run: |
+          set -euo pipefail
+          actual="$(z3 formal/record-array-size.smt2)"
+          printf '%s\n' "$actual"
+          test "$actual" = "$(printf 'unsat\nunsat\nunsat\nsat\nsat')"

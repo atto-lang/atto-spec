@@ -461,3 +461,8 @@ future_type_slot = "Future", "<", complete_type_ref, ">" ;
 ## Checked prefix/postfix reads and declaration-first typed bindings (candidate)
 
 See [prefix read](unary-read-expression-v1.md) and [terminal postfix read](postfix-channel-read-expression-v1.md). Both evaluate a readable once and preserve the exact checked result. Type-first and name-first annotations are admitted without silently unwrapping Result or Option. A potentially suspending read/write requires `susp` (legacy `suspends`) plus applicable capabilities. `trap!` preserves the suspend effect; it never turns a blocking read into an immediate attempt. Binary binding and write forms retain their own grammar, including the optional equals rules above. The restricted guest channel pilot is not portable runtime evidence.
+
+
+## Explicit send ownership and value-first direction
+
+The [channel send ownership v1 contract](channel-send-ownership-v1.md) specifies the proposed value-first `value >> writable` alias, default non-consuming send, explicit bang ownership actions, and typed failure recovery. Until backend verification, unsupported forms must fail closed. Existing receive, numeric shift and endpoint-pipe rules remain distinct.

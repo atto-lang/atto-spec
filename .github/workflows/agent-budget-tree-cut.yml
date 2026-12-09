@@ -1,0 +1,33 @@
+name: Agent budget tree cut preservation (abstract SMT)
+on:
+  pull_request:
+    paths:
+      - 'tests/agent-budget-tree-cut-v1.smt2'
+      - '.github/workflows/agent-budget-tree-cut.yml'
+permissions:
+  contents: read
+jobs:
+  solver:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - name: Install solver
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y z3
+      - name: Verify exact head and complete solver transcript
+        env:
+          EXPECTED_HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
+          test "$(git hash-object tests/agent-budget-tree-cut-v1.smt2)" = fc1f702ac257d104c005a8a818e1b76ee973b8fd
+          z3 --version
+          timeout 60s z3 tests/agent-budget-tree-cut-v1.smt2 | tee "$RUNNER_TEMP/tree-cut.out"
+          printf '%s\n' delegate unsat return-free unsat reserve unsat settle unsat refund unsat unknown-no-refund unsat component-width unsat internal-edge-preserves-cut unsat mutant-missing-child-ceiling sat mutant-double-credit sat mutant-return-reserved-as-free sat crossing-feasible sat internal-feasible sat > "$RUNNER_TEMP/tree-cut.expected"
+          diff -u "$RUNNER_TEMP/tree-cut.expected" "$RUNNER_TEMP/tree-cut.out"
+          test -z "$(git status --porcelain)"
