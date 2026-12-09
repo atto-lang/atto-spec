@@ -1,0 +1,25 @@
+name: Matcher signed range reference (HOST ONLY)
+on:
+  pull_request:
+    paths:
+      - tests/matcher-signed-range-refinement.smt2
+      - .github/workflows/matcher-signed-range-reference.yml
+permissions:
+  contents: read
+jobs:
+  proof:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - name: Solve and require every expected safety and weakened-control result
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y z3
+          z3 -version
+          timeout 60s z3 tests/matcher-signed-range-refinement.smt2 | tee /tmp/actual
+          { for i in {1..12}; do echo unsat; done; for i in {1..6}; do echo sat; done; } > /tmp/expected
+          diff -u /tmp/expected /tmp/actual

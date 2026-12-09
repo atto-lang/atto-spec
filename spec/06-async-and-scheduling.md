@@ -105,70 +105,99 @@ blob SHAs and three relevant test files (319 pinned paths including `pom.xml`).
 passed 14 JVM guest/channel tests (6 new, 8 existing) with zero
 failures, errors or skips. The production compiler change is **in review,
 not merged**; the run was focused rather than full-repository, Native Image
-AOT or multi-backend conformance. Channel `<<`/`>>` remains
-**TARGET / NOT IMPLEMENTED**, tracked by
-[issue #3171](https://github.com/ores-truffle-oreslang/oreslang-source.java/issues/3171).
+AOT or multi-backend conformance. Channel `<<`/`>>` I/O statements (`sink << value;`, `source >> val name;`,
+`val name << source;`) are implemented on Java (atto-source.java 12ded133d8, desugared
+to exactly `writech`/`readch`); LLVM and .NET reject them before code emission.
 
-### Static select: Future by default (TARGET, 2026-11-25)
+### Static select: expression versus procedural statement (TARGET)
 
-The approved static expression form is nonblocking by default.
-This supersedes the older blocking-by-default value expression and the
-canonical `nb select` spelling. No backend is certified by this change.
+The static form arbitrates one set of channel/Future operations. The following
+target reconciles the Java static-select contract with the language-level
+statement/expression distinction. It is not a certification of any backend.
+
+A value select is a Future: `select` registers its arms and returns
+immediately, and `await` waits for the result. There is no separate
+nonblocking spelling for the value form (decided 2026-11-27).
 
 | Form | Result and control boundary |
 | --- | --- |
-| `select { ... }` / `select over ... end` | Future<T>; infer the common arm result type T |
-| `select<T> { ... }` / `select<T> over ... end` | Future<T>; check every reachable arm against T |
-| `await select ...` / `await select<T> ...` | T; ordinary await of the same Future, cooperatively suspending the caller |
-| `nb select ...` / `nb select<T> ...` | Deprecated alias for select; identical type, effects and runtime behavior |
-| `do select ...` | Existing explicit procedural statement: caller-local return/break/continue and cooperative wait; not a detached Future discard |
-| `try select ...` | Immediate probe, no pending registration on a miss; static result shape remains separately gated |
-| `do nb select ...` | Legacy detached Java statement only; migrate to tracked Future<void> |
-| `do try select ...` | Not admitted in current Java grammar |
+| `select { ... }` / `select over ... end` | `Future<T>`, returned immediately. The arms are registered atomically at evaluation; the Future settles with the winning arm's value of the common arm type `T` |
+| `await select { ... }` / `await select over ... end` | `T`: suspends the logical task (never the carrier) until one arm commits, then evaluates that arm's value in place, so the arm's value expression may itself suspend |
+| `try select { ... }` | `Option<T>`: one immediate probe; `None` on a miss, with no pending registration |
+| `do select { ... }` / `do select over ... end` | Procedural statement, no value. Block arms; `return` exits the enclosing callable, `break`/`continue` target its lexical loop |
+| `nb select { ... }` (value position) | Rejected: `select` already returns a Future. Migrate to `select` (Future) or `await select` (value) |
+| `do nb select` | Legacy detached Java statement only; target migration is an observed Future<void>, not silent result discard |
+| `do try select` | Not admitted in the current Java grammar |
 
-The generic argument is the arm result, not a channel payload or Future
-wrapper. Exactly one angle-bracket type argument is allowed. Nested types
-use ordinary generic parsing; no select-specific square-bracket generic
-syntax. Explicit T, inferred arm type and expected Future<T> must agree.
-No implicit await, implicit Future flattening, or value coercion merely
-because the surrounding binding expects T. An expression return supplies
-the Future result, never the surrounding callable's return, including when
-the expression is immediately awaited.
+Value arms are expressions after the slim arrow: `when readch ch: int v -> v + 1`,
+`when await f: v -> v`, `when writech ch, x: -> 1`, `default: -> 0`, optionally
+separated by `,` or `;`. Every arm must produce a value, and all arms must have
+one common type `T`. The arm values of a `select` Future are evaluated after the
+winning arm commits, so they must not suspend; use `await select` to suspend
+inside the winning arm.
+
+A select Future must not be discarded: an unawaited registration could still
+consume a message or publish a send. A statement `select { ... };` whose value
+is dropped is rejected; bind it, `await` it, or use `do select` with block
+arms. Explicit `select<T>` remains a separately gated syntax proposal.
 
 ```atto
-val Future[int] pending = select over
-    when readch incoming: int value -> {
-        return value * 2;
-    }
+do select over
+  when readch updates: int value -> {
+    if value < 0 then
+      return -1;
+    fi
+    process(value);
+  }
+  default: -> {}
+end
+
+val int result = await select over
+  when readch updates: int value -> value,
+  default: -> 0
 end;
 
-val int result = await select<int> over
-    when readch incoming: int value -> {
-        return value * 2;
-    }
-end;
+val Future<int> pending = select { when readch updates: int value -> value * 2 };
+val int doubled = await pending;
 ```
 
-The examples are independent operations; do not evaluate both against one
-single-use message unless two reads are intended. `await` is legal only in
-an admitted `suspends` context. Explicit generic result typing also works
-with braced syntax and policy modifiers after the type argument. Void arms
-can yield a tracked Future<void>; success, failure and cancellation remain
-observable. A selected guest arm must not execute inline during registration,
-even if default or a ready source wins immediately. Future completion waits
-for the winning arm and eligible cleanup. No orphaned operation on dropped
-Future; require structured ownership or an explicit approved supervision path.
+Only the enclosing select specifies its wait mode and policy; do not perform
+independent eager read/write operations to form an arm. Both delimiters preserve
+identical control and arbitration semantics. A static selection has at least
+one arm and at most one default, last; executable arm arrows are slim
+`->`, never `=>` or repeated arrows. `among` is not part of the current
+Java delimiter contract. Legacy arrowless arms and `case` are compatibility
+syntax, not new semantics.
 
-The existing explicit procedural `do select` remains separate from the
-expression change pending any further decision about its spelling.
-Do not silently reinterpret historical bare blocking select statements.
-Migrate them to the explicit procedural form after checking return scopes,
-or use await of a Future when the arm returns a value. Legacy detached nb
-statements need explicit lifecycle migration, not token deletion.
-The deprecated alias applies to tracked expressions, not historical
-detached behavior. The dynamic select-from migration follows the proposed
-contract below; existing calls require an explicit migration, not silent
-type changes.
+Dynamic `select from cases` returns a selected outcome (or a corresponding
+Future/probe outcome). Reject `do select from cases` and `do nb select from
+cases`: silently discarding the outcome could discard an admitted message.
+
+Select operands evaluate once in source order; only one arm commits, losing
+read/write arms have no channel effect, and only the winning arm runs.
+Observation of an already-started Future does not undo its producer's effects.
+Cancellation before commit detaches all waiters; cancellation after commit
+must not roll back transferred ownership. Deferred guest code must run on its
+own authorized scheduler lane, not inline on an I/O completion thread.
+Actor stop/restart fences late continuations by generation and must settle
+tracked results exactly once. Cleanup and non-escaping ownership remain
+mandatory through suspension, return, failure and cancellation. Default
+dispatch must not register a waiter; explicit priority/random and default fair
+selection require backend-specific conformance tests.
+
+Current Java main preserves bare statement and detached nonblocking forms for
+compatibility. Java implements the value forms above (`select` Future,
+`await select`, `try select`, with the `nb select` value form rejected).
+Tracked `Future<void>` completion for detached statements
+([Java #973](https://github.com/atto-lang/atto-source.java/pull/973)) remains
+separately gated. The older value-select integration
+([Java #696](https://github.com/atto-lang/atto-source.java/pull/696)) uses the
+superseded `select -> T` / `nb select -> Future<T>` split. Do not merge
+historical parser/runtime files wholesale.
+Require exact-head guest execution, negative parser/type/ownership fixtures,
+return/defer and actor STOP races, native AOT and formatter round-trip proof.
+Backends without checked lowering must reject unsupported forms before code
+emission. Host runtime tests alone do not establish source parity.
 
 ### Dynamic selection plans (TARGET, proposed hardening)
 
@@ -176,7 +205,7 @@ type changes.
 | --- | --- |
 | `select [policy] from plan` | Future<R>; returns without logically suspending the caller |
 | `await select [policy] from plan` | R; ordinary cooperative await |
-| `nb select [policy] from plan` | Deprecated tracked alias for the same Future<R> |
+| `nb select [policy] from plan` | Proposed rejection, consistent with the later static value-form decision; no alias |
 | `try select [policy] from plan` | Option<R>; immediate probe; no pending waiters on a miss |
 
 R is the selection result, not the payload of an arbitrarily chosen
@@ -218,17 +247,19 @@ captured order, RANDOM uses the backend's admitted random policy.
 
 **Lifetime and effects.** Registration and cleanup are bounded by the
 owning task/actor/tenant. Stop, cancellation and generation retirement
-revoke losing waiters exactly once, release all quotas and prevent
-stale guest callbacks. Cancellation after commit cannot roll back
+revoke losing waiters exactly once, prevent stale guest callbacks and release logical quotas at the
+appropriate settlement boundary; physical debt remains charged until
+actual retirement. Cancellation after commit cannot roll back
 the committed channel operation. Retained descriptors cannot capture
 lexical borrows or unrepeatable move-only write payloads; no implicit
 cross-domain transfer of a plan or captured capability. Do not cancel
 a shared Future producer merely because its select listener lost.
 An unawaited Future requires tracked ownership; no detached discard.
-Whether ordinary select starts registration eagerly or on first await,
-and repeated-await semantics, must be specified explicitly before
-promotion; neither choice may change the invocation snapshot or allow
-double commitment. No OS-thread parking or guest execution on
+Static value select already registers eagerly at evaluation. Dynamic
+plans propose the same eager registration boundary, subject to explicit
+review of the dynamic extension. Repeated-await semantics for affine
+results remain unresolved; no choice may change the invocation snapshot
+or allow double commitment. No OS-thread parking or guest execution on
 producer/reactor threads.
 
 **Optimization.** Reuse immutable versioned descriptors and proven
@@ -266,26 +297,69 @@ compiler and guest steps, native AOT where applicable, and independent
 review. Unsupported variants fail closed before code emission; a
 host-only model or zero-step CI does not certify guest behavior.
 
-Only the enclosing select specifies wait mode and policy. Both delimiters
-have identical semantics. Require at least one arm, at most one default
-(last), one slim arrow rather than fat/repeated arrows. Reject per-arm nb/try
-read/write, and do select from cases. Evaluate case operands once in source
-order, commit one winner, preserve losing data and detach losing waiters.
-An already-started Future's producer effects are not rolled back. Cancellation
-before commit detaches registrations; after commit never rolls back ownership.
-Generation-fenced guest continuation, cleanup, quota and cancellation must
-hold even across STOP/restart. No carrier parking and no eager guest callback
-on producer/reactor threads. FAIR is default; FIRST/RANDOM remain opt-in.
+### Typed and counted selection (PROPOSED)
 
-The existing Java value/void Future integrations (#696/#973) need forward
-porting under this contract, not whole-file transplant. Require exact-source
-compiler and guest tests for typed/inferred/alias/await forms, wrong result
-type, missing result, illegal await, no silent discard, lifetime and STOP
-races, plus formatter round-trip and native AOT across the compiler targets.
-Unsupported forms must fail closed before emitting code. Existing parser
-compatibility and runtime tests do not establish this new feature.
+Explicit `select<T>` checks each reachable value arm against the result
+parameter T, not a channel payload or Future wrapper. Exactly one type
+argument, ordinary nested generic parsing, no implicit unwrap or flattening.
+The later static-select rules above take precedence: no `nb select` value
+alias, and a bare Future-producing selection has nonsuspending value arms.
+Counted selection and optional continuous selection remain separate targets
+in [counted select v1](../language/counted-select-v1.md); an exact finite
+count returns `Future<Array<T>>`, not a scalar even when the count is one.
 
-Counted selection and optional continuous selection are defined as a target in [counted select v1](../language/counted-select-v1.md). Counted forms return Future<Array<T>>, with explicit await for collection.
+### Callable await, channels and actor boundaries (TARGET)
+
+```atto
+const int v = await || -> 33;
+const fnc work = await ch.receive();
+const fnc other = << ch;
+const fnc third << ch;
+```
+
+Awaiting a zero-argument callable invokes it once and yields its result;
+receiving a callable does not invoke it. These three receive spellings
+denote the same operation (independent reads if all are executed).
+Require equivalent types, checked outcomes, suspension effects,
+cancellation and ownership. A plain integer is not made awaitable by
+this rule; callable argument binding and returned-Future flattening need
+explicit type rules.
+
+Ordinary channels may carry transfer-safe callable values; discourage
+with a suppressible lint, not a blanket prohibition. Reject unsafe
+captures. Actor mailbox channels and any cross-actor channel transport
+must reject callable payloads transitively, including erased, boxed,
+nested and bound method values. Ownership transfer cannot waive this
+restriction. Runtime boundary checks must fail closed when static
+information is unavailable.
+
+### Spawn and suspension effects (TARGET)
+
+Bare spawn may suspend during allocation/admission. Awaited spawn must
+provide complete actor readiness information; the proposed readiness
+fence includes successful init, identity, mailbox, generation and
+supervisor association, without exposing private state. Failure,
+cancellation and restart races need explicit terminal semantics.
+
+Track suspension transitively through calls, channel operations and
+cleanup, rather than scanning for await tokens. Preserve checked
+suspends contexts, loan fences, actor scheduling policy and AOT lowering.
+Critical acquisition, generator yield, rt cooperate and scope-exit
+cleanup have distinct effects; unresolved policy must not be treated as
+confirmed syntax changes. Existing readch/writech are not deprecated by
+this correction.
+
+### Required evidence
+
+Compile and execute the same positive/negative source fixtures across
+Java, LLVM, .NET, Wasm, JS, Rust, Forge, Cranelift and applicable
+self-hosted/realtime/HDL profiles. Unsupported features must reject before
+artifact publication. Include ready/pending select, one winner and losing
+data, cancel/commit races, actor restart, callable invocation once,
+receive-only callable, nested/erased mailbox rejection, unsafe capture,
+spawn init failure, suspend-across-loan negatives and AOT. Record exact
+head/root tree, executed build/test steps and guest output. Host-only
+oracles are supplementary. Zero-step CI is not evidence.
 
 `process.stdout` / `stderr` / `stdin` and `stdio.out` / `err` / `in` are channel-style standard streams by design; `stdio.in.stream()` and `Observable.from_ch(stdio.in)` are target adapters. Network stream framing and backpressure are part of the contract, not consequences of merely using a Channel type.
 
@@ -302,7 +376,7 @@ The [immediate channel probe target](27-channel-immediate-probes.md) replaces th
 
 ## Worker pools and boot topology
 
-The runtime **design goal** is a minimal bootstrap of approximately two explicit service threads, one reactor/event loop and one supervisor/main control path, with shared, isolated/private and untrusted actor worker pools **populated lazily** on first eligible actor creation. Creating an actor in an empty pool should arrange at least one worker in that domain when needed.
+The runtime **design goal** is a minimal bootstrap: the calling thread plus a lazily populated shared pool. It starts with 2 carriers on a multicore host and 1 on a single CPU, and grows on demand up to `clamp(cpus, 2, 10)` carriers per memory space unless explicitly configured. `--single-threaded` forces 1. Isolated/private and untrusted pools are **populated lazily** on first eligible work; creating an actor in an empty pool arranges at least one worker in that domain when needed. **There is no dedicated reactor thread by default.** Poll ownership is a temporary role of one idle carrier per domain (the keeper), which blocks in the poller with the next timer deadline as timeout ([runtime control loop v1](../language/runtime-control-loop-v1.md) §6). A dedicated reactor or timer thread is permitted only as an explicit, observable profile and counts against the domain thread budget (decisions D3 and D7, accepted 2026-11-29).
 
 This is **not a portable guarantee of exactly two process threads**: JVM, CLR, GC, JIT, host embedders and OS runtimes can create internal threads. Task capacity, actor count and worker count are independent. Pool sizes must respect detected processor/cgroup budgets where feasible and use bounded admission rather than spawning one OS thread per actor. Real-time profiles may require preallocation instead of lazy workers.
 

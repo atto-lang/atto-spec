@@ -1,0 +1,24 @@
+name: Record partial initialization AOT reference model
+on:
+  pull_request:
+    paths:
+      - 'formal/record-partial-init-aot-v1.*'
+      - '.github/workflows/record-partial-init-aot.yml'
+permissions:
+  contents: read
+jobs:
+  model:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - name: Exact head and reference refinement
+        env:
+          EXPECTED: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$EXPECTED"
+          git log -1 --format='%H %T'
+          node formal/record-partial-init-aot-v1.mjs
