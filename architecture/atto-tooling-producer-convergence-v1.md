@@ -58,3 +58,19 @@ source position, local token index, or this lexical ordinal. The current
 inventory does not implement macro expansion, automatic callable probes,
 artifact-local event mapping or cross-backend equality. Actual Rust
 compiler qualification is NOT_EXECUTED at this update.
+
+### Recorded scalar specialization provenance
+
+Rust #932 now records the bounded scalar generic lowerer's actual
+template ordinal, template name, ordered normalized type arguments and
+generated private name at instantiation. The inventory result joins each
+record to exactly one checked function index and rejects duplicate or
+missing matches. The join uses producer-issued records, not a reserved
+name prefix or an inference from source lines. Multiple calls reusing the
+same instance do not create distinct declarations; different ordered type
+arguments identify distinct instances within this compilation. Unrecorded
+lowerings have unknown provenance, not presumed original-source identity.
+This is compilation-local producer metadata, not a permanent declaration
+digest or a complete macro expansion tree. Macro definition/invocation
+lineage and hygienic automatic probe insertion remain unimplemented.
+Actual compiler execution is still required.
