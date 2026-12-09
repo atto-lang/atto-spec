@@ -149,3 +149,95 @@ for(const a of zero)for(const b of zero){
  must(equal(type(parse(canonicalContext[a])[0]),type(parse(canonicalContext[b])[0]))===(a===b),'zero kind collision');zeroSeparation++;
 }
 console.log(JSON.stringify({scope:'bounded reference fragment only',uniqueParses:syntax,rejectedSyntax:mutations,contextJudgments:contexts,explicitKindChecks:explicit,fieldOrderChecks:order,duplicateFieldRejections:4,recursiveContextChecks:recursive,zeroKindPairChecks:zeroSeparation}));
+
+// Capture reference fragment: ordinary expression sites only. The candidate key-domain
+// check uses a restricted ASCII identifier subset, not the production Unicode policy.
+// All parenthesized capture and colon/comma forms are outside this fragment.
+// A fragment rejection is not a language-level rejection; consult current unit-tuple-record-v3.md.
+function captureReference() {
+  const must=(v,msg)=>{if(!v)throw Error(msg)};
+  const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+  const lex=s=>{const out=[];while(s.length){const m=/^(?:\s+|\.\{|\{\||\|\}|:=|=>|[A-Za-z_][A-Za-z_0-9]*|[0-9]+|[{}():,=])/.exec(s);if(!m)return null;s=s.slice(m[0].length);if(!/^\s+$/.test(m[0]))out.push(m[0]);}return out;};
+  const ident=t=>/^[a-z][a-z0-9_]*$/.test(t??"");
+  function parse(source,context=null){
+    const t=lex(source);if(!t)return [];
+    function at(i,expected,depth){
+      if(depth>8)return [];
+      const out=[],tok=t[i];
+      if(ident(tok))out.push({end:i+1,ast:{read:tok}});
+      if(/^[0-9]+$/.test(tok??""))out.push({end:i+1,ast:{int:Number(tok)}});
+      const close=tok==="{|"?"|}":(["{",".{"].includes(tok)?"}":null);
+      if(close){
+        if(t[i+1]===close)out.push({end:i+2,ast:tok==="{"&&expected!=="Record"?{map:[]}:{record:[]}});
+        function fields(j,prev,kind){
+          if(prev.length>=4)return;
+          const entries=[];
+          if(t[j]===":"&&ident(t[j+1]))entries.push({end:j+2,kind:"record",field:[t[j+1],{read:t[j+1]}]});
+          if(ident(t[j])&&[":","=",":="].includes(t[j+1]))
+            for(const x of at(j+2,null,depth+1))entries.push({end:x.end,kind:"record",field:[t[j],x.ast]});
+          if(tok==="{"&&ident(t[j])&&t[j+1]==="=>")
+            for(const x of at(j+2,null,depth+1))entries.push({end:x.end,kind:"map",field:[{read:t[j]},x.ast]});
+          for(const x of entries){
+            if(kind&&kind!==x.kind)continue;
+            const next=[...prev,x.field];
+            if(t[x.end]===close)out.push({end:x.end+1,ast:{[x.kind]:next}});
+            if(t[x.end]===","){
+              if(t[x.end+1]===close)out.push({end:x.end+2,ast:{[x.kind]:next}});
+              else fields(x.end+1,next,x.kind);
+            }
+          }
+        }
+        fields(i+1,[],null);
+      }
+      if(tok==="(")for(const x of at(i+1,null,depth+1))if(t[x.end]===")")out.push({end:x.end+1,ast:x.ast});
+      return out;
+    }
+    return at(0,context,0).filter(x=>x.end===t.length).map(x=>x.ast);
+  }
+  const ast=(s,c=null)=>{const p=parse(s,c);must(p.length===1,"not unique: "+s);return p[0];};
+  const env={v:{record:[["x",{int:5}]]},r:{record:[["y",{int:8}]]},x:{int:5},y:{int:8}};
+  function evaluate(a,trace){
+    if(Object.hasOwn(a,"read")){if(!Object.hasOwn(env,a.read))throw Error("unbound");trace.push(a.read);return env[a.read];}
+    if(Object.hasOwn(a,"int"))return a;
+    if(a.record){
+      const names=a.record.map(x=>x[0]);if(new Set(names).size!==names.length)throw Error("duplicate");
+      return {record:a.record.map(([k,v])=>[k,evaluate(v,trace)]).sort(([a],[b])=>a<b?-1:a>b?1:0)};
+    }
+    if(a.map)return {map:a.map.map(([k,v])=>[evaluate(k,trace),evaluate(v,trace)])};
+    throw Error("bad AST");
+  }
+  const wraps=[["{","}"],[".{","}"],["{|","|}"]];
+  let aliases=0,nested=0,denials=0,keys=0;
+  for(const [o,c] of wraps)for(const name of ["v","r","x","y"])for(const sep of [":","=",":="]){
+    const capture=o+":"+name+c,explicit=o+name+sep+name+c;
+    must(same(ast(capture),ast(explicit)),"capture lowering");
+    const a=[],b=[];must(same(evaluate(ast(capture),a),evaluate(ast(explicit),b))&&same(a,[name])&&same(a,b),"capture effect");
+    aliases++;
+    for(const [oo,cc] of wraps){
+      const n=ast(oo+"child:"+capture+cc),m=ast(oo+"child:"+explicit+cc);
+      must(same(n,m),"nested shape");nested++;
+    }
+  }
+  for(const s of ["{:v,:v}","{:v,v:5}","{:missing}","{v:{:missing}}"]){
+    let err;try{evaluate(ast(s),[]);}catch(e){err=e.message;}must(["duplicate","unbound"].includes(err),"expected binding error");denials++;
+  }
+  for(const s of [":v","{v::v}","{v: :v}","{v:(:v)}","(:v)","(:,v)","{:v,v=>5}",".{v=>5}","{|v=>5|}","{:v,, :r}","{:v:5}",". {:v}"]){
+    must(parse(s).length===0,"unexpected admission within restricted fragment "+s);denials++;
+  }
+  must(same(ast("{}", "Record"),ast(".{}")),"typed empty record");
+  must(!same(ast("{}"),ast(".{}")),"anonymous Map confused with Record");
+  must(same(evaluate(ast("{v:v}"),[]),evaluate(ast("{v:{x:5}}"),[])),"nested value");
+  const trace=[];const args=["v","{:v}","{:r,:v}"].map(s=>evaluate(ast(s),trace));
+  must(args.length===3&&same(trace,["v","v","r","v"]),"call arity/order");
+  must(Object.hasOwn(ast("{v=>5}"),"map"),"arrow Map");
+  const rawKeys=["v","x","x-y","x_y","X","x y","","é","e\u0301","a.b"];
+  for(const k of rawKeys)for(const j of rawKeys){
+    const valid=k!==j&&ident(k)&&ident(j);
+    const result=(new Set([k,j]).size===2&&[k,j].every(ident))?[k,j].sort():null;
+    must((result!==null)===valid,"key conversion");if(result)must(result.includes(k)&&result.includes(j),"lossy key conversion");keys++;
+  }
+  return {captureAliases:aliases,nestedAliases:nested,negativeCases:denials,keyDomainPairs:keys,loggingArgumentCount:args.length};
+}
+const captureChecks=captureReference();
+if(JSON.stringify(captureChecks)!=="{\"captureAliases\":36,\"nestedAliases\":108,\"negativeCases\":16,\"keyDomainPairs\":100,\"loggingArgumentCount\":3}")throw Error('capture model drift');
+console.log(JSON.stringify({scope:'restricted brace capture reference fragment; excluded syntax is not a language rejection; not compiler evidence',...captureChecks}));

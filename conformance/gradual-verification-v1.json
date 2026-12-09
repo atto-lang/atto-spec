@@ -2,7 +2,7 @@
   "schema": "atto.gradual-verification.target.v1",
   "status": "TARGET_ONLY",
   "guest_execution": "NOT_EXECUTED",
-  "note": "Consolidated target expectations; not executable compiler guest fixtures. Loop termination is a separately selected future property, not required by ordinary v1.",
+  "note": "Consolidated target expectations from #424 and #425. Not executable guest fixtures or compiler proof evidence. checked optionally attempts proofs; report requests audit output; require demands selected proofs; certify additionally requires admissible evidence. Additional relational and counted-loop targets preserve the consolidated policy vocabulary. Loop termination is a separately selected future property; all guest targets remain NOT_EXECUTED.",
   "cases": [
     {
       "id": "GV001",
@@ -15,25 +15,27 @@
     },
     {
       "id": "GV002",
-      "policy": "auto",
+      "policy": "checked",
       "scenario": "bounded_add",
       "proof_result": "proved",
       "disposition": "elided",
       "expected": "ordinary value 42",
-      "execution": "NOT_EXECUTED"
+      "execution": "NOT_EXECUTED",
+      "proof_search": "enabled"
     },
     {
       "id": "GV003",
-      "policy": "auto",
+      "policy": "checked",
       "scenario": "dynamic_overflow",
       "proof_result": "refuted",
       "disposition": "retained",
       "expected": "typed ArithmeticOverflowError for witness",
-      "execution": "NOT_EXECUTED"
+      "execution": "NOT_EXECUTED",
+      "proof_search": "enabled"
     },
     {
       "id": "GV004",
-      "policy": "strict",
+      "policy": "require",
       "scenario": "dynamic_overflow",
       "proof_result": "refuted",
       "disposition": "rejected",
@@ -42,7 +44,7 @@
     },
     {
       "id": "GV005",
-      "policy": "strict",
+      "policy": "require",
       "scenario": "bounded_add",
       "proof_result": "proved",
       "disposition": "elided",
@@ -51,16 +53,17 @@
     },
     {
       "id": "GV006",
-      "policy": "auto",
+      "policy": "checked",
       "scenario": "solver_timeout",
       "proof_result": "timeout",
       "disposition": "retained",
       "expected": "original checked semantics",
-      "execution": "NOT_EXECUTED"
+      "execution": "NOT_EXECUTED",
+      "proof_search": "enabled"
     },
     {
       "id": "GV007",
-      "policy": "strict",
+      "policy": "require",
       "scenario": "solver_timeout",
       "proof_result": "timeout",
       "disposition": "rejected",
@@ -69,7 +72,7 @@
     },
     {
       "id": "GV008",
-      "policy": "audit",
+      "policy": "report",
       "scenario": "solver_unknown",
       "proof_result": "unknown",
       "disposition": "retained",
@@ -78,7 +81,7 @@
     },
     {
       "id": "GV009",
-      "policy": "strict",
+      "policy": "require",
       "scenario": "solver_unknown",
       "proof_result": "unknown",
       "disposition": "rejected",
@@ -87,16 +90,17 @@
     },
     {
       "id": "GV010",
-      "policy": "auto",
+      "policy": "checked",
       "scenario": "solver_error",
       "proof_result": "error",
       "disposition": "retained",
       "expected": "original checked semantics",
-      "execution": "NOT_EXECUTED"
+      "execution": "NOT_EXECUTED",
+      "proof_search": "enabled"
     },
     {
       "id": "GV011",
-      "policy": "strict",
+      "policy": "require",
       "scenario": "unsupported_covered_obligation",
       "proof_result": "unsupported",
       "disposition": "rejected",
@@ -114,16 +118,17 @@
     },
     {
       "id": "GV013",
-      "policy": "auto",
+      "policy": "checked",
       "scenario": "intermediate_overflow_final_in_range",
       "proof_result": "refuted",
       "disposition": "retained",
       "expected": "typed ArithmeticOverflowError at intermediate",
-      "execution": "NOT_EXECUTED"
+      "execution": "NOT_EXECUTED",
+      "proof_search": "enabled"
     },
     {
       "id": "GV014",
-      "policy": "strict",
+      "policy": "require",
       "scenario": "intermediate_overflow_final_in_range",
       "proof_result": "refuted",
       "disposition": "rejected",
@@ -132,61 +137,67 @@
     },
     {
       "id": "GV015",
-      "policy": "auto",
+      "policy": "checked",
       "scenario": "nonzero_divisor_and_no_min_neg_one",
       "proof_result": "proved",
       "disposition": "elided",
       "expected": "original truncating integer quotient",
-      "execution": "NOT_EXECUTED"
+      "execution": "NOT_EXECUTED",
+      "proof_search": "enabled"
     },
     {
       "id": "GV016",
-      "policy": "auto",
+      "policy": "checked",
       "scenario": "min_neg_one_division",
       "proof_result": "refuted",
       "disposition": "retained",
       "expected": "typed ArithmeticOverflowError",
-      "execution": "NOT_EXECUTED"
+      "execution": "NOT_EXECUTED",
+      "proof_search": "enabled"
     },
     {
       "id": "GV017",
-      "policy": "auto",
+      "policy": "checked",
       "scenario": "zero_divisor",
       "proof_result": "refuted",
       "disposition": "retained",
       "expected": "typed DivisionByZeroError",
-      "execution": "NOT_EXECUTED"
+      "execution": "NOT_EXECUTED",
+      "proof_search": "enabled"
     },
     {
       "id": "GV018",
-      "policy": "auto",
+      "policy": "checked",
       "scenario": "min_neg_one_remainder",
       "proof_result": "proved",
       "disposition": "elided",
       "expected": "zero",
-      "execution": "NOT_EXECUTED"
+      "execution": "NOT_EXECUTED",
+      "proof_search": "enabled"
     },
     {
       "id": "GV019",
-      "policy": "auto",
+      "policy": "checked",
       "scenario": "index_guard_stable_length",
       "proof_result": "proved",
       "disposition": "elided",
       "expected": "original indexed value",
-      "execution": "NOT_EXECUTED"
+      "execution": "NOT_EXECUTED",
+      "proof_search": "enabled"
     },
     {
       "id": "GV020",
-      "policy": "auto",
+      "policy": "checked",
       "scenario": "index_fact_invalidated_by_mutation",
       "proof_result": "unknown",
       "disposition": "retained",
       "expected": "original bounds check",
-      "execution": "NOT_EXECUTED"
+      "execution": "NOT_EXECUTED",
+      "proof_search": "enabled"
     },
     {
       "id": "GV021",
-      "policy": "strict",
+      "policy": "require",
       "scenario": "index_fact_invalidated_by_suspension",
       "proof_result": "unknown",
       "disposition": "rejected",
@@ -195,16 +206,17 @@
     },
     {
       "id": "GV022",
-      "policy": "auto",
+      "policy": "checked",
       "scenario": "narrowing_out_of_range",
       "proof_result": "refuted",
       "disposition": "retained",
       "expected": "governing conversion failure",
-      "execution": "NOT_EXECUTED"
+      "execution": "NOT_EXECUTED",
+      "proof_search": "enabled"
     },
     {
       "id": "GV023",
-      "policy": "strict",
+      "policy": "require",
       "scenario": "stale_proof_after_ir_change",
       "proof_result": "unknown",
       "disposition": "rejected",
@@ -213,16 +225,17 @@
     },
     {
       "id": "GV024",
-      "policy": "auto",
+      "policy": "checked",
       "scenario": "stale_proof_after_dependency_change",
       "proof_result": "unknown",
       "disposition": "retained",
       "expected": "no stale proof elision",
-      "execution": "NOT_EXECUTED"
+      "execution": "NOT_EXECUTED",
+      "proof_search": "enabled"
     },
     {
       "id": "GV025",
-      "policy": "strict",
+      "policy": "require",
       "scenario": "checked_callee_verified_interface",
       "proof_result": "proved",
       "disposition": "elided",
@@ -231,7 +244,7 @@
     },
     {
       "id": "GV026",
-      "policy": "strict",
+      "policy": "require",
       "scenario": "checked_callee_unverified_postcondition",
       "proof_result": "unknown",
       "disposition": "rejected",
@@ -249,7 +262,7 @@
     },
     {
       "id": "GV028",
-      "policy": "strict",
+      "policy": "require",
       "scenario": "audit_requested_inside_strict",
       "proof_result": "unknown",
       "disposition": "rejected",
@@ -267,16 +280,17 @@
     },
     {
       "id": "GV030",
-      "policy": "auto",
+      "policy": "checked",
       "scenario": "permission_violation",
       "proof_result": "not_attempted",
       "disposition": "rejected",
       "expected": "mandatory permission diagnostic",
-      "execution": "NOT_EXECUTED"
+      "execution": "NOT_EXECUTED",
+      "proof_search": "enabled"
     },
     {
       "id": "GV031",
-      "policy": "strict",
+      "policy": "require",
       "scenario": "scope_override_below_enforced_minimum",
       "proof_result": "not_attempted",
       "disposition": "rejected",
@@ -285,16 +299,17 @@
     },
     {
       "id": "GV032",
-      "policy": "auto",
+      "policy": "checked",
       "scenario": "effectful_operand_proven_safe",
       "proof_result": "proved",
       "disposition": "elided",
       "expected": "both operands evaluated once left to right",
-      "execution": "NOT_EXECUTED"
+      "execution": "NOT_EXECUTED",
+      "proof_search": "enabled"
     },
     {
       "id": "GV033",
-      "policy": "strict",
+      "policy": "require",
       "scenario": "invalid_unreachable_path_claim",
       "proof_result": "unknown",
       "disposition": "rejected",
@@ -303,7 +318,7 @@
     },
     {
       "id": "GV034",
-      "policy": "strict",
+      "policy": "require",
       "scenario": "solver_unavailable",
       "proof_result": "error",
       "disposition": "rejected",
@@ -312,7 +327,7 @@
     },
     {
       "id": "GV035",
-      "policy": "audit",
+      "policy": "report",
       "scenario": "independent_strict_obligation_refuted",
       "proof_result": "refuted",
       "disposition": "rejected",
@@ -330,17 +345,16 @@
     },
     {
       "id": "GV037",
-      "policy": "strict",
+      "policy": "certify",
       "scenario": "model_safe_without_authenticated_evidence",
       "proof_result": "proved",
       "disposition": "rejected",
       "expected": "no certification without independently admissible evidence",
-      "execution": "NOT_EXECUTED",
-      "evidence_requirement": "certified"
+      "execution": "NOT_EXECUTED"
     },
     {
       "id": "GV038",
-      "policy": "strict",
+      "policy": "require",
       "scenario": "contradictory_unvalidated_assumptions",
       "proof_result": "unknown",
       "disposition": "rejected",
@@ -358,13 +372,12 @@
     },
     {
       "id": "GV040",
-      "policy": "strict",
+      "policy": "certify",
       "scenario": "authenticated_proof_wrong_target_width",
       "proof_result": "unknown",
       "disposition": "rejected",
       "expected": "reject mismatched semantics fingerprint",
-      "execution": "NOT_EXECUTED",
-      "evidence_requirement": "certified"
+      "execution": "NOT_EXECUTED"
     },
     {
       "id": "GV041",
@@ -377,7 +390,7 @@
     },
     {
       "id": "GV042",
-      "policy": "strict",
+      "policy": "require",
       "scenario": "property_specific_arithmetic_scope",
       "proof_result": "proved",
       "disposition": "elided",
@@ -386,7 +399,7 @@
     },
     {
       "id": "GV043",
-      "policy": "strict",
+      "policy": "require",
       "scenario": "child_audit_inherits_parent_enforcement",
       "proof_result": "unknown",
       "disposition": "rejected",
@@ -395,7 +408,7 @@
     },
     {
       "id": "GV044",
-      "policy": "strict",
+      "policy": "require",
       "scenario": "duplicate_scope_property_rule",
       "proof_result": "not_attempted",
       "disposition": "rejected",
@@ -413,43 +426,47 @@
     },
     {
       "id": "GV046",
-      "policy": "auto",
+      "policy": "checked",
       "scenario": "nonnegative_index_less_than_same_ssa_length",
       "proof_result": "proved",
       "disposition": "elided",
       "expected": "valid source-bound proof may remove index check",
-      "execution": "NOT_EXECUTED"
+      "execution": "NOT_EXECUTED",
+      "proof_search": "enabled"
     },
     {
       "id": "GV047",
-      "policy": "auto",
+      "policy": "checked",
       "scenario": "transitive_strict_index_order",
       "proof_result": "proved",
       "disposition": "elided",
       "expected": "nonnegative index with i <= j < length",
-      "execution": "NOT_EXECUTED"
+      "execution": "NOT_EXECUTED",
+      "proof_search": "enabled"
     },
     {
       "id": "GV048",
-      "policy": "auto",
+      "policy": "checked",
       "scenario": "nonstrict_index_upper_bound",
       "proof_result": "unknown",
       "disposition": "retained",
       "expected": "equality at length remains invalid",
-      "execution": "NOT_EXECUTED"
+      "execution": "NOT_EXECUTED",
+      "proof_search": "enabled"
     },
     {
       "id": "GV049",
-      "policy": "auto",
+      "policy": "checked",
       "scenario": "relational_fact_wrong_length_identity",
       "proof_result": "unknown",
       "disposition": "retained",
       "expected": "new length SSA identity cannot reuse proof",
-      "execution": "NOT_EXECUTED"
+      "execution": "NOT_EXECUTED",
+      "proof_search": "enabled"
     },
     {
       "id": "GV050",
-      "policy": "strict",
+      "policy": "require",
       "scenario": "relational_strict_cycle_vacuity",
       "proof_result": "unknown",
       "disposition": "rejected",
@@ -458,34 +475,37 @@
     },
     {
       "id": "GV051",
-      "policy": "auto",
+      "policy": "checked",
       "scenario": "relational_fact_on_only_one_incoming_edge",
       "proof_result": "unknown",
       "disposition": "retained",
       "expected": "no proof from incomplete incoming edges",
-      "execution": "NOT_EXECUTED"
+      "execution": "NOT_EXECUTED",
+      "proof_search": "enabled"
     },
     {
       "id": "GV052",
-      "policy": "auto",
+      "policy": "checked",
       "scenario": "counted_loop_inductive_index_and_increment",
       "proof_result": "proved",
       "disposition": "elided",
       "expected": "only after source-bound initiation, preservation, checked increment, and all incoming/backedge proofs",
-      "execution": "NOT_EXECUTED"
+      "execution": "NOT_EXECUTED",
+      "proof_search": "enabled"
     },
     {
       "id": "GV053",
-      "policy": "auto",
+      "policy": "checked",
       "scenario": "loop_inclusive_upper_guard",
       "proof_result": "unknown",
       "disposition": "retained",
       "expected": "index equal to length is invalid",
-      "execution": "NOT_EXECUTED"
+      "execution": "NOT_EXECUTED",
+      "proof_search": "enabled"
     },
     {
       "id": "GV054",
-      "policy": "strict",
+      "policy": "require",
       "scenario": "loop_invariant_not_preserved",
       "proof_result": "unknown",
       "disposition": "rejected",
@@ -494,7 +514,7 @@
     },
     {
       "id": "GV055",
-      "policy": "strict",
+      "policy": "require",
       "scenario": "loop_initialization_fails_invariant",
       "proof_result": "unknown",
       "disposition": "rejected",
@@ -503,16 +523,17 @@
     },
     {
       "id": "GV056",
-      "policy": "auto",
+      "policy": "checked",
       "scenario": "loop_length_identity_changed",
       "proof_result": "unknown",
       "disposition": "retained",
       "expected": "old invariant cannot prove a new collection length",
-      "execution": "NOT_EXECUTED"
+      "execution": "NOT_EXECUTED",
+      "proof_search": "enabled"
     },
     {
       "id": "GV057",
-      "policy": "strict",
+      "policy": "require",
       "scenario": "loop_rank_not_decreasing",
       "proof_result": "unknown",
       "disposition": "rejected",
@@ -521,16 +542,17 @@
     },
     {
       "id": "GV058",
-      "policy": "auto",
+      "policy": "checked",
       "scenario": "loop_analysis_budget_exhausted",
       "proof_result": "timeout",
       "disposition": "retained",
       "expected": "bounded analysis must preserve checks",
-      "execution": "NOT_EXECUTED"
+      "execution": "NOT_EXECUTED",
+      "proof_search": "enabled"
     },
     {
       "id": "GV059",
-      "policy": "strict",
+      "policy": "require",
       "scenario": "loop_backedge_missing_from_proof",
       "proof_result": "unknown",
       "disposition": "rejected",

@@ -1,0 +1,32 @@
+name: Gradual verification counted-loop model (host only)
+on:
+  pull_request:
+    paths:
+      - 'conformance/gradual-verification-loop-induction.smt2'
+      - 'conformance/gradual-verification-v1.json'
+      - 'proposals/gradual-verification-v1.md'
+      - '.github/workflows/gradual-verification-loop-induction.yml'
+permissions:
+  contents: read
+jobs:
+  reference:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - name: Replay exact loop induction and counterexample controls
+        env:
+          EXPECTED_HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
+          test "$(git hash-object conformance/gradual-verification-loop-induction.smt2)" = fb8bdd7492c00a5b257ca4ea47cd90b564c24d51
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends z3
+          timeout 60s z3 -smt2 conformance/gradual-verification-loop-induction.smt2 > "$RUNNER_TEMP/loop.out" 2> "$RUNNER_TEMP/loop.err"
+          test ! -s "$RUNNER_TEMP/loop.err"
+          printf '%s\n' 'P01 initiation' unsat 'P02 body index' unsat 'P03 checked increment' unsat 'P04 preservation' unsat 'P05 exit' unsat 'P06 rank decreases' unsat 'M01 negative initial length' sat 'M02 inclusive guard' sat 'M03 overflow without strict guard' sat 'M04 increment by two' sat 'M05 no progress' sat 'M06 stale length' sat | diff -u - "$RUNNER_TEMP/loop.out"
+          cat "$RUNNER_TEMP/loop.out"

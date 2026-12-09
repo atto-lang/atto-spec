@@ -1,0 +1,130 @@
+name: Shared readonly checked arithmetic parity
+on:
+  pull_request:
+    paths:
+      - 'verification/readonly-arithmetic-fixtures/**'
+      - '.github/workflows/readonly-checked-arithmetic.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  guest:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - lane: llvm
+            repository: atto-source.llvm
+            head: 38a67cd5ecb82efd2642572e8d877147c093edd9
+            tree: 6478c987dad52098f06e882dfb8cdb3db81fb698
+          - lane: forge
+            repository: atto-source.forge
+            head: e127e20b0dcab6f9c4adc78a21f31ddad33489ff
+            tree: 914a91f9ce4b6930320035d9307d47e220b35d11
+          - lane: cranelift
+            repository: atto-source.cranelift
+            head: d1fc95afca3ba0aa6cf571996570bc99c9fff1c8
+            tree: 30565ef7adf43e88e9b28b1225512b618e163405
+    env:
+      LANE: ${{ matrix.lane }}
+      REPOSITORY: ${{ matrix.repository }}
+      COMPILER_HEAD: ${{ matrix.head }}
+      COMPILER_TREE: ${{ matrix.tree }}
+      SPEC_HEAD: ${{ github.event.pull_request.head.sha || github.sha }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - name: Verify exact public compiler and spec
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$SPEC_HEAD"
+          git rev-parse HEAD HEAD^{tree}
+          git init -q compiler
+          GIT_TERMINAL_PROMPT=0 git -C compiler -c credential.helper= fetch --no-tags --depth=1 "https://github.com/atto-lang/$REPOSITORY.git" "$COMPILER_HEAD"
+          git -C compiler checkout --detach FETCH_HEAD
+          test "$(git -C compiler rev-parse HEAD)" = "$COMPILER_HEAD"
+          test "$(git -C compiler rev-parse HEAD^{tree})" = "$COMPILER_TREE"
+      - name: Build pinned compiler
+        working-directory: compiler
+        run: |
+          set -euo pipefail
+          case "$LANE" in
+            llvm)
+              rustup toolchain install 1.85.1 --profile minimal
+              cargo +1.85.1 test --offline --bin atto-llvm
+              cargo +1.85.1 build --offline --release --bin atto-llvm ;;
+            forge)
+              cmake -S . -B build -DCMAKE_BUILD_TYPE=Debug -DBUILD_TESTING=ON
+              cmake --build build --target oresforge oresforge_tests -j2
+              ctest --test-dir build -R '^oresforge_unit$' --output-on-failure --no-tests=error
+              sudo apt-get update -qq
+              sudo apt-get install -y gcc-aarch64-linux-gnu qemu-user ;;
+            cranelift)
+              rustup toolchain install 1.99.1 --profile minimal
+              cargo +1.99.1 test --locked --bin orescranelift
+              cargo +1.99.1 build --locked --release --bin orescranelift ;;
+          esac
+      - name: Execute checked arithmetic and result-publication controls
+        run: |
+          set -euo pipefail
+          ulimit -c 0
+          fixtures="$GITHUB_WORKSPACE/verification/readonly-arithmetic-fixtures"
+          work="$(mktemp -d)"
+          trap 'rm -rf "$work"' EXIT
+          for name in ordered near-max overflow; do
+            src="$fixtures/$name.atto"
+            defs=()
+            if [ "$name" = overflow ]; then defs=(-DATTO_OVERFLOW); fi
+            case "$LANE" in
+              llvm)
+                compiler/target/release/atto-llvm "$src" -o "$work/$name.ll" --emit-llvm
+                for opt in 0 2; do
+                  clang -x ir "-O$opt" -c "$work/$name.ll" -o "$work/$name-$opt.o"
+                  clang "$work/$name-$opt.o" -o "$work/$name-$opt.exe"
+                  status=0
+                  "$work/$name-$opt.exe" || status=$?
+                  if [ "$name" = overflow ]; then test "$status" = 132; else test "$status" = 42; fi
+                  printf 'CHECKED_ARITHMETIC_PASS backend=llvm opt=O%s fixture=%s status=%s\n' "$opt" "$name" "$status"
+                done ;;
+              forge)
+                for arch in x86_64 arm64; do
+                  compiler/build/oresforge emit-readonly-asm "$arch" "$src" > "$work/$name-$arch.s"
+                  if [ "$arch" = arm64 ]; then
+                    clang --target=aarch64-linux-gnu -c "$work/$name-$arch.s" -o "$work/$name-$arch.o"
+                    aarch64-linux-gnu-gcc -static -std=c11 -Wall -Wextra -Werror -DATTO_FORGE "${defs[@]}" "$fixtures/native_checked_probe.c" "$work/$name-$arch.o" -o "$work/$name-$arch.exe"
+                    cmd=(qemu-aarch64 "$work/$name-$arch.exe")
+                    expected_trap=133
+                  else
+                    clang -c "$work/$name-$arch.s" -o "$work/$name-$arch.o"
+                    clang -std=c11 -Wall -Wextra -Werror -DATTO_FORGE "${defs[@]}" "$fixtures/native_checked_probe.c" "$work/$name-$arch.o" -o "$work/$name-$arch.exe"
+                    cmd=("$work/$name-$arch.exe")
+                    expected_trap=132
+                  fi
+                  if [ "$name" = overflow ]; then
+                    status=0
+                    "${cmd[@]}" || status=$?
+                    test "$status" = "$expected_trap"
+                  else
+                    "${cmd[@]}" | grep -Fx 'CHECKED_SUBTRACTION_PASS calls=1000 result=42'
+                  fi
+                  printf 'CHECKED_ARITHMETIC_PASS backend=forge-%s fixture=%s\n' "$arch" "$name"
+                done ;;
+              cranelift)
+                compiler/target/release/orescranelift emit-object "$src" > "$work/$name.o"
+                test -s "$work/$name.o"
+                clang -std=c11 -Wall -Wextra -Werror -DATTO_CRANELIFT "${defs[@]}" "$fixtures/native_checked_probe.c" "$work/$name.o" -o "$work/$name.exe"
+                if [ "$name" = overflow ]; then
+                  "$work/$name.exe" | grep -Fx 'CHECKED_OVERFLOW_STATUS_PASS calls=1000 output_unchanged=1'
+                else
+                  "$work/$name.exe" | grep -Fx 'CHECKED_SUBTRACTION_PASS calls=1000 result=42'
+                fi
+                printf 'CHECKED_ARITHMETIC_PASS backend=cranelift fixture=%s\n' "$name" ;;
+            esac
+          done
+          git diff --exit-code HEAD --
+          git -C compiler diff --exit-code HEAD --
+          test "$(git -C compiler rev-parse HEAD^{tree})" = "$COMPILER_TREE"

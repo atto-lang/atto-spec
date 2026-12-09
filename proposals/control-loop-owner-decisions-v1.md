@@ -19,18 +19,35 @@ private CONTROL executor/turn lane, no ordinary DATA inbox, and is not
 castable to or from `ActorRef`. Chapter 27 §1 says "Supervisors are actors and
 own heaps too."
 
-**Decision (accepted 2026-11-29).** Keep chapter 13 and amend chapter 27 to say "Supervisors
-own heaps too; they are not actors." A supervisor has its own heap (u32
-offsets, arena, quiescent retirement) and its own CONTROL execution contexts.
-It has no DATA mailbox and no `ActorRef`. Application traffic for a supervised
-subsystem goes to an ordinary service actor beside the supervisor.
+**Decision (accepted 2026-11-29; amended by the owner 2026-11-30).**
 
-**Why.** Keeping CONTROL authority non-castable is what stops a DATA sender
-from forging or consuming supervision notices. The memory model stays uniform:
-every runtime principal that runs guest code owns a heap.
+- A supervisor is a distinct nominal type (chapter 13) and is **not required to
+  be an actor**. Such a supervisor owns no actor heap and has no DATA inbox. Its
+  child registry and CONTROL state live in the runtime control plane
+  ([control and actor unmanaged memory v1](../language/control-and-actor-unmanaged-memory-v1.md)).
+- A supervisor **may also be an actor**, as in Erlang/OTP and most actor
+  systems with supervisor trees. It is then an ordinary actor incarnation with
+  its own heap and stacks, and may have a DATA mailbox; its supervision role
+  adds the reserved CONTROL lane. The declaration syntax for an actor-supervisor
+  is a separate grammar decision, and backends reject it until it is specified.
+- In both cases supervision authority (`SupervisorRef`, CONTROL-lane admission)
+  cannot be derived from or cast from an `ActorRef`, and failure notices arrive
+  only on the reserved CONTROL lane, never as DATA.
 
-**Affects.** Chapter 27 §1 (one sentence) and Theater/Director docs (no
-change). Java #613's typed supervisor AST is already consistent.
+**Why.** Supervisors need no private memory to supervise; requiring a heap for
+every supervisor would charge memory and retirement work to tree nodes that run
+no guest state. Allowing actor-supervisors keeps the familiar Erlang model
+available. Keeping CONTROL authority non-castable is what stops a DATA sender
+from forging or consuming supervision notices, whichever form a supervisor
+takes.
+
+**Affects.** Chapter 13 (supervisor definition paragraph), chapter 27 §1
+(supervisor heap sentence). Java #613's typed supervisor AST is consistent with
+the non-actor form.
+
+**Amendment history.** As first accepted (2026-11-29), D1 said every supervisor
+owns a heap and is never an actor. On 2026-11-30 the owner amended it: a
+supervisor owns a heap only when it is also an actor, which is allowed.
 
 ## D2. Which turn class carries timer and I/O wakes?
 
