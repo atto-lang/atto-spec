@@ -3,6 +3,7 @@ on:
   pull_request:
     paths:
       - 'language/reference-capabilities-v1.md'
+      - 'conformance/reference-capabilities-v1.json'
       - 'tests/reference-capability-conversion-model-v1.test.mjs'
       - '.github/workflows/reference-capability-conversion-model-v1.yml'
 permissions:
