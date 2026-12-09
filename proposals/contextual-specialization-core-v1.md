@@ -94,3 +94,76 @@ Keep context binding, typed storage reservation, object construction and physica
 | ALLOC-CTX-08 | Run identical typed guests across backends, record allocator counters, artifact provenance and strict AOT evidence; distinguish host GC from Atto-owned storage. |
 
 The bounded executable reference model [context-factory-lifecycle-v1.js](../formal/context-factory-lifecycle-v1.js) explores one allocator generation, one storage slot, at most two reservations, and two initialized fields. It checks reservation/release accounting, field cleanup counts, publication eligibility, binding without storage acquisition, loan-close denial, retirement fencing, and foreign/quota denial. Negative controls must fail the transition invariants. This is a design-model check, not a production implementation proof: it does not establish reverse field identity order, real pointer/ABI validity, concurrent linearizability, liveness, cancellation delivery, compiler refinement, or general backend parity. Those require separate evidence.
+
+## Type-level contextual schema and named binding — owner-approved direction (2026-11-29)
+
+This section advances the declaration/named-argument direction in #293 and supersedes earlier statements that these features are merely speculative. It specifies a candidate detailed grammar and implementation contract; no backend admission is implied.
+
+```atto
+define class Scale::(int factor, int offset) as
+    pub static fnc apply(int value) -> int {
+        return factor * value + offset;
+    }
+    pub static fnc bias() -> int {
+        return offset;
+    }
+end
+
+const s = Scale::(offset=2, factor=6);
+const result = s.apply(7); // 44
+const bias = s.bias();     // 2
+```
+
+```atto
+define class HttpClient::(
+    NetworkContext nc,
+    Allocator alloc,
+    LoggingContext lc
+) as
+    // Normal fields, constructors and methods; contextual factory implementations
+    // explicitly select storage and retain any needed context under ownership rules.
+end
+
+const factory = HttpClient::(
+    nc=network_context,
+    alloc=actor_heap,
+    lc=logging_context
+);
+const a = factory.new("https://example.com");
+const b = factory.new("https://example.org");
+```
+
+The type declaration introduces a single ordered, typed schema shared by its contextual static members. Binding does not instantiate the nominal class, run a constructor, initialize instance fields or reserve instance storage. Ordinary constructor arguments remain distinct. A user-defined .new or .make method is resolved as an ordinary declared factory, with its actual result and effects; primitive new/make retain their existing semantics. No implicit constructor, allocator selection, or automatic retention of a context by an instance is generated.
+
+### Proposed resolution and grammar details
+
+- Type-level suffix: `class Name<generic-parameters>::(context-parameter-list) as ... end`, with the generic portion optional and existing parameter/type grammar reused. Initially support classes and public static members; expand to other nominal kinds and free functions only after their grammar and ownership behavior are checked. The class name remains nominally the same type; context schemas are not runtime-generated types.
+- Existing member-level `static fnc apply::(int factor)(int value)` remains legal for types without a type-level schema. In the first type-level profile, reject a second member-level context schema on the same member rather than silently merge or shadow it. Preserve ordinary static members of uncontextualized types.
+- All declared static members of a context-bearing class use the common schema in this first profile, even if a member does not read every slot. Instance methods and constructors do not have implicit lexical access to captured contexts; explicitly pass or store required values via checked ordinary fields and arguments. Direct access to a context-dependent static member requires a bound receiver. Do not infer context from ambient state.
+- Bind named arguments using the declared names, independently of order. Preserve existing all-positional syntax for compatibility; reject mixing named and positional context arguments initially. Every parameter is required in v1; no implicit default, variadic or partial binding. Reject duplicate parameter declarations, unknown/duplicate/missing actual names, incompatible types and ambiguous resolution before emission.
+- Evaluate actual expressions exactly once in written source order, including when names are out of declaration order. Store results in declaration slot order without re-evaluation. If a capture fails, stop evaluation and clean only the acquired prefix under ordinary ownership rules. Resolve the schema before evaluating guest operands.
+- Context bindings introduce lexical symbols in contextual static bodies; disallow collisions with ordinary parameter names in this first profile. Use existing visibility and shadowing rules otherwise. Context captures are not mutable instance fields; mutability/ownership of referents follows their types. Context binding does not clone a move-only capability or extend a borrow. Returned/stored factories and instances must separately satisfy lifetime and transfer rules.
+- Proposed precedence: `::(...)` is a postfix binding operation on a statically resolved nominal owner, after generic arguments and before subsequent member selection/calls. No unparenthesized alternative. Preserve namespace qualification, callable syntax, record colon capture and existing new/make/with/at forms.
+
+### Typed lowering and backend obligations
+
+Represent a resolved context schema (nominal owner, instantiated generics, typed ordered slots and ownership modes), a BindContext operation (source-order evaluation plus slot permutation), and InvokeBoundStatic (static callee plus previously captured slots and ordinary arguments). Keep reservation/construction separate. A bound factory may be represented as an inline typed aggregate of captures, or eliminated where equivalent. A runtime context value is data, not executable code; no runtime generic specialization, interpreter or JIT fallback. Any required backing allocation obeys the selected contextual allocation policy, with no implicit managed-heap fallback. Strict zero-GC admission requires evidence beyond native code generation, especially on managed hosts. Do not erase effectful captures or change failure/cleanup order during scalar replacement.
+
+### Additional conformance requirements (all NOT_EXECUTED)
+
+| ID | Scenario | Required result |
+|---|---|---|
+| NCTX-01 | Scale example above, named arguments reversed | 44 and 2, same stored factory |
+| NCTX-02 | Equivalent positional binding | Same observations as named binding for pure actuals |
+| NCTX-03 | Named binding with observable capture effects in reverse declaration order | Written evaluation order, correct slot assignment |
+| NCTX-04 | Capture fails after first acquired context | No later evaluation; exactly-once acquired-prefix cleanup |
+| NCTX-05 | Reuse bound factory across multiple members and multiple invocations | No recapture; correct per-call ordinary arguments |
+| NCTX-06 | Duplicate schema names, duplicate/unknown/missing actuals, mixed actual forms, wrong type | Static diagnostic; no guest artifact |
+| NCTX-07 | Context/ordinary parameter collision, unbound static call, member-level schema combined with type-level schema | Static diagnostic; no guest artifact |
+| NCTX-08 | Binding without calling .new, then two distinct constructions | No instance reservation at bind; distinct instance initialization at call |
+| NCTX-09 | Loan escape, move-only duplication, actor-private transfer | Static denial where provable; runtime lifetime/revocation checks per existing contract |
+| NCTX-10 | Existing member-level syntax, qualification, colon capture, constructors and formatter roundtrip | No regression; AST equivalence |
+| NCTX-11 | Generic owner with context schema resolved after generic substitution | Closed typed AOT specialization; no runtime compiler |
+| NCTX-12 | Runtime scalar/context handle, stored bound value, optimized and unoptimized builds | Same guest observations, no mandatory GC or JIT fallback |
+
+Existing CTX and ALLOC-CTX cases remain mandatory. Reuse the independent evaluation-order and lifecycle models (#364, #365, #370, #371, #374); extend them for shared schemas and named-slot validation, with mutation controls. Model success is not compiler refinement. All applicable compiler backends must execute unchanged canonical .atto guests and negative fixtures, with exact-head provenance, stepful CI, actual AOT artifacts and allocation/lifetime evidence. Until then record NOT_EXECUTED or explicit unsupported-target diagnostics; no parser-only parity claim.
