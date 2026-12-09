@@ -1,0 +1,26 @@
+name: Closure placement u32 reference
+on:
+  pull_request:
+    paths:
+      - 'language/closure-placement-u32-v1.md'
+      - 'formal/check-closure-placement-u32-v1.mjs'
+      - '.github/workflows/closure-placement-u32.yml'
+permissions:
+  contents: read
+jobs:
+  model:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - name: Execute exact-head reference
+        env:
+          EXPECTED: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$EXPECTED"
+          git log -1 --format='%H %T'
+          node formal/check-closure-placement-u32-v1.mjs

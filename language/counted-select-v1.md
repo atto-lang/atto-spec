@@ -4,19 +4,21 @@
 
 A static value select without a count returns Future<T>. A parenthesized
 count changes cardinality, not wait mode:
-`select(n)`, `select<T>(n)` and their deprecated nb aliases return
+`select(n)` and `select<T>(n)` are proposed to return
 Future<Array<T>>; ordinary await returns Array<T>. Counted and scalar forms
 are distinct even for n=1. Both braces and over/end are equivalent. Grammar
-(target): [nb] select ["<" type_ref ">"] ["(" expression ")"] [policy] body.
+(target): select ["<" type_ref ">"] ["(" expression ")"] [policy] body.
 Count is evaluated exactly once in caller context before selection admission.
-No implicit await or implicit flattening.
+No implicit await or implicit flattening. Following the later 2026-11-27
+static-select decision in chapter 06, `nb select` in value position is
+rejected, not an alias. Counted and typed syntax remain proposals.
 
 ```atto
 val Future<Array<int>> pending = select<int>(3) over
-    when readch left: int value -> { return value * 2; }
-    when readch right: int value -> { return value * 2; }
+    when readch left: int value -> value * 2,
+    when readch right: int value -> value * 2
 end;
-val Array[int] results = await pending;
+val Array<int> results = await pending;
 ```
 
 ## Bounded finite batch
@@ -60,7 +62,7 @@ backpressure between rounds and awaited close on cancellation/early break.
 
 ```atto
 val Stream<int> events = select_stream<int> over
-    when readch incoming: int value -> { return value * 2; }
+    when readch incoming: int value -> value * 2
 end;
 for await const event of events.async_iter() {
     process(event);

@@ -1,0 +1,29 @@
+name: Conditional return scalar frame remap SMT
+on:
+  pull_request:
+    paths:
+      - 'verification/conditional-return-scalar-frame-remap.smt2'
+      - '.github/workflows/conditional-return-scalar-frame-remap.yml'
+permissions: {contents: read}
+jobs:
+  proof:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - run: sudo apt-get update && sudo apt-get install -y z3
+      - name: Execute exact scalar frame model
+        env:
+          EXPECTED: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euxo pipefail
+          test "$(git rev-parse HEAD)" = "$EXPECTED"
+          git rev-parse HEAD 'HEAD^{tree}'
+          test "$(git hash-object verification/conditional-return-scalar-frame-remap.smt2)" = 15d4998047818b6f9d811d639526962a4550dbb8
+          z3 verification/conditional-return-scalar-frame-remap.smt2 > actual.txt
+          printf 'unsat\nunsat\nunsat\nunsat\nsat\nsat\nsat\n' > expected.txt
+          diff -u expected.txt actual.txt
+          cat actual.txt

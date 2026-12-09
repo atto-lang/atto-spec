@@ -57,18 +57,59 @@ Atto Theater (application platform / public composition)
 - Provides stable capability-checked interfaces to Director/Ensemble rather than embedding high-level restart policy or pub/sub subscription logic in every compiler backend.
 - Backend-specific engines may differ internally, but observable guest semantics require independent conformance evidence.
 
-## Public layout and naming guidance
+## Built-in standard-library layout and repository ownership (owner direction 2026-12-01)
 
-Suggested conceptual package/module tree, **not a requirement to rename existing modules**:
+Theater is an integrated AttoLang standard-library and runtime subsystem, not a separately installed framework. All production implementations belong in the respective `atto-source.*` repositories. Do not create standalone Theatre, Ensemble, Director, Stage, Chorus/PubSub, or other component repositories. The canonical public namespace target uses the spelling `theatre`, independently of the existing Theater product title and historical filenames.
 
 ```text
-atto-theater/             # optional umbrella/meta package
-  director/               # Supervisor and application-lifecycle policy
-  ensemble/               # ActorGroup, topic, subscription and registry policy
-atto-runtime/             # host/backend runtime engines (independent)
+std.theatre
+├── stage
+├── director
+├── ensemble
+│   ├── groups
+│   ├── pubsub
+│   ├── registry
+│   ├── keyed
+│   ├── sharding
+│   ├── router
+│   └── placement
+├── cluster
+├── persistence
+├── application
+├── deployment
+├── events
+└── telemetry
 ```
 
-Existing repositories and modules remain authoritative until a separate audited migration explicitly moves them. Do not assume `atto-theater`, `atto-director`, `atto-ensemble` or `atto-runtime` repositories already exist. Prefer preserving in-flight actor/OTP and pub/sub implementation work rather than starting competing implementations. All callable names remain `snake_case`.
+| Public module | Responsibility |
+| --- | --- |
+| `std.theatre` | Built-in application-platform facade; no second execution engine |
+| `std.theatre.stage` | Scoped application execution and authorized placement binding |
+| `std.theatre.director` | Supervisor trees, restart policy, escalation and lifecycle |
+| `std.theatre.ensemble` | Typed actor coordination and independent service composition |
+| `std.theatre.ensemble.groups` | Scoped membership, multicast and observation |
+| `std.theatre.ensemble.pubsub` | Typed topics, explicit subscriptions and bounded fanout |
+| `std.theatre.ensemble.registry` | Named/scoped actor lookup and incarnation-safe discovery |
+| `std.theatre.ensemble.keyed` | Logical keyed references and on-demand activation |
+| `std.theatre.ensemble.sharding` | Stable shard mapping and actor-per-key / keys-per-actor profiles |
+| `std.theatre.ensemble.router` | Typed routing policies and admission outcomes |
+| `std.theatre.ensemble.placement` | Authorized shard placement and epoch fencing |
+| `std.theatre.cluster` | Node membership, coordination and partition semantics |
+| `std.theatre.persistence` | Durable state, snapshots, recovery and replay |
+| `std.theatre.application` | Typed application specifications and deterministic startup/shutdown |
+| `std.theatre.deployment` | Deployment descriptors, target profiles and controlled upgrades |
+| `std.theatre.events` | Typed application event abstractions, distinct from supervisor CONTROL |
+| `std.theatre.telemetry` | Bounded diagnostics, metrics and tracing; no implicit authority |
+
+These 17 namespace paths (root plus 16 descendants) are the agreed layout target. This decision does not ratify new keywords, exact import grammar, individual API signatures, wire protocols, or a claim that any module is already implemented. Existing APIs and compatible imports must not be broken by a silent rename; use an audited migration if needed. Chorus may remain a descriptive name for PubSub, not a second implementation or additional module path.
+
+- `atto-spec` defines canonical public paths, semantics, capability and profile rules.
+- `atto-common-source` owns portable reference .atto code and shared contracts, not a separately required runtime distribution.
+- Each `atto-source.*` owns production stdlib integration and runtime primitives for its target. Preserve existing runtime, scheduling, mailbox, actor identity and memory authority; share portable policies where feasible without a dependency on a new component repository.
+- `atto-platform-conformance` owns executable positive and negative conformance and independent per-target evidence. `atto-compilers-parity-testing` owns differential execution.
+- All eleven compiler repositories track this layout. Hardware, bootstrap and real-time profiles require an explicit capability/unsupported policy; an unsupported operation must fail closed, not silently simulate weaker semantics.
+- Local use must not require network services. Distributed transports, durable stores and telemetry exporters are opt-in and capability checked. Sealed AOT and zero-GC-capable profiles must remain possible; no mandatory reflection, JIT or GC.
+- Keep existing in-flight work canonical and integrate it rather than create competing modules. All callable names remain `snake_case`.
 
 ## Implementation and proof requirements
 

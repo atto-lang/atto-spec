@@ -1,0 +1,25 @@
+name: Ordered matcher trace induction (HOST ONLY)
+on:
+  pull_request:
+    paths:
+      - tests/matcher-dispatch-trace-induction.smt2
+      - .github/workflows/matcher-dispatch-trace-induction.yml
+permissions:
+  contents: read
+jobs:
+  proof:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Verify all inductive properties and counterexamples
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y z3
+          z3 -version
+          timeout 60s z3 tests/matcher-dispatch-trace-induction.smt2 | tee /tmp/actual
+          { for i in {1..10}; do echo unsat; done; for i in {1..5}; do echo sat; done; } > /tmp/expected
+          diff -u /tmp/expected /tmp/actual
