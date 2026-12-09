@@ -199,6 +199,17 @@ return/defer and actor STOP races, native AOT and formatter round-trip proof.
 Backends without checked lowering must reject unsupported forms before code
 emission. Host runtime tests alone do not establish source parity.
 
+### Typed and counted selection (PROPOSED)
+
+Explicit `select<T>` checks each reachable value arm against the result
+parameter T, not a channel payload or Future wrapper. Exactly one type
+argument, ordinary nested generic parsing, no implicit unwrap or flattening.
+The later static-select rules above take precedence: no `nb select` value
+alias, and a bare Future-producing selection has nonsuspending value arms.
+Counted selection and optional continuous selection remain separate targets
+in [counted select v1](../language/counted-select-v1.md); an exact finite
+count returns `Future<Array<T>>`, not a scalar even when the count is one.
+
 ### Callable await, channels and actor boundaries (TARGET)
 
 ```atto
