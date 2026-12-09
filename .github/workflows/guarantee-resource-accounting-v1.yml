@@ -1,0 +1,31 @@
+name: Guarantees resource accounting
+on:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  resource-accounting:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Execute finite model and mutation controls
+        run: |
+          node --version
+          node tests/guarantee-resource-accounting-v1-model.mjs
+      - name: Install solver
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y z3
+          z3 --version
+      - name: Require exact solver verdicts
+        shell: bash
+        run: |
+          set -euo pipefail
+          z3 -smt2 tests/guarantee-resource-accounting-v1.smt2 > actual.txt
+          cat actual.txt
+          printf '%s\n' unsat unsat unsat sat unsat unsat > expected.txt
+          diff -u expected.txt actual.txt

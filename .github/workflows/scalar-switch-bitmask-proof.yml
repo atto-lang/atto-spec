@@ -1,0 +1,30 @@
+name: Scalar switch bounded bitmask proof (host only)
+on:
+  pull_request:
+    paths:
+      - 'tests/scalar-switch-bitmask-membership-*'
+      - '.github/workflows/scalar-switch-bitmask-proof.yml'
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - name: Exact source, model and solver controls
+        env:
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$HEAD_SHA"
+          sudo apt-get update -qq
+          sudo apt-get install -y z3
+          node tests/scalar-switch-bitmask-membership-model-20261128.mjs
+          z3 -smt2 tests/scalar-switch-bitmask-membership-20261128.smt2 | tee /tmp/switch-proof
+          printf '%s\n' unsat unsat sat sat > /tmp/expected
+          diff -u /tmp/expected /tmp/switch-proof
+          git diff --exit-code HEAD --

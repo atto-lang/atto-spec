@@ -71,6 +71,8 @@ For each backend (Java/GraalVM JVM and AOT, LLVM, Wasm, Forge and .NET NativeAOT
 
 ## Open reconciliation before normative merge
 
+**Resolved by decision D4 (accepted 2026-11-29):** ordinary actors are reentrant by default with bounded logical receive concurrency (atto-spec#151). `define serial actor` admits one live DATA receive, including while suspended, and runs on **at most one carrier at a time**: its non-receive methods and child Tasks may interleave on that carrier while the receive is suspended, but never execute simultaneously on another carrier. The bullets below are kept as history.
+
 - Spec PR #49's prior `nonreentrant DATA turn gate irrespective of domain parallelism` is incompatible with chapter 22 concurrent-default actors; the intended invariant is instead **per-invocation identity and checked guarded state**, plus a one-live-receive gate only for serial actors.
 - Spec PR #175 describes serial as receive-only and allows other methods to be independently live; its statement about *physically simultaneous* method execution conflicts with the user's explicit serial max-one-carrier request. Preserve method admission while settling this distinction in the reviewed spec and corresponding negative fixtures.
 - Conformance PR #515's `physical single-writer lease` must mean an authenticated **per-execution-context/guard** check for ordinary actors, not an unconditional actor-global one-worker gate; the new actor-wide physical cap must apply to child Tasks as well.

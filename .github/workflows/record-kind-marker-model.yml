@@ -1,0 +1,53 @@
+name: Record kind marker model (HOST_ONLY)
+on:
+  pull_request:
+    paths:
+      - 'language/colon-capture-record-v1.md'
+      - 'conformance/verify-record-kind-marker-v1.mjs'
+      - 'conformance/verify-aggregate-adt-infer-v1.mjs'
+      - 'conformance/aggregate-adt-infer-v1.json'
+      - 'language/unit-tuple-record-v3.md'
+      - 'conformance/callable-adt-infer-v1.json'
+      - 'conformance/verify-callable-adt-infer-v1.mjs'
+      - '.github/workflows/record-kind-marker-model.yml'
+permissions:
+  contents: read
+jobs:
+  reference:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22'
+      - name: Verify exact head and model
+        env:
+          EXPECTED: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$EXPECTED"
+          test "$(git hash-object conformance/verify-record-kind-marker-v1.mjs)" = 02a25cf774cde178aa9848a62cc9fe4b7f61e756
+          node conformance/verify-record-kind-marker-v1.mjs | tee /tmp/marker
+          grep -Fx '{"accepted":1266,"rejected":8098,"shapeChecks":4432,"mutationsDetected":2}' /tmp/marker
+
+      - name: Verify aggregate and ADT reference (HOST_ONLY)
+        run: |
+          set -euo pipefail
+          test "$(git hash-object conformance/verify-aggregate-adt-infer-v1.mjs)" = 9bbfa1431ba12fa1d20beae7948ba453fd6c1ca1
+          test "$(git hash-object conformance/aggregate-adt-infer-v1.json)" = c2f5cc55bc09ce48cffe77c6cbd2337c24fed528
+          node conformance/verify-aggregate-adt-infer-v1.mjs | tee /tmp/aggregate-adt
+          grep -Fx '{"distinct":64,"captures":1152,"adt":80,"inference":64,"rejections":64,"scope":"HOST_ONLY abstract type/capture/tag model; no lexer or compiler"}' /tmp/aggregate-adt
+          node --input-type=module -e 'import fs from "node:fs"; import assert from "node:assert/strict"; const j=JSON.parse(fs.readFileSync("conformance/aggregate-adt-infer-v1.json","utf8")); assert.equal(j.status,"TARGET_ONLY"); assert.equal(j.vectors.length,217); assert.equal(new Set(j.vectors.map(v=>v.id)).size,217); assert(j.vectors.every(v=>v.evidence==="NOT_EXECUTED")); console.log("217 target vectors; guest execution NOT_EXECUTED");'
+
+      - name: Verify callable ADT reference (HOST_ONLY)
+        run: |
+          set -euo pipefail
+          test "$(git hash-object conformance/verify-callable-adt-infer-v1.mjs)" = bc713c8384541459037a2964462e05fef922062c
+          test "$(git hash-object conformance/callable-adt-infer-v1.json)" = fe6e879d9b3c11b91db5fc4bd9513ebd4363d3c0
+          node conformance/verify-callable-adt-infer-v1.mjs | tee /tmp/callable-adt
+          grep -Fx '{"aliases":81,"distinct":144,"adt":99,"invocations":27,"denials":33,"scope":"HOST_ONLY finite spelling/type/tag/host invocation model"}' /tmp/callable-adt
+          node --input-type=module -e 'import fs from "node:fs"; import assert from "node:assert/strict"; const j=JSON.parse(fs.readFileSync("conformance/callable-adt-infer-v1.json","utf8")); assert.equal(j.status,"TARGET_ONLY"); assert.equal(j.vectors.length,167); assert.equal(new Set(j.vectors.map(v=>v.id)).size,167); assert(j.vectors.every(v=>v.evidence==="NOT_EXECUTED")); console.log("167 target vectors; guest execution NOT_EXECUTED");'

@@ -1,0 +1,26 @@
+name: Agent capability migration bounded model
+on:
+  pull_request:
+    paths:
+      - 'tests/agent-capability-migration-v1-model.mjs'
+      - '.github/workflows/agent-capability-migration.yml'
+permissions:
+  contents: read
+jobs:
+  model:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - name: Exact bounded migration model and complete receipt
+        env:
+          HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$HEAD"
+          test "$(git hash-object tests/agent-capability-migration-v1-model.mjs)" = 27364aec4ee5f13fa19fabd62c27dd332c36f48a
+          node tests/agent-capability-migration-v1-model.mjs | tee "$RUNNER_TEMP/migration.json"
+          node -e 'require("assert").deepStrictEqual(require(process.argv[1]),{"states":9960,"transitions":13440,"completed":1848,"moved":2280,"revoked":3264,"committed":474,"denied":3198,"witnesses":{"cached_target_policy":72,"restore_delegated_rights":136,"skip_epoch_fence":186}})' "$RUNNER_TEMP/migration.json"

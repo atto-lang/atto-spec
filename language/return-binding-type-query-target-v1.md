@@ -8,3 +8,7 @@
 - Resolve the complete static result including ownership, effects and generic arguments before ABI generation, interface matching, lowering or AOT. Preserve all loan, escape and capability checks; a type query cannot make a borrowed value returnable.
 
 This proposal does not expand the dated accepted-spelling table or claim formatter, parser or guest implementation. Require positive and negative compiler evidence (including cycles, malformed query, forbidden escape and exact ABI identity) before backend admission. Historical design: [return-type queries proposal](https://github.com/atto-lang/atto-spec/blob/design/return-type-infer-typeof-v1-20261116/language/return-type-queries-and-inference-v1.md).
+
+## Callable result projection
+
+`ReturnOf<xyz>` projects the result of a uniquely resolved checked callable without evaluating it; see [ReturnOf](return-of-callable-v1.md). This is separate from querying a binding's entire static type and must share the same acyclic resolution and visibility checks.

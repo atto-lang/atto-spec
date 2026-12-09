@@ -1,0 +1,34 @@
+name: Aggregate reservation freshness SMT (HOST_ONLY)
+on:
+  pull_request:
+    paths:
+      - 'language/aggregate-return-reservation-v2.md'
+      - 'conformance/formal/aggregate-return-reservation-v2.smt2'
+      - '.github/workflows/aggregate-return-reservation-model.yml'
+permissions:
+  contents: read
+jobs:
+  model:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - name: Exact head and model identity
+        env:
+          EXPECTED: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$EXPECTED"
+          test "$(git hash-object conformance/formal/aggregate-return-reservation-v2.smt2)" = b9b00c759ea79b281bd8ed9bab8999079ba37c16
+      - name: Install solver
+        run: sudo apt-get update && sudo apt-get install -y z3
+      - name: Execute safety and mutation queries
+        run: |
+          set -euo pipefail
+          z3 -version
+          z3 -smt2 conformance/formal/aggregate-return-reservation-v2.smt2 | tee /tmp/reservation-proof
+          printf '%s\n' unsat unsat unsat unsat unsat unsat sat sat sat sat > /tmp/reservation-expected
+          diff -u /tmp/reservation-expected /tmp/reservation-proof

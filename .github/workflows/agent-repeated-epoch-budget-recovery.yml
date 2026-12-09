@@ -1,0 +1,26 @@
+name: Repeated epoch budget recovery model
+on:
+  pull_request:
+    paths:
+      - 'tests/agent-repeated-epoch-budget-recovery-v1-model.mjs'
+      - '.github/workflows/agent-repeated-epoch-budget-recovery.yml'
+permissions:
+  contents: read
+jobs:
+  model:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - name: Exact model and complete receipt
+        env:
+          HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$HEAD"
+          test "$(git hash-object tests/agent-repeated-epoch-budget-recovery-v1-model.mjs)" = ebe77959d1d49f5b56cef24d294116ee3d33f901
+          node tests/agent-repeated-epoch-budget-recovery-v1-model.mjs | tee "$RUNNER_TEMP/recovery.json"
+          node -e 'require("assert").deepStrictEqual(require(process.argv[1]),{"states":1336,"edges":4640,"terminal":512,"cov":{"second_recovery":76,"crash_pending":440,"crash_terminal":272,"stale_activation_denied":256,"stale_settlement_denied":1056,"settle_applied":80,"settle_no_effect":80},"bad":{"stale_activation":256,"stale_settlement":448,"duplicate_settlement":160,"unknown_refund":56,"lose_hold_on_crash":440}})' "$RUNNER_TEMP/recovery.json"

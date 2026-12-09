@@ -1,0 +1,55 @@
+name: Callable signatures bounded formal model
+on:
+  pull_request:
+    paths:
+      - 'formal/*callable*'
+      - 'formal/lifecycle-receipt-induction-v1.*'
+      - '.github/workflows/callable-signatures-formal-v1.yml'
+permissions:
+  contents: read
+jobs:
+  model:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - name: Exact source identity
+        env:
+          EXPECTED: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$EXPECTED"
+          git log -1 --format='%H %T'
+      - name: Execute SMT obligations
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y z3
+          z3 --version
+          python3 formal/check-callable-signatures-v1.py
+      - name: Execute bounded token recognizer
+        run: node formal/callable-signatures-v1.mjs
+
+      - name: Execute amended return-first bounded model
+        run: node formal/callable-return-first-v2.mjs
+
+      - name: Execute trait and abstract-class policy model
+        run: node formal/callable-trait-abstract-v3.mjs
+
+      - name: Execute strengthened abstract-slot SMT obligations
+        run: python3 formal/check-callable-trait-abstract-v4.py
+
+      - name: Execute lifecycle authority SMT obligations and mutation witnesses
+        run: python3 formal/check-callable-lifecycle-authority-v1.py
+
+      - name: Execute lifecycle transition induction
+        run: python3 formal/check-callable-lifecycle-transition-v1.py
+      - name: Execute lifecycle receipt induction
+        run: |
+          set -euo pipefail
+          z3 formal/lifecycle-receipt-induction-v1.smt2 | tee /tmp/lifecycle-induction.log
+          grep -E '^(sat|unsat|unknown)$' /tmp/lifecycle-induction.log > /tmp/lifecycle-actual
+          { for i in {1..14}; do echo unsat; done; for i in {1..6}; do echo sat; done; } > /tmp/lifecycle-expected
+          diff -u /tmp/lifecycle-expected /tmp/lifecycle-actual
