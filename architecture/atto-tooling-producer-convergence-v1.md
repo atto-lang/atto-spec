@@ -121,3 +121,28 @@ A registry is not resolver authentication or a complete build inventory:
 a future compiler integration must supply trusted declaration keys,
 enroll all relevant sites and refuse output on any rejected admission.
 No new guest ABI or macro syntax is introduced.
+
+### Immutable direct lexical source snapshot candidate
+
+Rust #932 records scalar start offsets at the actual lexer token emission
+sites and converts them to UTF-8 offsets in the same immutable source
+snapshot. The opt-in snapshot checks canonical scalar coordinates
+against legacy token positions, rejects isolated CR and interior UTF-8
+or CRLF boundaries, and validates EOF correspondence. A direct lexical
+macro candidate requires the authentic lexer tokens and raw contiguous
+`expand!` prefix with its mandatory ASCII whitespace separator.
+Comment and string contents are not tokenized as macro invocations.
+Membership is snapshot-local and uses an opaque in-process owner
+witness; a separately lexed identical source is a different snapshot.
+The source digest alone cannot establish membership. Ordinary lexing
+retains its token layout and behavior.
+
+The snapshot bridge can supply direct candidate coordinates to the trace
+projection, but cannot establish legal parser position, resolved macro
+binding, package/path/routine identity or generated-fragment provenance.
+No synthetic token list can be supplied to the snapshot constructor.
+The parser and trusted resolver must still enroll the admitted macro
+sites and remap forwarded or generated syntax before identity registration
+and typed literal emission. The four-MiB source limit is local. This
+candidate is lexical provenance, not complete macro admission or
+cross-backend compiler qualification.
