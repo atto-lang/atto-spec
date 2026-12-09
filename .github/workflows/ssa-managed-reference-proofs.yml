@@ -2,6 +2,7 @@ name: SSA managed reference proof replay
 on:
   pull_request:
     paths:
+      - 'formal/ssa_spill_reuse_v1.smt2'
       - 'formal/ssa_compact_frame_v1.smt2'
       - 'formal/ssa_gpr_views.smt2'
       - 'formal/ssa_xmm_root_effects_v1.smt2'
@@ -57,7 +58,11 @@ jobs:
           test "$(git hash-object --no-filters formal/ssa_xmm_root_effects_v1.smt2)" = 8488d0bfa15e47ab968408d2a10ca222a20450d8
           test "$(git hash-object --no-filters formal/ssa_gpr_views.smt2)" = d9ec3017811737850b519e2a233ecc28dd16deb5
           test "$(git hash-object --no-filters formal/ssa_compact_frame_v1.smt2)" = eafc6e550e1e2ea158ed3e135e574713dd67ddc8
+          test "$(git hash-object --no-filters formal/ssa_spill_reuse_v1.smt2)" = 38c9e37e8b5329bbc36656ea381b4877f76af541
           z3 -version
+          z3 -smt2 formal/ssa_spill_reuse_v1.smt2 >/tmp/ssa-spill-reuse.out 2>/tmp/ssa-spill-reuse.err
+          test ! -s /tmp/ssa-spill-reuse.err
+          printf '%s\n' unsat unsat unsat sat sat | diff - /tmp/ssa-spill-reuse.out
           z3 -smt2 formal/ssa_compact_frame_v1.smt2 >/tmp/ssa-compact-frame.out 2>/tmp/ssa-compact-frame.err
           test ! -s /tmp/ssa-compact-frame.err
           printf '%s\n' unsat unsat unsat unsat unsat unsat sat sat | diff - /tmp/ssa-compact-frame.out
@@ -91,4 +96,4 @@ jobs:
           test ! -s /tmp/ssa-join.err
           printf '%s\n' unsat unsat unsat unsat unsat sat unsat sat | diff - /tmp/ssa-dispatch.out
           printf '%s\n' unsat unsat unsat sat sat unsat | diff - /tmp/ssa-join.out
-          echo 'SSA_MANAGED_PROOF_PASS verdicts=110 unsat=74 sat=36'
+          echo 'SSA_MANAGED_PROOF_PASS verdicts=115 unsat=77 sat=38'
