@@ -128,10 +128,10 @@ class-typed functions stay opaque, which blocks `std/task`, `std/process` and
 
 Target model (implements [typed linked IR v1](typed-linked-ir-v1.md)):
 
-* **Package** = a manifest root (`.atto.pkg.toml`). It is the unit of
+* **Package** = a manifest root: `.atto.toml` (app), `.atto.pkg.toml` (library) or `.atto.cli.toml` (CLI); see [package manifests and namespace scopes v3](package-manifests-and-namespace-scopes-v3.md). Only libraries are importable. It is the unit of
   distribution and of `pub[pkg]` visibility. Other packages see it only
   through its pinned public interface.
-* **Namespace** = a tagged compile-time scope within a pinned package, as specified by [namespace modes v2](namespace-modes-v2.md). Omission, default and file headers select a file-local scope; named headers join the exact named scope across directories, and folder headers explicitly join participating files in the same direct logical folder. Full paths and kind tags prevent collisions. No implicit folder enrollment or cross-package attachment.
+* **Namespace** = a tagged compile-time scope within a pinned package, as specified by [namespace modes v2](namespace-modes-v2.md). Omission and file headers select a file-local scope, bare default selects the package-root named scope (v3); named headers join the exact named scope across directories, and folder headers explicitly join participating files in the same direct logical folder. Full paths and kind tags prevent collisions. No implicit folder enrollment or cross-package attachment.
 * **File** = the parse and cache unit, inside a namespace.
 * Each namespace produces a typed **interface** and an **interface hash**:
   exported declarations, overload signatures with generics, nominal types,
