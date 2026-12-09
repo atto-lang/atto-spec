@@ -7,6 +7,7 @@ on:
       - 'tests/struct-construction-v2.test.mjs'
       - 'tests/struct-construction-lifecycle-model.test.mjs'
       - 'formal/struct-construction-v2.smt2'
+      - 'formal/struct-overload-selection-v2.smt2'
       - '.github/workflows/struct-construction-v2.yml'
 permissions:
   contents: read
@@ -36,5 +37,8 @@ jobs:
           z3 formal/struct-construction-v2.smt2 > /tmp/struct-smt-results
           printf '%s\n' unsat unsat unsat unsat unsat sat sat sat sat sat > /tmp/struct-smt-expected
           diff -u /tmp/struct-smt-expected /tmp/struct-smt-results
+          z3 formal/struct-overload-selection-v2.smt2 > /tmp/struct-overload-results
+          printf '%s\n' unsat unsat unsat unsat unsat unsat sat sat sat sat sat > /tmp/struct-overload-expected
+          diff -u /tmp/struct-overload-expected /tmp/struct-overload-results
       - name: Evidence boundary
         run: echo 'HOST_MODEL and SMT_ABSTRACT only; no compiler refinement or guest parity.'
