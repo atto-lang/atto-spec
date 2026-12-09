@@ -172,3 +172,27 @@ file from which it may have been extracted. No general parser/program
 integration, user-defined macro hygiene, or AOT emission is claimed.
 The fragment is an intermediate host admission API, not a new language
 syntax or a substitute for actual compile-time expansion.
+
+### Experimental SIMD literal artifact
+
+Rust #932 introduces a separate host artifact emitter, reached only
+after successful registration of the parser-owned fragment. It returns
+a nominal compiler-host 16-byte literal and a standalone Wasm module
+exporting `uuid_value: () -> v128`. The module embeds the exact canonical
+network-order bytes in a single SIMD constant instruction, with no
+imports, memory, data, mutable globals or guest hashing instructions.
+A separate Wasm consumer may call this export and store the result
+for byte-exact verification; JavaScript cannot directly consume v128
+as a normal JS value. This is a Wasm SIMD-dependent experimental
+artifact interface, not the existing browser guest main ABI, a change
+to the language's UUID representation, or general source-language
+typed UUID lowering. No runtime allocation measurement is implied;
+engine and host compilation/instantiation have their own costs.
+
+Independent locally executed Node 22.16.0 fixture: 4,104 modules
+(including eight shared golden values), 8,208 Wasm-to-Wasm return
+comparisons, byte-order reversal detected as a negative control.
+The actual Rust emitter and parser tests are authored and require
+execution on an admitted Rust toolchain. Ordinary program resolution,
+typed UUID expression/parameter/return lowering, and alternative
+non-SIMD backend representations remain unqualified.
