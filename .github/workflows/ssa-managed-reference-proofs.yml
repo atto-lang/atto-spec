@@ -1,0 +1,39 @@
+name: SSA managed reference proof replay
+on:
+  pull_request:
+    paths:
+      - 'formal/ssa_wasm_forward_dispatch_v1.smt2'
+      - 'formal/ssa_definite_init_join_v1.smt2'
+      - '.github/workflows/ssa-managed-reference-proofs.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  proof:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - name: Install solver
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y z3
+      - name: Replay exact proof sources and require ordered verdicts
+        env:
+          EXPECTED_HEAD: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
+          test "$(git hash-object --no-filters formal/ssa_wasm_forward_dispatch_v1.smt2)" = ba2de77555bc602db4a1fcc52878bf2f6c4d6da2
+          test "$(git hash-object --no-filters formal/ssa_definite_init_join_v1.smt2)" = 10292246b7ec22c36021944698543870427e75ec
+          z3 -version
+          z3 -smt2 formal/ssa_wasm_forward_dispatch_v1.smt2 > /tmp/ssa-dispatch.out 2>/tmp/ssa-dispatch.err
+          z3 -smt2 formal/ssa_definite_init_join_v1.smt2 > /tmp/ssa-join.out 2>/tmp/ssa-join.err
+          test ! -s /tmp/ssa-dispatch.err
+          test ! -s /tmp/ssa-join.err
+          printf '%s\n' unsat unsat unsat unsat unsat sat unsat sat | diff - /tmp/ssa-dispatch.out
+          printf '%s\n' unsat unsat unsat sat sat unsat | diff - /tmp/ssa-join.out
+          echo 'SSA_MANAGED_PROOF_PASS verdicts=14 unsat=10 sat=4'
