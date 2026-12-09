@@ -3,6 +3,7 @@ on:
   pull_request:
     paths:
       - 'tests/dynamic-select-debt-induction-v1.smt2'
+      - 'tests/select-invocation-identity-v1.smt2'
       - '.github/workflows/dynamic-select-debt-induction-v1.yml'
 permissions:
   contents: read
@@ -27,3 +28,7 @@ jobs:
           z3 -smt2 tests/dynamic-select-debt-induction-v1.smt2 | tee "$RUNNER_TEMP/actual.txt"
           printf '%s\n' unsat unsat unsat unsat unsat unsat unsat unsat sat sat sat > "$RUNNER_TEMP/expected.txt"
           diff -u "$RUNNER_TEMP/expected.txt" "$RUNNER_TEMP/actual.txt"
+          test "$(git hash-object tests/select-invocation-identity-v1.smt2)" = 4dccb2f97b1b4802fe56b42e980c9f05deec3e83
+          z3 -smt2 tests/select-invocation-identity-v1.smt2 | tee "$RUNNER_TEMP/identity-actual.txt"
+          printf '%s\n' unsat unsat unsat unsat unsat unsat unsat unsat sat sat sat > "$RUNNER_TEMP/identity-expected.txt"
+          diff -u "$RUNNER_TEMP/identity-expected.txt" "$RUNNER_TEMP/identity-actual.txt"
