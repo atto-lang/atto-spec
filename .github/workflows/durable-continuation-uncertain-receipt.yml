@@ -4,6 +4,7 @@ on:
     paths:
       - 'tests/durable-continuation-uncertain-receipt-v1-model.mjs'
       - 'tests/durable-continuation-sqlite-crash-v1.py'
+      - 'tests/durable-continuation-sqlite-fence-v1.py'
       - '.github/workflows/durable-continuation-uncertain-receipt.yml'
 permissions:
   contents: read
@@ -29,3 +30,8 @@ jobs:
           set -euo pipefail
           test "$(git hash-object tests/durable-continuation-sqlite-crash-v1.py)" = 0906d7ead7dd6ed53ccca3ac11997ec3324fda8c
           python3 tests/durable-continuation-sqlite-crash-v1.py
+      - name: Execute SQLite ownership fencing and crash recovery (host only)
+        run: |
+          set -euo pipefail
+          test "$(git hash-object tests/durable-continuation-sqlite-fence-v1.py)" = 8acd5a41dce3e1ff9e5a3a33fc70e3afb4fca748
+          python3 tests/durable-continuation-sqlite-fence-v1.py
