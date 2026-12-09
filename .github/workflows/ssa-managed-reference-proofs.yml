@@ -2,6 +2,8 @@ name: SSA managed reference proof replay
 on:
   pull_request:
     paths:
+      - 'formal/ssa_transaction_atomic_v1.smt2'
+      - 'formal/ssa_cyclic_phi_v1.smt2'
       - 'formal/ssa_muldiv_atomic_v1.smt2'
       - 'formal/ssa_checked_atomic_v1.smt2'
       - 'formal/ssa_dynamic_scalar_v1.smt2'
@@ -37,6 +39,14 @@ jobs:
           test "$(git hash-object --no-filters formal/ssa_dynamic_scalar_v1.smt2)" = 14bbff9abbbabae43e09a9a99e9feedb4e122da7
           test "$(git hash-object --no-filters formal/ssa_checked_atomic_v1.smt2)" = 500a393797799b7bfe10aa45e7005b0a6eacadd2
           test "$(git hash-object --no-filters formal/ssa_muldiv_atomic_v1.smt2)" = 82ddea5669ae6c01a20e0e5d80aa7c45dbdfeeaf
+          test "$(git hash-object --no-filters formal/ssa_transaction_atomic_v1.smt2)" = 03be4b4529aef6f3646bc37f6a8d3a0d87d4cc83
+          z3 -smt2 formal/ssa_transaction_atomic_v1.smt2 >/tmp/ssa_transaction_atomic_v1.out 2>/tmp/ssa_transaction_atomic_v1.err
+          test ! -s /tmp/ssa_transaction_atomic_v1.err
+          printf '%s\n' unsat unsat unsat unsat unsat unsat unsat sat sat sat | diff - /tmp/ssa_transaction_atomic_v1.out
+          test "$(git hash-object --no-filters formal/ssa_cyclic_phi_v1.smt2)" = 47c2c8929e3b13de189a4e0391cee5d505cfe66b
+          z3 -smt2 formal/ssa_cyclic_phi_v1.smt2 >/tmp/ssa_cyclic_phi_v1.out 2>/tmp/ssa_cyclic_phi_v1.err
+          test ! -s /tmp/ssa_cyclic_phi_v1.err
+          printf '%s\n' unsat unsat unsat unsat unsat sat sat | diff - /tmp/ssa_cyclic_phi_v1.out
           z3 -version
           z3 -smt2 formal/ssa_muldiv_atomic_v1.smt2 > /tmp/ssa-muldiv.out 2>/tmp/ssa-muldiv.err
           test ! -s /tmp/ssa-muldiv.err
@@ -56,4 +66,4 @@ jobs:
           test ! -s /tmp/ssa-join.err
           printf '%s\n' unsat unsat unsat unsat unsat sat unsat sat | diff - /tmp/ssa-dispatch.out
           printf '%s\n' unsat unsat unsat sat sat unsat | diff - /tmp/ssa-join.out
-          echo 'SSA_MANAGED_PROOF_PASS verdicts=48 unsat=33 sat=15'
+          echo 'SSA_MANAGED_PROOF_PASS verdicts=65 unsat=45 sat=20'
