@@ -199,7 +199,7 @@ Define normative syntax and semantics; document actor isolation, effects, owners
 
 - [Bitwise operators and directional streams v1](language/bitwise-and-stream-operators-v1.md): int-only `& | ^^ ~`, statement-return `^`, checked triple shifts `<<< >>> ashr`, and typed I/O `<< >>`; target semantics, not backend parity.
 
-- [Trap-to-Result v1](language/trap-result-v1.md): caller-side `trap` preserves returned `Result`/`Option` layers and catches ordinary `throw` as `Err(original Error)`; unverified backends must fail closed rather than emit legacy Option results.
+- [Trap Option normalization v2](language/trap-option-normalization-v2.md): owner-directed default direct-Option normalization (`Some` → `Ok`, `None` → distinct typed `Err`), preserving existing Result and nested payloads; [32 target cases](conformance/trap-option-normalization-v2.json), NOT_EXECUTED. [Trap-to-Result v1](language/trap-result-v1.md) retains historical Option-preserving examples and the existing ordinary throw/cleanup contract.
 
 - [File/module `define const` v1](language/file-module-const-v1.md): unconditional static immutable bindings using `=` or `as`; constexpr folds at compile time, direct `os.read_env("KEY")` is evaluated exactly once at runtime initialization. **Proposal; backend guest execution not yet verified.**
 
