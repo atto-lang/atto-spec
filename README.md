@@ -292,5 +292,4 @@ Actual compiler, actor isolation, AOT and multi-backend parity claims require se
 
 `atto-format` (current AttoLang formatter) and `oreslang-format` (historical Oreslang name; not the recommended tool for new AttoLang projects) are independent consumers of this specification and must separately report parser/semantic round-trip evidence. Runtime/guest results belong in `atto-platform-conformance`, with exact SHA provenance. Do not infer parity from file presence or source-only CI.
 
-
-`atto-format` and historical `oreslang-format` are independent consumers of this specification and must separately report parser/semantic round-trip evidence. Runtime/guest results belong in `atto-platform-conformance`, with exact SHA provenance. Do not infer parity from file presence or source-only CI.
+- [Reference capabilities v1](language/reference-capabilities-v1.md) and [target conformance registry](conformance/reference-capabilities-v1.json): proposed Pony-inspired `iso`/`val`/`ref`/`box`/`trn`/`tag` authority algebra, Atto scoped read/write leases, closure/graph safety, distributed-domain separation, formal invariants and exact-head execution gates. **PROPOSAL / NOT_EXECUTED**; no parser syntax, runtime ABI or backend parity is claimed.
