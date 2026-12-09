@@ -19,3 +19,15 @@ Storage is a compiler/runtime choice: inline, stack, actor-owned heap, arena, or
 
 ## Qualification
 The first native implementation slice only admits qualified aliases for already-resolved nested struct constructor expressions in the closed physical placement profile. It does NOT establish general standalone class/struct construction, overload resolution, zero-argument construction, arbitrary user methods or fallible constructors. All eight backends must eventually prove those independently, with source-level positive and negative guests, exact-tree evidence, and native/AOT evidence where applicable.
+
+## Combined mutable-binding admission (proposed release gate)
+
+The motivating pattern is `let mut c = Controller.new(Capability.Dynamic);`, or `val mut c = Controller.new(Capability.Dynamic);` when the caller does not rebind the name. This section defines obligations for the proposed alias profile, not blanket admission on existing backends.
+
+- Resolve the exact nominal type and constructor before argument lowering. A nominal enum member is not an integer or same-named member of another enum. Inferred and explicitly annotated bindings must retain the same nominal type and ownership provenance. The constructor result starts as a newly owned value, not a borrow or shared alias.
+- Follow [independent binding permissions](local-binding-mutability-v1.md). Inference or alias spelling must not turn a readonly referent into a writable one, nor make a fixed binding replaceable. An exclusive loan does not transfer ownership. A rebind cannot invalidate a live loan; a failed replacement initializer must preserve the existing owner until ordinary failure cleanup.
+- A mutating instance method must receive proven exclusive receiver rights through its checked ABI, consistent with [field-sensitive effects](field-sensitive-borrow-effects-v1.md). A readonly receiver cannot write through a mutable field merely because the constructor returned a writable object. Unsupported receiver effects must reject before executable output.
+- Constructor alias and binding syntax must not manufacture a heap allocation, runtime reflection, JIT dependency or reference-count operation. Actual storage placement and cleanup require separate proof; even identical return values from guests are insufficient to establish those properties.
+- Stage admission independently per backend: baseline prefix-new plus explicit loans; four-way local binding permissions; alias normalization; exclusive receiver and argument borrowing; exact-head native/AOT cleanup evidence. Do not count legacy-profile rejection of target syntax as semantic ownership proof. A baseline pass does not advance a later stage.
+
+Shared candidate cases and bounded host reference models: [atto-platform-conformance #799](https://github.com/atto-lang/atto-platform-conformance/pull/799). The older Rust explicit-loan baseline is tracked separately in [atto-source.rs #918](https://github.com/atto-lang/atto-source.rs/pull/918). Neither draft constitutes compiler certification.

@@ -1,5 +1,7 @@
 # Source namespace modes v2 — file-local default and explicit folder aggregation
 
+> **Amended 2026-11-29 by [package manifests and namespace scopes v3](package-manifests-and-namespace-scopes-v3.md):** bare `use default namespace;` is the package-root named scope (named after the package), not file-local. Omitted and `use file namespace;` remain file-local. Packages are `.atto.toml` (app), `.atto.pkg.toml` (library) or `.atto.cli.toml` (CLI) roots.
+
 **Owner-directed TARGET, 2026-11-27; NOT_EXECUTED.** This amendment supersedes the bare folder-default rule but retains explicit numeric folder-suffix derivation in unified static imports v1, the older default namespace roadmap, and conflicting header/identity rules in static imports v2. It extends the namespace completion amendment for declared nominal types. It is not evidence of compiler or runtime support.
 
 ## Namespace spellings, three identity kinds
@@ -7,13 +9,13 @@
 | First source header | Effective mode | Canonical scope key within authenticated package P |
 | --- | --- | --- |
 | `use namespace x;` | Named | (P, NAMED, x) |
-| `use default namespace;` | File | (P, FILE, canonical logical source-unit ID) |
+| `use default namespace;` | Package root (v3) | (P, NAMED, package name) |
 | Omitted | File | (P, FILE, canonical logical source-unit ID) |
 | `use file namespace;` | File | (P, FILE, canonical logical source-unit ID) |
 | `use folder namespace;` | Folder | (P, FOLDER, canonical logical parent-directory path) |
 | `use default namespace(N);` | Derived named | (P, NAMED, last N logical directory components joined by dots) |
 
-File/default/omission are exactly equivalent for the same source unit, including symbol identity, ABI, resolution and incremental cache identity. None makes a package-wide or folder-wide ambient scope. A file's spelling is retained for formatting and diagnostics, not type identity.
+File/omission are exactly equivalent for the same source unit (v3: bare default is the package-root named scope), including symbol identity, ABI, resolution and incremental cache identity. None makes a package-wide or folder-wide ambient scope. A file's spelling is retained for formatting and diagnostics, not type identity.
 
 Named mode accepts existing valid dotted names; participating files anywhere in the same pinned package and exact named namespace form one closed compilation scope. Child or sibling names are distinct. Folder mode opts a file into its immediate containing folder's scope; only other files explicitly opting into folder mode in that exact folder participate. No recursion into subfolders, no implicit inclusion of default/named files, no directory walking. Derive the full package-relative logical folder path, not its leaf name or a suffix. At package root use the empty path as a valid distinguished root-folder key. Same-named folders in different paths/packages are distinct. Named and folder scopes are tagged separately: `use namespace net.util;` does not merge with a folder key for net/util. Contextual header words default, file and folder do not create names. Explicit `use default namespace(N);` is the existing opt-in suffix naming form: N is a literal integer from 1 to 32, with N available valid nonreserved identifier directory components, using the full package-relative logical source path. It produces exactly the same NAMED key as the equivalent `use namespace a.b;`, not a FOLDER key. For `src/network/http/client.atto`, N=1 gives `http`, N=2 `network.http`, N=3 `src.network.http`. Equal derived names deliberately join the same named scope within the package; use full-path folder mode to avoid suffix collisions. Validate ownership and duplicate slots normally. Reject insufficient depth, zero, negative, noninteger, overflow, missing verified path and invalid components; never clamp or guess.
 

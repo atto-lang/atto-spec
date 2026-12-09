@@ -1,0 +1,27 @@
+name: Agent concurrent grants bounded linearizability (abstract only)
+on:
+  pull_request:
+    paths:
+      - 'tests/agent-budget-concurrent-grants-v1-model.mjs'
+      - '.github/workflows/agent-budget-concurrent-grants.yml'
+permissions:
+  contents: read
+jobs:
+  model:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - name: Verify exact model and run sequential history oracle
+        env:
+          EXPECTED_HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
+          test "$(git hash-object tests/agent-budget-concurrent-grants-v1-model.mjs)" = f8daf00eae31391107e84e5026bea37de12a89e3
+          node tests/agent-budget-concurrent-grants-v1-model.mjs | tee "$RUNNER_TEMP/grants.json"
+          node -e 'const fs=require("fs"); const a=JSON.parse(fs.readFileSync(process.argv[1],"utf8")); const b={"states":5360,"edges":5440,"completed_histories":1280,"max_clock":8,"witnesses":{"stale_accept":160,"stale_reject":0,"double_commit":2640}}; require("assert").deepStrictEqual(a,b)' "$RUNNER_TEMP/grants.json"
+          test -z "$(git status --porcelain)"
