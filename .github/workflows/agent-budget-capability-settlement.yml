@@ -1,0 +1,26 @@
+name: Agent budget capability settlement bounded model
+on:
+  pull_request:
+    paths:
+      - 'tests/agent-budget-capability-settlement-v1-model.mjs'
+      - '.github/workflows/agent-budget-capability-settlement.yml'
+permissions:
+  contents: read
+jobs:
+  model:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - name: Exact model and complete receipt
+        env:
+          HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$HEAD"
+          test "$(git hash-object tests/agent-budget-capability-settlement-v1-model.mjs)" = 14a640d2ce8baa877bf1f1a5aab95b12360ef018
+          node tests/agent-budget-capability-settlement-v1-model.mjs | tee "$RUNNER_TEMP/settlement.json"
+          node -e 'require("assert").deepStrictEqual(require(process.argv[1]),{"states":2768,"edges":3402,"terminal_states":752,"coverage":{"move_held":280,"move_spent":50,"revoke_claimed":400,"late_outcome":152,"reconcile_after_revoke":134,"stale_denial":204,"refund":148,"cancel":148,"settle":148},"witness":{"move_without_capacity":264,"restore_right_on_move":248,"dispatch_without_right":67,"refund_unknown":148,"retry_uncertain":148,"stale_reconcile":204,"wrong_receipt":296}})' "$RUNNER_TEMP/settlement.json"

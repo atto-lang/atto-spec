@@ -1,0 +1,23 @@
+name: Closed matcher reference proof
+on:
+  pull_request:
+    paths:
+      - 'language/custom-matcher-patterns-v1.md'
+      - 'tests/closed-matcher-predicate.smt2'
+      - '.github/workflows/closed-matcher-reference.yml'
+permissions:
+  contents: read
+jobs:
+  proof:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - run: sudo apt-get update && sudo apt-get install -y z3
+      - run: |
+          set -euo pipefail
+          z3 tests/closed-matcher-predicate.smt2 > actual.txt
+          printf 'unsat\nunsat\nunsat\nunsat\nunsat\nunsat\nsat\nsat\nsat\n' > expected.txt
+          diff -u expected.txt actual.txt

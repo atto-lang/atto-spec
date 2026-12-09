@@ -1,0 +1,35 @@
+name: Exact-head task publication reference models
+on:
+  pull_request:
+    paths:
+      - 'formal/check-task-*.mjs'
+      - 'language/typed-task-payload-sync-v1.md'
+      - '.github/workflows/task-publication-reference.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  task-models:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - name: Verify exact head and execute all five model suites
+        env:
+          EXPECTED_HEAD: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
+          test -z "$(git status --porcelain --untracked-files=all)"
+          git log -1 --format='SOURCE_HEAD_TREE %H %T'
+          node --version
+          for f in formal/check-task-capture-cancellation-placement-v1.mjs formal/check-task-cancellation-poll-epoch-v1.mjs formal/check-task-monotonic-poll-v1.mjs formal/check-task-shared-batch-publication-v1.mjs formal/check-task-prepared-dispatch-v1.mjs; do
+            test "$(git hash-object "$f")" = "$(git rev-parse "HEAD:$f")"
+            echo "MODEL_FILE=$f BLOB=$(git hash-object "$f")"
+            timeout 30s node "$f"
+          done
+          test -z "$(git status --porcelain --untracked-files=all)"
+          echo EXACT_TASK_REFERENCE_MODELS_PASS

@@ -1,6 +1,10 @@
+; ------------------------------------------------------------------
+; This file combines two independent trap-option-normalization v2 models.
+; The trailing (set-logic ALL) admits both sections; each set of
+; obligations is self-contained and its check-sat results are independent.
+(set-logic ALL) ; single logic admits both sections below
 ; Independent candidate contract, NOT production compiler verification.
 ; Result/Option shape and error IDs below are symbolic model discriminants, not ABI codes.
-(set-logic QF_BV)
 (declare-const shape (_ BitVec 2)) ; 0 wrap; 1 preserve; 2 normalize
 (declare-const opt-present Bool)
 (declare-const payload (_ BitVec 64))
@@ -174,3 +178,40 @@
 (assert (not can-publish))
 (check-sat)
 (pop)
+
+; Abstract guest values: opaque atoms and errors, arbitrary finite nesting.
+(declare-datatypes ((V 0)) (((Atom (atom-id Int)) (ErrValue (error-id Int) (error-code Int)) Missing (Present (present-value V)) (Ok (ok-value V)) (Err (err-value V)))))
+(declare-datatypes ((Outcome 0)) (((Returned (returned V)) (Thrown (thrown V)) (Terminal (terminal-kind Int) (terminal-value V)))))
+(define-fun normalize ((p Bool) (v V) (fresh Int)) V
+  (ite ((_ is Err) v) v
+    (let ((s (ite ((_ is Ok) v) (ok-value v) v)))
+      (ite (or p (and (not ((_ is Missing) s)) (not ((_ is Present) s))))
+        (ite ((_ is Ok) v) v (Ok s))
+        (ite ((_ is Missing) s) (Err (ErrValue fresh 131073)) (Ok (present-value s)))))))
+(define-fun trap ((p Bool) (o Outcome) (fresh Int)) Outcome
+  (ite ((_ is Returned) o) (Returned (normalize p (returned o) fresh))
+    (ite ((_ is Thrown) o) (Returned (Err (thrown o))) o)))
+(declare-const x V)
+(declare-const e V)
+(declare-const f Int)
+(declare-const g Int)
+(declare-const k Int)
+(declare-const p Bool)
+; Each UNSAT check denies an invariant for an arbitrary symbolic payload.
+(push) (assert (not (= (normalize false (Present x) f) (Ok x)))) (check-sat) (pop)
+(push) (assert (not (= (normalize false (Ok (Present x)) f) (Ok x)))) (check-sat) (pop)
+(push) (assert (not (= (normalize false Missing f) (Err (ErrValue f 131073))))) (check-sat) (pop)
+(push) (assert (not (= (normalize false (Ok Missing) f) (Err (ErrValue f 131073))))) (check-sat) (pop)
+(push) (assert (not (= (normalize true (Present x) f) (Ok (Present x))))) (check-sat) (pop)
+(push) (assert (not (= (normalize true Missing f) (Ok Missing)))) (check-sat) (pop)
+(push) (assert (not (= (normalize true (Ok x) f) (Ok x)))) (check-sat) (pop)
+(push) (assert (not (= (normalize p (Err e) f) (Err e)))) (check-sat) (pop)
+(push) (assert (not (= (normalize false (Present (Present x)) f) (Ok (Present x))))) (check-sat) (pop)
+(push) (assert (not (= (normalize false (Present (Err e)) f) (Ok (Err e))))) (check-sat) (pop)
+(push) (assert (not (= (trap p (Thrown e) f) (Returned (Err e))))) (check-sat) (pop)
+(push) (assert (not (= (trap p (Terminal k x) f) (Terminal k x)))) (check-sat) (pop)
+(push) (assert (distinct f g)) (assert (= (normalize false Missing f) (normalize false Missing g))) (check-sat) (pop)
+; SAT controls demonstrate that the obligations are not vacuous.
+(push) (assert (distinct (normalize false Missing f) (normalize true Missing f))) (check-sat) (pop)
+(push) (assert (distinct (normalize false (Present (Present x)) f) (Ok x))) (check-sat) (pop)
+(push) (assert (distinct (trap p (Terminal k x) f) (Returned (Err x)))) (check-sat) (pop)
