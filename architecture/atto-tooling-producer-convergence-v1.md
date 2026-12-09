@@ -74,3 +74,31 @@ This is compilation-local producer metadata, not a permanent declaration
 digest or a complete macro expansion tree. Macro definition/invocation
 lineage and hygienic automatic probe insertion remain unimplemented.
 Actual compiler execution is still required.
+
+### Source-context UUID projection and expansion lineage
+
+Use the proposed source identity profile in
+[core-source-identity-macros-v1.md](../language/core-source-identity-macros-v1.md)
+and the shared known-answer corpus in atto-common-source #246. Do not
+introduce a competing trace hash or confuse this UUID with the lexical
+scope ordinal, specialized function identity or distributed span ID.
+A forwarded expansion preserves the already-resolved invocation
+context; a generated child appends its canonical u32 child index.
+Coordinate trace UUIDs project that path, while routine and explicit
+labels deliberately exclude coordinates and expansion indices.
+Generic instantiation provenance remains separately recorded: the
+same semantic source site may have multiple instantiated artifact sites.
+
+Rust #932 adds a compiler-host projection candidate for the five trace
+domains with bounded immutable context and eight shared golden answers.
+It validates supplied strings, logical paths and nonzero coordinates,
+but does not authenticate the resolver or parse macro definitions or
+invocations. Its explicit-coordinate method presently requires a
+routine-bearing context; the complete outside-routine overload adapter
+is not implemented. The 128-child-depth and one-MiB preimage bounds
+are local implementation budgets. No guest macro runtime or new
+invocation syntax is added. The canonical invocation remains
+`expand! trace.gen_trace_id(...)` where the macro is statically resolved.
+Complete build-local collision/duplicate-label admission, parser
+snapshot binding, hygienic expansion, and typed UUID literal lowering
+remain required before macro qualification.
