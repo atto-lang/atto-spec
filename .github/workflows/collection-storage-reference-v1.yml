@@ -1,0 +1,30 @@
+name: Collection storage reference checks (host only)
+on:
+  pull_request:
+    paths:
+      - 'language/collection-storage-contract-v1.md'
+      - 'tests/collection-storage-reference-v1.mjs'
+      - 'tests/collection-relocation-reference-v1.mjs'
+      - 'tests/collection-relocation-v1.smt2'
+      - '.github/workflows/collection-storage-reference-v1.yml'
+permissions:
+  contents: read
+jobs:
+  reference-not-guest:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - name: Check exact head and run reference models
+        env:
+          EXPECTED: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -eu
+          test "$(git rev-parse HEAD)" = "$EXPECTED"
+          test -z "$(git status --porcelain)"
+          node tests/collection-storage-reference-v1.mjs
+          node tests/collection-relocation-reference-v1.mjs
+          echo "HOST_REFERENCE_ONLY; guest execution NOT_EXECUTED"
