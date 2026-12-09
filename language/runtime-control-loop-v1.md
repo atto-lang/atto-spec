@@ -8,6 +8,8 @@ and 27, [actor scheduler domains v1](actor-scheduler-domains-v1.md),
 [actor scheduling policy v1](actor-scheduling-policy-v1.md),
 [runtime threading mode v1](runtime-threading-mode-v1.md),
 [timers and sleep v1](timers-and-sleep-v1.md),
+[shared ownership and guards v1](shared-ownership-and-guards-v1.md),
+[mutex async leases v1](mutex-async-lease-and-suspension-v1.md),
 [mailman actor delivery v1](mailman-actor-delivery-v1.md),
 [control and actor unmanaged memory v1](control-and-actor-unmanaged-memory-v1.md),
 [runtime dispatch v1](../spec/runtime-realtime-dispatch-v1.md) and the
@@ -17,9 +19,9 @@ they disagreed, the accepted resolutions are in
 
 ## 1. The loop
 
-When guest code suspends (`await`, `select`, `sleep`, a parked channel or
-mailbox operation, `rt cooperate`), its logical stack is kept as actor-owned
-continuation state and its carrier thread goes back to the scheduler. The
+When a guest execution stops running across a suspension, transparent park,
+or cooperative handoff, its logical stack is retained as continuation state.
+For an actor invocation, that memory belongs to the actor incarnation. The
 carrier then runs the next runnable work in its scheduling domain:
 
 1. **CONTROL**: supervision notices, STOP, retire, cancellation.
@@ -41,6 +43,79 @@ so every guest code path must be assumed concurrently reachable. Data-race
 freedom comes from the type system (ownership, borrow checking, `Sendable`)
 and from sealed actor state with `critical-read`/`critical-write` loans, not
 from a single-threaded event loop.
+
+### 1.1 Suspension, parking and cooperation
+
+| Boundary | Caller effect | What makes the execution runnable |
+|---|---|---|
+| Explicit suspension at `await` or a blocking channel operation (`<<`, `>>`, `readch`, `writech`) | `susp`, `suspends`, `⧖`, or `∂`. The effect is transitive through direct-style calls. | The owning scheduler receives a completion, channel handoff, or cancellation. |
+| Transparent runtime parking in a stdio write | Ordinary functions may park when bounded stdout or stderr cannot accept their output. | The output path frees capacity and wakes the parked writer. |
+| Cooperative handoff at `rt cooperate`, a scheduler checkpoint, or a fairness boundary | The callable retains its declared effect. Each operation follows its context-specific scheduling contract. | The execution returns to the ready queue and competes for the next eligible dispatch. |
+| Generator `yield` | The generator declaration admits the yield. Other suspension operations in its body follow their own effect rules. | Yield delivers one item to the current pull and saves the frame. The next consumer demand can resume that frame. An outstanding async pull owns at most one demand credit. |
+
+The Atto `select` expression registers a selection and returns its Future
+without suspending the caller. `await select` can suspend on that Future.
+A selected operation and a resumed execution each have their own one-shot
+admission. See the [async and scheduling chapter](../spec/06-async-and-scheduling.md)
+and the [iterator and stream contract](iterator-stream-lazy-v1.md).
+
+Timers, TCP/UDP, HTTP, DNS, filesystem operations, actor and task lifecycle,
+mutexes and other synchronization, GPU completion, subprocesses, memory
+leases, subscriptions, supervision and signals can supply completions to
+`await` when the corresponding typed API is supported.
+
+Potential suspension during `spawn` admission, contended `critical`, async
+cleanup such as `defer await`, and joins at structured task-scope exit remain
+subject to the applicable effect, ownership and cleanup contracts. Debugger
+pauses, runtime coordination safepoints, quota waits and internal contention
+are candidate transparent parks. A generalized `yield` outside generators
+would need its own contract.
+
+#### Borrow checking and synchronization
+
+- The compiler proves ownership, aliasing and lifetime for guest data. An
+  exclusive value or a deeply frozen shared value needs no application data
+  lock. Runtime queues, timer and I/O registrations, claims and shared arena
+  metadata still need synchronization wherever host threads can reach them.
+  Start with short per-domain mutexes or acquire/release atomics. Release
+  internal mutexes before executing guest code or callbacks, waiting in the
+  poller, or parking a carrier. Publish a fully initialized frame before
+  signaling, then acquire its publication before dispatch.
+- Derive `Send` (ownership may move to an eligible carrier) and `Sync`
+  (shared access is thread-safe) from resolved types and trusted intrinsics.
+  Domain admission remains separate. `Arc<T>` controls shared lifetime.
+  Concurrent mutation requires an admitted `Atomic<T>` operation with
+  specified memory ordering or a checked `Mutex<T>` / `RwLock<T>` guard.
+  An actor or tenant boundary grants no additional access to guarded data.
+- On contended acquisition, enqueue a generation-checked waiter and park the
+  continuation before the guard starts. Handoff publishes an eligible wake.
+  The resumed execution must claim the grant before borrowing the protected
+  value. Cancellation may remove a waiter or revoke an unclaimed grant.
+  A claimed guard remains exclusive through lexical cleanup or physical
+  retirement, even after STOP. A read guard continues to exclude writers
+  through the same boundary.
+- A held guard may not cross `await`, generator `yield`, cooperation, or
+  transparent parking such as a capacity wait in stdio. The compiler applies
+  this check to transitive effects even for ordinary functions without
+  `susp`. A checkpoint inside a bounded guarded region can observe
+  cancellation or fuel exhaustion and unwind safely, or defer a soft
+  handoff until guard exit. The saved frame carries no live guarded borrow.
+- Single-threaded debug mode enforces the same ownership and guard checks.
+  A Wasm target whose guest memories are Worker-local may rely on that
+  confinement for private guest state. Sharing across Workers requires
+  an admitted shared-memory implementation. Lock elision requires the
+  independent proof in the mutex contract.
+
+#### Proposed trace reasons
+
+Record the boundary and the wait reason independently from the execution
+state. Useful reason families include Future completion, channel read,
+channel write, select, generator demand, timer, I/O completion, lifecycle
+join, synchronization, stdout backpressure, stderr backpressure, cooperation
+and preemption. A ready execution waiting for a carrier is distinct from a
+parked execution waiting for its wake source. These trace reasons are a shared
+telemetry target for the profiler, debugger, index and coverage tools. A
+backend's support must come from its own executed evidence.
 
 ## 2. Two drive modes, one state machine
 
@@ -67,6 +142,7 @@ messages (atto-source.java#1800).
 | child failure, terminal or escalation notice | runtime-published, authenticated `Failure` on the immediate supervisor's **reserved CONTROL lane**, after the child's terminal cleanup | CONTROL |
 | timer expiry | the scheduler's own timer wheel → wake | TIMERS → WAKE |
 | socket/file/pipe readiness or completion | the domain's poller (epoll, kqueue, IOCP, NIO Selector) → wake | WAKE |
+| channel handoff or generator demand | the owning wait registration → wake of the saved continuation | WAKE |
 | Task step, `rt cooperate` re-dispatch | the scheduler run queue | EXECUTION |
 
 **Actor-to-supervisor traffic is not NIO.** NIO means kernel readiness or
