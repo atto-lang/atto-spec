@@ -29,3 +29,7 @@ test('exact-empty placement normalization', async () => {
 test('ordered placement evaluation and failure-atomic publication', async () => {
   await import('../formal/check-placement-option-publication-v1.mjs');
 });
+
+test('nominal placement typing and target separation', async () => {
+  await import('../formal/check-placement-nominal-typing-v1.mjs');
+});
