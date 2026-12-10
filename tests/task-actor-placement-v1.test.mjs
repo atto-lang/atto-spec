@@ -25,3 +25,7 @@ test('placement plan freshness and live ceiling revalidation', async () => {
 test('exact-empty placement normalization', async () => {
   await import('../formal/check-empty-placement-normalization-v1.mjs');
 });
+
+test('ordered placement evaluation and failure-atomic publication', async () => {
+  await import('../formal/check-placement-option-publication-v1.mjs');
+});
