@@ -21,3 +21,7 @@ test('placement policy ceiling monotonicity and denial controls', async () => {
 test('placement plan freshness and live ceiling revalidation', async () => {
   await import('../formal/check-placement-plan-freshness-v1.mjs');
 });
+
+test('exact-empty placement normalization', async () => {
+  await import('../formal/check-empty-placement-normalization-v1.mjs');
+});
