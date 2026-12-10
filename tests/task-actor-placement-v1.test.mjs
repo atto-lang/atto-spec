@@ -13,3 +13,7 @@ test('placement lifecycle and retirement model', async () => {
 test('placement snapshot publication coherence model', async () => {
   await import('../formal/check-placement-snapshot-publication-v1.mjs');
 });
+
+test('placement policy ceiling monotonicity and denial controls', async () => {
+  await import('../formal/check-placement-policy-ceilings-v1.mjs');
+});
