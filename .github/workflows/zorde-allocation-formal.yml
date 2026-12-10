@@ -1,0 +1,46 @@
+name: Zorde allocation abstract formal checks
+on:
+  pull_request:
+    paths:
+      - 'conformance/zorde-unbounded-accounting.smt2'
+      - 'conformance/zorde-u64-accounting.smt2'
+      - 'conformance/zorde-multi-allocation-reference.mjs'
+      - '.github/workflows/zorde-allocation-formal.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  abstract-models:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - name: Verify identity and execute allocation models
+        shell: bash
+        env:
+          EXPECTED: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$EXPECTED"
+          git rev-parse 'HEAD^{tree}'
+          git hash-object conformance/zorde-unbounded-accounting.smt2 conformance/zorde-multi-allocation-reference.mjs
+          if ! command -v z3 >/dev/null; then
+            sudo apt-get update
+            sudo apt-get install -y z3
+          fi
+          z3 --version
+          output="$(mktemp)"
+          trap 'rm -f "$output"' EXIT
+          timeout 60 z3 -smt2 conformance/zorde-unbounded-accounting.smt2 | tee "$output"
+          diff -u <(printf '%s\n' unsat unsat unsat unsat unsat sat sat sat sat) <(grep -xE 'sat|unsat|unknown' "$output")
+          if grep -Eiq '^\(error|^error|^unsupported' "$output"; then exit 1; fi
+          git hash-object conformance/zorde-u64-accounting.smt2
+          timeout 60 z3 -smt2 conformance/zorde-u64-accounting.smt2 | tee "$output"
+          diff -u <(printf '%s\n' unsat unsat unsat unsat unsat sat sat sat) <(grep -xE 'sat|unsat|unknown' "$output")
+          if grep -Eiq '^\(error|^error|^unsupported' "$output"; then exit 1; fi
+          node --version
+          node conformance/zorde-multi-allocation-reference.mjs
+          git diff --exit-code HEAD --

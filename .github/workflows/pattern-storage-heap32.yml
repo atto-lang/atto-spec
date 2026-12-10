@@ -1,0 +1,42 @@
+name: Pattern compact storage arithmetic (HOST ONLY)
+on:
+  pull_request:
+    paths:
+      - 'tests/pattern-storage-heap32.smt2'
+      - 'tests/cache-line-layout-v1.smt2'
+      - 'language/pattern-storage-heap32-v1.md'
+      - '.github/workflows/pattern-storage-heap32.yml'
+permissions:
+  contents: read
+jobs:
+  proof:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - name: Verify exact checkout and proof blob
+        env:
+          EXPECTED: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$EXPECTED"
+          test "$(git hash-object tests/pattern-storage-heap32.smt2)" = 05f994849fa8289a11beb0733709625a6118940f
+          git log -1 --format='%H %T'
+      - name: Execute mathematical storage obligations
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y z3
+          z3 -version
+          z3 tests/pattern-storage-heap32.smt2 > /tmp/storage.actual
+          cat /tmp/storage.actual
+          printf 'unsat\nunsat\nunsat\nunsat\nunsat\nunsat\nunsat\nsat\nsat\nsat\nsat\n' > /tmp/storage.expected
+          diff -u /tmp/storage.expected /tmp/storage.actual
+          test "$(git hash-object tests/cache-line-layout-v1.smt2)" = b1a06f0d37bd16291036b313d0e5e6f7ecbf9770
+          z3 tests/cache-line-layout-v1.smt2 > /tmp/cache-layout.actual
+          cat /tmp/cache-layout.actual
+          printf 'unsat\nunsat\nunsat\nunsat\nunsat\nsat\nsat\nsat\n' > /tmp/cache-layout.expected
+          diff -u /tmp/cache-layout.expected /tmp/cache-layout.actual
