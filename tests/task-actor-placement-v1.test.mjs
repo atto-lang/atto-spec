@@ -1,0 +1,11 @@
+import test from 'node:test';
+
+// Import the independently executable models: each throws on a violated invariant.
+// These are bounded reference checks, not guest/runtime qualification.
+test('placement admission and snapshot model', async () => {
+  await import('../formal/check-task-actor-with-placement-v1.mjs');
+});
+
+test('placement lifecycle and retirement model', async () => {
+  await import('../formal/check-task-actor-placement-lifecycle-v1.mjs');
+});
