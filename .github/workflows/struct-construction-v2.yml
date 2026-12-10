@@ -10,6 +10,7 @@ on:
       - 'tests/struct-construction-argument-atomicity.test.mjs'
       - 'formal/struct-construction-v2.smt2'
       - 'formal/struct-overload-selection-v2.smt2'
+      - 'formal/struct-delegation-rank-v2.smt2'
       - '.github/workflows/struct-construction-v2.yml'
 permissions:
   contents: read
@@ -42,5 +43,8 @@ jobs:
           z3 formal/struct-overload-selection-v2.smt2 > /tmp/struct-overload-results
           printf '%s\n' unsat unsat unsat unsat unsat unsat sat sat sat sat sat > /tmp/struct-overload-expected
           diff -u /tmp/struct-overload-expected /tmp/struct-overload-results
+          z3 formal/struct-delegation-rank-v2.smt2 > /tmp/struct-delegation-results
+          printf '%s\n' unsat unsat unsat unsat unsat unsat unsat unsat sat sat sat sat sat > /tmp/struct-delegation-expected
+          diff -u /tmp/struct-delegation-expected /tmp/struct-delegation-results
       - name: Evidence boundary
         run: echo 'HOST_MODEL and SMT_ABSTRACT only; no compiler refinement or guest parity.'
