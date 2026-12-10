@@ -15,6 +15,7 @@ on:
       - 'formal/struct-delegation-graph-equivalence.smt2'
       - 'formal/struct-delegation-snapshot.smt2'
       - 'formal/struct-delegation-reindex.smt2'
+      - 'formal/struct-delegation-slot-budget.smt2'
       - '.github/workflows/struct-construction-v2.yml'
 permissions:
   contents: read
@@ -62,5 +63,8 @@ jobs:
           z3 formal/struct-delegation-reindex.smt2 > /tmp/struct-reindex-results
           printf '%s\n' unsat unsat sat sat > /tmp/struct-reindex-expected
           diff -u /tmp/struct-reindex-expected /tmp/struct-reindex-results
+          z3 formal/struct-delegation-slot-budget.smt2 > /tmp/struct-budget-results
+          printf '%s\n' unsat unsat unsat unsat sat sat > /tmp/struct-budget-expected
+          diff -u /tmp/struct-budget-expected /tmp/struct-budget-results
       - name: Evidence boundary
         run: echo 'HOST_MODEL and SMT_ABSTRACT only; no compiler refinement or guest parity.'
