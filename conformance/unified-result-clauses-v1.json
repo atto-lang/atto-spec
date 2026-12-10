@@ -446,6 +446,78 @@
       "source": "const f = int • (int x) -> x;",
       "kind": "reject",
       "expect": "mandatory pipe head"
+    },
+    {
+      "id": "cast-boundary-scalar-callable",
+      "source": "const f = <int> (|int x| -> x * 2);",
+      "kind": "proposal",
+      "expect": "if cast admitted: parse cast of whole callable, reject incompatible scalar target; never accept as lambda return declaration"
+    },
+    {
+      "id": "cast-boundary-signature",
+      "source": "const f = <(int) => int> (|int x| -> x * 2);",
+      "kind": "proposal",
+      "expect": "if admitted: callable target, f(21)=42; no result annotation on operand"
+    },
+    {
+      "id": "cast-boundary-fnc-dot",
+      "source": "const f = <Fnc<int,(int).>> (|int x| -> x * 2);",
+      "kind": "proposal",
+      "expect": "proposed return-first alias; dot grammar and canonicalization require independent decision"
+    },
+    {
+      "id": "cast-boundary-fnc-no-dot",
+      "source": "const f = <Fnc<int,(int)>> (|int x| -> x * 2);",
+      "kind": "proposal",
+      "expect": "proposed return-first alias; must not change existing generic order"
+    },
+    {
+      "id": "cast-boundary-nullary",
+      "source": "const f = <() => int> (|| -> 42);",
+      "kind": "proposal",
+      "expect": "if admitted: zero-arity callable target; evaluate f()=42"
+    },
+    {
+      "id": "cast-boundary-multi",
+      "source": "const f = <(int, int) => int> (|int x, int y| -> x + y);",
+      "kind": "proposal",
+      "expect": "if admitted: two-arity callable target; f(20,22)=42"
+    },
+    {
+      "id": "cast-boundary-arity-mismatch",
+      "source": "const f = <(int,int) => int> (|int x| -> x);",
+      "kind": "proposal",
+      "expect": "if admitted: reject arity mismatch without adapter"
+    },
+    {
+      "id": "cast-boundary-result-mismatch",
+      "source": "const f = <(int) => string> (|int x| -> x);",
+      "kind": "proposal",
+      "expect": "if admitted: reject incompatible result unless an independently specified conversion applies"
+    },
+    {
+      "id": "cast-boundary-parameter-mismatch",
+      "source": "const f = <(string) => int> (|int x| -> x);",
+      "kind": "proposal",
+      "expect": "if admitted: reject incompatible parameter contract"
+    },
+    {
+      "id": "cast-boundary-own-result",
+      "source": "const f = <(int) => int> (<int> |int x| -> x * 2);",
+      "kind": "proposal",
+      "expect": "if admitted: two distinct AST nodes, not duplicate result clause"
+    },
+    {
+      "id": "cast-boundary-return-callable",
+      "source": "const f = <(int) => int> |int x| -> |int y| -> x + y;",
+      "kind": "proposal",
+      "expect": "proposed boundary witness: leading pipe means outer result callable; f(20)(22)=42"
+    },
+    {
+      "id": "cast-boundary-evaluate-once",
+      "source": "const f = <(int) => int> (factory());",
+      "kind": "proposal",
+      "expect": "if admitted: operand evaluated once; fixture returns compatible callable; preserve ownership/effects"
     }
   ]
 }
