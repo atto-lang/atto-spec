@@ -9,3 +9,7 @@ test('placement admission and snapshot model', async () => {
 test('placement lifecycle and retirement model', async () => {
   await import('../formal/check-task-actor-placement-lifecycle-v1.mjs');
 });
+
+test('placement snapshot publication coherence model', async () => {
+  await import('../formal/check-placement-snapshot-publication-v1.mjs');
+});
