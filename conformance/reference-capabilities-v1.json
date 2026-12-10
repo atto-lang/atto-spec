@@ -162,6 +162,31 @@
       "id": "RL-010",
       "scenario": "remote capability used with stale epoch or wrong tenant",
       "expect": "REJECT"
+    },
+    {
+      "id": "RL-011",
+      "scenario": "scope closes with unclaimed reservation; trusted supervisor abandons before launch",
+      "expect": "ACCEPT"
+    },
+    {
+      "id": "RL-012",
+      "scenario": "abandon a launch-claimed reservation without trusted launch-failure or join receipt",
+      "expect": "REJECT"
+    },
+    {
+      "id": "RL-013",
+      "scenario": "release physical pin with unresolved launch claim",
+      "expect": "REJECT"
+    },
+    {
+      "id": "RL-014",
+      "scenario": "record actual successful launch after scope closure for a claim made before closure; retain pin",
+      "expect": "ACCEPT"
+    },
+    {
+      "id": "RL-015",
+      "scenario": "make a new launch claim after scope closure",
+      "expect": "REJECT"
     }
   ],
   "graph_and_lifetime_cases": [
@@ -379,7 +404,7 @@
   "strict_profile_evidence": {
     "note": "Proposed shared targets. Host MIR diagnostics are not yet ratified source diagnostic strings. No parser or backend certification. A backend without this capability profile must reject before emission; unsupported is not a parity pass.",
     "borrow_checker_pr": 99,
-    "host_mir_head": "18792ab4629c918067d75ad7a2a5120cf7cdb109",
+    "host_mir_head": "b1985a88c4ab096bc03093edf8e5393ac89a31d0",
     "backend_status": {
       "java": "NOT_VERIFIED",
       "rs": "NOT_VERIFIED",
@@ -397,10 +422,14 @@
       "head": "535dbfc263e38e8d9a050643e60f65a300b71ccc",
       "scope": "closed source witness checks direct scalar field snapshots of explicitly constructed source classes against nominal index, declared type and eight-byte browser ABI slot offset; rejects active owner call operands",
       "host_smt": "owner site 2 UNSAT + 2 SAT controls; abstract equality assumes declaration-slot mapping",
-      "rust_execution": "NOT_EXECUTED",
+      "rust_execution": "FOCUSED_TESTS_PASSED_FULL_REGRESSION_FAILED",
       "guest_parity": "NOT_VERIFIED",
       "host_kind_model_cases": 1889568,
-      "limitation": "Same parser implementation; class order and browser slot ABI assumed; not independently authenticated emitted bytecode or runtime allocation, arbitrary graphs or external calls."
+      "limitation": "Original-source diagnostic and lowered specialization compatibility diagnostic must not be conflated. Same parser; no independent lowering or emission proof.",
+      "focused_run": 47984243260,
+      "failed_run": 47984245218,
+      "latest_followup_head": "6925dfee5d2fc300132870f9b9d99a6ae94a3238",
+      "latest_followup_execution": "NOT_EXECUTED"
     },
     "capture_shadowing": {
       "repository": "atto-lang/atto-source.rs",
@@ -409,6 +438,25 @@
       "scope": "conservative flat capture profile rejects ambiguous outer names, nested shadowing, unmodelled pattern/cleanup/telemetry binders and suspending lambda parameter shadows",
       "rust_execution": "NOT_EXECUTED",
       "guest_parity": "NOT_VERIFIED"
+    },
+    "host_mir_receipt": {
+      "scope": "host-only typed MIR and graph model",
+      "workflows": 9,
+      "native_run": 47976243129,
+      "review": "PENDING"
+    },
+    "scope_launch": {
+      "repo": "atto-lang/atto-common-source",
+      "pr": 290,
+      "head": "aef339de647a9e4426ae78f12a5da2bf4c7b907d",
+      "run": 47986144834,
+      "states": 1297,
+      "attempts": 31128,
+      "accepted": 3711,
+      "rejected": 27417,
+      "host_execution": "PASS",
+      "guest_parity": "NOT_VERIFIED",
+      "limitation": "Bounded abstract model assumes trusted launch-failure and join witnesses."
     }
   }
 }
