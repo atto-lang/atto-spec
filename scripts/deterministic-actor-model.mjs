@@ -151,7 +151,9 @@ function execute(s, choice) {
       }
       case 'transfer': {
         demand(s.actors[op.from] && s.actors[op.to], 'unknown transfer actor');
-        demand(s.owners[op.asset]===op.from, 'ownership transfer without authority');
+        // Root tasks are trusted harness commands; actor handlers must own the asset.
+        demand((t.actor === null || t.actor === op.from) && Object.hasOwn(s.owners,op.asset) &&
+          s.owners[op.asset]===op.from, 'ownership transfer without authority');
         s.owners[op.asset]=op.to;break;
       }
       case 'load': demand(Object.hasOwn(s.shared,op.key),'unknown shared key');t.locals[op.as]=s.shared[op.key];break;
@@ -240,5 +242,5 @@ export function explore(scenario,{seed=1,maxSchedules=128,maxSteps=MAX_STEPS}={}
       }
     }
   }
-  return {schema:SCHEMA,evidence:'REFERENCE_MODEL_ONLY_NOT_GUEST_EXECUTION',explored:traces.length,exhausted:!truncated&&pending.length===0,traces};
+  return {schema:SCHEMA,evidence:'REFERENCE_MODEL_ONLY_NOT_GUEST_EXECUTION',explored:traces.length,exhausted:!truncated&&pending.length===0,frontier_pruned:truncated,traces};
 }

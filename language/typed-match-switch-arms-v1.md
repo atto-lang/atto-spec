@@ -15,9 +15,9 @@ switch_stmt    = [ "do" ], "switch", [ "<", type_ref, ">" ], subject, "over", { 
 legacy_switch_stmt = "switch", subject, { switch_arm | switch_default }, "end" ;
 ```
 
-For `switch`, **`case Pattern` is canonical**; untyped legacy statement `switch subject case P -> { ... } end` without `over` is retained for Java compatibility. Typed `switch<T>` requires `over` so its result type cannot be parsed ambiguously.  `on Pattern` remains an accepted compatibility spelling. `default`, `case _` and `on _` denote the wildcard arm. `match` keeps `on Pattern` as its canonical spelling. Neither statement-form `switch` nor `return switch` has C-style implicit fallthrough. An explicit `break` does not substitute for a value-producing arm; every selected arm must return/yield its checked result or definitely diverge.
+For `switch`, **`case Pattern` is canonical**; untyped legacy statement `switch subject case P -> { ... } end` without `over` is retained for Java compatibility. Typed `switch<T>` requires `over` so its result type cannot be parsed ambiguously.  `on Pattern` remains an accepted compatibility spelling. `default`, `case _` and `on _` denote the wildcard arm of switch. `match` uses `on Pattern` and `on _`; do not accept switch-style `default` in canonical match. Preserve the later explicitly approved direct `is` type-test arm spelling. Neither statement-form `switch` nor `return switch` has C-style implicit fallthrough. An explicit `break` does not substitute for a value-producing arm; every selected arm must return/yield its checked result or definitely diverge.
 
-The `:` **after the completed pattern/guard** and before the *arm* `->` annotates the **arm's produced value**, never the matched payload, binder type, or thrown error. A `:` inside `{ field: pattern }`, an argument, or a nested type does not terminate the pattern. Parsing is grammar-aware, not a search for the nearest colon. The arrow is `->`, never `=>`. `on _` is canonical; existing `default` variants remain accepted where already supported.
+The `:` **after the completed pattern/guard** and before the *arm* `->` annotates the **arm's produced value**, never the matched payload, binder type, or thrown error. A `:` inside `{ field: pattern }`, an argument, or a nested type does not terminate the pattern. Parsing is grammar-aware, not a search for the nearest colon. The arrow is `->`, never `=>`. `on _` is canonical for match; `default` belongs to switch.
 
 Examples:
 
@@ -81,7 +81,7 @@ A compiler must preserve match's single-evaluation, source-order, scope, exhaust
 
 1. A value-producing `match<T>`/`switch<T>` has exactly the result type `T`; every *value-yielding* arm must be compatible with `T` using existing explicit conversion rules (no implicit number, Option, Result, or Future flattening).
 2. `on P : U -> e` independently demands that the arm **yield** `U`. When enclosed by `match<T>`, check both constraints and reject incompatible `U` versus `T` even when the arm is unreachable at runtime. Unannotated arms infer their yielded type from the expected match type or their expression.
-3. Ordinary `{ return e; }` exits the **lexically enclosing callable**, not the match expression: the return statement is checked against the callable return type, and its control-flow type is bottom (`Never`). Thus a diverging arm is compatible with any match-result type, but its declared `: U` does **not** change the return type of `e`. A block not proven to yield or diverge is rejected for a value match. A `throw` may also diverge according to the error-effect contract; `raise` and `panic` never turn into ordinary values.
+3. In a **value** `match` or `switch`, a braced arm's `return e;` (or `^ e;`) supplies the construct result, checked against the arm annotation and common result type, not the enclosing callable. Only an outer `return match ... end;` / `return switch ... end;` returns that result to the enclosing callable. A block not proven to produce a value or definitely diverge is rejected for a non-void value construct. A `throw` may diverge according to the error-effect contract; `raise` and `panic` never turn into ordinary values. All procedural forms use callable returns in ordinary callable bodies, per the December 1 amendment below.
 4. A `return` **inside `task { ... }`** exits only the task. `task { return e; }` yields `Future<T>` for a task result `T`; `await task { return e; }` yields `T` and requires a `susp`/`suspends` context. The arm annotation applies *after* `await`. `on P : int -> task { return 42; }` is a type error; `on P : Future<int> -> task { return 42; }` is permitted.
 5. Every `await` must honor cancellation, scheduler cooperation, borrow/move safety and suspension effects. Task failures retain the established throw/raise/panic/error behavior; annotation never traps, swallows, unwraps or converts failures.
 6. Evaluate the scrutinee exactly once; test arms in source order; run guards only after patterns bind; run the chosen arm exactly once. Enforce exhaustiveness, duplicate/unreachable-pattern diagnostics, and arm-local binding lifetimes. A type annotation changes no dispatch behavior.
@@ -154,10 +154,10 @@ a block arm may be followed immediately by the next arm or by a comma.
 **Control flow:** `^` is a statement-position alias for `return` and
 must enter the same parser, type checker, effect checker, and code-generation
 path. Each direct expression arm is lowered as a value returned by the
-enclosing callable. In `{ return e; }`, the inner return exits the nearest
-lexical callable and produces `Never` at the match arm level; it does not
-return from a nested match block. A block lacking both a produced value and
-a proven exit is illegal in a value match.
+enclosing callable. In `{ return e; }`, the inner return supplies the match result at its typed
+join. The outer return subsequently exits the callable. A block lacking
+both a produced value and a proven divergent exit is illegal in a value
+match. An assigned-value test must distinguish this from a premature callable return.
 
 **Pattern binding and guards:** `on n` introduces an arm-local immutable
 binder with the scrutinee type. Evaluate the subject exactly once; attempt
@@ -222,7 +222,7 @@ pub susp fnc main(): int {
         on Err(error) when error != "E3" : int -> 0,
         on Ok(value) when value > 5 : int ->
             await task { return value + 1; },
-        default : int -> 10,
+        on _ : int -> 10,
     end;
 }
 ```
@@ -248,3 +248,7 @@ callable/lambda argument binder `|x| -> expression`, the
 share lexical scoping principles, but are not interchangeable
 syntax; a backend that has not implemented them must reject
 rather than silently desugar to an untyped global.
+
+## December 1 return-mode reconciliation (target; issue #433)
+
+The owner approved uniform procedural callable-return semantics in the follow-up to issue #433. This supersedes the November 23 void-arm-local policy for do match and do select; do switch retains its callable-return rule. Preserve migration evidence, and do not silently reinterpret old sources that relied on arm-local void exits. See [dispatch return targets v1](dispatch-return-targets-v1.md). The November 27 chapter 06 Future-first select contract is independent: bare select returns Future<T>, await select returns T; nb select in value position is rejected, and explicit select<T> is separately gated. No implicit Future flattening. No fresh compiler execution is claimed.

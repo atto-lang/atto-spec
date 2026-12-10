@@ -306,7 +306,7 @@ namespace_decl  = "use", "namespace", identifier, { ".", identifier }, ";"
                 | "use", "folder", "namespace", ";" ;
 ```
 
-The [namespace modes v2 amendment](namespace-modes-v2.md) governs this grammar in the new profile. Omission, explicit default and file mode identify the current source file; named and folder modes are distinct opt-in shared scopes. Folder mode derives the complete logical parent path, not the leaf/suffix name. Explicit numeric default(N) keeps the existing bounded suffix-derived named identity; only the previous bare-default folder-derived meaning is legacy-profile only.
+The [namespace modes v2 amendment](namespace-modes-v2.md) governs this grammar in the new profile. Omission and file mode identify the current source file; bare default is the package-root named scope ([v3](package-manifests-and-namespace-scopes-v3.md)); named and folder modes are distinct opt-in shared scopes. Folder mode derives the complete logical parent path, not the leaf/suffix name. Explicit numeric default(N) keeps the existing bounded suffix-derived named identity; only the previous bare-default folder-derived meaning is legacy-profile only.
 
 Valid:
 
