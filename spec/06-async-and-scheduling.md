@@ -21,7 +21,11 @@ let Task<int> work = nb {
 val result = await work
 ```
 
-`do nb { ... }` explicitly discards a Task handle but not its supervision obligation. A Task has a structured parent, may be cancelled, and must not capture mutable actor state or escaping stack borrows. `await task` joins its result; a Task is not an actor and has no default mailbox.
+Inside an `nb { }` block, `return` completes **the Task**, not the enclosing callable, and postfix `?` likewise exits the Task body ([chapter 02](02-types-and-patterns.md)).
+
+`do nb { ... }` explicitly discards a Task handle but not its supervision obligation. A Task has a structured parent, may be cancelled, and must not capture mutable actor state or escaping stack borrows. `await task` joins its result and consumes the handle ([chapter 04](04-ownership-and-memory.md)); a Task is not an actor and has no default mailbox.
+
+For a detached `do nb` Task (TARGET, S-51): its parent scope MUST NOT complete (and an actor turn's owned resources MUST NOT retire) until the detached Task has settled or been cancelled and fenced. An unhandled throw, raise or panic in a detached Task is delivered to the parent scope as that scope's own failure, under the same precedence as [chapter 07](07-errors-and-failure.md). It is never silently dropped, and it is never turned into success because nobody kept the handle.
 
 ## TaskFuture and inline task target
 
@@ -199,6 +203,168 @@ return/defer and actor STOP races, native AOT and formatter round-trip proof.
 Backends without checked lowering must reject unsupported forms before code
 emission. Host runtime tests alone do not establish source parity.
 
+### Dynamic selection plans (TARGET, proposed hardening)
+
+| Form | Proposed result and control boundary |
+| --- | --- |
+| `select [policy] from plan` | Future<R>; returns without logically suspending the caller |
+| `await select [policy] from plan` | R; ordinary cooperative await |
+| `nb select [policy] from plan` | Proposed rejection, consistent with the later static value-form decision; no alias |
+| `try select [policy] from plan` | Option<R>; immediate probe; no pending waiters on a miss |
+
+R is the selection result, not the payload of an arbitrarily chosen
+channel. Preserve the existing ordinal result for immutable plans; a
+keyed dynamic plan needs a typed result with stable key, ordinal within
+the captured snapshot and structural version. Exact public type names
+and generic arguments for heterogeneous payloads remain a separate
+decision. Do not silently unwrap or flatten Option or Future values
+when migrating old source; reject incompatible bindings. The target
+table is not a claim of backend implementation. Empty-plan, all-closed
+and default-only outcomes must receive common explicit diagnostics or
+result contracts before cross-backend promotion; never spin on an
+impossible selection.
+
+**Plan vs invocation.** A reusable plan owns inert case descriptors,
+not live registrations, a winner, a continuation or a cancellation
+token. Evaluate and validate operands once per construction or mutation.
+Snapshot ordered keys and descriptors at selection invocation; replacing
+or deleting a key cannot retarget a pending selection. Copy input
+containers without retaining mutable aliases; retained keys must have
+stable immutable value identity. Validate ownership, domain and
+capability constraints before any effectful arm commits, including
+after a channel changes capability. Failed mutations cannot change
+keys, descriptors, version or cursor. A successful structural mutation
+publishes one new version without wraparound. Bound plan size and
+pending registrations independently, including retained snapshots.
+
+**Arbitration.** All cases compete for one commit in the authoritative
+channel/Future coordinator. A successful read or write is irrevocable;
+losers must not consume, enqueue or transfer ownership. Duplicate
+channel/Future cases cannot create multiple commits. FAIR credit is
+generation-local and advances only on committed non-default winners;
+an immediate miss, failure before commit, default or cancellation
+before commit does not advance it. Same-generation concurrent
+selections observe authoritative FAIR state at arbitration, not a
+private stale creation-time cursor. A late old-generation winner
+cannot overwrite the newer generation's cursor. FIRST preserves
+captured order, RANDOM uses the backend's admitted random policy.
+
+**Lifetime and effects.** Registration and cleanup are bounded by the
+owning task/actor/tenant. Stop, cancellation and generation retirement
+revoke losing waiters exactly once, prevent stale guest callbacks and release logical quotas at the
+appropriate settlement boundary; physical debt remains charged until
+actual retirement. Cancellation after commit cannot roll back
+the committed channel operation. Retained descriptors cannot capture
+lexical borrows or unrepeatable move-only write payloads; no implicit
+cross-domain transfer of a plan or captured capability. Do not cancel
+a shared Future producer merely because its select listener lost.
+An unawaited Future requires tracked ownership; no detached discard.
+Static value select already registers eagerly at evaluation. Dynamic
+plans propose the same eager registration boundary, subject to explicit
+review of the dynamic extension. Repeated-await semantics for affine
+results remain unresolved; no choice may change the invocation snapshot
+or allow double commitment. No OS-thread parking or guest execution on
+producer/reactor threads.
+
+**Optimization.** Reuse immutable versioned descriptors and proven
+loop-invariant expressions; never reuse live waiters or completion
+authority across invocations. Measure allocations, retained bytes,
+registration latency and fairness on actual guest runs. Layout choices
+(AoS, SoA, slabs) are not observable language ABI. Cache invalidation
+must respect actor/tenant generation and hot reload.
+
+A cache may own one descriptor reference for the current generation and
+share that immutable descriptor block across arbitrarily many independently
+admitted invocations. Structural mutation invalidates the cache, not any
+in-flight reference; retired generations retain independent FAIR state.
+Release the generation and descriptor storage only after its final owner
+retires. No recycled storage address is a valid completion identity: retain
+an invocation-specific non-reusable token or checked generation until late
+callbacks cannot observe recycled state. Quota accounting counts pending
+invocations even when they share one descriptor block. Admission failure
+must not consume data, increment pending accounting or change FAIR credit.
+A normal winner, cancellation, timeout, actor STOP and failed registration
+must converge on one retirement transition. Cancellation and commit compete
+at the same linearization boundary; only the winning transition may release
+its resources. Benchmark cache hits separately from mutation, and measure
+whole-runtime task/Future/result allocations separately from descriptor
+allocation. A zero-copy descriptor path is not a zero-allocation runtime
+claim.
+
+**Promotion gate.** Require compiled guest positive and negative
+fixtures for list/map construction, stable keys under replace/remove,
+same/old-generation overlapping FAIR operations, duplicate cases,
+rendezvous, cancellation before/after commit, close/drain, dropped
+Future, stale actor generation, quota rollback, capability changes
+and no implicit await. Check exact source head/tree, actual executed
+compiler and guest steps, native AOT where applicable, and independent
+review. Unsupported variants fail closed before code emission; a
+host-only model or zero-step CI does not certify guest behavior.
+
+### Typed and counted selection (PROPOSED)
+
+Explicit `select<T>` checks each reachable value arm against the result
+parameter T, not a channel payload or Future wrapper. Exactly one type
+argument, ordinary nested generic parsing, no implicit unwrap or flattening.
+The later static-select rules above take precedence: no `nb select` value
+alias, and a bare Future-producing selection has nonsuspending value arms.
+Counted selection and optional continuous selection remain separate targets
+in [counted select v1](../language/counted-select-v1.md); an exact finite
+count returns `Future<Array<T>>`, not a scalar even when the count is one.
+
+### Callable await, channels and actor boundaries (TARGET)
+
+```atto
+const int v = await || -> 33;
+const fnc work = await ch.receive();
+const fnc other = << ch;
+const fnc third << ch;
+```
+
+Awaiting a zero-argument callable invokes it once and yields its result;
+receiving a callable does not invoke it. These three receive spellings
+denote the same operation (independent reads if all are executed).
+Require equivalent types, checked outcomes, suspension effects,
+cancellation and ownership. A plain integer is not made awaitable by
+this rule; callable argument binding and returned-Future flattening need
+explicit type rules.
+
+Ordinary channels may carry transfer-safe callable values; discourage
+with a suppressible lint, not a blanket prohibition. Reject unsafe
+captures. Actor mailbox channels and any cross-actor channel transport
+must reject callable payloads transitively, including erased, boxed,
+nested and bound method values. Ownership transfer cannot waive this
+restriction. Runtime boundary checks must fail closed when static
+information is unavailable.
+
+### Spawn and suspension effects (TARGET)
+
+Bare spawn may suspend during allocation/admission. Awaited spawn must
+provide complete actor readiness information; the proposed readiness
+fence includes successful init, identity, mailbox, generation and
+supervisor association, without exposing private state. Failure,
+cancellation and restart races need explicit terminal semantics.
+
+Track suspension transitively through calls, channel operations and
+cleanup, rather than scanning for await tokens. Preserve checked
+suspends contexts, loan fences, actor scheduling policy and AOT lowering.
+Critical acquisition, generator yield, rt cooperate and scope-exit
+cleanup have distinct effects; unresolved policy must not be treated as
+confirmed syntax changes. Existing readch/writech are not deprecated by
+this correction.
+
+### Required evidence
+
+Compile and execute the same positive/negative source fixtures across
+Java, LLVM, .NET, Wasm, JS, Rust, Forge, Cranelift and applicable
+self-hosted/realtime/HDL profiles. Unsupported features must reject before
+artifact publication. Include ready/pending select, one winner and losing
+data, cancel/commit races, actor restart, callable invocation once,
+receive-only callable, nested/erased mailbox rejection, unsafe capture,
+spawn init failure, suspend-across-loan negatives and AOT. Record exact
+head/root tree, executed build/test steps and guest output. Host-only
+oracles are supplementary. Zero-step CI is not evidence.
+
 `process.stdout` / `stderr` / `stdin` and `stdio.out` / `err` / `in` are channel-style standard streams by design; `stdio.in.stream()` and `Observable.from_ch(stdio.in)` are target adapters. Network stream framing and backpressure are part of the contract, not consequences of merely using a Channel type.
 
 The [immediate channel probe target](27-channel-immediate-probes.md) replaces the historical Boolean guest-write probe with a typed recoverable ownership result; `try readch` remains `Option<T>` with closed/drained failure. This is a target, not cross-backend proof.
@@ -220,7 +386,7 @@ This is **not a portable guarantee of exactly two process threads**: JVM, CLR, G
 
 ## Asynchronous-only I/O
 
-Normal hosted I/O returns `Future<T>` or another explicit asynchronous result and is driven by kernel readiness/completion rather than blocking an actor worker. Canonical async operations need not carry an `_async` suffix. If a *source-level blocking convenience* exists, its name must end in `_blocking` and it still suspends the logical task instead of parking an actor carrier. An `_async` suffix is optional for ordinary async API names. Native syscall semantics must be verified separately; moving a blocking syscall to a worker thread is not equivalent to genuine nonblocking I/O.
+Normal hosted I/O returns `Future<T>` or another explicit asynchronous result and is driven by kernel readiness/completion rather than blocking an actor worker. Canonical standard-library async operations carry **no** `_async` suffix. An `_async`-suffixed name MAY exist only as a compatibility alias that denotes exactly the same operation and type as its unsuffixed name; two different operations MUST NOT differ only by that suffix. If a *source-level blocking convenience* exists, its name must end in `_blocking` and it still suspends the logical task instead of parking an actor carrier. Native syscall semantics must be verified separately; moving a blocking syscall to a worker thread is not equivalent to genuine nonblocking I/O.
 
 ## Failure and cancellation
 
