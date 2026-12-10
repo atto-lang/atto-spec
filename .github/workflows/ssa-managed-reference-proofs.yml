@@ -2,6 +2,7 @@ name: SSA managed reference proof replay
 on:
   pull_request:
     paths:
+      - 'formal/ssa_fixed_point.smt2'
       - 'formal/ssa_dead_defs.smt2'
       - 'formal/ssa_cfg_pruning.smt2'
       - 'formal/ssa_phi_constants.smt2'
@@ -73,7 +74,11 @@ jobs:
           test "$(git hash-object --no-filters formal/ssa_phi_constants.smt2)" = 76f38c835390606668c5a9d7a2e3a144faff51d7
           test "$(git hash-object --no-filters formal/ssa_cfg_pruning.smt2)" = c92b352df515a7d5774a111369b55c7ef26df1fa
           test "$(git hash-object --no-filters formal/ssa_dead_defs.smt2)" = c5ceadb812f9da57fa9fa61836529dc2beb92397
+          test "$(git hash-object --no-filters formal/ssa_fixed_point.smt2)" = 51b9743aea731d688b66fca811e35f89f86fc2f2
           z3 -version
+          z3 -smt2 formal/ssa_fixed_point.smt2 >/tmp/ssa-fixed-point.out 2>/tmp/ssa-fixed-point.err
+          test ! -s /tmp/ssa-fixed-point.err
+          printf '%s\n' unsat unsat unsat unsat sat unsat unsat unsat sat sat | diff - /tmp/ssa-fixed-point.out
           z3 -smt2 formal/ssa_dead_defs.smt2 >/tmp/ssa-dead-defs.out 2>/tmp/ssa-dead-defs.err
           test ! -s /tmp/ssa-dead-defs.err
           printf '%s\n' unsat unsat unsat sat unsat sat unsat sat | diff - /tmp/ssa-dead-defs.out
@@ -131,4 +136,4 @@ jobs:
           test ! -s /tmp/ssa-join.err
           printf '%s\n' unsat unsat unsat unsat unsat sat unsat sat | diff - /tmp/ssa-dispatch.out
           printf '%s\n' unsat unsat unsat sat sat unsat | diff - /tmp/ssa-join.out
-          echo 'SSA_MANAGED_PROOF_PASS verdicts=170 unsat=117 sat=53'
+          echo 'SSA_MANAGED_PROOF_PASS verdicts=180 unsat=124 sat=56'
