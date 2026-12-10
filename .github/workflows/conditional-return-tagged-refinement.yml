@@ -1,0 +1,29 @@
+name: Conditional return tagged SMT refinement
+on:
+  pull_request:
+    paths:
+      - 'verification/conditional-return-tagged-refinement.smt2'
+      - '.github/workflows/conditional-return-tagged-refinement.yml'
+permissions: {contents: read}
+jobs:
+  proof:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - run: sudo apt-get update && sudo apt-get install -y z3
+      - name: Execute exact model
+        env:
+          EXPECTED: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euxo pipefail
+          test "$(git rev-parse HEAD)" = "$EXPECTED"
+          git rev-parse HEAD 'HEAD^{tree}'
+          test "$(git hash-object verification/conditional-return-tagged-refinement.smt2)" = 8c5167a0d7fbdf9c045fb86fc2d08ff2ae8847bd
+          z3 verification/conditional-return-tagged-refinement.smt2 > actual.txt
+          printf 'unsat\nunsat\nunsat\nunsat\nsat\nsat\nsat\n' > expected.txt
+          diff -u expected.txt actual.txt
+          cat actual.txt

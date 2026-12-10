@@ -1,0 +1,52 @@
+name: Theatre shared-document revision model (host only)
+on:
+  pull_request:
+    paths:
+      - 'tests/theatre-shared-document-revision-v1-model.mjs'
+      - 'tests/theatre-shared-document-inductive-v1.smt2'
+      - 'tests/theatre-shared-document-multiproducer-v1-model.mjs'
+      - 'tests/theatre-shared-document-outbox-v1-model.mjs'
+      - 'tests/theatre-shared-document-subscriber-v1-model.mjs'
+      - '.github/workflows/theatre-shared-document-revision-v1.yml'
+permissions:
+  contents: read
+jobs:
+  bounded-model:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Reject foreign source head
+        env:
+          HEAD_REPO: ${{ github.event.pull_request.head.repo.full_name }}
+        run: test "$HEAD_REPO" = "$GITHUB_REPOSITORY"
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - name: Execute exact-head host model
+        env:
+          EXPECTED_HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -eu
+          test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
+          node --version
+          node tests/theatre-shared-document-revision-v1-model.mjs
+          test "$(git hash-object tests/theatre-shared-document-multiproducer-v1-model.mjs)" = 3f1fa645d82d1f620b11c5f43f604d95866f5762
+          node tests/theatre-shared-document-multiproducer-v1-model.mjs
+          test "$(git hash-object tests/theatre-shared-document-outbox-v1-model.mjs)" = 58e819175f3a4e6acd7ad502580ada607472b40b
+          node tests/theatre-shared-document-outbox-v1-model.mjs
+          test "$(git hash-object tests/theatre-shared-document-subscriber-v1-model.mjs)" = e7a60f328ad10761d9691bc46cd01444d46f97ae
+          node tests/theatre-shared-document-subscriber-v1-model.mjs
+          echo 'HOST_MODEL_ONLY; compiled guest NOT_EXECUTED'
+      - name: Execute independent SMT obligations and witnesses
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git hash-object tests/theatre-shared-document-inductive-v1.smt2)" = 7c9f137832a573f772c69859d41c5c118b91bc38
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends z3
+          z3 --version
+          timeout 60s z3 -smt2 tests/theatre-shared-document-inductive-v1.smt2 > "$RUNNER_TEMP/document-proof.txt"
+          cat "$RUNNER_TEMP/document-proof.txt"
+          test "$(paste -sd ' ' "$RUNNER_TEMP/document-proof.txt")" = 'unsat unsat unsat unsat unsat unsat unsat unsat unsat unsat sat sat sat sat sat sat sat sat sat sat'
+          echo 'DOCUMENT_SMT_REFERENCE_PASS; guest parity NOT_EXECUTED'

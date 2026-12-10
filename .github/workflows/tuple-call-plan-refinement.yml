@@ -1,0 +1,26 @@
+name: Checked tuple call plan refinement
+on:
+  pull_request:
+    paths:
+      - 'formal/check-tuple-call-plan-refinement-v1.mjs'
+      - '.github/workflows/tuple-call-plan-refinement.yml'
+permissions:
+  contents: read
+jobs:
+  model:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - name: Execute exact-head reference and refinement
+        env:
+          EXPECTED: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$EXPECTED"
+          git log -1 --format='%H %T'
+          node formal/check-tuple-call-plan-refinement-v1.mjs | tee /tmp/tuple.json
+          node -e 'const r=require("/tmp/tuple.json"); if(r.inputs!==11111||r.cases!==54321||r.success!==10||r.staticReject!==54281||r.evalReject!==30||Object.keys(r.killed).length!==7||Object.values(r.killed).some(x=>x<=0)) process.exit(1)'
