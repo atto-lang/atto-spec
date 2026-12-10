@@ -244,6 +244,10 @@ Define normative syntax and semantics; document actor isolation, effects, owners
 
 Validation should rely on checked-in tests and exact-commit CI results. When reporting parity, distinguish **passed**, **failed**, **unsupported**, and **not executed**. Avoid inferring guest-runtime support from host-only tests.
 
+## Semantic hardening audit (2026-11-04)
+
+The [2026-11-04 semantic hardening audit](docs/audit/2026-11-04-spec-hardening.md) distinguishes adopted rules from proposals and documents outstanding compiler parity checks.
+
 ## Status and development
 
 This README records the intended role of this repository; it is not a claim of feature completeness. Consult the source tree and workflow files for actual implementation and verified build commands. Contributions should preserve compatibility with the canonical language contract.
