@@ -46,6 +46,25 @@ The compiler must analyze the callee body and the **transitive**, statically res
 
 `mut` on the argument requests exclusive access; it does not rebind the caller's name or grant mutation of `final` fields, readonly referents, sealed actor state, other actors' heaps or foreign capabilities. The caller must possess writable referent permission and there may be no incompatible active loan. The callee cannot move or retain the borrowed object.
 
+## Qualification: distinguish declarations, calls and compatibility profiles
+
+The inferred write-effect contract above does not imply that an uncalled function declaration with an ordinary class formal and a field write must be rejected in every profile. Under the intended borrow-default profile, that declaration may be analyzed and sealed with an exclusive loan requirement. It does not grant write authority to any caller. A bare call to that writer must be rejected, and an explicitly mutable call needs writable, nonconflicting authority. An explicit read-only formal remains read-only regardless of call spelling.
+
+During migration, record the selected source dialect, effective ownership profile, exact compiler revision and source digest. Legacy owned-formal semantics are not evidence of borrow-default support; selecting the new profile may not silently fall back to the legacy one. Where inference or lowering is unsupported, record a blocked capability rather than a passing compiler receipt. Do not change a historical rejection fixture or its expected diagnostic without identifying the profile it tested and preserving the historical result.
+
+The executable qualification minimum for a compiler claiming this profile is:
+
+| Case | Expected outcome |
+| --- | --- |
+| Explicit read-only formal attempts a field write | Semantic ownership rejection, no emitted artifact |
+| Explicit exclusive loan writes a field | Actual guest observes the write, owner remains live |
+| Shared read call, then caller reads same owner | Actual guest observes both reads |
+| Inferred writer called without mutable authority request | Semantic ownership rejection, no emitted artifact |
+| Inferred writer called with mutable authority request | Actual guest observes the write, owner remains live |
+| Implicit read call, then caller reads same owner | Actual guest observes both reads |
+
+Do not accept a parser error, reserved nominal collision, process crash, skipped guest or partial IR as an ownership rejection. Use a nonreserved nominal in test sources. Retain explicit ownership diagnostics and prove positive controls on the same pinned compiler tree. The shared corpus is proposed in [atto-platform-conformance#1268](https://github.com/atto-lang/atto-platform-conformance/pull/1268); it is a qualification target, not a claim that any backend has passed. This clarification does not enable a global profile switch or relax the existing lifetime and effect obligations.
+
 ## Explicit parameter rebinding v1
 
 **Status: TARGET, opt-in borrow-default profile; guest execution unverified.** Parameter bindings are fixed by default in the borrow-default profile. A function or method implementation can opt an individual parameter into local assignment with the declaration modifier `rebind`. The operation is `set f = expression;`, never `rebind f = expression;` or bare `f = expression;`. `mut` governs writes through the binding. `take!` independently governs ownership transfer at entry.
