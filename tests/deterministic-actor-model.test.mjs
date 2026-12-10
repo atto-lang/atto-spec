@@ -222,3 +222,26 @@ test('a due timer rejected by full mailbox admission remains accounted for',()=>
  assert.equal(failed.final_state.cancelled,0);
  assert.equal(schedule(scenario,{replay:failed}).final_hash,failed.final_hash);
 });
+
+
+test('actor handler cannot impersonate an asset owner; legitimate handoffs work',()=>{
+ const scenario={actors:[{id:'a',handlers:{}},{id:'b',handlers:{}},
+  {id:'c',handlers:{steal:[{op:'transfer',asset:'asset',from:'a',to:'c'}]}}],
+  owners:{asset:'a'},tasks:[{id:'p',steps:[{op:'send',to:'c',tag:'steal'}]}]};
+ for(let seed=1;seed<=64;seed++){
+  const t=schedule(scenario,{seed});assert.equal(t.status,'failed');
+  assert.match(t.failure.message,/without authority/);assert.equal(t.final_state.owners.asset,'a');
+  assert.deepEqual(schedule(scenario,{seed,replay:t}),t);
+ }
+ const owned={actors:[{id:'a',handlers:{give:[{op:'transfer',asset:'asset',from:'a',to:'b'}]}},{id:'b',handlers:{}}],
+  owners:{asset:'a'},tasks:[{id:'p',steps:[{op:'send',to:'a',tag:'give'}]}]};
+ assert.equal(schedule(owned).final_state.owners.asset,'b');
+ owned.tasks=[{id:'p',steps:[{op:'transfer',asset:'asset',from:'a',to:'b'}]}];
+ assert.equal(schedule(owned).final_state.owners.asset,'b');
+});
+test('pruned frontier is explicit and cannot certify exhaustion',()=>{
+ const s={actors:[],tasks:Array.from({length:24},(_,i)=>({id:'root'+i,steps:[{op:'yield'}]}))};
+ const result=explore(s,{maxSchedules:1});assert.equal(result.frontier_pruned,true);
+ assert.equal(result.exhausted,false);
+ assert.equal(explore({actors:[],tasks:[]},{maxSchedules:1}).frontier_pruned,false);
+});

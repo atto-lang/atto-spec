@@ -1,0 +1,32 @@
+name: Branding migration model
+on:
+  pull_request:
+    paths:
+      - 'formal/branding-migration-model.rs'
+      - 'formal/branding-migration-disposition-v1.md'
+      - '.github/workflows/branding-migration-model.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  bounded-model:
+    runs-on: ubuntu-latest
+    env:
+      EXPECTED_HEAD: ${{ github.event.pull_request.head.sha || github.sha }}
+    steps:
+      - name: Checkout exact source head
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - name: Verify exact source and execute Rust model
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
+          git rev-parse HEAD HEAD^{tree}
+          git diff --exit-code HEAD --
+          rustup toolchain install 1.88.0 --profile minimal
+          rustc +1.88.0 --version
+          rustc +1.88.0 --edition=2021 -D warnings --test formal/branding-migration-model.rs -o "$RUNNER_TEMP/branding-migration-model"
+          "$RUNNER_TEMP/branding-migration-model" --nocapture

@@ -1,0 +1,28 @@
+name: Nested ADT payload partition (HOST ONLY)
+on:
+  pull_request:
+    paths:
+      - 'tests/pattern-nested-adt-partition.smt2'
+      - '.github/workflows/pattern-nested-adt-partition.yml'
+permissions:
+  contents: read
+jobs:
+  proof:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - run: sudo apt-get update && sudo apt-get install -y z3
+      - name: Check exact proof outcomes
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "${{ github.event.pull_request.head.sha }}"
+          test "$(git hash-object tests/pattern-nested-adt-partition.smt2)" = "52fe4bf17df397c77fdfcbf9c70aa3a462be262c"
+          z3 -version
+          z3 tests/pattern-nested-adt-partition.smt2 > /tmp/adt.actual
+          cat /tmp/adt.actual
+          printf 'unsat\nunsat\nunsat\nunsat\nunsat\nsat\nsat\nsat\n' > /tmp/adt.expected
+          diff -u /tmp/adt.expected /tmp/adt.actual

@@ -1,0 +1,39 @@
+name: Exact public Java and C++ inventory trace parity
+on:
+  pull_request:
+    paths:
+      - 'tests/ai-tool-concurrency/inventory-aggregate.cpp'
+      - 'tests/ai-tool-concurrency/InventoryAggregateOracle.java'
+      - '.github/workflows/ai-tool-inventory-trace.yml'
+permissions:
+  contents: read
+jobs:
+  parity:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - name: Verify exact source and compare transition traces
+        env:
+          EXPECTED_HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
+          test "$(git hash-object tests/ai-tool-concurrency/inventory-aggregate.cpp)" = 'bb81e2d1b8366a824b01a770fb3040aadb5884af'
+          test "$(git hash-object tests/ai-tool-concurrency/InventoryAggregateOracle.java)" = 'fba541965c7811d4ad11745967b9a90313c34c99'
+          cd tests/ai-tool-concurrency
+          g++ -std=c++20 -O2 -Wall -Wextra -Werror inventory-aggregate.cpp -o "$RUNNER_TEMP/check"
+          javac -d "$RUNNER_TEMP" InventoryAggregateOracle.java
+          "$RUNNER_TEMP/check" --trace > "$RUNNER_TEMP/cpp.trace"
+          java -cp "$RUNNER_TEMP" InventoryAggregateOracle --trace > "$RUNNER_TEMP/java.trace"
+          tail -n1 "$RUNNER_TEMP/cpp.trace"
+          tail -n1 "$RUNNER_TEMP/java.trace"
+          head -n-1 "$RUNNER_TEMP/cpp.trace" > "$RUNNER_TEMP/cpp.rows"
+          head -n-1 "$RUNNER_TEMP/java.trace" > "$RUNNER_TEMP/java.rows"
+          cmp "$RUNNER_TEMP/cpp.rows" "$RUNNER_TEMP/java.rows"
+          test "$(wc -l < "$RUNNER_TEMP/cpp.rows")" -eq 195840
+          echo "b6baeb8f8d0d4833ec689b2e2d573eef193d92491865fb5b97ed9d3a8ff1f552  $RUNNER_TEMP/cpp.rows" | sha256sum --check
+          echo "INVENTORY_TRACE_PARITY_PASS 195840 identical records"

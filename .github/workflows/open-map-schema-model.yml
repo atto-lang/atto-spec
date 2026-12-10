@@ -1,0 +1,32 @@
+name: Open Map schema bounded reference model
+on:
+  pull_request:
+    paths:
+      - 'docs/open-map-schema-inference-v2.md'
+      - 'tools/open-map-schema-model.mjs'
+      - '.github/workflows/open-map-schema-model.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  model-only:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - name: Exact source identity and bounded host-only model
+        env:
+          EXPECTED_HEAD: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
+          test -z "$(git status --porcelain --untracked-files=all)"
+          echo "head=$(git rev-parse HEAD)"
+          echo "root_tree=$(git rev-parse HEAD^{tree})"
+          echo "model_blob=$(git hash-object tools/open-map-schema-model.mjs)"
+          node --version
+          node tools/open-map-schema-model.mjs
+          echo 'HOST_MODEL_ONLY_NOT_COMPILER_GUEST'

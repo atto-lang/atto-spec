@@ -62,6 +62,8 @@ Check lambda effects as for named callables: `await`, `throws`, `raises`, `panic
 
 Java/GraalVM Native Image, LLVM, WASM, Forge, and .NET Native AOT must agree on observable semantics even where their emitted ABIs and storage layouts differ.
 
+See [closure placement and u32 actor heaps](closure-placement-u32-v1.md) for the proposed storage-specific refinement and independent reference model.
+
 ## Required conformance and evidence
 
 At minimum: typed and context-inferred parameters; nesting and lexical shadowing; `|>` precedence; duplicate binder and unknown name rejection; wrong type/arity; borrowing/escape/move rejection; effect admission; sealed actor-state and `Sendable` checks; formatting round-trip; and execution of an AOT-compiled guest artifact.

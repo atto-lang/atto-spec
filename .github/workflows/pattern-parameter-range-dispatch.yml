@@ -1,0 +1,27 @@
+name: Parameter range dispatch proof (HOST ONLY)
+on:
+  pull_request:
+    paths:
+      - 'tests/pattern-parameter-range-dispatch.smt2'
+      - '.github/workflows/pattern-parameter-range-dispatch.yml'
+permissions:
+  contents: read
+jobs:
+  proof:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - run: sudo apt-get update && sudo apt-get install -y z3
+      - name: Exact proof and negative-control outcomes
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "${{ github.event.pull_request.head.sha }}"
+          z3 -version
+          z3 tests/pattern-parameter-range-dispatch.smt2 > /tmp/dispatch.actual
+          cat /tmp/dispatch.actual
+          printf 'unsat\nunsat\nunsat\nunsat\nunsat\nsat\nsat\nsat\n' > /tmp/dispatch.expected
+          diff -u /tmp/dispatch.expected /tmp/dispatch.actual
