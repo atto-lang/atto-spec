@@ -1,0 +1,180 @@
+name: Define declaration reference laws (not guest parity)
+on:
+  pull_request:
+    paths:
+      - 'language/unified-define-declarations-v1.md'
+      - 'contracts/define-declaration-kinds-v1.json'
+      - 'contracts/define-declaration-acceptance-v1.json'
+      - 'tests/define-declaration-model-v1.mjs'
+      - 'tests/define-structural-alias-model-v1.mjs'
+      - 'formal/define-protocol-role-v1.smt2'
+      - 'formal/define-slot-work-credit-v1.smt2'
+      - 'formal/define-scalar-initialization-v1.smt2'
+      - 'formal/define-branch-join-v1.smt2'
+      - 'formal/define-loop-fixpoint-v1.smt2'
+      - 'formal/define-ssa-phi-edge-v1.smt2'
+      - 'formal/define-parallel-copy-v1.smt2'
+      - 'formal/define-copy-cycle-v1.smt2'
+      - 'formal/define-copy-residual-v1.smt2'
+      - 'formal/define-phi-edge-split-v1.smt2'
+      - 'reference-checks/define-copy-opt-v1.rs'
+      - 'reference-checks/define-copy-opt-v1.c'
+      - 'contracts/define-parallel-copy-v1.json'
+      - 'reference-checks/define-scalar-leaf-budget-v1.rs'
+      - 'formal/define-nested-projection-v1.smt2'
+      - 'formal/define-scalar-layout-v1.smt2'
+      - 'reference-checks/define-scalar-layout-v1.py'
+      - 'formal/define-scalar-leaf-budget-v1.smt2'
+      - 'reference-checks/define-scalar-leaf-budget-v1.py'
+      - '.github/workflows/define-declaration-model-v1.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  reference:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - name: Execute exact-head declaration model and assert census
+        env:
+          EXPECTED_HEAD: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
+          git log -1 --format='SOURCE_HEAD_TREE %H %T'
+          test "$(git hash-object contracts/define-declaration-kinds-v1.json)" = 34232e7b2584748ecabbae375015654f14ff16c0
+          test "$(git hash-object tests/define-declaration-model-v1.mjs)" = 90a9fc8bbcf1c049b24f817ff4a6886303233f48
+          test "$(git hash-object contracts/define-declaration-acceptance-v1.json)" = 3877d89867b142a52dc0ea6384f20cdf96058e2a
+          node -e 'const a=require("node:assert/strict"),m=require("./contracts/define-declaration-acceptance-v1.json"); a.equal(m.cases.length,22); a.equal(new Set(m.cases.map(c=>c.id)).size,22); a.equal(m.profiles.length,9); a.equal(new Set(m.profiles).size,9); a.equal(m.cases.filter(c=>c.expected==="accept").length,9); for(const c of m.cases){a.deepEqual(Object.keys(c.evidence).sort(),[...m.profiles].sort()); a.ok(Object.values(c.evidence).every(x=>x==="NOT_EXECUTED"));} console.log("DEFINE_TARGET_MATRIX_PASS 198 NOT_EXECUTED cells; integrity only")'
+          node --version
+          node tests/define-declaration-model-v1.mjs > "$RUNNER_TEMP/define-census.json"
+          cat "$RUNNER_TEMP/define-census.json"
+          node -e 'const assert=require("node:assert/strict"); assert.deepEqual(require(process.argv[1]), {registryKinds:22,registryMutants:5,dimensionPairs:15625,dimensionAssertions:78125,dimensionTriples:19683,scaleTriples:15625,scaleAssertions:31250,protocol:{traces:19607,accepted:3,rejections:19604},protocolMutants:3})' "$RUNNER_TEMP/define-census.json"
+          echo 'DEFINE_DECLARATION_REFERENCE_PASS MODEL_ONLY'
+          test "$(git hash-object tests/define-structural-alias-model-v1.mjs)" = 56f3f60a771958cc5d3cef2782074db68615f933
+          node tests/define-structural-alias-model-v1.mjs > "$RUNNER_TEMP/alias-census.json"
+          cat "$RUNNER_TEMP/alias-census.json"
+          node -e 'const a=require("node:assert/strict"); a.deepEqual(require(process.argv[1]),{graphs:512,cyclic:487,acyclic:25,cycleMutants:175,recordPairs:729,perms:79,orderDefects:52,typeDefects:98,kindOrderChecks:5})' "$RUNNER_TEMP/alias-census.json"
+          echo 'DEFINE_STRUCTURAL_ALIAS_REFERENCE_PASS MODEL_ONLY'
+      - name: Replay role admission solver model (not guest parity)
+        run: |
+          set -euo pipefail
+          test "$(git hash-object formal/define-protocol-role-v1.smt2)" = ea42a6ff0185ed114d6f71da6181917b9260bc03
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends z3
+          z3 --version
+          z3 -smt2 formal/define-protocol-role-v1.smt2 > "$RUNNER_TEMP/role-verdicts"
+          { for i in $(seq 1 8); do echo unsat; done; for i in $(seq 1 6); do echo sat; done; } > "$RUNNER_TEMP/role-expected"
+          diff -u "$RUNNER_TEMP/role-expected" "$RUNNER_TEMP/role-verdicts"
+          echo 'DEFINE_PROTOCOL_ROLE_MODEL_PASS unsat=8 sat=6 MODEL_ONLY'
+      - name: Replay checked scalar-leaf budget reference
+        run: |
+          set -euo pipefail
+          test "$(git hash-object formal/define-scalar-leaf-budget-v1.smt2)" = f2ab06452c5c5c93ff84b93ba2daa866be7fbccb
+          test "$(git hash-object reference-checks/define-scalar-leaf-budget-v1.py)" = daa7f8b458800d928f6c1680058e42905f5ea7db
+          test "$(git hash-object reference-checks/define-scalar-leaf-budget-v1.rs)" = 0baacc9a219505a0b702b38ba5bf7f4e80aa6e19
+          rustc --version
+          rustc --edition=2021 -D warnings -O reference-checks/define-scalar-leaf-budget-v1.rs -o "$RUNNER_TEMP/leaf-rust"
+          "$RUNNER_TEMP/leaf-rust" > "$RUNNER_TEMP/leaf-counts"
+          grep -Fx 'RUST_LEAF_REFERENCE_PASS cases=2016 erase=1267 wrap=646 dedup=200 exclusive=119' "$RUNNER_TEMP/leaf-counts"
+          z3 -smt2 formal/define-scalar-leaf-budget-v1.smt2 > "$RUNNER_TEMP/leaf-verdicts"
+          { for i in $(seq 1 4); do echo unsat; done; for i in $(seq 1 2); do echo sat; done; } > "$RUNNER_TEMP/leaf-expected"
+          diff -u "$RUNNER_TEMP/leaf-expected" "$RUNNER_TEMP/leaf-verdicts"
+          echo 'DEFINE_SCALAR_LEAF_BUDGET_PASS MODEL_ONLY'
+      - name: Replay candidate scalar layout oracle
+        run: |
+          set -euo pipefail
+          test "$(git hash-object formal/define-scalar-layout-v1.smt2)" = 7d20dc253fcaf866edc65d194b41438a46938ed3
+          test "$(git hash-object reference-checks/define-scalar-layout-v1.py)" = 46ec3e17c6fddac7e1ae06985eebb041202195d0
+          python3 reference-checks/define-scalar-layout-v1.py > "$RUNNER_TEMP/layout-counts"
+          grep -Fx "{'cases': 23328, 'admitted': 10090, 'denied': 13238, 'mutants': {'no-field-align': 4748, 'no-tail-align': 3428, 'wrap': 3, 'exclusive': 732}}" "$RUNNER_TEMP/layout-counts"
+          z3 -smt2 formal/define-scalar-layout-v1.smt2 > "$RUNNER_TEMP/layout-verdicts"
+          { for i in $(seq 1 8); do echo unsat; done; for i in $(seq 1 3); do echo sat; done; } > "$RUNNER_TEMP/layout-expected"
+          diff -u "$RUNNER_TEMP/layout-expected" "$RUNNER_TEMP/layout-verdicts"
+          echo 'DEFINE_SCALAR_LAYOUT_PASS MODEL_ONLY'
+      - name: Replay checked nested projection step
+        run: |
+          set -euo pipefail
+          test "$(git hash-object formal/define-nested-projection-v1.smt2)" = d286c6e662a8ba9f0369f9e6d943e5739988baaa
+          z3 -smt2 formal/define-nested-projection-v1.smt2 > "$RUNNER_TEMP/projection-verdicts"
+          { for i in $(seq 1 6); do echo unsat; done; for i in $(seq 1 4); do echo sat; done; } > "$RUNNER_TEMP/projection-expected"
+          diff -u "$RUNNER_TEMP/projection-expected" "$RUNNER_TEMP/projection-verdicts"
+          echo 'DEFINE_NESTED_PROJECTION_PASS MODEL_ONLY'
+      - name: Replay bounded scalar slot scheduling model
+        run: |
+          set -euo pipefail
+          test "$(git hash-object formal/define-slot-work-credit-v1.smt2)" = 23cc9cfdd3e50f1ac8e863b15519c92d63c00d31
+          z3 -smt2 formal/define-slot-work-credit-v1.smt2 > "$RUNNER_TEMP/slot-verdicts"
+          { for i in $(seq 1 6); do echo unsat; done; for i in $(seq 1 3); do echo sat; done; } > "$RUNNER_TEMP/slot-expected"
+          diff -u "$RUNNER_TEMP/slot-expected" "$RUNNER_TEMP/slot-verdicts"
+          echo 'DEFINE_SLOT_CREDIT_PASS MODEL_ONLY'
+      - name: Replay typed scalar initialization model
+        run: |
+          set -euo pipefail
+          test "$(git hash-object formal/define-scalar-initialization-v1.smt2)" = c0965249c800e0219ef3044f44dcbc5aafb5577b
+          z3 -smt2 formal/define-scalar-initialization-v1.smt2 > "$RUNNER_TEMP/init-verdicts"
+          { for i in $(seq 1 8); do echo unsat; done; for i in $(seq 1 5); do echo sat; done; } > "$RUNNER_TEMP/init-expected"
+          diff -u "$RUNNER_TEMP/init-expected" "$RUNNER_TEMP/init-verdicts"
+          echo 'DEFINE_SCALAR_INITIALIZATION_PASS MODEL_ONLY'
+      - name: Replay acyclic branch join initialization model
+        run: |
+          set -euo pipefail
+          test "$(git hash-object formal/define-branch-join-v1.smt2)" = 416878bc1dafeee1d1c9ea197ae1a5fec47202b2
+          z3 -smt2 formal/define-branch-join-v1.smt2 > "$RUNNER_TEMP/join-verdicts"
+          { for i in $(seq 1 8); do echo unsat; done; for i in $(seq 1 4); do echo sat; done; } > "$RUNNER_TEMP/join-expected"
+          diff -u "$RUNNER_TEMP/join-expected" "$RUNNER_TEMP/join-verdicts"
+          echo 'DEFINE_BRANCH_JOIN_PASS MODEL_ONLY'
+      - name: Replay finite initialization lattice transfer
+        run: |
+          set -euo pipefail
+          test "$(git hash-object formal/define-loop-fixpoint-v1.smt2)" = 0d5795477c1f4c9056c412a42292192beca0b64b
+          z3 -smt2 formal/define-loop-fixpoint-v1.smt2 > "$RUNNER_TEMP/loop-verdicts"
+          { for i in $(seq 1 8); do echo unsat; done; for i in $(seq 1 4); do echo sat; done; } > "$RUNNER_TEMP/loop-expected"
+          diff -u "$RUNNER_TEMP/loop-expected" "$RUNNER_TEMP/loop-verdicts"
+          echo 'DEFINE_LOOP_FIXPOINT_PASS MODEL_ONLY'
+      - name: Replay SSA phi edge admission model
+        run: |
+          set -euo pipefail
+          test "$(git hash-object formal/define-ssa-phi-edge-v1.smt2)" = aa086a582eca3d3c20d7efebb40c66b94616dd39
+          z3 -smt2 formal/define-ssa-phi-edge-v1.smt2 > "$RUNNER_TEMP/phi-verdicts"
+          { for i in $(seq 1 8); do echo unsat; done; for i in $(seq 1 5); do echo sat; done; } > "$RUNNER_TEMP/phi-expected"
+          diff -u "$RUNNER_TEMP/phi-expected" "$RUNNER_TEMP/phi-verdicts"
+          echo 'DEFINE_SSA_PHI_EDGE_PASS MODEL_ONLY'
+      - name: Replay parallel copy payload proof
+        run: |
+          set -euo pipefail
+          test "$(git hash-object formal/define-parallel-copy-v1.smt2)" = 77c0aa7624708d37a83e4929c8a09c14f552fe2e
+          test "$(git hash-object contracts/define-parallel-copy-v1.json)" = 26cd5246d0877ce639449c57498f9a2300af5594
+          z3 -smt2 formal/define-parallel-copy-v1.smt2 > "$RUNNER_TEMP/copy-verdicts"
+          { for i in $(seq 1 6); do echo unsat; done; for i in $(seq 1 3); do echo sat; done; } > "$RUNNER_TEMP/copy-expected"
+          diff -u "$RUNNER_TEMP/copy-expected" "$RUNNER_TEMP/copy-verdicts"
+          echo 'DEFINE_PARALLEL_COPY_PASS MODEL_ONLY'
+      - name: Replay optimized scalar copy schedule
+        run: |
+          set -euo pipefail
+          test "$(git hash-object formal/define-copy-cycle-v1.smt2)" = c6720df614c5fad5996bd364e18183b4d20840ce
+          test "$(git hash-object formal/define-copy-residual-v1.smt2)" = a410bac6a514defa1dfda130b222200cd0f3f020
+          test "$(git hash-object reference-checks/define-copy-opt-v1.rs)" = 014549ac619c315c2d646750342f94ac0631a722
+          test "$(git hash-object reference-checks/define-copy-opt-v1.c)" = 309ad9d417fe3b2f3e54540c69161ce0809209e6
+          rustc --edition=2021 -D warnings -O reference-checks/define-copy-opt-v1.rs -o "$RUNNER_TEMP/copy-opt"
+          "$RUNNER_TEMP/copy-opt" > "$RUNNER_TEMP/copy-opt-census"
+          grep -Fx 'RUST_COPY_OPT_PASS cases=235298 acyclic=131072 cyclic=104226 max_cycle_saves=3 naive_defects=187170 no_snapshot_defects=104226' "$RUNNER_TEMP/copy-opt-census"
+          z3 -smt2 formal/define-copy-cycle-v1.smt2 > "$RUNNER_TEMP/cycle-verdicts"
+          { for i in $(seq 1 6); do echo unsat; done; for i in $(seq 1 3); do echo sat; done; } > "$RUNNER_TEMP/cycle-expected"
+          diff -u "$RUNNER_TEMP/cycle-expected" "$RUNNER_TEMP/cycle-verdicts"
+          z3 -smt2 formal/define-copy-residual-v1.smt2 > "$RUNNER_TEMP/residual-verdicts"
+          { for i in $(seq 1 4); do echo unsat; done; for i in $(seq 1 4); do echo sat; done; } > "$RUNNER_TEMP/residual-expected"
+          diff -u "$RUNNER_TEMP/residual-expected" "$RUNNER_TEMP/residual-verdicts"
+          echo 'DEFINE_COPY_OPT_PASS MODEL_ONLY'
+      - name: Replay conditional phi edge placement
+        run: |
+          set -euo pipefail
+          test "$(git hash-object formal/define-phi-edge-split-v1.smt2)" = b5bc3e6ec5021410dbef0c0f005e09500895162b
+          z3 -smt2 formal/define-phi-edge-split-v1.smt2 > "$RUNNER_TEMP/edge-split-verdicts"
+          { for i in $(seq 1 8); do echo unsat; done; for i in $(seq 1 4); do echo sat; done; } > "$RUNNER_TEMP/edge-split-expected"
+          diff -u "$RUNNER_TEMP/edge-split-expected" "$RUNNER_TEMP/edge-split-verdicts"
+          echo 'DEFINE_PHI_EDGE_SPLIT_PASS MODEL_ONLY'
