@@ -17,3 +17,7 @@ test('placement snapshot publication coherence model', async () => {
 test('placement policy ceiling monotonicity and denial controls', async () => {
   await import('../formal/check-placement-policy-ceilings-v1.mjs');
 });
+
+test('placement plan freshness and live ceiling revalidation', async () => {
+  await import('../formal/check-placement-plan-freshness-v1.mjs');
+});
