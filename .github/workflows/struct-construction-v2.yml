@@ -13,6 +13,7 @@ on:
       - 'formal/struct-delegation-rank-v2.smt2'
       - 'formal/struct-delegation-rank64.smt2'
       - 'formal/struct-delegation-graph-equivalence.smt2'
+      - 'formal/struct-delegation-snapshot.smt2'
       - '.github/workflows/struct-construction-v2.yml'
 permissions:
   contents: read
@@ -54,5 +55,8 @@ jobs:
           z3 formal/struct-delegation-graph-equivalence.smt2 > /tmp/struct-graph-results
           printf '%s\n' unsat unsat sat unsat unsat sat unsat unsat sat unsat unsat sat unsat unsat sat > /tmp/struct-graph-expected
           diff -u /tmp/struct-graph-expected /tmp/struct-graph-results
+          z3 formal/struct-delegation-snapshot.smt2 > /tmp/struct-snapshot-results
+          printf '%s\n' unsat unsat unsat unsat unsat sat sat sat > /tmp/struct-snapshot-expected
+          diff -u /tmp/struct-snapshot-expected /tmp/struct-snapshot-results
       - name: Evidence boundary
         run: echo 'HOST_MODEL and SMT_ABSTRACT only; no compiler refinement or guest parity.'
