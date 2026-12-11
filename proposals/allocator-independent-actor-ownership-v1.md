@@ -26,3 +26,16 @@ Each actor incarnation owns exactly one logical private mutable ownership domain
 5. Record exact source/fixture/artifact digests, actual executed steps, toolchain and independent receipt. Distinguish HOST_ONLY, NOT_EXECUTED, UNSUPPORTED, FAILED and guest PASS. The finite model accompanying this proposal only checks a small abstract sequential transition system; it is not concurrent runtime verification.
 
 No existing implementation or conformance pass is superseded by this draft.
+
+
+## Pooled backing lifecycle and admission refinement
+
+A backing extent has exactly one accounting class: owned, retained by the pool after scrub, or physically released. A successful transfer changes logical attribution but does not change the process backing charge. Returning an extent to a pool releases its actor charge, not its physical charge; trimming backing releases that physical charge only after confirmed release. Fragmentation and unassigned slabs remain charged to the pool. Shared immutable leases need their own accounting contract.
+
+The transfer coordinator must validate a trusted snapshot against current owner incarnation, allocation generation, admission version, pin/loan state and receiver mailbox capacity at a single linearization point. An optimistic snapshot is not authority; a version or generation mismatch aborts without publication. STOP and pin acquisition participate in the same admission ordering. A stale ticket cannot regain authority after transfer back. Actual implementations must specify lock order or atomic protocol, overflow/exhaustion handling, rollback and publication memory ordering; checking a version without atomic publication is insufficient.
+
+LLVM integration starting point (inventory, not implementation): existing `AllocatorProviderV1.h` is explicitly freestanding and single-owner/single-carrier, while `ActorArena.h` provides host-only turn-scoped handles, page claims, loans and physical retirement. Preserve both ABIs. Introduce shared-pool admission as a separate internal layer; first inject backing at arena construction while retaining per-domain handle semantics, then consider detachable extents. Do not reinterpret SHARED actors as shared mutable heaps or treat the provider as a concurrent allocator. Existing shared-domain region support is independent.
+
+### Additional bounded evidence
+
+[Pool interleaving model](../formal/check-allocator-pool-interleavings-v1.mjs) enumerates 4,088 schedules and 13,140 action-prefix transitions (8,542 denials) for four fixed scenarios. Five injected behavior deviations are detected by comparison to the reference transition: stale snapshot, double logical charge, sender STOP retiring transferred backing, early scrub with live pins, and early physical refund for retained backing. The directed roundtrip also rejects an old snapshot. Source blob `9a0b9a4544cc86aed8179a03d58a8646ad602eb0` was executed in the authoring JS runtime, with only the terminal console wrapper replaced by return of the result. This is HOST_ONLY; the model treats each step as atomic, has bounded fixed actors, one unit of backing, no real mailbox payload, no actor restart, no real concurrent native code, and no claim of general linearizability, frozen share, or guest execution. Exact-head CI and runtime refinement remain independent gates.
