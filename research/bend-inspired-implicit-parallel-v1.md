@@ -2,7 +2,7 @@
 
 **Status: RESEARCH / PROPOSED (2026-12-11).** Design direction requested by the repository owner. This is not ratified grammar, compiler lowering, runtime support or device evidence. Every executable gate in this document is **NOT_EXECUTED**. Candidate spellings are pinned only so the companion conformance registry can name the same shapes consistently.
 
-Companion registry: [atto-platform-conformance `contracts/bend-implicit-parallel-v1.json`](https://github.com/atto-lang/atto-platform-conformance/blob/main/contracts/bend-implicit-parallel-v1.json) (draft PR, host-only reference checks). That registry does not execute a compiler or a GPU.
+Companion registry: [atto-platform-conformance `contracts/bend-implicit-parallel-v1.json`](https://github.com/atto-lang/atto-platform-conformance/blob/main/contracts/bend-implicit-parallel-v1.json) ([draft PR #1855](https://github.com/atto-lang/atto-platform-conformance/pull/1855), host-only reference checks). That registry does not execute a compiler or a GPU.
 
 ## 1. Motivation
 
