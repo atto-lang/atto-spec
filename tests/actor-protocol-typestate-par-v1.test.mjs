@@ -189,3 +189,78 @@ test("restricted wait-rank certificate agrees with all four-node graph cycles",(
   assert.deepEqual([r.graphs,r.acyclic,r.cyclic,r.controls],[65536,543,64993,2]);
   console.log(JSON.stringify(r));
 });
+
+
+// A versioned complete dependency graph must change atomically with its
+// certificate. This checks an abstract CAS boundary, not a lock-free runtime,
+// scheduler fairness, hidden dependency extraction, or actual guest behavior.
+function exhaustiveWaitUpdate() {
+  const n=4, limit=2**(n*n), edgesOf=mask=>Array.from({length:n*n},(_,i)=>i)
+    .filter(i=>mask&(1<<i)).map(i=>[Math.floor(i/n),i%n]);
+  const valid=Array(limit).fill(false);
+  for(let mask=0;mask<limit;mask++){
+    const reach=Array.from({length:n},()=>Array(n).fill(false));
+    for(const [a,b] of edgesOf(mask))reach[a][b]=true;
+    for(let k=0;k<n;k++)for(let a=0;a<n;a++)for(let b=0;b<n;b++)
+      reach[a][b] ||= reach[a][k]&&reach[k][b];
+    valid[mask]=!reach.some((row,i)=>row[i]);
+  }
+  const state=(mask,version)=>({mask,version,rank:inferWaitRank(n,edgesOf(mask))});
+  function prepare(s, bit){
+    const mask=s.mask|(1<<bit);
+    return {baseVersion:s.version,baseMask:s.mask,bit,mask,rank:inferWaitRank(n,edgesOf(mask))};
+  }
+  function commit(s,t) {
+    if(s.version===Number.MAX_SAFE_INTEGER||t.baseVersion!==s.version||
+       t.baseMask!==s.mask||t.mask!==(s.mask|(1<<t.bit))||
+       !checkWaitRank(n,edgesOf(t.mask),t.rank))return s;
+    return {mask:t.mask,version:s.version+1,rank:t.rank};
+  }
+  let inserts=0,accepted=0,rejected=0,stale=0,conflictingPairs=0,replanned=0;
+  for(let mask=0;mask<limit;mask++)if(valid[mask]){
+    const s=state(mask,7);
+    const absent=Array.from({length:n*n},(_,i)=>i).filter(i=>!(mask&(1<<i)));
+    const proposals=absent.map(bit=>prepare(s,bit));
+    for(const a of proposals){
+      const u=commit(s,a);inserts++;
+      if(valid[a.mask]){
+        if(u===s||u.mask!==a.mask||u.version!==8||!checkWaitRank(n,edgesOf(u.mask),u.rank))
+          throw Error("valid insertion rejected");
+        accepted++;
+        for(const b of proposals)if(b.bit!==a.bit&&valid[b.mask]){
+          stale++;
+          if(commit(u,b)!==u)throw Error("stale certificate committed");
+          const v=commit(u,prepare(u,b.bit));replanned++;
+          const merged=a.mask|(1<<b.bit);
+          if(valid[merged]){
+            if(v===u||v.mask!==merged||v.version!==9||!checkWaitRank(n,edgesOf(v.mask),v.rank))
+              throw Error("valid replan rejected");
+          }else{
+            conflictingPairs++;
+            if(v!==u)throw Error("combined cycle committed");
+          }
+        }
+      }else{
+        rejected++;
+        if(u!==s)throw Error("cyclic insertion mutated graph");
+      }
+    }
+  }
+  // A pair of individually legal insertions can close a cycle together.
+  const s=state(0,7), a=prepare(s,1), b=prepare(s,4), u=commit(s,a);
+  if(valid[u.mask|(1<<b.bit)]||commit(u,b)!==u||commit(u,prepare(u,b.bit))!==u)
+    throw Error("cycle-race control");
+  // A forged certificate is rejected; exhaustion never wraps the version.
+  if(commit(s,{...a,rank:[0,0,0,0]})!==s)throw Error("forged certificate accepted");
+  const exhausted=state(0,Number.MAX_SAFE_INTEGER);
+  if(commit(exhausted,prepare(exhausted,1))!==exhausted)throw Error("version exhaustion");
+  return {inserts,accepted,rejected,stale,conflictingPairs,replanned,controls:3,
+    scope:"bounded abstract atomic dependency graph updates"};
+}
+test("versioned dependency graph admission rejects stale and cycle-closing updates",()=>{
+  const r=exhaustiveWaitUpdate();
+  assert.equal(r.inserts,r.accepted+r.rejected);
+  assert.ok(r.accepted>0&&r.rejected>0&&r.conflictingPairs>0);
+  assert.equal(r.stale,r.replanned);
+  console.log(JSON.stringify(r));
+});
