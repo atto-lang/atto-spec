@@ -242,6 +242,64 @@ Define normative syntax and semantics; document actor isolation, effects, owners
 
 - [Failure capabilities v1](language/failure-capability-interfaces-v1.md): proposed `Throwable`, `Raisable`, and `Panicable` nominal contracts for `throw` / `raise` / `panic`; no executable-backend parity claim.
 
+## Chapter index
+
+Numeric chapter prefixes are historical and may be shared by multiple documents; the full path identifies each document. This index does not change normative precedence or renumber references.
+
+| Chapter | Document |
+| --- | --- |
+| 00 | [scope and status](spec/00-scope-and-status.md) |
+| 01 | [source and syntax](spec/01-source-and-syntax.md) |
+| 02 | [types and patterns](spec/02-types-and-patterns.md) |
+| 03 | [functions and effects](spec/03-functions-and-effects.md) |
+| 04 | [ownership and memory](spec/04-ownership-and-memory.md) |
+| 05 | [actors and state](spec/05-actors-and-state.md) |
+| 06 | [async and scheduling](spec/06-async-and-scheduling.md) |
+| 07 | [errors and failure](spec/07-errors-and-failure.md) |
+| 08 | [isolation and permissions](spec/08-isolation-and-permissions.md) |
+| 09 | [modules and aot](spec/09-modules-and-aot.md) |
+| 10 | [dop and realtime](spec/10-dop-and-realtime.md) |
+| 11 | [conformance](spec/11-conformance.md) |
+| 12 | [open questions](spec/12-open-questions.md) |
+| 13 | [supervisor hierarchies](spec/13-supervisor-hierarchies.md) |
+| 14 | [actor pipeline factories](spec/14-actor-pipeline-factories.md) |
+| 15 | [nested actor pipelines](spec/15-nested-actor-pipelines.md) |
+| 16 | [lexical and grammar reference](spec/16-lexical-and-grammar-reference.md) |
+| 17 | [primitives and core types](spec/17-primitives-and-core-types.md) |
+| 18 | [runtime guarantees](spec/18-runtime-guarantees.md) |
+| 19 | [observed status 2026 11 03](spec/19-observed-status-2026-11-03.md) |
+| 20 | [virtual actors directory inspection](spec/20-virtual-actors-directory-inspection.md) |
+| 21 | [semantic floor and parity](spec/21-semantic-floor-and-parity.md) |
+| 22 | [canonical removed operators](spec/22-canonical-removed-operators.md) |
+| 22 | [concurrency and shared ownership](spec/22-concurrency-and-shared-ownership.md) |
+| 22 | [persistent actors and storage](spec/22-persistent-actors-and-storage.md) |
+| 23 | [browser compiler profile](spec/23-browser-compiler-profile.md) |
+| 23 | [effects and lifetimes](spec/23-effects-and-lifetimes.md) |
+| 23 | [functors and nested adts](spec/23-functors-and-nested-adts.md) |
+| 23 | [keyword taxonomy and highlighting](spec/23-keyword-taxonomy-and-highlighting.md) |
+| 23 | [pull push and lazy collections](spec/23-pull-push-and-lazy-collections.md) |
+| 23 | [range iteration and value blocks](spec/23-range-iteration-and-value-blocks.md) |
+| 24 | [aot zero gc controlled dynamism](spec/24-aot-zero-gc-controlled-dynamism.md) |
+| 25 | [receive invocation stacks](spec/25-receive-invocation-stacks.md) |
+| 26 | [bytes and async tcp](spec/26-bytes-and-async-tcp.md) |
+| 27 | [actor heaps stacks and hot upgrade](spec/27-actor-heaps-stacks-and-hot-upgrade.md) |
+| 27 | [aot overloads nested and binary patterns](spec/27-aot-overloads-nested-and-binary-patterns.md) |
+| 27 | [atomics and receive only serialization](spec/27-atomics-and-receive-only-serialization.md) |
+| 27 | [channel immediate probes](spec/27-channel-immediate-probes.md) |
+| 27 | [collection layout named generics](spec/27-collection-layout-named-generics.md) |
+| 27 | [conditional expression modes](spec/27-conditional-expression-modes.md) |
+| 27 | [implicit const and const mut](spec/27-implicit-const-and-const-mut.md) |
+| 27 | [inferred lifetimes](spec/27-inferred-lifetimes.md) |
+| 27 | [inverted structs classes aot jit](spec/27-inverted-structs-classes-aot-jit.md) |
+| 27 | [loops and iteration](spec/27-loops-and-iteration.md) |
+| 27 | [optional and named arguments](spec/27-optional-and-named-arguments.md) |
+| 27 | [root object actor lifecycle](spec/27-root-object-actor-lifecycle.md) |
+| 27 | [telemetry source identity and tracing](spec/27-telemetry-source-identity-and-tracing.md) |
+| 27 | [typed enum pattern aliases](spec/27-typed-enum-pattern-aliases.md) |
+| 27 | [value conditionals and do if](spec/27-value-conditionals-and-do-if.md) |
+| 28 | [explicit initialization no implicit defaults](spec/28-explicit-initialization-no-implicit-defaults.md) |
+| 28 | [fatal fault containment evidence](spec/28-fatal-fault-containment-evidence.md) |
+
 ## Validation
 
 Validation should rely on checked-in tests and exact-commit CI results. When reporting parity, distinguish **passed**, **failed**, **unsupported**, and **not executed**. Avoid inferring guest-runtime support from host-only tests.

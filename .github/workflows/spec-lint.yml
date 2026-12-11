@@ -24,28 +24,26 @@ jobs:
     timeout-minutes: 10
     steps:
       - name: Reject foreign or unrecognized workflow sources before checkout
-        env:
-          GH_EVENT_PATH: ${{ github.event_path }}
-          GH_EVENT_NAME: ${{ github.event_name }}
-          GH_REPOSITORY: ${{ github.repository }}
         shell: bash
         run: |
           set -euo pipefail
           python3 - <<'PY'
           import json, os, sys
-          event_path = os.environ["GH_EVENT_PATH"]
-          name = os.environ["GH_EVENT_NAME"]
-          repo = os.environ["GH_REPOSITORY"]
+          event_path = os.environ["GITHUB_EVENT_PATH"]
+          name = os.environ["GITHUB_EVENT_NAME"]
+          repo = os.environ["GITHUB_REPOSITORY"]
+          if not event_path or not name or not repo:
+              sys.exit("MISSING_RUNNER_EVENT_CONTEXT")
           with open(event_path, encoding="utf-8") as f:
               event = json.load(f)
           base = event.get("repository") or {}
-          if repo != "ores-truffle-oreslang/attolang-language-spec.md":
+          if repo != "atto-lang/atto-spec":
               sys.exit("UNTRUSTED_REPOSITORY_NAME")
-          if base.get("full_name") != repo or base.get("id") != 1444921662:
+          if base.get("full_name") != repo or base.get("id") != 1448718746:
               sys.exit("UNTRUSTED_REPOSITORY_IDENTITY")
           if name == "pull_request":
               head = ((event.get("pull_request") or {}).get("head") or {}).get("repo") or {}
-              if head.get("full_name") != repo or head.get("id") != 1444921662:
+              if head.get("full_name") != repo or head.get("id") != 1448718746:
                   sys.exit("FOREIGN_PULL_REQUEST_HEAD_DENIED")
           elif name != "push":
               sys.exit("UNSUPPORTED_EVENT")
