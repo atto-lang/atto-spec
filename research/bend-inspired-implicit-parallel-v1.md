@@ -91,6 +91,19 @@ Eligibility is a compiler obligation, not a runtime guess:
 4. Floating-point operators are **not** implicitly associative. A float reduction defaults to the ordered sequential fold, rejects as non-associative in parallel mode, or requires the explicit approximate mode in §5.4.
 5. A non-associative integer operator (for example subtraction) is rejected unless the author explicitly requests `ordered`, which lowers to the existing sequential fold.
 
+Candidate qualifier spellings for the pinned fixtures:
+
+```atto
+// Exact sequential grouping; no reassociation.
+val exact = par reduce ordered 0.0 over xs with |a: f64, b: f64| : f64 -> a + b;
+
+// Opt-in reassociation with a declared absolute-or-relative tolerance.
+val fast = par reduce unordered(tolerance: 1e-12) 0.0 over xs with
+  |a: f64, b: f64| : f64 -> a + b;
+```
+
+`ordered` and `unordered(...)` are candidate grammar, not existing syntax. A float `par reduce` without a qualifier is an ordered fold, and a plain parallel float reduction that would require reassociation is rejected rather than silently approximated.
+
 The compiler may also parallelize an ordinary pure `map`, `filter` or law-checked `fold` when the same obligations hold. That optimization must not change observable results, failure identity or effects. A `sequential` override must exist for debugging and for real-time profiles.
 
 ### 4.3 Placement qualifier
