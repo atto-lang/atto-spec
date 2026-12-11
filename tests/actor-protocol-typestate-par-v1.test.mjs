@@ -137,3 +137,55 @@ test("two and three independent unary sessions on shared bounded FIFO",()=>{
   for(const c of controls)assert.ok(c.error&&c.trace.length,c.mutant+" must fail");
   console.log(JSON.stringify({scope:"finite two/three-session product; no runtime or liveness proof",cases,controls}));
 });
+
+
+// Restricted progress research: a supplied, complete wait graph only.
+// This is not an extractor of implicit waits and does not establish fairness,
+// external I/O progress, bounded response time, or runtime deadlock freedom.
+function checkWaitRank(n, edges, rank) {
+  return Array.isArray(rank) && rank.length===n &&
+    Array.from(rank).every(x=>Number.isSafeInteger(x)&&x>=0&&x<n) &&
+    edges.every(([a,b])=>rank[a]>rank[b]);
+}
+function inferWaitRank(n, edges) {
+  const degree=Array(n).fill(0), predecessors=Array.from({length:n},()=>[]);
+  for(const [a,b] of edges){degree[a]++;predecessors[b].push(a);}
+  const work=degree.flatMap((d,i)=>d===0?[i]:[]), rank=Array(n).fill(0);
+  for(let j=0;j<work.length;j++){
+    const b=work[j];
+    for(const a of predecessors[b]){
+      rank[a]=Math.max(rank[a],rank[b]+1);
+      if(--degree[a]===0)work.push(a);
+    }
+  }
+  return work.length===n?rank:null;
+}
+function exhaustiveWaitRank() {
+  const n=4;let graphs=0,acyclic=0,cyclic=0;
+  for(let mask=0;mask<2**(n*n);mask++){
+    const edges=[], reach=Array.from({length:n},()=>Array(n).fill(false));
+    for(let a=0;a<n;a++)for(let b=0;b<n;b++)
+      if(mask&(1<<(a*n+b))){edges.push([a,b]);reach[a][b]=true;}
+    // Independent transitive closure oracle, including self-loops.
+    for(let k=0;k<n;k++)for(let a=0;a<n;a++)for(let b=0;b<n;b++)
+      reach[a][b] ||= reach[a][k]&&reach[k][b];
+    const cycle=reach.some((row,i)=>row[i]);
+    const rank=inferWaitRank(n,edges);
+    if((rank===null)!==cycle||(!cycle&&!checkWaitRank(n,edges,rank)))
+      throw Error("rank/closure mismatch at graph "+mask);
+    graphs++;if(cycle)cyclic++;else acyclic++;
+  }
+  // Hidden cleanup/backpressure edges must not be discarded: removing one
+  // edge may make a cyclic graph appear rankable.
+  const complete=[[0,1],[1,2],[2,0]], incomplete=complete.slice(0,2);
+  const candidate=inferWaitRank(3,incomplete);
+  if(!checkWaitRank(3,incomplete,candidate)||checkWaitRank(3,complete,candidate))
+    throw Error("hidden dependency control did not distinguish complete graph");
+  if(checkWaitRank(2,[[0,1],[1,0]],[0,0]))throw Error("nonstrict rank accepted");
+  return {graphs,acyclic,cyclic,controls:2,scope:"complete finite wait graph only"};
+}
+test("restricted wait-rank certificate agrees with all four-node graph cycles",()=>{
+  const r=exhaustiveWaitRank();
+  assert.deepEqual([r.graphs,r.acyclic,r.cyclic,r.controls],[65536,543,64993,2]);
+  console.log(JSON.stringify(r));
+});
