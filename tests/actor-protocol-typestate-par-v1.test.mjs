@@ -54,18 +54,19 @@ function exercise(elaborate,dual){
 test("finite unary graphs and dual roles, including productive self-loops",()=>{ const r=exercise(elaborateUnary,dualGraph); assert.equal(r.graphs,80); assert.ok(r.checks>1000); console.log(JSON.stringify(r)); });
 test("base validator still rejects unreachable states",()=>assert.throws(()=>elaborateUnary({name:"P",actor_kind:"actor",initial:"A",states:["A","B","C"],terminal_states:["B"],transitions:[{from:"A",to:"B",message:"M",reply:"R",kind:"call"}]},{sends:["M"],receives:["R"]},"client"),/unreachable/));
 
-// Two unary sessions share a bounded request FIFO. This is a finite abstract
+// Two or three unary sessions share a bounded request FIFO. This is a finite abstract
 // product, not a mailbox implementation or a progress theorem. Read self-loops
 // deliberately collapse repeat counts; each session may have one pending call.
-function checkSharedMailbox(capacity, mutant = "") {
-  const initial = {sessions:[0,1].map(()=>({client:0,server:0,phase:"ready",target:null})), fifo:[]};
+function checkSharedMailbox(capacity, mutant = "", count = 2) {
+  if (![2,3].includes(count) || !Number.isInteger(capacity) || capacity<1 || capacity>count) throw Error("unsupported model bounds");
+  const initial = {sessions:Array.from({length:count},()=>0).map(()=>({client:0,server:0,phase:"ready",target:null})), fifo:[]};
   const legal = (q,t) => (q===0&&t===1)||(q===1&&(t===1||t===2));
   const key = JSON.stringify;
   const clone = x => JSON.parse(key(x));
   function invariant(s) {
     if(s.fifo.length>capacity || new Set(s.fifo).size!==s.fifo.length ||
-       s.fifo.some(i=>i!==0&&i!==1)) return "FIFO capacity or ownership";
-    for(let i=0;i<2;i++){
+       s.fifo.some(i=>!Number.isInteger(i)||i<0||i>=count)) return "FIFO capacity or ownership";
+    for(let i=0;i<count;i++){
       const p=s.sessions[i];
       if(![0,1,2].includes(p.client)||![0,1,2].includes(p.server)) return "state domain";
       if((p.phase==="admitted")!==s.fifo.includes(i)) return "pending/FIFO correspondence";
@@ -81,29 +82,32 @@ function checkSharedMailbox(capacity, mutant = "") {
   function successors(s) {
     const out=[];
     function add(i,op,change){const t=clone(s);change(t,t.sessions[i]);out.push({i,op,t});}
-    for(let i=0;i<2;i++){
+    for(let i=0;i<count;i++){
       const p=s.sessions[i];
       if(p.phase==="ready"){
         for(let dst=1;dst<=2;dst++)if(legal(p.client,dst)){
           if(s.fifo.length<capacity)add(i,"admit",(t,x)=>{
             x.phase="admitted";x.target=dst;t.fifo.push(i);
+            if(mutant==="reorder_fifo")t.fifo.reverse();
             if(mutant==="advance_on_admit")x.client=dst;
           });
           else add(i,"reject_full",(_,x)=>{if(mutant==="consume_on_full"){x.phase="admitted";x.target=dst;}});
         }
         if(p.client===2)add(i,"finish",(_,x)=>{x.phase="done";});
       }
-      if(p.phase==="admitted"&&s.fifo[0]===i)add(i,"commit",(t,x)=>{
-        t.fifo.shift();x.server=x.target;x.phase="committed";
+      if(p.phase==="admitted"&&(s.fifo[0]===i||mutant==="commit_nonhead"))add(i,"commit",(t,x)=>{
+        t.fifo=t.fifo.filter(j=>j!==i);x.server=x.target;x.phase="committed";
       });
       if(p.phase==="committed")add(i,"reply",(t,x)=>{
-        if(mutant==="cross_session_reply"&&t.sessions[1-i].phase==="committed"){
-          x=t.sessions[1-i];
+        const other=t.sessions.findIndex((p,j)=>j!==i&&p.phase==="committed");
+        if(mutant==="cross_session_reply"&&other>=0){
+          x=t.sessions[other];
         }
         x.client=x.server;x.target=null;x.phase="ready";
       });
       if(["ready","admitted","committed"].includes(p.phase))add(i,"abort",(t,x)=>{
         t.fifo=t.fifo.filter(j=>j!==i);x.phase="aborted";x.target=null;
+        if(mutant==="abort_reorders_fifo")t.fifo.reverse();
       });
     }
     return out;
@@ -114,19 +118,22 @@ function checkSharedMailbox(capacity, mutant = "") {
     const {s,trace}=todo[j];
     for(const {i,op,t} of successors(s)){
       edges++;
+      const expectedQueue=op==="admit"?[...s.fifo,i]:op==="commit"?s.fifo.slice(1):op==="abort"?s.fifo.filter(j=>j!==i):s.fifo;
       const error=invariant(t) ||
-        (key(s.sessions[1-i])!==key(t.sessions[1-i])?"cross-session interference":null) ||
+        (s.sessions.some((p,j)=>j!==i&&key(p)!==key(t.sessions[j]))?"cross-session interference":null) ||
+        (op==="commit"&&s.fifo[0]!==i?"commit skips FIFO head":null) ||
+        (key(expectedQueue)!==key(t.fifo)?"FIFO order changed":null) ||
         (op==="reject_full"&&key(s)!==key(t)?"rejection changes state":null);
-      if(error)return {capacity,states:seen.size,edges,error,trace:[...trace,[i,op]]};
+      if(error)return {count,capacity,states:seen.size,edges,error,trace:[...trace,[i,op]]};
       if(!seen.has(key(t))){seen.add(key(t));todo.push({s:t,trace:[...trace,[i,op]]});}
     }
   }
-  return {capacity,states:seen.size,edges,error:null};
+  return {count,capacity,states:seen.size,edges,error:null};
 }
-test("two independent unary sessions on shared bounded FIFO",()=>{
-  const cases=[1,2].map(cap=>checkSharedMailbox(cap));
+test("two and three independent unary sessions on shared bounded FIFO",()=>{
+  const cases=[2,3].flatMap(count=>Array.from({length:count},(_,i)=>checkSharedMailbox(i+1,"",count)));
   for(const c of cases){assert.equal(c.error,null);assert.ok(c.states>10);assert.ok(c.edges>c.states);}
-  const controls=["advance_on_admit","consume_on_full","cross_session_reply"].map(m=>({mutant:m,...checkSharedMailbox(1,m)}));
+  const controls=[["advance_on_admit",1],["consume_on_full",1],["cross_session_reply",1],["reorder_fifo",2],["commit_nonhead",2],["abort_reorders_fifo",3]].map(([m,cap])=>({mutant:m,...checkSharedMailbox(cap,m,3)}));
   for(const c of controls)assert.ok(c.error&&c.trace.length,c.mutant+" must fail");
-  console.log(JSON.stringify({scope:"finite two-session product; no runtime or liveness proof",cases,controls}));
+  console.log(JSON.stringify({scope:"finite two/three-session product; no runtime or liveness proof",cases,controls}));
 });
