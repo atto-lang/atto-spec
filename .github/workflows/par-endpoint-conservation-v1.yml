@@ -6,6 +6,7 @@ on:
       - 'formal/par-correlation-v1.smt2'
       - 'formal/par-unified-lifecycle-v1.smt2'
       - 'formal/par-u64-identity-v1.smt2'
+      - 'formal/par-packed-handle-v1.smt2'
       - '.github/workflows/par-endpoint-conservation-v1.yml'
   push:
     branches: [main]
@@ -14,6 +15,7 @@ on:
       - 'formal/par-correlation-v1.smt2'
       - 'formal/par-unified-lifecycle-v1.smt2'
       - 'formal/par-u64-identity-v1.smt2'
+      - 'formal/par-packed-handle-v1.smt2'
       - '.github/workflows/par-endpoint-conservation-v1.yml'
 permissions:
   contents: read
@@ -52,3 +54,7 @@ jobs:
           z3 formal/par-u64-identity-v1.smt2 | tee /tmp/par-u64
           { for i in {1..8}; do echo unsat; done; for i in {1..4}; do echo sat; done; } > /tmp/par-u64-expected
           diff -u /tmp/par-u64-expected /tmp/par-u64
+          sha256sum formal/par-packed-handle-v1.smt2
+          z3 formal/par-packed-handle-v1.smt2 | tee /tmp/par-packed
+          { for i in {1..7}; do echo unsat; done; for i in {1..4}; do echo sat; done; } > /tmp/par-packed-expected
+          diff -u /tmp/par-packed-expected /tmp/par-packed
