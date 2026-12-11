@@ -15,6 +15,8 @@ The adopted platform names are **Atto Theater** (OTP-style application platform)
 - [Atto Theater v1 — canonical naming, layering, safety boundaries and conformance plan](architecture/atto-theater-v1.md)
 - [Event-sourced actors v1 — append-only domain events, deterministic replay, commit/ACK semantics and conformance targets](architecture/event-sourced-actors-v1.md): **draft proposal**; explicitly distinct from durable snapshots/changefeeds and not a claim of implementation or backend support.
 
+- [First-class actor hot upgrades and deployment API v1](architecture/actor-deployment-api-v1.md): draft management interface, per-actor provenance, transactional upgrades, canary and rollback semantics; bounded operation model, no guest certification.
+
 ## AttoLang 1.0 release acceptance
 
 - [AttoIndex semantic indexing and local SQLite MCP](architecture/atto-index-release-v1.md): mandatory release gate for every Tier 1 compiler; implementation and executable evidence independently gated.
