@@ -36,6 +36,16 @@ Proposed defaults trim=false, dedent=false. trim removes only ASCII space, tab, 
 
 Existing Java checked SQL checker #2137 and JDBC bridge #3575 are complementary; reuse their existing typed parameter metadata and keep their legacy adjacent sql literal accepted during migration. No removal of legacy syntax in this slice. Compiler providers must be deterministic, bounded and free of ambient I/O, network, clock, randomness or database connections. Schema metadata is explicit build input, not a live database attestation. Formatting preserves raw content and never chooses a colliding fence.
 
+## Formatter and contextual parser admission (candidate clarification)
+
+An already valid raw fence is an opaque token during formatting. Preserve its payload bytes, including CRLF and whitespace; never apply trim/dedent to source text as a formatting operation. A future canonical encoder may choose the smallest available pipe count (1..32), breaking ties by single quote, double quote, then backtick. A delimiter is unavailable precisely when its quote occurs in the payload followed by a maximal run of exactly that count. Reject re-encoding if all 96 delimiters collide; do not emit an unchecked or lossy fallback. An already valid raw spelling has at least its original delimiter available. This is a candidate formatting policy, not a required change to quote spelling.
+
+The formatter must not use payload-only fence detection to decide whether source syntax is a literal. For example, a Record opener `{|` followed by an ordinary quoted key and a pipe-delimited lambda are not raw fences. Context-sensitive recognition belongs to the parser, and a formatter without that capability must preserve the original bytes or explicitly refuse the rewrite. Existing backtick interpolation scanning is separate and must learn to skip a nested raw fence before it can admit that construct.
+
+For a provider expression, lookahead is transactional: recognize the provider name, a complete angle argument list using existing generic parsing, and a following literal opener before committing. A failed speculative parse must not consume tokens or emit diagnostics. After an unambiguous provider opener is committed, reject malformed or unknown options and invalid provider content without retrying as a plain string. A parser must distinguish ordinary comparisons, generic calls and the explicit checked-template angle list; if existing grammar permits a truly ambiguous token sequence, report a diagnostic rather than choose based on whether a provider happens to resolve. Do not use symbol resolution to reinterpret operator syntax.
+
+See `verification/raw-fence-format-v1.mjs` for a bounded payload-level round-trip and canonical-selection model. Its scanner oracle does not exercise a production formatter or contextual parser.
+
 ## Verification obligations
 
 - Parser: empty argument list, nested type arguments, mixed type/named options; unknown/duplicate/nonconstant option negatives, ordinary comparisons, record/lambda pipe contexts, generic-call regressions.
