@@ -18,6 +18,36 @@ end
 ```
 Header spelling is owner-directed; body above is an illustrative minimal one-step client contract, pending reconciliation with existing actor-centric on/replies rules. For this RFC the header is from the declared endpoint's perspective: outgoing request, incoming reply. Existing actor `implements` sees the checked complementary direction. Do not reverse existing actor-centric declarations by inference. Resolve role/perspective explicitly at binding; headerless existing syntax retains existing meaning. Additional header entries, branching, stream cardinality, recursive sessions and role binding spelling remain review decisions. Header describes the permitted nominal message inventory, not chronological order; the body defines transitions. Header/body mismatch and ambiguous direction are errors. For a real file workflow add Read/Close messages and a Closed terminal, rather than interpreting Opened as a closed file.
 
+
+## Owner-suggested explicit state declarations (candidate extension)
+
+Prefer investigating `define state Name as ... end` as a protocol-local declaration containing its outgoing transitions. The following is proposed syntax, not a ratified parser grammar (including comma-separated inventories and the terminal marker):
+
+```atto
+define protocol FileSession
+    sends OpenFile, ReadFile, CloseFile
+    receives OpenResult, ReadResult, CloseResult
+as
+    initial Unopened
+    define state Unopened as
+        on OpenFile -> Opened replies OpenResult
+    end
+    define state Opened as
+        on ReadFile -> Opened replies ReadResult
+        on CloseFile -> Closed replies CloseResult
+    end
+    define state Closed as
+        terminal
+    end
+end
+```
+
+- Each state is a nominal protocol-local proof index, not an actor, class, mutable field or global enum. Resolve state names in the owning protocol, permit forward references in the same graph and reject duplicate or foreign targets. A state name alone cannot mint a handle. State identity is independent of spelling in unrelated protocols.
+- One explicit initial state; one or more explicitly terminal states. A terminal state has no outgoing transition; an empty nonterminal state is not automatically terminal. Each source-state/message pair has at most one deterministic transition in this pilot. Repeated ReadFile is a finite graph self-loop, not an unbounded progress proof; no recursive protocol type definitions are required.
+- The header describes client-perspective message inventory, and the state body describes which requests and corresponding replies are permitted at that point. Retain stream cardinality and commit/reply/EOF authority rules. An actor implementing the complementary role retains its existing sealed state and handler APIs.
+- Normalize the candidate spelling and existing `state X as ... end` / `terminal state X` to the same checked graph during migration. Do not silently change direction, introduce global state declarations, or remove existing syntax. Explicit standalone/reusable state fragments, state inheritance, guards and entry/exit side effects are separate research questions; v1 state declarations contain only protocol metadata, not executable handlers.
+- Additional acceptance: S01 nested declaration parse/format round trip and canonical graph equivalence; S02 identical state names in distinct protocols; S03 forward target succeeds, unresolved and foreign target rejected; S04 duplicate state/transition and terminal with outgoing edge rejected; S05 missing initial, missing terminal and empty nonterminal rejected; S06 open/read/read/close trace accepted and read-before-open/read-after-close rejected; S07 header inventory and dual role checked; S08 self-loop remains safe without claiming termination. Retain fail-closed guest emission until actual runtime refinement evidence exists.
+
 ## Semantics and parameters
 - Keep ordinary actors, `ActorRef`, typed sends/receives and sealed state. Session endpoints refine affine ProtocolHandle, with a distinct optional strict completion obligation (resolve, cancel or transfer on all exits); no copy/share/forged cast or raw ref authority.
 - Derive binary duality from a normalized protocol graph (send/receive, select/offer, end); require involution and matched nominal payload/cardinality. Do not conflate mailbox admission with protocol commit. Successor is minted only once after correlated commit/reply or drained normal EOF; failure/cancel/restart never recreates old authority. Exactly-once local completion is not exactly-once distributed delivery.
