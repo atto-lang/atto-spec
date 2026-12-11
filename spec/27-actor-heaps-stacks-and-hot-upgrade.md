@@ -1,6 +1,6 @@
 # 27 — Actor heaps, stacks and hot upgrade
 
-Status: **normative target; partially implemented** (see the status table at the end).
+**Status: normative target; partially implemented** (see the status table at the end).
 Builds on [chapter 25](25-receive-invocation-stacks.md) (per-invocation stacks) and the
 supervisor hot-upgrade contract. This chapter decides what an actor owns in memory,
 and what happens to that memory when the actor's code is replaced.
