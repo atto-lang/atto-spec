@@ -36,7 +36,7 @@ The captures preserve a quarterly sequence but not the source's distinct ranked 
 | #634/#640 Q4 | CBC09, CBC05 verified stdlib growth | CBC09, CBC18, with CBC05 for resource budgets. |
 | #634 evidence vocabulary | seven labels | #631 adds DISPROVED and UNSUPPORTED; UNKNOWN is not necessarily absence of evidence. NOT_EXECUTED is an execution state, not proof. |
 
-The already-main charter [correctness-by-construction-v1](../../proposals/correctness-by-construction-v1.md) uses hyphenated CBC-01 through CBC-06 for phase obligations; these are a separate namespace, not aliases for the twenty initiative IDs. The [gradual verification proposal](../../proposals/gradual-verification-v1.md) preserves mandatory baseline safety with checked/report/require/certify policy. Vow's strict approach is research inspiration, not a mandate to require all proofs in all AttoLang builds.
+The already-main charter [correctness-by-construction-v1](../proposals/correctness-by-construction-v1.md) uses hyphenated CBC-01 through CBC-06 for phase obligations; these are a separate namespace, not aliases for the twenty initiative IDs. The [gradual verification proposal](../proposals/gradual-verification-v1.md) preserves mandatory baseline safety with checked/report/require/certify policy. Vow's strict approach is research inspiration, not a mandate to require all proofs in all AttoLang builds.
 
 ## 3. Coverage of the full survey
 
