@@ -1,0 +1,30 @@
+name: Allocator-independent actor ownership
+on:
+  pull_request:
+    paths:
+      - 'proposals/allocator-independent-actor-ownership-v1.md'
+      - 'formal/check-allocator-independent-actor-ownership-v1.mjs'
+      - 'formal/check-allocator-pool-interleavings-v1.mjs'
+      - '.github/workflows/allocator-independent-actor-ownership-v1.yml'
+permissions:
+  contents: read
+jobs:
+  model:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - name: Verify exact head and execute bounded models
+        env:
+          EXPECTED: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$EXPECTED"
+          git log -1 --format='%H %T'
+          node formal/check-allocator-independent-actor-ownership-v1.mjs | tee /tmp/ownership.json
+          node formal/check-allocator-pool-interleavings-v1.mjs | tee /tmp/pool.json
+          node -e 'const r=require("/tmp/ownership.json"); if(r.states!==2016||r.edges!==6752||r.rejections!==69856||Object.keys(r.counts).length!==10) process.exit(1)'
+          node -e 'const r=require("/tmp/pool.json"); if(r.schedules!==4088||r.transitions!==13140||r.denied!==8542||Object.keys(r.killed).length!==5||Object.values(r.killed).some(n=>n<=0)) process.exit(1)'
