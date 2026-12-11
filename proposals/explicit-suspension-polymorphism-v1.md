@@ -12,11 +12,12 @@ Two different problems are often conflated: callers of a potentially suspending 
 
 ## 2. Candidate nosusp modifier (phase A)
 
-Propose the explicit negative spelling `nosusp` alongside canonical `susp` and aliases `suspends`, `⧖`, `∂`. Unmarked and nosusp have equal static guest-suspension effect identity; nosusp records explicit API intent, not a new overload or ABI. Preserve explicitly written nosusp in formatting; normalize existing positive aliases per current formatter policy. Never silently recolor unmarked code. Duplicate/conflicting modifiers, including nosusp nosusp and nosusp ∂, reject before lowering. Apply to all existing callable positions (named, member, lambda, generator and callable type), subject to their independent grammar and effect constraints; do not invent positions.
+Owner direction (2026-12-11): accept `nos` as the short spelling of `nosusp`. Proposed default canonical formatter spelling is `nos`, symmetrical with `susp`; retain `nosusp` as an equivalent long-form alias. Both denote exactly the same negative guest-suspension color, alongside canonical `susp` and aliases `suspends`, `⧖`, `∂`. Unmarked, `nos` and `nosusp` have equal static guest-suspension effect identity; nosusp records explicit API intent, not a new overload or ABI. Preserve explicit negative-color intent: normalize `nosusp` to `nos` by default (optional long-form style may emit `nosusp`); never strip either to an unmarked declaration. Normalize existing positive aliases per current formatter policy. Never silently recolor unmarked code. Duplicate/conflicting modifiers, including `nos nos`, `nos nosusp`, `nosusp nos`, `nosusp nosusp`, and either negative alias combined with any positive alias (e.g. `nos susp`, `nos ∂`), reject before lowering. Apply to all existing callable positions (named, member, lambda, generator and callable type), subject to their independent grammar and effect constraints; do not invent positions.
 
 Illustrative candidate (not parser evidence):
 ```atto
-pub nosusp fnc inc(int x): int { return x + 1; }
+pub nos fnc inc(int x): int { return x + 1; }
+pub nosusp fnc inc_long(int x): int { return x + 1; }
 pub susp fnc ready(): int { return await 42; }
 pub fnc bad(): int { return await 42; } // reject even if always ready
 ```
@@ -83,4 +84,8 @@ Proof plan (not completed):
 
 ## 7. Decision gates
 
-A: ratify nosusp spelling/positions/formatter, precise distinction from parking, migration/collision analysis. B: choose binder and explicit conditional invocation grammar after checked dual-specialization prototype; no third color. C: choose join API, failure result type, tie policy, scope/control constraints and retirement protocol. D: formal model plus executable backend proofs before feature promotion. The companion target registry is review material only. Legacy spec snapshots are not new normative destinations. Do not change compiler or formatter grammar until owner approval; keep this draft held for explicit review.
+A: ratify the owner-selected `nos`/`nosusp` alias pair, positions and proposed formatter default, precise distinction from parking, migration/collision analysis. B: choose binder and explicit conditional invocation grammar after checked dual-specialization prototype; no third color. C: choose join API, failure result type, tie policy, scope/control constraints and retirement protocol. D: formal model plus executable backend proofs before feature promotion. The companion target registry is review material only. Legacy spec snapshots are not new normative destinations. Do not change compiler or formatter grammar until owner approval; keep this draft held for explicit review.
+
+### Negative marker lexical and tooling checks
+
+`nos` and `nosusp` are exact whole-token contextual callable modifiers; do not split identifiers such as `nose`, `nostalgia` or `nosuspicious`, or rewrite strings/comments. Apply identical admission and typed effect identity across every already-supported callable modifier position, including `nos fnc`, `nos routine`, `nos mtd`, `nos method`, static/out-of-line and bare methods where admitted, callable types and lambdas. No new callable positions are authorized. The formatter must reject invalid mixed/duplicate markers rather than deduplicating; preserve the explicit negative intent and never rewrite `nos` into an uncolored callable. Audit existing identifier collisions before grammar admission. No backend support is claimed.
