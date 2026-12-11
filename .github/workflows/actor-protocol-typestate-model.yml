@@ -6,6 +6,8 @@ on:
       - 'language/actor-protocol-typestate-v1.md'
       - 'spec/05-actors-and-state.md'
       - 'scripts/actor-protocol-typestate-model.mjs'
+      - 'scripts/actor-protocol-typestate-par-v1.mjs'
+      - 'scripts/par-shared-mailbox-correlation-v1.mjs'
       - 'tests/actor-protocol-typestate-*.json'
       - 'tests/actor-protocol-typestate-*.mjs'
       - '.github/workflows/actor-protocol-typestate-model.yml'
@@ -13,6 +15,8 @@ on:
     branches: [main]
     paths:
       - 'scripts/actor-protocol-typestate-model.mjs'
+      - 'scripts/actor-protocol-typestate-par-v1.mjs'
+      - 'scripts/par-shared-mailbox-correlation-v1.mjs'
       - 'tests/actor-protocol-typestate-*.json'
       - 'tests/actor-protocol-typestate-*.mjs'
       - '.github/workflows/actor-protocol-typestate-model.yml'
@@ -25,9 +29,18 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - name: Assert exact reference model source head
+        env:
+          EXPECTED: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          test "$(git rev-parse HEAD)" = "$EXPECTED"
+          git log -1 --format='%H %T'
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
           node-version: '22'
       - name: Verify typestate reference model (NOT guest compiler evidence)
-        run: node --test tests/actor-protocol-typestate-model.test.mjs
+        run: node --test tests/actor-protocol-typestate-model.test.mjs tests/actor-protocol-typestate-par-v1.test.mjs tests/actor-protocol-typestate-shared-correlation-v1.test.mjs
