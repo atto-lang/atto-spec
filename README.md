@@ -301,6 +301,7 @@ Numeric chapter prefixes are historical and may be shared by multiple documents;
 | 27 | [value conditionals and do if](spec/27-value-conditionals-and-do-if.md) |
 | 28 | [explicit initialization no implicit defaults](spec/28-explicit-initialization-no-implicit-defaults.md) |
 | 28 | [fatal fault containment evidence](spec/28-fatal-fault-containment-evidence.md) |
+| 29 | [dual-form guard and flow narrowing](spec/29-guard.md) |
 
 ## Validation
 

@@ -23,7 +23,7 @@ impl Fixture {
             "| [00](spec/00-scope.md) | Scope |\n",
             "| [12](spec/12-open-questions.md) | Decisions |\n",
             "| [15](spec/15-nested-actor-pipelines.md) | Pipelines |\n",
-            "| [20](spec/20-guard.md) | Guard |\n"
+            "| [29](spec/29-guard.md) | Guard |\n"
         ));
         fx.put("spec/00-scope.md", "# 00 — Scope\n\n**Status: DRAFT.**\n");
         let mut ledger = String::from(concat!(
@@ -38,10 +38,10 @@ impl Fixture {
         fx.put("spec/12-open-questions.md", &ledger);
         fx.put("spec/15-nested-actor-pipelines.md",
             "# 15 — Nested actor pipelines\n\n**Status: TARGET.**\n");
-        fx.put("spec/20-guard.md", "# 20 — Guard\n\n**Status: TARGET.**\n");
+        fx.put("spec/29-guard.md", "# 29 — Guard\n\n**Status: TARGET.**\n");
         fx.put(".github/workflows/guard-model.yml", concat!(
-            "on:\n  pull_request:\n    paths:\n      - 'spec/20-guard.md'\n",
-            "  push:\n    paths:\n      - 'spec/20-guard.md'\n"
+            "on:\n  pull_request:\n    paths:\n      - 'spec/29-guard.md'\n",
+            "  push:\n    paths:\n      - 'spec/29-guard.md'\n"
         ));
         fx
     }
@@ -103,7 +103,7 @@ fn stale_workflow_chapter_path_is_rejected() {
     let fx = Fixture::new();
     fx.put(".github/workflows/guard-model.yml", concat!(
         "on:\n  pull_request:\n    paths:\n      - 'spec/15-guard.md'\n",
-        "  push:\n    paths:\n      - 'spec/20-guard.md'\n"
+        "  push:\n    paths:\n      - 'spec/29-guard.md'\n"
     ));
     fx.assert_rejected("workflow-path");
 }
@@ -111,8 +111,8 @@ fn stale_workflow_chapter_path_is_rejected() {
 #[test]
 fn missing_cross_reference_is_rejected() {
     let fx = Fixture::new();
-    fx.put("spec/20-guard.md", concat!(
-        "# 20 — Guard\n\n**Status: TARGET.**\n\n",
+    fx.put("spec/29-guard.md", concat!(
+        "# 29 — Guard\n\n**Status: TARGET.**\n\n",
         "See [missing chapter](09-nonexistent.md).\n"
     ));
     fx.assert_rejected("link");
@@ -121,8 +121,8 @@ fn missing_cross_reference_is_rejected() {
 #[test]
 fn broken_anchor_is_rejected() {
     let fx = Fixture::new();
-    fx.put("spec/20-guard.md", concat!(
-        "# 20 — Guard\n\n**Status: TARGET.**\n\n",
+    fx.put("spec/29-guard.md", concat!(
+        "# 29 — Guard\n\n**Status: TARGET.**\n\n",
         "See [bad anchor](15-nested-actor-pipelines.md#no-such-heading).\n"
     ));
     fx.assert_rejected("anchor");
@@ -166,7 +166,7 @@ fn unclassified_decision_is_rejected() {
 fn missing_guard_push_trigger_is_rejected() {
     let fx = Fixture::new();
     fx.put(".github/workflows/guard-model.yml", concat!(
-        "on:\n  pull_request:\n    paths:\n      - 'spec/20-guard.md'\n",
+        "on:\n  pull_request:\n    paths:\n      - 'spec/29-guard.md'\n",
         "  push:\n    paths:\n      - 'tests/guard-*'\n"
     ));
     fx.assert_rejected("guard-trigger");
@@ -177,8 +177,8 @@ fn fake_guard_event_job_names_are_rejected() {
     let fx = Fixture::new();
     fx.put(".github/workflows/guard-model.yml", concat!(
         "on:\n  workflow_dispatch:\n\n",
-        "jobs:\n  pull_request:\n    paths:\n      - 'spec/20-guard.md'\n",
-        "  push:\n    paths:\n      - 'spec/20-guard.md'\n"
+        "jobs:\n  pull_request:\n    paths:\n      - 'spec/29-guard.md'\n",
+        "  push:\n    paths:\n      - 'spec/29-guard.md'\n"
     ));
     fx.assert_rejected("guard-trigger");
 }
@@ -187,8 +187,8 @@ fn fake_guard_event_job_names_are_rejected() {
 fn duplicate_top_level_on_blocks_are_rejected() {
     let fx = Fixture::new();
     fx.put(".github/workflows/guard-model.yml", concat!(
-        "on:\n  pull_request:\n    paths:\n      - 'spec/20-guard.md'\n",
-        "  push:\n    paths:\n      - 'spec/20-guard.md'\n",
+        "on:\n  pull_request:\n    paths:\n      - 'spec/29-guard.md'\n",
+        "  push:\n    paths:\n      - 'spec/29-guard.md'\n",
         "on:\n  workflow_dispatch:\n"
     ));
     fx.assert_rejected("guard-trigger");
@@ -198,7 +198,7 @@ fn missing_guard_pr_trigger_is_rejected() {
     let fx = Fixture::new();
     fx.put(".github/workflows/guard-model.yml", concat!(
         "on:\n  pull_request:\n    paths:\n      - 'tests/guard-*'\n",
-        "  push:\n    paths:\n      - 'spec/20-guard.md'\n"
+        "  push:\n    paths:\n      - 'spec/29-guard.md'\n"
     ));
     fx.assert_rejected("guard-trigger");
 }

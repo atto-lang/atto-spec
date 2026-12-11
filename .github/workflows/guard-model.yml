@@ -2,14 +2,14 @@ name: Guard source-free contract model
 on:
   pull_request:
     paths:
-      - 'spec/20-guard.md'
+      - 'spec/29-guard.md'
       - 'spec/01-source-and-syntax.md'
       - 'tests/guard-*'
       - '.github/workflows/guard-model.yml'
   push:
     branches: [main]
     paths:
-      - 'spec/20-guard.md'
+      - 'spec/29-guard.md'
       - 'spec/01-source-and-syntax.md'
       - 'tests/guard-*'
       - '.github/workflows/guard-model.yml'
