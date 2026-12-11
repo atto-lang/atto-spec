@@ -80,7 +80,7 @@ could initially be a module within an existing repository.
 | Semantic indexing and AST graph | `atto-index.rs` | atto-index.rs (exists) |
 | Specification synthesis | `atto-synthesis.rs` | no repo yet |
 | Test and property generation | `atto-testgen.rs` | atto-testgen.rs (exists) |
-| Runtime and actor verification | `atto-integration.rs` | ato-integration.rs (exists) |
+| Runtime and actor verification | `atto-integration.rs` | atto-integration.rs (exists) |
 | Borrow and ownership checking | `atto-borrow-checker.rs` | atto-borrow-checker.rs (exists) |
 | Agent programming benchmark | `atto-agent-bench.rs` | no repo yet; candidate host: atto-benchmarks |
 | Proof artifacts and certificates | `atto-proof.rs` | no repo yet |
