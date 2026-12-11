@@ -3,11 +3,13 @@ on:
   pull_request:
     paths:
       - 'formal/par-endpoint-conservation-v1.smt2'
+      - 'formal/par-correlation-v1.smt2'
       - '.github/workflows/par-endpoint-conservation-v1.yml'
   push:
     branches: [main]
     paths:
       - 'formal/par-endpoint-conservation-v1.smt2'
+      - 'formal/par-correlation-v1.smt2'
       - '.github/workflows/par-endpoint-conservation-v1.yml'
 permissions:
   contents: read
@@ -34,3 +36,7 @@ jobs:
           z3 formal/par-endpoint-conservation-v1.smt2 | tee /tmp/par-proof
           { for i in {1..9}; do echo unsat; done; for i in {1..7}; do echo sat; done; } > /tmp/par-expected
           diff -u /tmp/par-expected /tmp/par-proof
+          sha256sum formal/par-correlation-v1.smt2
+          z3 formal/par-correlation-v1.smt2 | tee /tmp/par-correlation
+          { for i in {1..8}; do echo unsat; done; for i in {1..4}; do echo sat; done; } > /tmp/par-correlation-expected
+          diff -u /tmp/par-correlation-expected /tmp/par-correlation
