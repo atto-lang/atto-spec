@@ -6,6 +6,7 @@ on:
       - 'language/actor-protocol-typestate-v1.md'
       - 'spec/05-actors-and-state.md'
       - 'scripts/actor-protocol-typestate-model.mjs'
+      - 'scripts/actor-protocol-typestate-par-v1.mjs'
       - 'tests/actor-protocol-typestate-*.json'
       - 'tests/actor-protocol-typestate-*.mjs'
       - '.github/workflows/actor-protocol-typestate-model.yml'
@@ -13,6 +14,7 @@ on:
     branches: [main]
     paths:
       - 'scripts/actor-protocol-typestate-model.mjs'
+      - 'scripts/actor-protocol-typestate-par-v1.mjs'
       - 'tests/actor-protocol-typestate-*.json'
       - 'tests/actor-protocol-typestate-*.mjs'
       - '.github/workflows/actor-protocol-typestate-model.yml'
@@ -30,4 +32,4 @@ jobs:
         with:
           node-version: '22'
       - name: Verify typestate reference model (NOT guest compiler evidence)
-        run: node --test tests/actor-protocol-typestate-model.test.mjs
+        run: node --test tests/actor-protocol-typestate-model.test.mjs tests/actor-protocol-typestate-par-v1.test.mjs
