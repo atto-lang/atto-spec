@@ -2,13 +2,13 @@
 function verify(){
  const clone=x=>JSON.parse(JSON.stringify(x)), key=JSON.stringify;
  const assert=(v,m)=>{if(!v)throw Error(m)};
- const initial=()=>({owner:0,gen:1,version:0,active:[true,true],phase:"live",pins:[],mail:0,charge:[1,0],backing:1,retained:0,scrubs:0,tickets:[null,null]});
+ const initial=()=>({owner:0,gen:1,version:0,active:[true,true],phase:"live",pins:[],mail:0,charge:[1,0],backing:1,retained:0,scrubs:0,tickets:[null,null,null]});
  const can=(s,a)=>s.phase==="live"&&s.owner===a&&s.active[a];
  function step(s,op,mut=""){
    const t=clone(s),a=op.a??0,b=1-a;
    switch(op.k){
     case "snapshot":t.tickets[op.id]=can(s,a)?{a,gen:s.gen,version:s.version}:null;break;
-    case "commit":{const q=s.tickets[op.id];if(!q||!s.active[b]||s.mail||s.pins.length||!can(s,a)||(mut!=="stale_snapshot"&&(q.version!==s.version||q.gen!==s.gen)))return s;
+    case "commit":{const q=s.tickets[op.id];if(!q||q.a!==a||!s.active[b]||s.mail||s.pins.length||!can(s,a)||(mut!=="stale_snapshot"&&(q.version!==s.version||q.gen!==s.gen)))return s;
       t.owner=b;t.gen++;t.version++;t.mail=1;t.charge[a]--;t.charge[b]++;if(mut==="double_charge")t.charge[a]++;break;}
     case "consume":if(s.owner!==a||!s.active[a]||!s.mail)return s;t.mail=0;t.version++;break;
     case "pin":if(!can(s,a)||s.pins.includes(op.id)||s.mail)return s;t.pins.push(op.id);t.pins.sort();t.version++;break;
@@ -35,7 +35,7 @@ function verify(){
  const scenarios=[
   {name:"competing snapshots and receiver stop",lanes:[[op("snapshot",0,0),op("commit",0,0)],[op("snapshot",0,1),op("commit",0,1)],[op("stop",1),op("scrub",1),op("retain",1)]]},
   {name:"pin and stop versus transfer",lanes:[[op("snapshot",0,0),op("commit",0,0)],[op("pin",0,0),op("pin",0,1),op("unpin",0,0),op("unpin",0,1)],[op("stop",0),op("scrub",0),op("retain",0),op("trim")]]},
-  {name:"roundtrip versus stale snapshot",lanes:[[op("snapshot",0,0),op("commit",0,0)],[op("snapshot",0,1),op("commit",0,1),op("consume",1)],[op("snapshot",1,1),op("commit",1,1),op("consume",0)]]},
+  {name:"roundtrip versus stale snapshot",lanes:[[op("snapshot",0,0),op("commit",0,0)],[op("snapshot",0,1),op("commit",0,1),op("consume",1)],[op("snapshot",1,2),op("commit",1,2),op("consume",0)]]},
   {name:"sender stop after transfer",lanes:[[op("snapshot",0,0),op("commit",0,0)],[op("stop",0)],[op("consume",1),op("stop",1),op("scrub",1),op("retain",1),op("trim")]]}
  ];
  const mutations=["stale_snapshot","double_charge","sender_stop_frees","early_scrub","early_refund"];
@@ -58,7 +58,7 @@ function verify(){
    }walk(initial(),lanes.map(()=>0));coverage[name]=count;
  }
  // Explicit full round trip; independent tickets for each attempt.
- let s=initial();s=step(s,op("snapshot",0,0));s=step(s,op("snapshot",0,1));s=step(s,op("commit",0,1));s=step(s,op("consume",1));s=step(s,op("snapshot",1,1));s=step(s,op("commit",1,1));s=step(s,op("consume",0));assert(s.owner===0&&s.gen===3,"roundtrip");assert(step(s,op("commit",0,0))===s,"stale roundtrip ticket");assert(step(s,op("commit",0,0),"stale_snapshot")!==s,"stale control");killed.stale_snapshot++;
+ let s=initial();s=step(s,op("snapshot",0,0));s=step(s,op("snapshot",0,1));s=step(s,op("commit",0,1));s=step(s,op("consume",1));s=step(s,op("snapshot",1,2));s=step(s,op("commit",1,2));s=step(s,op("consume",0));assert(s.owner===0&&s.gen===3,"roundtrip");assert(step(s,op("commit",0,0))===s,"stale roundtrip ticket");assert(step(s,op("commit",0,0),"stale_snapshot")!==s,"stale control");killed.stale_snapshot++;
  // Stop sender after committed transfer, retain after receiver stop, trim separately.
  s=initial();for(const o of [op("snapshot",0,0),op("commit",0,0),op("stop",0),op("consume",1),op("stop",1),op("scrub",1),op("retain",1)]){s=step(s,o);inv(s)}assert(s.backing===1&&s.retained===1&&s.charge[1]===0,"retained pool accounting");s=step(s,op("trim"));inv(s);assert(s.backing===0,"trim refund");
  for(const m of mutations)assert(killed[m]>0,"surviving mutation "+m);
