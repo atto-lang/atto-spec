@@ -56,3 +56,28 @@ function strongGraphOracle() {
   return {graphs,cases,noRootReclaimed,noRootRetained,mutationControls:3};
 }
 console.log(JSON.stringify(strongGraphOracle()));
+
+// A candidate edge u -> v closes a cycle in a DAG iff v can already reach u
+// (including the zero-length path for self-loops). Compare against an
+// independent enumeration of all topological orders. This is a policy oracle,
+// not a concurrent graph mutation or production compiler implementation.
+function edgeAdmissionOracle(){
+  const n=4, permutations=[];
+  function perm(prefix, rest){if(!rest.length){permutations.push(prefix);return;}for(const i of rest)perm([...prefix,i],rest.filter(x=>x!==i));}
+  perm([], [0,1,2,3]);
+  function topo(g){return permutations.some(order=>{const pos=Array(n);order.forEach((v,i)=>pos[v]=i);for(let u=0;u<n;u++)for(let v=0;v<n;v++)if((g&(1<<(u*n+v)))&&pos[u]>=pos[v])return false;return true;});}
+  function reachable(g,a,b){let seen=0,front=1<<a;while(front){if(front&(1<<b))return true;seen|=front;let next=0;for(let u=0;u<n;u++)if(front&(1<<u))next|=(g>>(u*n))&15;front=next&~seen;}return false;}
+  let dags=0, cases=0, accepted=0,rejected=0, reverseMutant=0,selfMutant=0;
+  for(let g=0;g<65536;g++){if(!topo(g))continue;dags++;for(let u=0;u<n;u++)for(let v=0;v<n;v++){
+    const bit=1<<(u*n+v),candidate=g|bit;
+    const allowed=!reachable(g,v,u),expected=topo(candidate);
+    if(allowed!==expected)throw Error(`edge admission mismatch ${g} ${u} ${v}`);
+    if(allowed)accepted++;else rejected++;
+    if(!reachable(g,u,v)!==expected)reverseMutant++;
+    if((u===v||allowed)!==expected)selfMutant++;
+    cases++;
+  }}
+  if(!reverseMutant||!selfMutant)throw Error("undetected mutant");
+  return {dags,cases,accepted,rejected,reverseMutant,selfMutant};
+}
+console.log(JSON.stringify(edgeAdmissionOracle()));

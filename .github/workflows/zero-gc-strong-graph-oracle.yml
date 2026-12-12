@@ -21,7 +21,7 @@ jobs:
         run: |
           set -eu
           test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
-          test "$(git hash-object research/zero-gc-strong-graph-oracle.mjs)" = 2e7aebc2492e9432b6bdcbdec399a3e96f520b82
+          test "$(git hash-object research/zero-gc-strong-graph-oracle.mjs)" = 734ab74815b824f77e771e665287dd609b90377f
           test -z "$(git status --porcelain)"
       - name: Execute bounded oracle and verify exact receipt (not guest evidence)
         run: |
@@ -29,4 +29,5 @@ jobs:
           node --version
           receipt="$(node research/zero-gc-strong-graph-oracle.mjs)"
           printf '%s\n' "$receipt"
-          test "$receipt" = '{"graphs":65536,"cases":1048576,"noRootReclaimed":543,"noRootRetained":64993,"mutationControls":3}'
+          test "$receipt" = '{"graphs":65536,"cases":1048576,"noRootReclaimed":543,"noRootRetained":64993,"mutationControls":3}
+          {"dags":543,"cases":8688,"accepted":4032,"rejected":4656,"reverseMutant":4968,"selfMutant":2172}'
