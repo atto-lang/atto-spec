@@ -33,7 +33,9 @@ guest callback that may perform arbitrary effects. During a live
 `critical-read` or `critical-write` scope, unproved suspension, mailbox
 admission/commit, actor hops, task capture, foreign calls and I/O are
 disallowed. Nested/reentrant scope admission must fail closed until a
-separate deadlock-safe ordering contract is proved. Ordinary live borrows
+separate deadlock-safe ordering contract is proved. Collection buffers add
+their own exclusivity, no-block, ordering and starvation obligations in
+[collection storage, capacity and allocation contracts v1](../language/collection-storage-contract-v1.md). Ordinary live borrows
 that might alias the state cannot overlap critical admission unless the
 compiler has authenticated non-aliasing provenance.
 

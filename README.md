@@ -173,6 +173,8 @@ Define normative syntax and semantics; document actor isolation, effects, owners
 
 - [Primitive, aggregate and object storage v1 — Java/LLVM](language/primitive-object-storage-java-llvm-v1.md): **draft target** for inline scalars, nominal Struct/structural Record, identity classes, actor-private heap handles and verified implicit borrowing. [30 target cases](conformance/primitive-object-storage-java-llvm-v1.json) are **NOT_EXECUTED** on Java and LLVM.
 
+- [Collection storage, capacity and allocation contracts v1](language/collection-storage-contract-v1.md): **owner-directed design target** for value-descriptor collections, inline `Array<T,N>`/`FixedVector<T,N>`, bounded `SmallVector<T,N>`, checked geometric growth on `GrowableVector<T>`, and the frame/enclosing-value/allocator placement rule; fully monomorphized AOT lowering, no blocking acquire in a turn, and deadlock/race/starvation obligations are explicit. [30 target cases](conformance/collection-storage-contract-v1.json) are **NOT_EXECUTED** on every backend.
+
 - [Control-loop and actor unmanaged memory v1](language/control-and-actor-unmanaged-memory-v1.md): **draft target** for separate control/actor Ref32 memory domains, versioned offset-vs-slot ABIs, unmanaged JVM/.NET guest payloads and measured zero-managed-allocation hot paths; no backend certification.
 
 - [Hybrid actor memory v1 — 32/64/128-bit extensibility](language/hybrid-actor-memory-v1.md): **draft target** preserving the Ref32 offset8+1 layout while permitting explicitly versioned extended heaps, native pointers, SIMD and capability profiles; guest parity unverified.

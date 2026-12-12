@@ -201,6 +201,8 @@ A `Task<T>` result has an owner and exactly-once completion/drop semantics. Move
 
 The **target topology** is a persistent allocation arena per actor, with separate scratch/task scopes and explicit frozen/read-only regions. Actor retirement drops its owned data once, after live continuation and native I/O loans retire. Shared actors do not implicitly share writable actor arenas.
 
+Collection buffers are placed by the same topology; where a buffer lives (frame, inline owner, actor arena, turn scratch) is decided by the bound and nonescape rules in [collection storage, capacity and allocation contracts v1](../language/collection-storage-contract-v1.md), not by the collection being variable size.
+
 - **Java/GraalVM:** minimize managed allocation and GC pressure through off-heap/arena placement where safe, but Java/Truffle wrappers and runtime objects can remain GC-managed. `near-zero GC` is an optimization objective, not a universal zero-GC guarantee.
 - **LLVM/native:** use ownership/region destruction to target **zero tracing GC** on admitted paths; prove actual behavior with allocator and runtime tests.
 - **Wasm:** target deterministic linear-memory regions/ownership where feasible; host/browser garbage collection may remain outside the guest's control.
