@@ -3,6 +3,7 @@ on:
   pull_request:
     paths:
       - 'formal/schema-field-entailment-v1.*'
+      - 'formal/schema-inheritance-entailment-v1.*'
       - '.github/workflows/schema-field-entailment-v1.yml'
   workflow_dispatch:
 permissions:
@@ -27,3 +28,5 @@ jobs:
           z3 --version
           z3 formal/schema-field-entailment-v1.smt2 | tee /tmp/schema-entailment.actual
           diff -u formal/schema-field-entailment-v1.expected /tmp/schema-entailment.actual
+          z3 formal/schema-inheritance-entailment-v1.smt2 | tee /tmp/schema-inheritance.actual
+          diff -u formal/schema-inheritance-entailment-v1.expected /tmp/schema-inheritance.actual
