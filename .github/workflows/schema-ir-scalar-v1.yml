@@ -3,6 +3,7 @@ on:
   pull_request:
     paths:
       - 'contracts/schema-ir-scalar-v1.schema.json'
+      - 'conformance/schema-ir-scalar-canonical-v1.json'
       - 'reference/schema-*-scalar-v1.mjs'
       - 'tests/schema-*-scalar-v1.test.mjs'
       - '.github/workflows/schema-ir-scalar-v1.yml'
@@ -22,3 +23,4 @@ jobs:
           node --version
           node tests/schema-ir-scalar-v1.test.mjs
           node tests/schema-json-scalar-v1.test.mjs
+          node tests/schema-canonical-scalar-v1.test.mjs
