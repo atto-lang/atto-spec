@@ -1,0 +1,60 @@
+name: Par endpoint conservation (abstract SMT)
+on:
+  pull_request:
+    paths:
+      - 'formal/par-endpoint-conservation-v1.smt2'
+      - 'formal/par-correlation-v1.smt2'
+      - 'formal/par-unified-lifecycle-v1.smt2'
+      - 'formal/par-u64-identity-v1.smt2'
+      - 'formal/par-packed-handle-v1.smt2'
+      - '.github/workflows/par-endpoint-conservation-v1.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'formal/par-endpoint-conservation-v1.smt2'
+      - 'formal/par-correlation-v1.smt2'
+      - 'formal/par-unified-lifecycle-v1.smt2'
+      - 'formal/par-u64-identity-v1.smt2'
+      - 'formal/par-packed-handle-v1.smt2'
+      - '.github/workflows/par-endpoint-conservation-v1.yml'
+permissions:
+  contents: read
+jobs:
+  model:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - name: Verify exact source and execute induction
+        env:
+          EXPECTED: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$EXPECTED"
+          git log -1 --format='%H %T'
+          sha256sum formal/par-endpoint-conservation-v1.smt2
+          sudo apt-get update -qq
+          sudo apt-get install -y z3
+          z3 --version
+          z3 formal/par-endpoint-conservation-v1.smt2 | tee /tmp/par-proof
+          { for i in {1..9}; do echo unsat; done; for i in {1..7}; do echo sat; done; } > /tmp/par-expected
+          diff -u /tmp/par-expected /tmp/par-proof
+          sha256sum formal/par-correlation-v1.smt2
+          z3 formal/par-correlation-v1.smt2 | tee /tmp/par-correlation
+          { for i in {1..8}; do echo unsat; done; for i in {1..4}; do echo sat; done; } > /tmp/par-correlation-expected
+          diff -u /tmp/par-correlation-expected /tmp/par-correlation
+          sha256sum formal/par-unified-lifecycle-v1.smt2
+          z3 formal/par-unified-lifecycle-v1.smt2 | tee /tmp/par-unified
+          { for i in {1..12}; do echo unsat; done; for i in {1..7}; do echo sat; done; } > /tmp/par-unified-expected
+          diff -u /tmp/par-unified-expected /tmp/par-unified
+          sha256sum formal/par-u64-identity-v1.smt2
+          z3 formal/par-u64-identity-v1.smt2 | tee /tmp/par-u64
+          { for i in {1..8}; do echo unsat; done; for i in {1..4}; do echo sat; done; } > /tmp/par-u64-expected
+          diff -u /tmp/par-u64-expected /tmp/par-u64
+          sha256sum formal/par-packed-handle-v1.smt2
+          z3 formal/par-packed-handle-v1.smt2 | tee /tmp/par-packed
+          { for i in {1..7}; do echo unsat; done; for i in {1..4}; do echo sat; done; } > /tmp/par-packed-expected
+          diff -u /tmp/par-packed-expected /tmp/par-packed
