@@ -130,6 +130,21 @@ full AOT compilation and no tracing GC of guest data (chapter 27 heaps,
 ownership, borrow checking), with no managed or heap allocation on the loop
 hot path after warm-up.
 
+Code generation and host integration can differ across targets. The AOT
+baseline must preserve the same continuation identity, authority, cleanup
+and retirement rules as a runtime with optional JIT optimization. Java
+and .NET may use unmanaged guest arenas while the host also has a managed
+heap. Report guest heap reclamation, measured host allocations on each
+dispatch or completion path, and whole-guest AOT separately.
+
+The hard-real-time profile uses these lifecycle, ownership and routing
+rules with additional target parameters. It may restrict scheduling policy,
+use fixed carrier and queue capacities, and require an admitted task set,
+bounded checkpoints and critical sections, and explicit deadline and
+overload behavior. Timing certification requires the separate execution,
+interrupt and schedulability evidence in the
+[real-time dispatch contract](../spec/runtime-realtime-dispatch-v1.md).
+
 ## 3. Routing: what goes where
 
 Each kind of event has one route. No global main-loop routing applies to normal
@@ -245,9 +260,20 @@ disarms the others under the scheduler lock:
 | readiness (I/O watch) | cancel wins only if it comes first → CANCELLED | READY + delivered readiness mask |
 
 Arming a deadline and readiness on the same ticket gives **read-with-deadline**.
-STOP or retire releases timer- and I/O-owned wake loans at once, deregistering
-descriptors without running guest code. Heap retirement then waits for
-physical quiescence (chapter 27).
+Publication of READY records the wait outcome. The scheduler grants a
+separate execution claim after the yielding carrier releases the frame.
+STOP can revoke guest execution authority between those steps. A revoked
+READY may leave the frame available for an authorized cleanup claim.
+
+STOP seals admission, revokes unclaimed guest execution and requests
+disarm or deregistration of losing wake sources. Cancellation settlement
+and physical settlement are separate. A buffer or frame stays charged
+while an accepted dispatch, OS operation, foreign callback or cleanup
+obligation can still access it. The exact old owner can settle that
+obligation after STOP. A peer or a successor incarnation receives its own
+authority and accepts no wake, frame or pin from the old incarnation.
+Supervisor terminal notices use the reserved CONTROL route after the
+child's terminal cleanup.
 
 ## 8. Conformance (to build; nothing here is executed evidence)
 
@@ -260,6 +286,10 @@ Each `run()` backend must pass the same host-level scenario matrix:
   socket, and A's wake resumes A; ordinary actor: B starts on a new stack while
   A is suspended, and each wake resumes its own invocation;
 - STOP releasing armed loans;
+- READY publication followed by STOP before guest claim, with cleanup
+  completing on the old invocation and independent work making progress;
+- old-incarnation physical settlement alongside an unaffected peer and,
+  where the restart policy permits overlap, a separately admitted successor;
 - a single busy carrier still delivering readiness and expiry;
 - N concurrent timers and watches;
 - retire with pending loans;
