@@ -28,13 +28,18 @@ export function normalizeSchema(input) {
   return {schema:input.schema,profile:input.profile,objects};
 }
 
-export function canonicalSchema(input){return JSON.stringify(normalizeSchema(input))}
+function canonicalJson(value){
+  if(Array.isArray(value))return value.map(canonicalJson);
+  if(value!==null&&typeof value==="object")return Object.fromEntries(Object.keys(value).sort().map(k=>[k,canonicalJson(value[k])]));
+  return value;
+}
+export function canonicalSchema(input){return JSON.stringify(canonicalJson(normalizeSchema(input)))}
 
 export function reconcileSchema(baseline,actual,desired) {
   const b=normalizeSchema(baseline),a=normalizeSchema(actual),d=normalizeSchema(desired);
   const fail=m=>{throw new Error(m)};
   if(b.profile!==a.profile||a.profile!==d.profile||a.profile==="data")fail("unsupported migration profile");
-  if(JSON.stringify(b)!==JSON.stringify(a))fail("unexpected drift");
+  if(canonicalSchema(b)!==canonicalSchema(a))fail("unexpected drift");
   const byId=xs=>new Map(xs.map(x=>[x.id,x]));
   const old=byId(a.objects),next=byId(d.objects),ops=[];
   for(const o of a.objects)if(!next.has(o.id))fail("object removal requires evolution");
@@ -64,5 +69,5 @@ export function reconcileSchema(baseline,actual,desired) {
       }
     }
   }
-  return {schema:"atto.schema-plan.abstract.v1",profile:a.profile,baseline:JSON.stringify(b),actual:JSON.stringify(a),desired:JSON.stringify(d),operations:ops};
+  return {schema:"atto.schema-plan.abstract.v1",profile:a.profile,baseline:canonicalSchema(b),actual:canonicalSchema(a),desired:canonicalSchema(d),operations:ops};
 }
