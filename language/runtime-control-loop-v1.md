@@ -249,9 +249,11 @@ must not silently treat ordinary actors as serial.
 
 A suspended continuation is resumed through a scheduler-issued, authenticated,
 generation-fenced wake ticket: reserve → transfer → publish READY, CANCELLED or
-FAILED. Exactly one terminal outcome is delivered, on the producer's own lane.
-One ticket may be armed by up to three sources. The first to fire wins and
-disarms the others under the scheduler lock:
+FAILED. Producers publish to the ticket's owning scheduler domain. Exactly
+one terminal outcome wins, and the owning domain handles any resulting wake.
+A read-with-deadline can arm explicit completion, deadline and readiness on
+one ticket. The first accepted outcome wins through atomic arbitration and
+the scheduler disarms the losing sources:
 
 | Source | Cancel | Outcome |
 |---|---|---|
