@@ -1,0 +1,24 @@
+name: Schema IR scalar reference
+on:
+  pull_request:
+    paths:
+      - 'contracts/schema-ir-scalar-v1.schema.json'
+      - 'reference/schema-*-scalar-v1.mjs'
+      - 'tests/schema-*-scalar-v1.test.mjs'
+      - '.github/workflows/schema-ir-scalar-v1.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  host-reference:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Run bounded host reference cases
+        run: |
+          node --version
+          node tests/schema-ir-scalar-v1.test.mjs
+          node tests/schema-json-scalar-v1.test.mjs
