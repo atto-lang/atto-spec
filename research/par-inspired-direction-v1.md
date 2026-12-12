@@ -58,6 +58,8 @@ end
 P01 parse/format header round trip and legacy headerless positive; P02 wrong-direction and undeclared nominal message diagnostic; P03 mismatched dual/cardinality; P04 successful one-step transition returns exactly one successor; P05 before-open/read-after-close rejection in extended fixture; P06 double use, share and escaping loan rejected; P07 branch join of incompatible states; P08 select cancellation preserves loser endpoint; P09 admission without commit cannot mint successor; P10 stale generation after restart; P11 stream EOF versus failure; P12 unresolved completion on normal exit; P13 panic supervisor CONTROL plus terminal abort; P14 bounded wait cycle reported without universal deadlock claim. Negative semantic fixtures must parse paired positives and emit no guest artifact.
 
 ## Engineering sequence
+
+The [verified actor session rollout](../proposals/verified-actor-session-rollout-v1.md) stages compiler, guest, and gradual proof work against this RFC.
 Reconcile #541 and #271; choose header perspective/role syntax before ratification. Extend existing protocol model and typed HIR/MIR instead of separate protocol compiler; formatter round-trip; shared oracle; Java/Rust/LLVM first guest slice; then remaining applicable profiles with differential trace equivalence. Model-check duality, linear conservation and terminal uniqueness; state bounds and fairness. All profiles NOT_EXECUTED. No compiler implementation or proof asserted.
 
 ## P1: executable directional descriptor reference (candidate)
