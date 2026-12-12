@@ -1,0 +1,29 @@
+name: Schema field entailment (SMT)
+on:
+  pull_request:
+    paths:
+      - 'formal/schema-field-entailment-v1.*'
+      - '.github/workflows/schema-field-entailment-v1.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  proof:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - name: Verify exact revision and check SMT obligations
+        env:
+          EXPECTED: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$EXPECTED"
+          sudo apt-get update -qq
+          sudo apt-get install -y z3
+          z3 --version
+          z3 formal/schema-field-entailment-v1.smt2 | tee /tmp/schema-entailment.actual
+          diff -u formal/schema-field-entailment-v1.expected /tmp/schema-entailment.actual
