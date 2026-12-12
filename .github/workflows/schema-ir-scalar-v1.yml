@@ -7,6 +7,8 @@ on:
       - 'reference/schema-*-scalar-v1.mjs'
       - 'tests/schema-*-scalar-v1.test.mjs'
       - 'reference/schema-admission-v1.mjs'
+      - 'reference/schema-typespec-projection-v1.mjs'
+      - 'tests/schema-typespec-projection-v1.test.mjs'
       - 'reference/schema-field-contract-v1.mjs'
       - 'tests/schema-field-contract-v1.test.mjs'
       - 'tests/schema-admission-v1.test.mjs'
@@ -31,3 +33,4 @@ jobs:
           node tests/schema-canonical-scalar-v1.test.mjs
           node tests/schema-admission-v1.test.mjs
           node tests/schema-field-contract-v1.test.mjs
+          node tests/schema-typespec-projection-v1.test.mjs
