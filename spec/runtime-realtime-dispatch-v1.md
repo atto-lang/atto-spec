@@ -2,7 +2,7 @@
 
 **Status:** DRAFT / normative proposal only. Nothing here is a claim of executable `.atto` support or a hard-real-time certification.
 
-This is the shared contract for the NIO/native reactor, bounded carrier/thread scheduler, supervisor control loop and actor mailman. Implementations MUST reject an unsupported guarantee rather than claim parity on the basis of host-only tests. Actor state remains sealed and single-writer; none of these runtime operations grant direct state access.
+This profile applies the shared [runtime control-loop contract](../language/runtime-control-loop-v1.md) to bounded dispatch and real-time targets. Implementations MUST reject an unsupported guarantee. Actor state remains sealed and single-writer. Access to mutable state requires the applicable checked loan.
 
 ## 1. Real-time target profiles
 
@@ -16,7 +16,7 @@ Each target advertises a machine-readable capability set and rejects hard-RT mod
 
 An actor transitions `NEW -> RUNNABLE -> RUNNING -> QUIESCING -> STOPPED`, or `RUNNING -> FAILED -> QUIESCING -> STOPPED`. No restart reuses an old generation. A handle is `(actor_id, generation)`; all wakeups, readiness registrations, timer tickets, mailbox admissions, and forwarded deliveries validate both elements.
 
-- Exactly one carrier may hold an actor's execution lease. A transition from RUNNABLE to RUNNING is linearizable. Completion or explicit yielding returns the lease once.
+- Exactly one carrier may hold a logical invocation's execution lease. A transition from RUNNABLE to RUNNING is linearizable. Completion or explicit yielding returns the lease once. Actor-wide physical parallelism and live receive admission follow the ordinary/serial rules. A real-time profile may restrict the admitted declarations and their configured limits.
 - **Serial means mutual exclusion, not thread affinity.** At most one OS thread/carrier may execute or mutate a given serial actor's state at an instant. Successive turns may execute on **different** carriers (and may move between OS threads), so a serial actor MUST NOT depend on thread-local state, stable thread ID, or thread-affine native resources unless the target explicitly provides an affinity capability.
 - Every context migration publishes the previous turn's writes to the next carrier via a defined happens-before edge. Releasing and reacquiring the execution lease is also the state-ownership handoff, and all borrow, buffer-pin, cancellation and I/O continuation invariants cross that handoff. No two concurrent callback, continuation or supervisor paths may access sealed mutable actor state without its exclusive lease.
 - A serial actor suspended on I/O consumes no carrier while waiting; once ready, a generation-fenced wakeup makes it runnable exactly once. Any carrier may resume it, but `await` and yield do not permit concurrent reentry into the same serial actor.
