@@ -1,0 +1,28 @@
+name: Explicit disposition and logging model
+on:
+  pull_request:
+    paths:
+      - 'language/explicit-error-disposition-logging-v1.md'
+      - 'formal/explicit-disposition-logging-v1.mjs'
+      - '.github/workflows/explicit-disposition-logging-v1.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  model:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - name: Execute bounded reference and mutation checks
+        env:
+          EXPECTED_HEAD: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
+          git log -1 --format='%H %T'
+          git hash-object formal/explicit-disposition-logging-v1.mjs
+          node formal/explicit-disposition-logging-v1.mjs
