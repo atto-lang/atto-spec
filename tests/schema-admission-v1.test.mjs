@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { normalizeSchema, canonicalSchema } from "../reference/schema-ir-scalar-v1.mjs";
 import { decodeCanonicalSchema, parseSchemaHeader, formatSchemaHeader, recordCompatibility } from "../reference/schema-admission-v1.mjs";
 const field=(name,required=true,nullable=false,type="bool")=>({id:name,name,type,required,nullable});
@@ -18,3 +19,13 @@ function accepts(s,v){const fs=s.objects[0].fields;return Object.keys(v).every(n
 let pairs=0,comparisons=0;
 for(const w of schemas)for(const r of schemas){const expected=values.every(v=>{comparisons++;return !accepts(w,v)||accepts(r,v)});if(recordCompatibility(w,r).compatible!==expected)throw Error("compatibility oracle mismatch");pairs++}
 console.log({checks:checks.length,pairs,comparisons,schemas:schemas.length,representative_values:values.length});
+
+const fixture=JSON.parse(readFileSync(new URL("../conformance/schema-header-v1.json",import.meta.url),"utf8"));
+for(const item of fixture.cases){
+  if(item.expected==="accept"){
+    eq(parseSchemaHeader(item.source),item.ast);
+    eq(formatSchemaHeader(item.source),item.formatted);
+  }else if(item.expected==="reject_in_restricted_header_oracle")reject(()=>parseSchemaHeader(item.source));
+  else throw Error("unknown fixture outcome");
+}
+console.log(fixture.cases.length+" restricted header fixtures passed");
