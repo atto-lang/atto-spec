@@ -661,7 +661,7 @@ fn check_workflow_spec_refs(
     }
 }
 
-/// The Guard model must trigger for edits to chapter 20 on both PRs and main
+/// The Guard model must trigger for edits to chapter 29 on both PRs and main
 /// pushes. A stale path checker alone cannot catch someone removing a trigger.
 fn check_guard_trigger_paths(file: &str, workflow: &str, findings: &mut Vec<Finding>) {
     // Count only events declared beneath the actual top-level on: key.
@@ -699,7 +699,7 @@ fn check_guard_trigger_paths(file: &str, workflow: &str, findings: &mut Vec<Find
         } else if indent == 4 {
             in_paths = event.is_some() && trimmed == "paths:";
         } else if indent >= 6 && in_paths
-            && trimmed.strip_prefix("- ").is_some_and(|path| path.trim_matches(|c| c == '\u{27}' || c == '"') == "spec/20-guard.md")
+            && trimmed.strip_prefix("- ").is_some_and(|path| path.trim_matches(|c| c == '\u{27}' || c == '"') == "spec/29-guard.md")
         {
             if let Some(e) = event {
                 seen.insert(e);
@@ -720,7 +720,7 @@ fn check_guard_trigger_paths(file: &str, workflow: &str, findings: &mut Vec<Find
                 file: file.to_string(),
                 line: 1,
                 rule: "guard-trigger",
-                message: format!("{required}.paths must watch spec/20-guard.md"),
+                message: format!("{required}.paths must watch spec/29-guard.md"),
             });
         }
     }

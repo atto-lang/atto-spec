@@ -1,4 +1,4 @@
-# Range iteration and value-producing blocks (DRAFT / TARGET)
+# 23 — Range iteration and value-producing blocks (DRAFT / TARGET)
 
 **Status: proposed semantic contract, NOT executable compiler admission.** This chapter is a design target for all supported AttoLang backends. Do not mark parity as implemented until compiled-guest tests pass independently in Java, LLVM, .NET, WASM, and Forge. Preserve value `if ... then ... else ... fi`, imperative `do if ... then ... fi`, and legacy `for (...)` / `for ... of ...` syntax.
 
