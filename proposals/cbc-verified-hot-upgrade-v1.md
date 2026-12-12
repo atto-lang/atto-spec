@@ -89,7 +89,7 @@ end
 
 - **HU-M1** Every field of `New` has exactly one source: a moved or converted old field, or an explicit default.
 - **HU-M2** Every field of `Old` is moved, converted or explicitly dropped. A linear resource field (TX) must be moved into `New` or discharged by an authorized cleanup. It may never be implicitly discarded.
-- **HU-M3** `migrate` performs no I/O, has no `await`, does not allocate outside the staged heap, and is bounded by the declared budget (§3.3 item 16, CBC03, CBC05).
+- **HU-M3** The guest `migrate` performs no I/O, has no `await`, does not allocate outside the staged heap, and is bounded by the declared budget (§3.3 item 16, CBC03, CBC05). This restricts guest code only. The runtime's own scrubbed staging buffers (for example the two in llvm #2146) are runtime-internal and are accounted for separately.
 - **HU-M4** Identical schemas need no `migrate` (§3.3 item 15). Differing schemas without one are a compile-time error, not a runtime layout refusal.
 - **HU-M5** Contracts compose across the upgrade. `migrate` discharges `invariant_N(old) ⇒ invariant_N+1(result)` as a CBC06 verification condition. UNKNOWN or timeout cannot admit a strict-verified upgrade.
 
@@ -114,8 +114,12 @@ The static checks above do not remove runtime checks. The heap-side runtime refu
 | `BUSY` | a turn, loan or carrier is still live | HU-L5 (no borrow across the seam); the drain itself stays dynamic |
 | `SHAPE` | layout mismatch, or a live non-field temporary | HU-M1/M4 (missing or incomplete `migrate` rejected at compile time) |
 | `DECLINED` | the migrator returned failure; authority returned, old heap intact | HU-L2/L3 |
-| `NO_MEMORY` | budget unavailable; refused before touching the old heap | CBC05 budget declaration; stays dynamic |
+| `NO_MEMORY` | staging allocation failed; refused before touching the old heap | CBC05 budget declaration; stays dynamic |
 | `RETIRED` / `IDENTITY` | stale handle | CBC16 generation fencing |
+
+**Refinement gaps (as of #2146 review, 2026-12-12).** These are honest gaps, not runtime claims:
+- #2146 has no declared per-actor budget. `NO_MEMORY` reports only an allocation failure. The model's budget admission (op3, defect d1) and HU14 are therefore **not yet refined** by the runtime. Making HU14 RUNTIME_ENFORCED requires a budget argument at the migrate entry point.
+- Migration overrun detection (ch27 §3.3 item 18) currently exists only as a static bound (HU-M3). No runtime deadline enforcement is claimed.
 
 ## Acceptance targets
 
@@ -136,7 +140,7 @@ Every negative fixture must parse, include a paired positive, exercise the named
 - **HU13** A generation-N proof certificate is not accepted for N+1. (negative)
 - **HU14** An upgrade whose staged heap would exceed the budget is refused before the old heap is touched. (negative)
 - **HU15** A schema-changing canary without a reverse migrator cannot plan "return canaries to N"; the plan is rejected as promote-all or abort-before-first-turn. (negative)
-- **HU16** Cross-backend: the same pinned source gives the same upgrade outcome and receipts on Java, Rust and LLVM (CBC19). (positive)
+- **HU16** Cross-backend: for the same pinned source, each of Java, Rust and LLVM produces either the same upgrade outcome and receipts, or a static exclusion with a recorded reason (for example, a case that is a compile error on Rust). Silent divergence fails (CBC19). (positive)
 
 ## Executable reference (abstract, SMT)
 
