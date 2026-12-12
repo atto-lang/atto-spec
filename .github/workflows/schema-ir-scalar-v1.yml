@@ -6,6 +6,9 @@ on:
       - 'conformance/schema-ir-scalar-canonical-v1.json'
       - 'reference/schema-*-scalar-v1.mjs'
       - 'tests/schema-*-scalar-v1.test.mjs'
+      - 'reference/schema-admission-v1.mjs'
+      - 'tests/schema-admission-v1.test.mjs'
+      - 'conformance/schema-header-v1.json'
       - '.github/workflows/schema-ir-scalar-v1.yml'
   workflow_dispatch:
 permissions:
@@ -24,3 +27,4 @@ jobs:
           node tests/schema-ir-scalar-v1.test.mjs
           node tests/schema-json-scalar-v1.test.mjs
           node tests/schema-canonical-scalar-v1.test.mjs
+          node tests/schema-admission-v1.test.mjs
