@@ -215,6 +215,156 @@
       "id": "SD40",
       "scenario": "strict mode no silent coercion",
       "expected": "type_mismatch"
+    },
+    {
+      "id": "SD41",
+      "scenario": "typed schema derived from static record",
+      "expected": "same_descriptor_semantics"
+    },
+    {
+      "id": "SD42",
+      "scenario": "named schema associated with type",
+      "expected": "same_descriptor_semantics"
+    },
+    {
+      "id": "SD43",
+      "scenario": "direct vs materialized nested diff",
+      "expected": "same_report"
+    },
+    {
+      "id": "SD44",
+      "scenario": "direct vs dynamic descriptor diff",
+      "expected": "same_report"
+    },
+    {
+      "id": "SD45",
+      "scenario": "reversed insertion order",
+      "expected": "same_report"
+    },
+    {
+      "id": "SD46",
+      "scenario": "UTF-8 supplementary and BMP key ordering",
+      "expected": "canonical_unsigned_utf8_order"
+    },
+    {
+      "id": "SD47",
+      "scenario": "stable IDs differ from report key order",
+      "expected": "same_report"
+    },
+    {
+      "id": "SD48",
+      "scenario": "same logical budget exhausted static/runtime",
+      "expected": "same_typed_error"
+    },
+    {
+      "id": "SD49",
+      "scenario": "report capacity exhausted static/runtime",
+      "expected": "same_typed_error"
+    },
+    {
+      "id": "SD50",
+      "scenario": "constant folding preserves logical charges",
+      "expected": "same_typed_error_or_report"
+    },
+    {
+      "id": "SD51",
+      "scenario": "physical resource failure",
+      "expected": "typed_operation_error"
+    },
+    {
+      "id": "SD52",
+      "scenario": "runtime descriptor duplicate field",
+      "expected": "descriptor_reject"
+    },
+    {
+      "id": "SD53",
+      "scenario": "runtime descriptor unknown required operation",
+      "expected": "descriptor_reject"
+    },
+    {
+      "id": "SD54",
+      "scenario": "runtime descriptor unresolved reference",
+      "expected": "descriptor_reject"
+    },
+    {
+      "id": "SD55",
+      "scenario": "runtime schema freeze before validation",
+      "expected": "immutable_snapshot"
+    },
+    {
+      "id": "SD56",
+      "scenario": "runtime schema arbitrary predicate callback",
+      "expected": "descriptor_reject"
+    },
+    {
+      "id": "SD57",
+      "scenario": "untyped schema nominal construction",
+      "expected": "compile_reject"
+    },
+    {
+      "id": "SD58",
+      "scenario": "typed schema weakens mandatory constraint",
+      "expected": "association_reject"
+    },
+    {
+      "id": "SD59",
+      "scenario": "typed schema missing constructor obligation",
+      "expected": "conversion_reject"
+    },
+    {
+      "id": "SD60",
+      "scenario": "typed schema strengthens constraint",
+      "expected": "checked_validation"
+    },
+    {
+      "id": "SD61",
+      "scenario": "inferred schema describes one observation",
+      "expected": "no_static_type_authority"
+    },
+    {
+      "id": "SD62",
+      "scenario": "schema-to-type operation at runtime",
+      "expected": "compile_reject"
+    },
+    {
+      "id": "SD63",
+      "scenario": "writer subset reader",
+      "expected": "proven_directional_compatibility"
+    },
+    {
+      "id": "SD64",
+      "scenario": "reader rejects old writer witness",
+      "expected": "disproven_with_counterexample"
+    },
+    {
+      "id": "SD65",
+      "scenario": "unsupported compatibility predicate",
+      "expected": "unknown"
+    },
+    {
+      "id": "SD66",
+      "scenario": "schema diff never executes migration",
+      "expected": "no_side_effect"
+    },
+    {
+      "id": "SD67",
+      "scenario": "static descriptor handle selection",
+      "expected": "no_dynamic_code"
+    },
+    {
+      "id": "SD68",
+      "scenario": "unused descriptor eliminated",
+      "expected": "link_evidence"
+    },
+    {
+      "id": "SD69",
+      "scenario": "no hidden suspension during diff",
+      "expected": "effect_check"
+    },
+    {
+      "id": "SD70",
+      "scenario": "unknown subtree admission budget",
+      "expected": "typed_error"
     }
   ]
 }
