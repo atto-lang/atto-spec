@@ -6,10 +6,12 @@ on:
       - 'conformance/aot-structural-diff-v1.json'
       - 'tests/aot-structural-diff-v1*.mjs'
       - 'tests/aot-schema-interop-v1-model.mjs'
+      - 'tests/aot-schema-interval-compat-v1-model.mjs'
       - 'reference/aot-schema-flat-reference-v1.cpp'
       - 'verification/formal/aot-structural-diff-v1.smt2'
       - 'verification/formal/aot-schema-interop-compat-v1.smt2'
       - 'verification/formal/aot-schema-utf8-order-v1.smt2'
+      - 'verification/formal/aot-schema-interval-compat-v1.smt2'
       - '.github/workflows/aot-schema-interop-reference.yml'
 permissions:
   contents: read
@@ -31,6 +33,7 @@ jobs:
           node tests/aot-structural-diff-v1-model.mjs
           node tests/aot-structural-diff-v1-classification-model.mjs
           node tests/aot-schema-interop-v1-model.mjs
+          node tests/aot-schema-interval-compat-v1-model.mjs
       - name: Run symbolic checks and satisfiable controls
         run: |
           set -euo pipefail
@@ -39,6 +42,7 @@ jobs:
           test "$(z3 -T:30 verification/formal/aot-structural-diff-v1.smt2)" = "$(printf 'unsat\nunsat\nunsat\nunsat\nsat')"
           test "$(z3 -T:30 verification/formal/aot-schema-interop-compat-v1.smt2)" = "$(printf 'unsat\nunsat\nsat')"
           test "$(z3 -T:30 verification/formal/aot-schema-utf8-order-v1.smt2)" = "$(printf 'unsat\nunsat\nsat')"
+          test "$(z3 -T:30 verification/formal/aot-schema-interval-compat-v1.smt2)" = "$(printf 'unsat\nunsat\nunsat\nsat')"
           git diff --exit-code
           echo HOST_MODEL_ONLY
   native-flat-host-only:
