@@ -395,6 +395,41 @@
       "id": "SD76",
       "scenario": "embedded NUL in admitted string key",
       "expected": "length_aware_comparison"
+    },
+    {
+      "id": "SD77",
+      "scenario": "narrow signed writer interval within reader",
+      "expected": "proven"
+    },
+    {
+      "id": "SD78",
+      "scenario": "writer lower endpoint excluded",
+      "expected": "disproven_with_lower_witness"
+    },
+    {
+      "id": "SD79",
+      "scenario": "writer upper endpoint excluded",
+      "expected": "disproven_with_upper_witness"
+    },
+    {
+      "id": "SD80",
+      "scenario": "full i64 signed bounds comparison",
+      "expected": "no_overflow"
+    },
+    {
+      "id": "SD81",
+      "scenario": "required reader rejects absent writer field",
+      "expected": "disproven_with_absent_witness"
+    },
+    {
+      "id": "SD82",
+      "scenario": "reader rejects explicit None independently from absence",
+      "expected": "disproven_with_none_witness"
+    },
+    {
+      "id": "SD83",
+      "scenario": "empty or malformed interval",
+      "expected": "descriptor_error"
     }
   ]
 }
