@@ -78,3 +78,25 @@ Record exact commit/tree, fixture and artifact hashes, compiler/toolchain, actua
 Existing allocator-independent proposals remain complementary and nontracing. Related tracking: [Java heap comparison #90](https://github.com/atto-lang/atto-source.java/issues/90), [Java bounded actor GC #433](https://github.com/atto-lang/atto-source.java/issues/433), [legacy Java #2678](https://github.com/ores-truffle-oreslang/oreslang-source.java/issues/2678), [conformance #549](https://github.com/atto-lang/atto-platform-conformance/issues/549), [LLVM zero-tracing #90](https://github.com/atto-lang/atto-source.llvm/issues/90). Do not duplicate backend work; reconcile these trackers before implementation. The current research PR is documentation only and provides no evidence of code execution, formal verification or performance.
 
 First owner decision: whether the opt-in research profile is worth prototyping at all. If yes, agree on workload and failure budgets, build the simple baseline first, compare honestly with existing ownership/pools, and stop or change course if tracing loses. No irreversible language or runtime commitment is justified by this proposal.
+
+
+## 10. First bounded model and experiment sequencing (2026-12-13)
+
+The [host-only reachability model](../research/actor-reclamation-oracle-v1.mjs) runs with `node research/actor-reclamation-oracle-v1.mjs`. Node v22.16.0 locally executed all 33,561 valid three-slot graph / allocation / root / pin configurations, comparing bitmap worklist marking against independent fixed-point closure. The deliberately omitted-pin mutant differs from the oracle in 9,206 configurations; dedicated reachable/unreachable cycle and reachable-invalid-edge checks also pass. Tested model blob: `a2e36c986c7902d18081918cb9109577299a1670`. This is HOST_MODEL_ONLY; the uploaded model blob matches the tested blob. No GitHub Actions execution, compiler integration, production allocator, mutator interleaving, lifetime proof, benchmark or guest execution is implied. Section 8's proposed runtime and formal admission gates remain NOT_EXECUTED.
+
+### Stage 0 — agree on the semantics of the comparison
+
+Compare equivalent observable guest behavior; do not compare an arena that retains garbage until reset against a collector that must reclaim immediately without reporting the different reclamation-lag contract. Report both retained memory and CPU cost. For strong cyclic graphs, an ownership-only implementation may require weak edges, an explicit graph owner or a bounded region; compare implementations that satisfy the same application requirements, label incompatible cases separately, and include the engineering cost of the alternative representation. No artificially disabled optimizations in the nontracing baseline.
+
+### Stage 1 — native harness, no default change
+
+Use a small Rust harness with no new production dependency. First compare the existing ownership/pool baseline, an arena reset baseline, and reference counting for acyclic workloads, then scalar nonmoving tracing. Use the same deterministic trace and observable checksums; measure total work including constructors, destructor cascades, root publication, allocation, sweep, scrub, quota checks and retained backing. Include root-free cycles, mostly-live graphs, short-lived trees, large arrays, memory pressure and idle actors with no heap allocation. Distinguish logical live bytes, committed bytes and process RSS; report host allocations made by the harness separately. No microbenchmark can establish scheduler fairness.
+
+### Stage 2 — native scheduler integration, conditional on Stage 1
+
+Only if an identifiable workload benefits sufficiently, implement one experimental exclusive-carrier profile behind an opt-in feature with no default change. Extend the model to cover root and edge mutations, epoch changes, safepoint ownership, suspension/cancellation and pin retirement before trying incremental collection. Benchmark identical actor mixes on one and multiple worker threads; record sibling tail latency and maintenance debt, including a heavy allocating actor competing with low-allocation actors. All scheduling work must be charged even when allocation is retried or an actor is idle. No hidden fallback to a dedicated GC thread. Compare a scalar collector to SIMD only after profiling shows sweep is material.
+
+### Stage 3 — decision, not automatic rollout
+
+Publish workload-specific distributions and uncertainty, actual failure modes, total engineering/maintenance overhead and independently reproduced target results. Agree on numerical ceilings and minimum useful effect sizes before timing runs; no arbitrary speedup promised here. A result that favors ownership/arenas, differs by workload, or is inconclusive is valid. Reject or narrow tracing if it cannot satisfy memory quotas, root correctness, sibling fairness or current ownership contracts. Keep the research draft unratified while these decisions and independent evidence are missing. Full AOT, guest zero tracing, process zero GC and hard real time remain separately qualified.
+
