@@ -125,3 +125,21 @@ Native Rust harness and compiled guest tests remain NOT_EXECUTED. Rust toolchain
 Preserve current deterministic reclamation, physical retirement and zero-tracing contracts. Candidate independent follow-ups: LLVM/Forge native allocation/retirement, Java/.NET managed-host versus actor-payload accounting, Wasm linear-memory bounds and view invalidation, Rust/Cranelift ownership and frame maps, JS host collection qualification, and embedded/HDL explicit unsupported or static-only profiles. Require the same positive and negative guest cases for applicable targets: live/pinned object retention, cyclic unreachable data only in an admitted tracing profile, generation exhaustion, cancellation/STOP quiescence, quota failure, and incompatible-profile rejection with no emitted artifact. No feature manifest or backend PASS is changed by this model.
 
 Relevant current work includes LLVM #2250, Forge #1164 (pooled lease/physical receipt), Java #3509 (clean retirement), .NET #943 (owner completion), and conformance #549. They are complementary to the research baseline, not evidence of tracing support. Sampled exact-head workflow jobs for LLVM #2250, Forge #1164 and .NET #943 returned no job records; classify as NOT_EXECUTED or incomplete admission evidence, not a compiler failure. Other candidates need fresh stepful tests, owner approval and overlap reconciliation before merge. No cross-org source transfer is authorized by this proposal; use the canonical zero-step runbook and an independently approved exact source/tree and carrier if needed. Native comparative measurements remain outstanding; no GC algorithm is selected.
+
+
+## 13. Native comparative algorithm smoke test (2026-12-13)
+
+[Native C++20 comparison](../research/actor-reclamation-comparison-v1.cpp), blob `5a7d1b6e1bc2d8cf538178c220a8fea8ff9cf629`, was compiled and executed locally with GCC 14.2.0 and Clang 17.0.0, each at O1 and O2, with `-Wall -Wextra -Werror -fsanitize=address,undefined -fno-omit-frame-pointer -no-pie`. All four configurations executed eight scenarios (32 executions), with identical results and no sanitizer report. The uploaded blob matches the locally tested blob. Re-run via `g++ -std=c++20 -O2 -Wall -Wextra -Werror -fsanitize=address,undefined -fno-omit-frame-pointer -no-pie research/actor-reclamation-comparison-v1.cpp -o /tmp/actor-comparison && /tmp/actor-comparison`; substitute clang++ and O1 for the other configurations. Also re-executed the existing slot reuse model at verified blob `e170836a436491a04310dc3ad5de32c257382f2f`: 11 states, 14 transitions, both negative controls rejected.
+
+| Synthetic graph | Objects | Tracing retained | Plain RC retained | Single region retained |
+| --- | ---: | ---: | ---: | ---: |
+| Empty | 0 | 0 | 0 | 0 |
+| Acyclic churn | 4 | 2 | 2 | 4 |
+| Dead cycle with live state | 3 | 1 | 3 | 3 |
+| Pinned cycle | 3 | 2 | 2 | 3 |
+| Root-free cycle | 2 | 0 | 2 | 0 |
+| Multiword chain | 130 | 66 | 66 | 130 |
+| Multiword reset | 130 | 0 | 0 | 0 |
+| Multiword unreachable cycle | 130 | 0 | 66 | 0 |
+
+Status: NATIVE_HOST_MODEL_ONLY. C++ was chosen for this isolated smoke test because both native C++ toolchains were installed and Rust was not; no production-language or dependency decision follows. The implementation compares static graphs, not live allocations; RC counts are reconstructed, pinning is represented as a root, and the region baseline retains an entire single region unless no roots remain. There is no actual heap storage reuse, scrub, destructor cost, allocator integration, scheduler, mutation or timing. A better region decomposition, explicit ownership graph or cycle-capable RC could outperform these baselines. These counts cannot rank performance or establish memory footprint, hard real time, compiler support or production safety. The planned Rust harness, actual native allocation churn, pre-registered benchmark thresholds and compiled guest tests remain outstanding. No default or profile admission changes.
