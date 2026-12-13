@@ -50,7 +50,7 @@ public:
     bool release(Handle h){
         if(!valid(h))return false;
         auto& c=cells[h.slot];c.bytes.fill(0);c.live=false;--live;
-        if(c.generation!=std::numeric_limits<std::uint32_t>::max())free[available++]=h.slot;
+        if(c.generation<std::numeric_limits<std::uint32_t>::max())free[available++]=h.slot;
         return true;
     }
     std::size_t live_count()const{return live;}
