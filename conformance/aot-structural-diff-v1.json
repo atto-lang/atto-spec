@@ -1,0 +1,220 @@
+{
+  "contract": "aot-structural-diff-v1",
+  "status": "NOT_EXECUTED",
+  "scope": "target scenarios, not executable fixtures or certification",
+  "profiles": {
+    "java-native": "NOT_EXECUTED",
+    "llvm-native": "NOT_EXECUTED",
+    "wasm": "NOT_EXECUTED",
+    "forge": "NOT_EXECUTED",
+    "net-native": "NOT_EXECUTED",
+    "cranelift": "NOT_EXECUTED",
+    "rust-native": "NOT_EXECUTED",
+    "rust-wasm": "NOT_EXECUTED",
+    "js-static": "NOT_EXECUTED",
+    "hdl-bounded": "NOT_EXECUTED",
+    "realtime": "NOT_EXECUTED"
+  },
+  "cases": [
+    {
+      "id": "SD01",
+      "scenario": "required key absent",
+      "expected": "missing_required"
+    },
+    {
+      "id": "SD02",
+      "scenario": "required Option field absent",
+      "expected": "missing_required"
+    },
+    {
+      "id": "SD03",
+      "scenario": "required Option field explicit None",
+      "expected": "valid"
+    },
+    {
+      "id": "SD04",
+      "scenario": "optional schema key absent",
+      "expected": "absent_optional"
+    },
+    {
+      "id": "SD05",
+      "scenario": "present wrong type",
+      "expected": "type_mismatch"
+    },
+    {
+      "id": "SD06",
+      "scenario": "present zero/false/empty string valid for type",
+      "expected": "valid"
+    },
+    {
+      "id": "SD07",
+      "scenario": "present null where not allowed",
+      "expected": "type_mismatch"
+    },
+    {
+      "id": "SD08",
+      "scenario": "present valid type outside refinement",
+      "expected": "constraint_violation"
+    },
+    {
+      "id": "SD09",
+      "scenario": "required defaulted field absent in raw diff",
+      "expected": "missing_required"
+    },
+    {
+      "id": "SD10",
+      "scenario": "unknown field exact policy",
+      "expected": "extra_invalid"
+    },
+    {
+      "id": "SD11",
+      "scenario": "unknown field allow policy",
+      "expected": "extra_valid"
+    },
+    {
+      "id": "SD12",
+      "scenario": "nested missing parent",
+      "expected": "single_missing_parent"
+    },
+    {
+      "id": "SD13",
+      "scenario": "nested present wrong shape",
+      "expected": "single_type_mismatch"
+    },
+    {
+      "id": "SD14",
+      "scenario": "nested missing child",
+      "expected": "typed_field_path"
+    },
+    {
+      "id": "SD15",
+      "scenario": "map key containing dot",
+      "expected": "unambiguous_path"
+    },
+    {
+      "id": "SD16",
+      "scenario": "symbol key distinct from string",
+      "expected": "no_coercion"
+    },
+    {
+      "id": "SD17",
+      "scenario": "unbounded Map target missing_fields",
+      "expected": "compile_reject"
+    },
+    {
+      "id": "SD18",
+      "scenario": "finite explicit key domain",
+      "expected": "valid"
+    },
+    {
+      "id": "SD19",
+      "scenario": "empty schema and source",
+      "expected": "valid"
+    },
+    {
+      "id": "SD20",
+      "scenario": "64 fields bitset boundary",
+      "expected": "set_equivalent"
+    },
+    {
+      "id": "SD21",
+      "scenario": "65 fields bitset boundary",
+      "expected": "set_equivalent"
+    },
+    {
+      "id": "SD22",
+      "scenario": "hash collision distinct keys",
+      "expected": "exact_identity"
+    },
+    {
+      "id": "SD23",
+      "scenario": "deterministic order with reordered input",
+      "expected": "same_report"
+    },
+    {
+      "id": "SD24",
+      "scenario": "duplicate encoded key before map creation",
+      "expected": "decode_error"
+    },
+    {
+      "id": "SD25",
+      "scenario": "cycle in tree profile",
+      "expected": "typed_error"
+    },
+    {
+      "id": "SD26",
+      "scenario": "depth and byte budget exhausted",
+      "expected": "typed_error"
+    },
+    {
+      "id": "SD27",
+      "scenario": "report capacity exhausted",
+      "expected": "typed_error"
+    },
+    {
+      "id": "SD28",
+      "scenario": "unknown predicate",
+      "expected": "typed_error"
+    },
+    {
+      "id": "SD29",
+      "scenario": "shape cannot grant brand",
+      "expected": "conversion_reject"
+    },
+    {
+      "id": "SD30",
+      "scenario": "private or sealed field access",
+      "expected": "compile_reject"
+    },
+    {
+      "id": "SD31",
+      "scenario": "partial present None vs absent",
+      "expected": "distinct"
+    },
+    {
+      "id": "SD32",
+      "scenario": "read absent partial field",
+      "expected": "compile_reject_or_checked_error"
+    },
+    {
+      "id": "SD33",
+      "scenario": "failed construction cleanup",
+      "expected": "no_publication_exact_once_drop"
+    },
+    {
+      "id": "SD34",
+      "scenario": "borrowed conversion of noncopyable field",
+      "expected": "compile_reject"
+    },
+    {
+      "id": "SD35",
+      "scenario": "conforms and diff agreement",
+      "expected": "same_validity"
+    },
+    {
+      "id": "SD36",
+      "scenario": "native AOT static descriptor no dynamic code",
+      "expected": "link_and_execute"
+    },
+    {
+      "id": "SD37",
+      "scenario": "unreachable descriptor pruning",
+      "expected": "link_evidence"
+    },
+    {
+      "id": "SD38",
+      "scenario": "hard realtime unbounded input",
+      "expected": "profile_reject"
+    },
+    {
+      "id": "SD39",
+      "scenario": "input expression evaluated once despite constant fold",
+      "expected": "once"
+    },
+    {
+      "id": "SD40",
+      "scenario": "strict mode no silent coercion",
+      "expected": "type_mismatch"
+    }
+  ]
+}
