@@ -1,8 +1,7 @@
 // Source-free bounded model only; no scheduler refinement, hardware evidence or guest certification.
 // Run: node tests/continuation-code-lease-interleavings-v1.mjs
-function verify() {
-  // Two abstract tickets, one upgrade. Events are atomic, and each ticket
-  // has one lifetime. This deliberately does not model machine memory order.
+// Two one-shot tickets, atomic steps, a single upgrade, abstract trusted quiescence.
+function verify(mut="baseline") {
   const assert=(v,m)=>{if(!v)throw Error(m)};
   const fresh=()=>({phase:"new",code:null,admissions:0,quiescent:false});
   const initial={current:0,oldResident:true,tickets:[fresh(),fresh()]};
@@ -16,16 +15,16 @@ function verify() {
     if(e.op==="upgrade") {
       if(s.current===0)n.current=1;
     }else if(e.op==="retire_old") {
-      if(s.current===1&&s.oldResident&&!oldHeld(s))n.oldResident=false;
+      if(s.current===1&&s.oldResident&&(!oldHeld(s)||mut==="retire_live_code"))n.oldResident=false;
     }else{
       const t=n.tickets[e.i];
       switch(e.op){
-        case "issue": if(t.phase==="new"){t.phase="waiting";t.code=s.current;} break;
-        case "admit": if(t.phase==="waiting"){t.phase="admitted";t.admissions++;} break;
-        case "cancel": if(t.phase==="waiting")t.phase="cancelled"; break;
+        case "issue": if(t.phase==="new"){t.phase="waiting";t.code=s.current;if(mut==="cross_ticket"&&n.tickets[1-e.i].phase==="new"){n.tickets[1-e.i].phase="waiting";n.tickets[1-e.i].code=s.current;}} break;
+        case "admit": if(t.phase==="waiting"||(mut==="duplicate_admission"&&t.phase==="admitted")){t.phase="admitted";t.admissions++;if(mut==="rebind_code")t.code=s.current;} break;
+        case "cancel": if(t.phase==="waiting"||(mut==="cancel_admitted"&&t.phase==="admitted"))t.phase="cancelled"; break;
         case "finish": if(t.phase==="admitted")t.phase="completed"; break;
         case "quiesce": if(t.phase==="completed"||t.phase==="cancelled")t.quiescent=true; break;
-        case "release": if((t.phase==="completed"||t.phase==="cancelled")&&t.quiescent)t.phase="released"; break;
+        case "release": if((t.phase==="completed"||t.phase==="cancelled")&&(t.quiescent||mut==="release_unquiet"))t.phase="released"; break;
         default: throw Error("unknown event");
       }
     }
@@ -74,4 +73,40 @@ function verify() {
   assert(witness.size===5,"missing reachable control outcomes");
   return {states:seen.size,eventChecks:checked,changingEdges:changed,witnesses:[...witness].sort(),certification:false};
 }
-console.log(JSON.stringify(verify(), null, 2));
+function run(verify,mutations){
+ const baseline=verify();if(baseline.states!==491||baseline.eventChecks!==6874||baseline.changingEdges!==1032)throw Error("baseline changed");
+ const rejected=[];
+ for(const [mut,expected] of mutations){
+  let observed=null;try{verify(mut)}catch(e){observed=e.message}
+  if(observed!==expected)throw Error("unexpected mutation result "+mut+": "+observed);
+  rejected.push({mutation:mut,observed});
+ }
+ return {baseline,rejected,certification:false};
+}
+const mutations = [
+  [
+    "retire_live_code",
+    "outstanding old code lease"
+  ],
+  [
+    "duplicate_admission",
+    "admission multiplicity"
+  ],
+  [
+    "release_unquiet",
+    "release before quiescence"
+  ],
+  [
+    "rebind_code",
+    "code binding changed"
+  ],
+  [
+    "cross_ticket",
+    "cross-ticket transition"
+  ],
+  [
+    "cancel_admitted",
+    "pre-admission terminal history"
+  ]
+];
+console.log(JSON.stringify(run(verify,mutations),null,2));
