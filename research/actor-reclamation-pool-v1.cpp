@@ -9,7 +9,7 @@
 
 template<std::size_t Size, std::size_t Count> class Pool {
 public:
-    struct Handle { std::size_t slot; std::uint32_t generation; };
+    struct Handle { const Pool* owner; std::size_t slot; std::uint32_t generation; };
 private:
     struct Cell { std::array<unsigned char,Size> bytes{}; std::uint32_t generation=0; bool live=false; };
     std::array<Cell,Count> cells{};
@@ -22,9 +22,9 @@ public:
         if(!available)return {};
         auto i=free[--available]; auto& c=cells[i];
         assert(!c.live && c.generation<std::numeric_limits<std::uint32_t>::max());
-        ++c.generation;c.live=true;++live;return Handle{i,c.generation};
+        ++c.generation;c.live=true;++live;return Handle{this,i,c.generation};
     }
-    bool valid(Handle h) const{return h.slot<Count&&cells[h.slot].live&&cells[h.slot].generation==h.generation;}
+    bool valid(Handle h) const{return h.owner==this&&h.slot<Count&&cells[h.slot].live&&cells[h.slot].generation==h.generation;}
     bool write(Handle h,unsigned char value){if(!valid(h))return false;cells[h.slot].bytes.fill(value);return true;}
     std::optional<unsigned char> read(Handle h) const{if(!valid(h))return {};return cells[h.slot].bytes[0];}
     bool release(Handle h){
@@ -39,6 +39,9 @@ public:
 template<std::size_t Size> void exercise(){
     Pool<Size,65> p;
     auto persistent=p.allocate().value();assert(p.write(persistent,123));
+    { Pool<Size,65> peer; auto foreign=peer.allocate().value();
+      assert(!p.read(foreign));assert(!p.release(foreign));assert(!peer.write(persistent,9));
+      assert(peer.release(foreign)); }
     std::size_t churn=0;
     for(unsigned turn=0;turn<1000;++turn){
         std::array<typename Pool<Size,65>::Handle,64> h{};
