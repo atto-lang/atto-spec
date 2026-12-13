@@ -136,3 +136,40 @@ V2 heap sizes 7496 B and 14408 B versus V1 6344 B and 13256 B; 1152 additional i
 ## Acyclic graph mutation refinement
 
 [Independent bounded model](../research/actor-dag-mutation-model-v1.mjs), exact locally executed and uploaded blob `e72e5bdc385e1ae280859324cfb3e91ed5220400`: Node 22.16.0 passed 150 reachable states, 1616 transitions (220 nonempty edge replacements), with 378 witnesses for omitted increment, 466 for omitted old-target decrement and 256 for omitted retirement cascade. Each reachable state checks reference counts recomputed from roots and extant incoming edges, and exact live-set agreement with an independent fixed-point oracle. Start with four rooted live nodes and no edges; each node has at most one edge to a lower-index node. New roots and edges may refer only to existing reachable objects. Increment the new target before decrementing the old target, treat self-assignment as no change, and drain the retirement cascade before the next mutation. No resurrection, slot reuse, cycles, pins, multi-edge mutation, real concurrent memory ordering or implementation-refinement proof. The model checks completed transitions, not partially executed operations. No backend guest or production allocator changes.
+
+
+## Mutable graph live-fraction control (2026-12-13)
+
+[Preregistered protocol](../research/actor-graph-live-fraction-protocol-v3.md), commit `0b97a3fa358a332acfe96e98357d90389479c3ec`. [V3 source](../research/actor-graph-reclamation-v3.cpp), exact local and uploaded blob `d475c3c3ae0c3d23852d661d9e6142813c7c516c`. One source compiled with KEEP=8 and KEEP=64, each with GCC and Clang at O1/O2, C++20, -Wall -Wextra -Werror -fsanitize=address,undefined -fno-omit-frame-pointer -no-pie; ASan leak detection and UBSan halt enabled. All eight reduced --check runs passed, including independent recomputation of counts and reachability after mutation and retirement. Initial combined build command timed out after all four KEEP=8 checks; the KEEP=64 matrix was run separately and passed. No timed data discarded. GCC 14.2.0 O2, AMD EPYC 9V74, shared host, five repetitions per size/strategy/split, 500 warmup and 5000 measured turns. All 40 samples matched analytical checksums. In-object heap sizes 7496 and 14408 bytes at 32 and 128 B respectively.
+
+| Persistent slots / 72 | Payload | Candidate | Median ms | Min ms | Max ms |
+| --- | --- | --- | ---: | ---: | ---: |
+| 8 | 32 B | RC | 11.372 | 8.818 | 14.751 |
+| 8 | 32 B | Bitmap | 10.673 | 8.876 | 13.230 |
+| 8 | 128 B | RC | 17.642 | 14.276 | 38.652 |
+| 8 | 128 B | Bitmap | 14.264 | 10.498 | 30.384 |
+| 64 | 32 B | RC | 5.346 | 4.442 | 6.062 |
+| 64 | 32 B | Bitmap | 5.839 | 4.614 | 7.689 |
+| 64 | 128 B | RC | 6.617 | 4.110 | 8.597 |
+| 64 | 128 B | Bitmap | 7.313 | 6.538 | 11.399 |
+
+Raw elapsed nanoseconds by repetition:
+
+| KEEP | Payload | Strategy | 0 | 1 | 2 | 3 | 4 |
+| --- | --- | --- | ---: | ---: | ---: | ---: | ---: |
+| 8 | 32 | bitmap | 13229830 | 8875958 | 10672819 | 10526560 | 11595481 |
+| 8 | 32 | rc | 14751305 | 12428379 | 8817650 | 11371541 | 10475354 |
+| 8 | 128 | bitmap | 14263719 | 12351874 | 10498018 | 30384100 | 25918689 |
+| 8 | 128 | rc | 14275757 | 15703887 | 17641951 | 38651965 | 19817900 |
+| 64 | 32 | bitmap | 7689374 | 5839256 | 4745620 | 6108388 | 4613562 |
+| 64 | 32 | rc | 5100791 | 6062399 | 4442307 | 5511856 | 5345548 |
+| 64 | 128 | bitmap | 6538021 | 7312970 | 8883230 | 6605542 | 11399440 |
+| 64 | 128 | rc | 8597392 | 4590268 | 6617400 | 4110179 | 6699353 |
+
+Checksums by KEEP/size: 8/32 = 204802080000; 8/128 = 819242880000; 64/32 = 3242400000; 64/128 = 13004160000. Lower median for bitmap at KEEP=8, RC at KEEP=64. Overlapping ranges, one process per split, no controlled frequency or scheduling. The splits differ in allocation churn and mutation mix as well as live fraction; do not infer a causal effect or adaptive selection threshold. Both use reserved backing and a shared layout with a reference-count field; no physical memory, scheduler latency, actual guest or secure-erasure measurement. No default decision.
+
+## Bounded cycle trial-deletion abstraction
+
+[Executable model](../research/actor-cycle-trial-model-v1.mjs), exact local/uploaded blob `95f780869bc4ff6194de320d5447f3508814b5c7`, Node 22.16.0: all 32,768 graph/root/candidate configurations passed (3 nodes, all directed edges including self-edges, 8 root masks, 8 candidate masks); all 4,096 full-candidate cases agree exactly with global reachability. 3,072 partial-candidate configurations conservatively retain objects that global tracing could reclaim. Negative controls: omitted roots 8,960 witnesses; subtracting external incoming references 8,448; omitted propagation of external protection 4,608. Counts are finite configurations, not workload probabilities.
+
+Proof sketch under a stable, complete graph snapshot: subtract candidate-internal incoming edges from each candidate count, leaving root references and incoming edges from outside the candidate. Traverse candidate-internal edges from positive residual nodes. This marks precisely the candidate nodes reachable from real roots or any outside node treated as a conservative root. Their complement within the candidate cannot be globally reachable. Whole-heap candidate coverage yields exact global garbage; partial coverage can retain unreachable cycles. This checks an abstract candidate decision, not physical freeing: retirement must be atomic with graph stability or separately proven barriers, remove outgoing edges and update external counts, respect pins and incarnation, and preserve quota until physical release. No candidate discovery, incremental trial deletion, overflow, concurrency, allocation, bounded latency, weak-reference semantics or production refinement proved. This is a distinct optional tracing/cycle-detection experiment, not strict zero-GC certification or endorsement.
