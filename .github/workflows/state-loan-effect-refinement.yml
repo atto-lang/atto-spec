@@ -1,0 +1,26 @@
+name: State loan effect refinement (MODEL_ONLY)
+on:
+  pull_request:
+    paths: ['tests/state-loan-effect-refinement-v1.smt2','.github/workflows/state-loan-effect-refinement.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  proof:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends z3
+          timeout 30 z3 -smt2 tests/state-loan-effect-refinement-v1.smt2 > "$RUNNER_TEMP/actual" 2> "$RUNNER_TEMP/stderr"
+          test ! -s "$RUNNER_TEMP/stderr"
+          sed -E 's/^[[:blank:]]+//;s/[[:blank:]]+$//' "$RUNNER_TEMP/actual" > "$RUNNER_TEMP/observed"
+          printf '%s\n' mask_refines_reference unsat read_implies_write_admission unsat subset_preserves_admission unsat unknown_rejected unsat io_rejected unsat write_only_control sat missing_io_mask_mutant sat unknown_mask_mutant sat > "$RUNNER_TEMP/expected"
+          diff -u "$RUNNER_TEMP/expected" "$RUNNER_TEMP/observed"
+          cat "$RUNNER_TEMP/observed"
