@@ -50,3 +50,30 @@ Raw elapsed nanoseconds by repetition (all samples, not filtered):
 | 128 | region | 41833713 | 89959503 | 41592120 | 55194805 | 45608286 | 62136608 | 45907506 |
 
 Checksums: 32 B = 3276820480000; 128 B = 13107650560000. Preallocated benchmark pool object sizes: 2,568 and 8,712 bytes respectively. These are not committed memory or RSS measurements. This intentionally minimal timing baseline does **not** include the incarnation, generation, pin, scrub, or quota checks of the earlier correctness harness. Pool backing and initialization are outside the timed loop; the region obtains/releases backing every turn, and individual allocation invokes the host allocator. The workload fully initializes each payload before reading and all values die at the end of the turn. The pool advantage is conditional on this fixed capacity and trivial lifetime; the region has a substantial outlying 128-byte sample. No tracing or RC timed, no statistical significance, no scheduler latency or real-time bound, no policy decision. The next fair comparison must hold lifetime and validation obligations constant, include mixed lifetime and cycle-compatible classes, independent processes and actual backing accounting. No backend qualification.
+
+
+## Checked mixed-lifetime allocation experiment (2026-12-13)
+
+[Protocol](../research/actor-checked-allocation-protocol-v1.md) committed at `66a72a6e5f33a1f53a1a176afcc9d07de30f2130` before timing. [Native source](../research/actor-checked-allocation-v1.cpp), exact locally tested Git blob `20bc9ef4d051dc050c0268dee253dff69357c7c9`. Four reduced `--check` executions passed with GCC 14.2.0 and Clang 17.0.0 at O1/O2, `-std=c++20 -Wall -Wextra -Werror -fsanitize=address,undefined -fno-omit-frame-pointer -no-pie`, leak detection and halt-on-error enabled. Timed with GCC O2, assertions enabled, one process, five repetitions per strategy and size, alternating order. All twenty timed samples matched the analytical checksum (819204160000 for 32 B, 3276885760000 for 128 B). Each sample contains 10,000 turns of 64 transient allocations/reuses and eight persistent objects; the timed run includes persistent object setup and teardown. Both stores validate slot generation, reject full logical capacity, check a pinned object's premature release, reject a stale handle, and perform explicit volatile zero stores on release.
+
+| Payload | Strategy | Median ms | Min ms | Max ms |
+| --- | --- | ---: | ---: | ---: |
+| 32 B | Ownership | 27.005 | 25.034 | 48.625 |
+| 32 B | Fixed pool | 20.481 | 17.777 | 29.237 |
+| 128 B | Ownership | 46.377 | 42.559 | 50.038 |
+| 128 B | Fixed pool | 24.274 | 16.790 | 33.753 |
+
+Raw nanosecond samples by repetition:
+
+| Payload | Strategy | 0 | 1 | 2 | 3 | 4 |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| 32 | ownership | 26045991 | 48624864 | 39718557 | 27005368 | 25034055 |
+| 32 | pool | 17853322 | 29237055 | 20708169 | 17776548 | 20481166 |
+| 128 | ownership | 50037583 | 42558772 | 46376670 | 45092694 | 47468007 |
+| 128 | pool | 22336405 | 16790199 | 24273988 | 26952479 | 33753190 |
+
+Store object sizes: ownership 1744 B (excludes separately allocated payload and heap allocator overhead); pool 3472 B for 32-byte payloads, 10384 B for 128-byte payloads (includes reserved payload). The observed median ratios are approximately 1.32x and 1.91x, respectively; do not compare these as a controlled before/after effect against the earlier different workload. Logical capacity accounting is not physical backing accounting. Pool startup is excluded; volatile stores do not establish secure erasure. The harness uses one store per run, one pin bit, trivial payloads and explicit deterministic release. It does not validate cross-store identity, failure injection, nontrivial destructors, concurrent mutation, graph tracing, actual physical release or actor scheduling. No timing claims for RC, scratch regions or GC, no process memory or WCET claim, no choice of a production collector.
+
+## Distinguishing pool backing from logical admission
+
+[Finite backing model](../research/actor-pool-backing-model-v1.mjs), exact locally executed blob `b058af2c8deac68178eb9ba73c639e621bb34e3b`: 14 states, 84 decisions, 29 accepted and 55 rejected. Four mutated semantics detected: allocation-failure charge (3 witnesses), early physical refund (6), refunding reserved pool backing on slot release (3), and destruction with outstanding objects (10). For the fixed pool, reserved backing stays charged until drained destruction; for the individual-heap abstraction, backing is held through logical retirement until successful physical release. A failed allocation or failed release leaves state unchanged. These are finite abstract units and a reliable-success abstraction, not OS committed-memory measurements or a proof of real allocators. No actual backend is certified; continue to require per-backend guest qualification. No default or ABI changes.
