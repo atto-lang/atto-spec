@@ -35,6 +35,37 @@ unsupported dynamic type or unbounded allocation fails closed. Failed clone
 must roll back all partial allocations and leave the original owner usable.
 For primitive immutable values, copy!! can be an independent value copy.
 
+## Typed local loan bindings (target)
+
+An explicit shared loan initializer determines the ownership qualifier of a
+fixed local `val` binding. The ordinary type annotation names the referent;
+it does not promote the loan to an owned value. For example:
+
+~~~atto
+val TestCase test_case = borrow! suite.tests[case_index];
+~~~
+
+This has the same typed loan, lexical root, lifetime and read-only authority as
+`val borrow TestCase test_case = rt borrow suite.tests[case_index];` in the
+legacy migration vocabulary. The initializer is evaluated once. The declared
+referent must still be checked against the projected type; an unrelated nominal
+annotation is not a cast. The owner remains live, and no copy, move, allocation
+or reference-count increment is implied merely by this spelling.
+
+The local cannot be consumed as an owner, returned as an owned result, mutated
+through a shared loan, retained beyond the owner's lifetime, or carried across
+an unproved suspension. Release the loan on all applicable scope exits,
+including continue, break, return, exception and cancellation. Existing
+last-use shortening remains subject to the same verified lifetime rules.
+
+This rule does not change the meaning of a fresh owned initializer such as
+`val TestCase test_case = new TestCase(...)`. It is distinct from default
+argument borrowing. Backend qualification must demonstrate the exact typed
+local form, explicit legacy spelling, nested/indexed projection, referent
+mismatch rejection, mutation/owned escape rejection and actual guest execution.
+Do not infer mutable or rebindable loan semantics from this narrow shared
+`val` slice. Unsupported implementations must report that limitation.
+
 ## Lifetimes and implicit borrowing
 
 Named binders use lt! a, NEVER Rust-style apostrophes. They can appear in
