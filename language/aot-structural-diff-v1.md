@@ -54,3 +54,19 @@ Design sources:
 - Zig: https://ziglang.org/documentation/ (compile-time type introspection).
 - CUE: https://cue.dev/docs/reference/spec/ (open/closed shapes, optional/required constraints).
 - .NET: https://learn.microsoft.com/en-us/dotnet/standard/serialization/system-text-json/source-generation (static generated serializers for AOT).
+
+
+## 7. Compositional proof and implementation boundary
+
+For each field coordinate i, let d_i, r_i, p_i be Boolean declared/required/present indicators with r_i => d_i. Let t_i denote a present value failing its type check and c_i denote a present value passing its type check but failing its constraint. Require t_i and c_i to be disjoint and both subsets of d_i AND p_i. Then define:
+- m_i = r_i AND NOT p_i
+- o_i = d_i AND NOT r_i AND NOT p_i
+- e_i = p_i AND NOT d_i
+- exact_valid = NOT OR_i(m_i OR e_i OR t_i OR c_i)
+- allow_valid = NOT OR_i(m_i OR t_i OR c_i)
+
+Pointwise equality of these Boolean expressions to the set-membership definitions proves equality for any finite field universe, independent of word size. Partition into nonoverlapping word coordinates; bitwise operations are coordinate-wise, and OR reduction over valid coordinates preserves the Boolean result. Unused high bits must be zero or masked; never form a shift by the word width. Adding presence monotonically removes missing bits, but need not monotonically improve validity (a newly present invalid or extra field can invalidate a report). Exact validity implies allow validity; the converse requires no extras. This proof assumes sound field lookup and type/constraint predicates, which are separate compiler obligations.
+
+Partial slot accounting: the abstract states absent, present-owned and present-None are distinct. Each successful insertion creates an owned payload, each move transfers one and clears its presence bit, each drop destroys one and clears its bit, replacement destroys the previous payload iff owned. By induction on transitions, created = moved + dropped + live-owned; the base case is zero. Failed operations must preserve the prior state or unwind all newly initialized payloads without publication. This algebra does not prove concrete memory safety, aliasing, exception handling or the implementation of a drop hook.
+
+The independent finite model in [classification-model](../tests/aot-structural-diff-v1-classification-model.mjs) exercises 542,906 policy-specific classification cases (up to five coordinates), 271,453 policy implications, 542,906 disjoint-classification checks and 22,363 partial-slot traces of length eight. Run with Node; host model only. It does not prove parsing, real value checks, bounded traversal, or AOT lowering. Nested reports are compared recursively, not by treating a missing parent and its descendants as separate missing values. The flat proof lifts to trees only with independently proven termination, stable snapshots, full traversal and correct path composition; a budget failure remains an error and cannot certify validity.
