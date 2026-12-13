@@ -1,6 +1,6 @@
-// Exhaustive two-slot model: allocation and mutation during one marking epoch.
+// Exhaustive three-slot model: allocation and mutation during one marking epoch.
 import assert from 'node:assert/strict';
-const N=2, ALL=(1<<N)-1, bit=i=>1<<i;
+const N=3, ALL=(1<<N)-1, bit=i=>1<<i;
 function reach(s){let r=s.r;for(;;){let n=r;for(let i=0;i<N;i++)if(r&bit(i))n|=s.e[i];if(n===r)return r;r=n;}}
 function safe(s){return !(s.r&~s.m)&&!(s.m&~s.a)&&!(s.b&~s.m)&&s.e.every((e,i)=>!(e&~s.a)&&((s.a&bit(i))||e===0)&&(!(s.b&bit(i))||!(e&~s.m)));}
 function* step(s,mutant){
@@ -27,9 +27,9 @@ function* step(s,mutant){
 function explore(mutant=''){
   const q=[],seen=new Set();let transitions=0,terminal=0;
   const put=(s,trace)=>{const k=JSON.stringify(s);if(!seen.has(k)){seen.add(k);q.push([s,trace]);}};
-  for(let a=0;a<=ALL;a++)for(let r=0;r<=ALL;r++)for(let e0=0;e0<=ALL;e0++)for(let e1=0;e1<=ALL;e1++){
-    if((r&~a)||(e0&~a)||(e1&~a)||(!(a&1)&&e0)||(!(a&2)&&e1))continue;
-    put({a,r,e:[e0,e1],m:r,b:0},[]);
+  for(let a=0;a<=ALL;a++)for(let r=0;r<=ALL;r++)for(let e0=0;e0<=ALL;e0++)for(let e1=0;e1<=ALL;e1++)for(let e2=0;e2<=ALL;e2++){
+    if((r&~a)||(e0&~a)||(e1&~a)||(e2&~a)||(!(a&1)&&e0)||(!(a&2)&&e1)||(!(a&4)&&e2))continue;
+    put({a,r,e:[e0,e1,e2],m:r,b:0},[]);
   }
   for(let i=0;i<q.length;i++){
     const [s,trace]=q[i];if(!safe(s))return {mutant,rejected:true,trace};
@@ -40,8 +40,5 @@ function explore(mutant=''){
 }
 const good=explore();assert.equal(good.rejected,false);assert.ok(good.terminal);
 const bad=explore('white_alloc');assert.equal(bad.rejected,true);
-// Two slots may not expose every missing-barrier pattern. Directed 3-node witness:
-// root A black, B grey, C white; B->C, then A->C and remove B->C.
-const expected=0b111, noBarrier=0b011, barrier=0b111;
-assert.notEqual(expected&~noBarrier,0);assert.equal(expected&~barrier,0);
-console.log(JSON.stringify({status:'HOST_MODEL_ONLY',good,bad,edgeControl:'directed witness'}));
+const edge=explore('omit_barrier');assert.equal(edge.rejected,true);
+console.log(JSON.stringify({status:'HOST_MODEL_ONLY',good,bad,edge}));
