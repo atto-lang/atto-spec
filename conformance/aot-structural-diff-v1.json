@@ -365,6 +365,36 @@
       "id": "SD70",
       "scenario": "unknown subtree admission budget",
       "expected": "typed_error"
+    },
+    {
+      "id": "SD71",
+      "scenario": "caller output unchanged on logical work failure",
+      "expected": "transactional_error"
+    },
+    {
+      "id": "SD72",
+      "scenario": "caller output unchanged on report limit",
+      "expected": "transactional_error"
+    },
+    {
+      "id": "SD73",
+      "scenario": "borrowed diagnostic key cannot outlive input",
+      "expected": "compile_reject"
+    },
+    {
+      "id": "SD74",
+      "scenario": "malformed UTF-8 key",
+      "expected": "admission_reject"
+    },
+    {
+      "id": "SD75",
+      "scenario": "canonically equivalent Unicode spellings remain distinct absent explicit normalization",
+      "expected": "distinct_exact_keys"
+    },
+    {
+      "id": "SD76",
+      "scenario": "embedded NUL in admitted string key",
+      "expected": "length_aware_comparison"
     }
   ]
 }
