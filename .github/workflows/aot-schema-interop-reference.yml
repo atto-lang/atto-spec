@@ -6,6 +6,7 @@ on:
       - 'conformance/aot-structural-diff-v1.json'
       - 'tests/aot-structural-diff-v1*.mjs'
       - 'tests/aot-schema-interop-v1-model.mjs'
+      - 'reference/aot-schema-flat-reference-v1.cpp'
       - 'verification/formal/aot-structural-diff-v1.smt2'
       - 'verification/formal/aot-schema-interop-compat-v1.smt2'
       - '.github/workflows/aot-schema-interop-reference.yml'
@@ -38,3 +39,27 @@ jobs:
           test "$(z3 -T:30 verification/formal/aot-schema-interop-compat-v1.smt2)" = "$(printf 'unsat\nunsat\nsat')"
           git diff --exit-code
           echo HOST_MODEL_ONLY
+  native-flat-host-only:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        compiler: [g++, clang++]
+        optimization: [0, 2]
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - name: Compile and execute flat native host reference
+        env:
+          EXPECTED_HEAD: ${{ github.event.pull_request.head.sha }}
+          CXX: ${{ matrix.compiler }}
+          OPT: ${{ matrix.optimization }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
+          "$CXX" -std=c++17 "-O$OPT" -Wall -Wextra -Werror -fsanitize=address,undefined -fno-omit-frame-pointer reference/aot-schema-flat-reference-v1.cpp -o "$RUNNER_TEMP/schema-flat"
+          "$RUNNER_TEMP/schema-flat"
+          git diff --exit-code
