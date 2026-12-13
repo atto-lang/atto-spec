@@ -6,6 +6,7 @@ on:
       - 'research/actor-pool-*.cpp'
       - 'research/actor-allocation-microbenchmark-v1.cpp'
       - 'research/actor-checked-allocation-v1.cpp'
+      - 'research/actor-graph-reclamation-v1.cpp'
       - 'research/actor-reclamation-*.mjs'
       - 'research/actor-*-model-v1.mjs'
       - 'proposals/actor-local-reclamation-research-v1.md'
@@ -33,7 +34,7 @@ jobs:
           test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
           git log -1 --format='SOURCE_HEAD_TREE %H %T'
           node --version
-          for model in actor-reclamation-oracle actor-incremental-mark-model actor-slot-reuse-model actor-mark-allocation-model actor-sweep-ticket-model actor-reclamation-pressure-model actor-pool-accounting-model actor-pool-lifetime-model actor-pool-receipt-model actor-pool-backing-model; do
+          for model in actor-reclamation-oracle actor-incremental-mark-model actor-slot-reuse-model actor-mark-allocation-model actor-sweep-ticket-model actor-reclamation-pressure-model actor-pool-accounting-model actor-pool-lifetime-model actor-pool-receipt-model actor-pool-backing-model actor-dag-reclamation-model; do
             git hash-object "research/$model-v1.mjs"
             node "research/$model-v1.mjs"
           done
@@ -74,4 +75,7 @@ jobs:
           git hash-object research/actor-checked-allocation-v1.cpp
           "$CXX" -std=c++20 "-O$OPT" -Wall -Wextra -Werror -fsanitize=address,undefined -fno-omit-frame-pointer -no-pie research/actor-checked-allocation-v1.cpp -o "$RUNNER_TEMP/actor-checked-allocation"
           "$RUNNER_TEMP/actor-checked-allocation" --check
+          git hash-object research/actor-graph-reclamation-v1.cpp
+          "$CXX" -std=c++20 "-O$OPT" -Wall -Wextra -Werror -fsanitize=address,undefined -fno-omit-frame-pointer -no-pie research/actor-graph-reclamation-v1.cpp -o "$RUNNER_TEMP/actor-graph-reclamation"
+          "$RUNNER_TEMP/actor-graph-reclamation" --check
           echo 'NATIVE_HOST_MODEL_ONLY: no timings, guest or runtime certification'
