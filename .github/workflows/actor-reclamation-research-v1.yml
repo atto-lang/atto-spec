@@ -4,6 +4,7 @@ on:
     paths:
       - 'research/actor-reclamation-*.cpp'
       - 'research/actor-pool-*.cpp'
+      - 'research/actor-allocation-microbenchmark-v1.cpp'
       - 'research/actor-reclamation-*.mjs'
       - 'research/actor-*-model-v1.mjs'
       - 'proposals/actor-local-reclamation-research-v1.md'
@@ -66,4 +67,7 @@ jobs:
             "$CXX" -std=c++20 "-O$OPT" -Wall -Wextra -Werror -fsanitize=address,undefined -fno-omit-frame-pointer -no-pie "research/$model-v1.cpp" -o "$RUNNER_TEMP/$model"
             "$RUNNER_TEMP/$model"
           done
+          git hash-object research/actor-allocation-microbenchmark-v1.cpp
+          "$CXX" -std=c++20 "-O$OPT" -Wall -Wextra -Werror -fsanitize=address,undefined -fno-omit-frame-pointer -no-pie research/actor-allocation-microbenchmark-v1.cpp -o "$RUNNER_TEMP/actor-allocation-check"
+          "$RUNNER_TEMP/actor-allocation-check" --check
           echo 'NATIVE_HOST_MODEL_ONLY: no timings, guest or runtime certification'
