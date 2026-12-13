@@ -40,7 +40,7 @@ jobs:
           test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
           git log -1 --format='SOURCE_HEAD_TREE %H %T'
           node --version
-          for model in actor-reclamation-oracle actor-incremental-mark-model actor-slot-reuse-model actor-mark-allocation-model actor-sweep-ticket-model actor-reclamation-pressure-model actor-pool-accounting-model actor-pool-lifetime-model actor-pool-receipt-model actor-pool-backing-model actor-dag-reclamation-model actor-dag-mutation-model actor-cycle-trial-model actor-cycle-weak-model actor-cycle-ticket-model actor-cycle-weak-ticket-model actor-cycle-budget-model; do
+          for model in actor-reclamation-oracle actor-incremental-mark-model actor-slot-reuse-model actor-mark-allocation-model actor-sweep-ticket-model actor-reclamation-pressure-model actor-pool-accounting-model actor-pool-lifetime-model actor-pool-receipt-model actor-pool-backing-model actor-dag-reclamation-model actor-dag-mutation-model actor-cycle-trial-model actor-cycle-weak-model actor-cycle-ticket-model actor-cycle-weak-ticket-model actor-cycle-budget-model actor-cycle-sparse-budget-model; do
             git hash-object "research/$model-v1.mjs"
             node "research/$model-v1.mjs"
           done
