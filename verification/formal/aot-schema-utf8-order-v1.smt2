@@ -1,0 +1,37 @@
+(set-logic QF_BV)
+; Unicode scalar order versus unsigned lexicographic order of UTF-8.
+; Each single scalar encoding is padded at the right to four bytes.
+(define-fun scalar ((x (_ BitVec 32))) Bool
+  (and (bvule x #x0010ffff)
+       (or (bvult x #x0000d800) (bvugt x #x0000dfff))))
+(define-fun byte ((x (_ BitVec 32))) (_ BitVec 8) ((_ extract 7 0) x))
+(define-fun continuation ((x (_ BitVec 32))) (_ BitVec 8)
+  (bvor #x80 (bvand (byte x) #x3f)))
+(define-fun encoding ((x (_ BitVec 32))) (_ BitVec 32)
+  (ite (bvult x #x00000080) (concat (byte x) #x000000)
+  (ite (bvult x #x00000800)
+    (concat (bvor #xc0 (byte (bvlshr x #x00000006))) (continuation x) #x0000)
+  (ite (bvult x #x00010000)
+    (concat (bvor #xe0 (byte (bvlshr x #x0000000c))) (continuation (bvlshr x #x00000006)) (continuation x) #x00)
+    (concat (bvor #xf0 (byte (bvlshr x #x00000012))) (continuation (bvlshr x #x0000000c)) (continuation (bvlshr x #x00000006)) (continuation x))))))
+(declare-const a (_ BitVec 32))
+(declare-const b (_ BitVec 32))
+(assert (and (scalar a) (scalar b)))
+; Strict order is preserved and reflected for admitted scalars.
+(push)
+(assert (distinct (bvult a b) (bvult (encoding a) (encoding b))))
+(check-sat)
+(pop)
+; Distinct scalars cannot alias an encoding.
+(push)
+(assert (distinct a b))
+(assert (= (encoding a) (encoding b)))
+(check-sat)
+(pop)
+; Positive control: BMP private-use precedes supplementary-plane scalar.
+(push)
+(assert (= a #x0000e000))
+(assert (= b #x00010000))
+(assert (bvult (encoding a) (encoding b)))
+(check-sat)
+(pop)
