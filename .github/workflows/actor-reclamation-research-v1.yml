@@ -60,7 +60,7 @@ jobs:
           test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
           git log -1 --format='SOURCE_HEAD_TREE %H %T'
           "$CXX" --version
-          for model in actor-reclamation-comparison actor-reclamation-churn; do
+          for model in actor-reclamation-comparison actor-reclamation-churn actor-reclamation-pool; do
             git hash-object "research/$model-v1.cpp"
             "$CXX" -std=c++20 "-O$OPT" -Wall -Wextra -Werror -fsanitize=address,undefined -fno-omit-frame-pointer -no-pie "research/$model-v1.cpp" -o "$RUNNER_TEMP/$model"
             "$RUNNER_TEMP/$model"
