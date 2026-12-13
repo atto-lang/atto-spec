@@ -189,3 +189,26 @@ Prior exact-head `c5f61803657803dd61198bc152d0c9215a7e797a` [research CI 4914416
 [Bounded composition model](../research/actor-cycle-ticket-model-v1.mjs), exact locally executed and uploaded blob `4c424bfe0cbb0234838d8f78f3b41d4db56cdbe8`, independently computes candidate trial deletion and checks commit against a fixed-point oracle on the current graph. All 40,346 states and 232,351 transitions passed, including 4,672 accepted commits and 33,524 rejected tickets. Three negative controls caught: stale snapshot version (prepare/root/commit), stale carrier lease (prepare/handoff/commit), and unversioned pin publication (prepare/pin/commit). Two slots, arbitrary initial directed edges/root/pin masks, versions 0..3 and two carrier leases; no wrap or allocation/reuse. Each graph/root/pin mutation advances the snapshot version, handoff advances the lease, and commit requires matching version and lease, including an atomic batch retirement and version advance. On exhaustion, the abstraction rejects further mutations/commits; no liveness claim. Root/pin publication is an abstract authorized action, not an API allowing resurrection or arbitrary references. This is an intentionally conservative reference: real implementations may use narrower invalidation only with an independent safety argument. Counts are state-space evidence, not production events. No physical release, scrub, actual weak upgrade composition, concurrent CAS/memory ordering, multiple pin-holder receipts, or production capability proof. No guest evidence.
 
 The preceding exact head `1d2ced4e1de0e2f7234803cd5b69180b8332014c` passed five stepful [research CI jobs](https://github.com/atto-lang/atto-spec/actions/runs/49144526789); resource accounting and nested-wrapper checks succeeded, spec lint failed. New head must be qualified independently. Existing zero-tracing contracts and research-only status unchanged.
+
+
+## Stable cyclic snapshot decision benchmark
+
+[Preregistered protocol](../research/actor-cycle-decision-protocol-v1.md), commit `71bdbba0ec6601fc1c8e534081d973e3c28c390f`. [Native source](../research/actor-cycle-decision-v1.cpp), exact locally tested/uploaded blob `f4e7bf08aff3afe0ce85b482bb3d9adf8b92d5f7`. GCC 14.2.0 and Clang 17.0.0, C++20, O1/O2, -Wall -Wextra -Werror -fsanitize=address,undefined -fno-omit-frame-pointer -no-pie, ASan halt-on-error/leak detection and UBSan halt-on-error. All four --check executions passed (128 snapshots and 128 partial-candidate controls per execution). Full-candidate trial deletion and bitmap reachability agree with an independent repeated fixed-point oracle. Each of the 20 GCC O2 timing samples contains 6,400 decisions after two warmup passes; all matched analytical dead-slot checksums.
+
+| Rooted components / 32 | Algorithm | Median ms | Min ms | Max ms |
+| --- | --- | ---: | ---: | ---: |
+| 8 | Bitmap | 5.011 | 2.101 | 8.423 |
+| 8 | Full trial deletion | 9.509 | 6.559 | 16.287 |
+| 24 | Bitmap | 7.806 | 3.692 | 10.661 |
+| 24 | Full trial deletion | 12.704 | 11.037 | 15.699 |
+
+Raw nanoseconds by repetition:
+
+| Roots | Algorithm | 0 | 1 | 2 | 3 | 4 |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| 8 | Bitmap | 2101051 | 3147251 | 7445981 | 8423246 | 5011182 |
+| 8 | Trial | 6559344 | 7829754 | 9509475 | 15126880 | 16286961 |
+| 24 | Bitmap | 10660563 | 5612546 | 7806359 | 3692139 | 9455059 |
+| 24 | Trial | 15699103 | 12704068 | 13712225 | 11036665 | 11157073 |
+
+Checksums 1,228,800 and 409,600 dead-slot decisions respectively. The 64 seeds per density generate deterministic snapshots, not a claim of 64 independent graph topologies. Both methods operate on identical 256-slot stable snapshots composed of 32 independent eight-node cyclic components. Only decision cost is timed; building the snapshot, maintaining incoming counts, candidate selection, retirement, weak handling, physical backing, and scheduler latency are excluded. Full-candidate trial deletion is not representative of a selective cycle collector; partial candidates are correctness controls, not performance results. Shared host, unpinned process, large timing variation, no statistical or real-time claim. The experiment does not compare complete collector costs and does not justify choosing a GC policy. Existing zero-tracing contracts remain unchanged.
