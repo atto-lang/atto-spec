@@ -12,6 +12,7 @@ on:
       - 'verification/formal/aot-schema-interop-compat-v1.smt2'
       - 'verification/formal/aot-schema-utf8-order-v1.smt2'
       - 'verification/formal/aot-schema-interval-compat-v1.smt2'
+      - 'verification/formal/aot-schema-budget-v1.smt2'
       - '.github/workflows/aot-schema-interop-reference.yml'
 permissions:
   contents: read
@@ -43,6 +44,7 @@ jobs:
           test "$(z3 -T:30 verification/formal/aot-schema-interop-compat-v1.smt2)" = "$(printf 'unsat\nunsat\nsat')"
           test "$(z3 -T:30 verification/formal/aot-schema-utf8-order-v1.smt2)" = "$(printf 'unsat\nunsat\nsat')"
           test "$(z3 -T:30 verification/formal/aot-schema-interval-compat-v1.smt2)" = "$(printf 'unsat\nunsat\nunsat\nsat')"
+          test "$(z3 -T:30 verification/formal/aot-schema-budget-v1.smt2)" = "$(printf 'unsat\nunsat\nunsat\nunsat\nsat')"
           git diff --exit-code
           echo HOST_MODEL_ONLY
   native-flat-host-only:
