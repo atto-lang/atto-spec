@@ -1,0 +1,40 @@
+name: AOT schema interop host reference
+on:
+  pull_request:
+    paths:
+      - 'language/aot-structural-diff-v1.md'
+      - 'conformance/aot-structural-diff-v1.json'
+      - 'tests/aot-structural-diff-v1*.mjs'
+      - 'tests/aot-schema-interop-v1-model.mjs'
+      - 'verification/formal/aot-structural-diff-v1.smt2'
+      - 'verification/formal/aot-schema-interop-compat-v1.smt2'
+      - '.github/workflows/aot-schema-interop-reference.yml'
+permissions:
+  contents: read
+jobs:
+  host-model-only:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - name: Run exact-head host models (not guest evidence)
+        env:
+          EXPECTED_HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
+          node tests/aot-structural-diff-v1-model.mjs
+          node tests/aot-structural-diff-v1-classification-model.mjs
+          node tests/aot-schema-interop-v1-model.mjs
+      - name: Run symbolic checks and satisfiable controls
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y z3
+          test "$(z3 -T:30 verification/formal/aot-structural-diff-v1.smt2)" = "$(printf 'unsat\nunsat\nunsat\nunsat\nsat')"
+          test "$(z3 -T:30 verification/formal/aot-schema-interop-compat-v1.smt2)" = "$(printf 'unsat\nunsat\nsat')"
+          git diff --exit-code
+          echo HOST_MODEL_ONLY
