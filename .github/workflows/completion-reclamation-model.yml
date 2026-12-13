@@ -4,6 +4,7 @@ on:
     paths:
       - 'research/actor-completion-reclamation-model-v1.mjs'
       - 'research/actor-completion-generation-model-v1.mjs'
+      - 'research/actor-completion-parallel-host-v1.cpp'
       - '.github/workflows/completion-reclamation-model.yml'
 permissions:
   contents: read
@@ -28,3 +29,12 @@ jobs:
           node --version
           node research/actor-completion-reclamation-model-v1.mjs
           node research/actor-completion-generation-model-v1.mjs
+      - name: Compile and execute real CPU worker reference (host only)
+        run: |
+          set -euo pipefail
+          for compiler in g++ clang++; do
+            for opt in 1 2; do
+              "$compiler" -std=c++20 -O"$opt" -Wall -Wextra -Werror -pthread -fsanitize=address,undefined -fno-omit-frame-pointer -fno-pie -no-pie research/actor-completion-parallel-host-v1.cpp -o "$RUNNER_TEMP/parallel-host"
+              "$RUNNER_TEMP/parallel-host"
+            done
+          done
