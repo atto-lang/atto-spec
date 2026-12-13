@@ -4,6 +4,7 @@ on:
     paths:
       - 'research/actor-completion-reclamation-model-v1.mjs'
       - 'research/actor-completion-generation-model-v1.mjs'
+      - 'research/actor-region-completion-model-v1.mjs'
       - 'research/actor-completion-parallel-host-v1.cpp'
       - '.github/workflows/completion-reclamation-model.yml'
 permissions:
@@ -29,6 +30,7 @@ jobs:
           node --version
           node research/actor-completion-reclamation-model-v1.mjs
           node research/actor-completion-generation-model-v1.mjs
+          node research/actor-region-completion-model-v1.mjs
       - name: Compile and execute real CPU worker reference (host only)
         run: |
           set -euo pipefail
