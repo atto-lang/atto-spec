@@ -77,3 +77,28 @@ Store object sizes: ownership 1744 B (excludes separately allocated payload and 
 ## Distinguishing pool backing from logical admission
 
 [Finite backing model](../research/actor-pool-backing-model-v1.mjs), exact locally executed blob `b058af2c8deac68178eb9ba73c639e621bb34e3b`: 14 states, 84 decisions, 29 accepted and 55 rejected. Four mutated semantics detected: allocation-failure charge (3 witnesses), early physical refund (6), refunding reserved pool backing on slot release (3), and destruction with outstanding objects (10). For the fixed pool, reserved backing stays charged until drained destruction; for the individual-heap abstraction, backing is held through logical retirement until successful physical release. A failed allocation or failed release leaves state unchanged. These are finite abstract units and a reliable-success abstraction, not OS committed-memory measurements or a proof of real allocators. No actual backend is certified; continue to require per-backend guest qualification. No default or ABI changes.
+
+
+## Same-backing graph reclamation comparison (2026-12-13)
+
+[Protocol](../research/actor-graph-reclamation-protocol-v1.md) committed at `9e3cf2c904fa90ba2f0f0b9b83bd7ad28372da11` before timing. [Native C++20 harness](../research/actor-graph-reclamation-v1.cpp), exact locally tested and uploaded blob `64256a0061c04bb6d21c916d7106f172ba8ab663`. GCC 14.2.0 and Clang 17.0.0 at O1/O2, -Wall -Wextra -Werror -fsanitize=address,undefined -fno-omit-frame-pointer -no-pie with ASAN leak detection and UBSAN halt: all four --check runs passed. Timed GCC O2 on x86-64 AMD EPYC 9V74, five visible CPUs, shared environment; 500 warmup and 5,000 measured turns, five repetitions alternating order. Twenty samples, each processing 320,000 transient nodes and eight persistent nodes, matched analytical checksums (204802080000 for 32 B, 819242880000 for 128 B). Both candidates use the same reserved backing and validated generation-bearing handles; both release all transient nodes by the end of a turn.
+
+| Payload | Candidate | Median ms | Min ms | Max ms |
+| --- | --- | ---: | ---: | ---: |
+| 32 B | Bitmap | 8.563 | 6.584 | 10.926 |
+| 32 B | RC | 27.850 | 25.713 | 28.552 |
+| 128 B | Bitmap | 11.655 | 9.963 | 23.955 |
+| 128 B | RC | 29.590 | 26.727 | 34.283 |
+
+Raw elapsed ns by repetition:
+
+| Payload | Candidate | 0 | 1 | 2 | 3 | 4 |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| 32 | bitmap | 10925666 | 6583878 | 7022197 | 9720073 | 8562543 |
+| 32 | rc | 27850309 | 28551554 | 25712967 | 28313747 | 26486920 |
+| 128 | bitmap | 9962587 | 23934788 | 23955004 | 11654711 | 10672485 |
+| 128 | rc | 31471955 | 28869632 | 29590106 | 26726830 | 34283200 |
+
+Both heap objects occupy 6344 B for 32-byte payloads and 13256 B for 128-byte payloads, including reserved payload slots and in-object metadata, excluding temporary worklists and stack usage. No allocator or OS committed-memory measurement. Bitmap median time is 3.25x/2.54x lower in the respective workloads. This is NOT a general collector comparison: the workload has a small fixed capacity, low live fraction at collection, no cycles, no edge replacement, and no concurrent actors. RC creates a local fixed worklist on each root drop; the cost of that implementation choice may contribute substantially to the result. A persistent/reused worklist and a high-live-fraction sweep are priority controls before drawing conclusions. The RC and tracing branches share a cell layout, including a reference count field unused by tracing. No separate per-slice latency, scheduler fairness, RSS, physical release, cross-store capability, real compiler or guest evidence. Do not select a default based on this experiment.
+
+[Independent acyclic model](../research/actor-dag-reclamation-model-v1.mjs), exact local and uploaded blob `610b5d155774172b5a5b12895c3a0a1dfb9c69f9`, executed with Node 22.16.0. Covers all 64 directed graphs with four numbered slots and edges only from higher to lower index, all roots initially present and all root-removal orders via state exploration. 1024 graph-specific states and 2048 transitions checked against independent fixed-point reachability and exact incoming-reference counts. Omitting decrement of outgoing references on retirement yields 872 mutation witnesses. This is bounded acyclic root-removal equivalence only; it excludes graph insertion/replacement, cycles, identity reuse, pinning, parallelism, and implementation refinement. Existing zero-tracing policy unchanged.
