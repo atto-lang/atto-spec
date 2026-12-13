@@ -114,11 +114,11 @@ The static checks above do not remove runtime checks. The heap-side runtime refu
 | `BUSY` | a turn, loan or carrier is still live | HU-L5 (no borrow across the seam); the drain itself stays dynamic |
 | `SHAPE` | layout mismatch, or a live non-field temporary | HU-M1/M4 (missing or incomplete `migrate` rejected at compile time) |
 | `DECLINED` | the migrator returned failure; authority returned, old heap intact | HU-L2/L3 |
-| `NO_MEMORY` | staging allocation failed; refused before touching the old heap | CBC05 budget declaration; stays dynamic |
+| `NO_MEMORY` | staging allocation failed, or (since llvm #2254) the declared staging budget would be exceeded; refused before any allocation or old-heap access | CBC05 budget declaration; RUNTIME_ENFORCED on the native heap (HU14) |
 | `RETIRED` / `IDENTITY` | stale handle | CBC16 generation fencing |
 
-**Refinement gaps (as of #2146 review, 2026-12-12).** These are honest gaps, not runtime claims:
-- #2146 has no declared per-actor budget. `NO_MEMORY` reports only an allocation failure. The model's budget admission (op3, defect d1) and HU14 are therefore **not yet refined** by the runtime. Making HU14 RUNTIME_ENFORCED requires a budget argument at the migrate entry point.
+**Refinement status (updated 2026-12-13).**
+- **Budget, HU14 / model op3 and defect d1: RUNTIME_ENFORCED on the native (LLVM) heap only.** [llvm #2254](https://github.com/atto-lang/atto-source.llvm/pull/2254) (merge `1ea57709`) adds `atto_actor_heap_migrate_budgeted_v1(..., budget_bytes, out)`. Over budget returns `NO_MEMORY` before any allocation or old-heap access, and `atto_actor_heap_migrate_staged_bytes_v1()` reports the staged size. The golden case `migrate.over_budget` sets the budget one byte short: the call is refused and the transform does not run. Mirror gate [cprev/atto-ci run 49060797376](https://github.com/cprev/atto-ci/actions/runs/49060797376) ran 8 steps: gcc/clang -O1/-O2 with ASan/UBSan, TSan and z3, plus a byte-identical i686 golden. The Java, Rust and other backends remain NOT_EXECUTED for HU14. The model abstracts the runtime budget as `so + n <= b`. Whether runtime-internal staging buffers count toward `b` follows the #2254 accounting (`staged_bytes_v1`), and HU-M3's guest-only allocation rule is unchanged. *(Superseded: as of the #2146 review on 2026-12-12, no declared budget existed and HU14 was not refined.)*
 - Migration overrun detection (ch27 §3.3 item 18) currently exists only as a static bound (HU-M3). No runtime deadline enforcement is claimed.
 
 ## Acceptance targets
