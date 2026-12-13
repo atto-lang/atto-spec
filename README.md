@@ -58,6 +58,8 @@ Define normative syntax and semantics; document actor isolation, effects, owners
 
 - [Unsafe lexical proof boundary](language/unsafe-blocks-v1.md): fail-closed target for independently authorized trusted host operations, not guest-native admission or a permission grant.
 
+- [Runtime authentication gates v1](proposals/runtime-authentication-gates-v1.md): plan for a third, runtime gate behind the two existing unsafe admission gates — CFI-style indirect-target and continuation checks (after Microsoft's CFI) and PAC-style authenticate-at-use pointer/handle checks (after Apple's pointer authentication). Target design only; no grammar, no backend certification.
+
 - [Hosted permission policy](language/host-permissions-v1.md): independent ceilings, explicit deny, runtime revocation and fail-closed native admission target.
 
 - [Hosted asynchronous HTTP and filesystem](language/hosted-async-http-fs-v1.md): target APIs with typed errors, scoped host capabilities, lifetime and backpressure; host-only evidence is not linked guest support.
