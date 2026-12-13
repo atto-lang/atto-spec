@@ -3,6 +3,7 @@ on:
   pull_request:
     paths:
       - 'formal/continuation-multi-upgrade-accounting-v1.smt2'
+      - 'formal/continuation-ticket-accounting-refinement-v1.smt2'
       - '.github/workflows/continuation-multi-upgrade-accounting.yml'
   workflow_dispatch:
 permissions:
@@ -29,5 +30,8 @@ jobs:
           actual="$(z3 -T:30 formal/continuation-multi-upgrade-accounting-v1.smt2)"
           printf '%s\n' "$actual"
           test "$actual" = "$(printf 'unsat\nunsat\nunsat\nunsat\nunsat\nsat\nsat\nsat\nsat')"
+          refinement="$(z3 -T:30 formal/continuation-ticket-accounting-refinement-v1.smt2)"
+          printf '%s\n' "$refinement"
+          test "$refinement" = "$(printf 'unsat\nunsat\nunsat\nunsat\nunsat\nunsat\nsat\nsat\nsat\nsat')"
           git diff --exit-code HEAD --
           echo 'ABSTRACT_ACCOUNTING_ONLY; NOT_PRODUCTION_REFINEMENT'
