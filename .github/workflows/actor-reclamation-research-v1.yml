@@ -4,6 +4,8 @@ on:
     paths:
       - 'research/actor-reclamation-*.cpp'
       - 'research/actor-pool-*.cpp'
+      - 'research/ActorCycleDecisionReference.java'
+      - 'research/actor-cycle-decision-oracle-v1.mjs'
       - 'research/actor-cycle-*.cpp'
       - 'research/actor-allocation-microbenchmark-v1.cpp'
       - 'research/actor-checked-allocation-v1.cpp'
@@ -40,6 +42,13 @@ jobs:
             git hash-object "research/$model-v1.mjs"
             node "research/$model-v1.mjs"
           done
+          git hash-object research/ActorCycleDecisionReference.java research/actor-cycle-decision-oracle-v1.mjs
+          java -version
+          javac --release 17 -Xlint:all -Werror -d "$RUNNER_TEMP" research/ActorCycleDecisionReference.java
+          java -cp "$RUNNER_TEMP" ActorCycleDecisionReference > "$RUNNER_TEMP/cycle-java.txt"
+          node research/actor-cycle-decision-oracle-v1.mjs > "$RUNNER_TEMP/cycle-js.txt"
+          diff -u "$RUNNER_TEMP/cycle-js.txt" "$RUNNER_TEMP/cycle-java.txt"
+          grep -Fx 'HOST_REFERENCE_ONLY cases=262144 sha256=9678f7b54474809eead0e253cf7481176cea2349ec92453b42a3f8aa42f66be6' "$RUNNER_TEMP/cycle-java.txt"
           echo 'HOST_MODEL_ONLY: no guest or runtime certification'
   native:
     runs-on: ubuntu-24.04
