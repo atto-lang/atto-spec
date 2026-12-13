@@ -568,17 +568,18 @@ fn colon_typed_params(code: &str) -> Vec<String> {
 }
 
 /// `val|let|const NAME =` with no type annotation, at line start.
-fn untyped_binding(code: &str) -> Option<(usize, String)> {
+fn untyped_binding(code: &str) -> Option<(usize, String, bool)> {
     let indent = code.len() - code.trim_start().len();
     let mut words = code.split_whitespace();
-    if !matches!(words.next()?, "val" | "let" | "const") {
+    let qualifier = words.next()?;
+    if !matches!(qualifier, "val" | "let" | "const") {
         return None;
     }
     let name = words.next()?;
     if words.next()? != "=" || !name.chars().all(is_ident_char) {
         return None;
     }
-    Some((indent, name.to_string()))
+    Some((indent, name.to_string(), qualifier == "let"))
 }
 
 fn check_atto_block(file: &str, block: &CodeBlock, findings: &mut Vec<Finding>) {
@@ -596,7 +597,7 @@ fn check_atto_block(file: &str, block: &CodeBlock, findings: &mut Vec<Finding>) 
             message: format!("value argument `{label}=...` must be written `{label}: ...` (chapter 03)"),
         });
     }
-    let mut seen: BTreeMap<(usize, String), usize> = BTreeMap::new();
+    let mut seen: BTreeMap<(usize, String), (usize, bool)> = BTreeMap::new();
     for (idx, raw) in block.lines.iter().enumerate() {
         let code = strip_comment(raw);
         let line_no = block.start_line + idx;
@@ -613,15 +614,22 @@ fn check_atto_block(file: &str, block: &CodeBlock, findings: &mut Vec<Finding>) 
         if !code.trim().is_empty() {
             seen.retain(|(ind, _), _| *ind <= indent);
         }
-        if let Some(key) = untyped_binding(code) {
-            if let Some(prev) = seen.insert(key.clone(), line_no) {
-                findings.push(Finding {
-                    file: file.to_string(),
-                    line: line_no,
-                    rule: "example-redeclare",
-                    message: format!("`{}` is redeclared in the same scope (first on line {prev})", key.1),
-                });
+        if let Some((indent, name, is_let)) = untyped_binding(code) {
+            let key = (indent, name);
+            // Repeated let introduces a fresh lexical identity; a fixed
+            // binding or a mixed qualifier collision remains an error.
+            if let Some(&(prev, previous_is_let)) = seen.get(&key) {
+                if !(is_let && previous_is_let) {
+                    findings.push(Finding {
+                        file: file.to_string(),
+                        line: line_no,
+                        rule: "example-redeclare",
+                        message: format!("`{}` is redeclared in the same scope (first on line {prev})", key.1),
+                    });
+                    continue;
+                }
             }
+            seen.insert(key, (line_no, is_let));
         }
     }
 }
@@ -899,6 +907,12 @@ mod tests {
     #[test]
     fn same_scope_redeclaration_is_flagged() {
         assert_eq!(rules("val g = a()\nval g = b()"), vec!["example-redeclare"]);
+        assert!(rules("let x = 5\nlet x = x + 1\nlet x = x + 2").is_empty());
+        assert_eq!(rules("const x = 5\nconst x = 6"), vec!["example-redeclare"]);
+        assert_eq!(rules("val x = 5\nlet x = 6"), vec!["example-redeclare"]);
+        assert_eq!(rules("let x = 5\nval x = 6"), vec!["example-redeclare"]);
+        assert_eq!(rules("let x = 5\nconst x = 6"), vec!["example-redeclare"]);
+        assert_eq!(rules("const x = 5\nlet x = 6"), vec!["example-redeclare"]);
         assert!(rules("val a = 1\nval b = 2").is_empty());
         assert!(rules("fnc f() -> void ::\n  val x = 1\nend\nfnc g() -> void ::\n  val x = 2\nend").is_empty());
     }
