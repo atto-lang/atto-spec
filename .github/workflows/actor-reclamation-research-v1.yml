@@ -38,7 +38,7 @@ jobs:
           test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
           git log -1 --format='SOURCE_HEAD_TREE %H %T'
           node --version
-          for model in actor-reclamation-oracle actor-incremental-mark-model actor-slot-reuse-model actor-mark-allocation-model actor-sweep-ticket-model actor-reclamation-pressure-model actor-pool-accounting-model actor-pool-lifetime-model actor-pool-receipt-model actor-pool-backing-model actor-dag-reclamation-model actor-dag-mutation-model actor-cycle-trial-model actor-cycle-weak-model actor-cycle-ticket-model; do
+          for model in actor-reclamation-oracle actor-incremental-mark-model actor-slot-reuse-model actor-mark-allocation-model actor-sweep-ticket-model actor-reclamation-pressure-model actor-pool-accounting-model actor-pool-lifetime-model actor-pool-receipt-model actor-pool-backing-model actor-dag-reclamation-model actor-dag-mutation-model actor-cycle-trial-model actor-cycle-weak-model actor-cycle-ticket-model actor-cycle-weak-ticket-model; do
             git hash-object "research/$model-v1.mjs"
             node "research/$model-v1.mjs"
           done
@@ -100,4 +100,9 @@ jobs:
           git hash-object research/actor-cycle-decision-v1.cpp
           "$CXX" -std=c++20 "-O$OPT" -Wall -Wextra -Werror -fsanitize=address,undefined -fno-omit-frame-pointer -no-pie research/actor-cycle-decision-v1.cpp -o "$RUNNER_TEMP/actor-cycle-decision"
           "$RUNNER_TEMP/actor-cycle-decision" --check
+          git hash-object research/actor-cycle-reference-v1.cpp
+          "$CXX" -std=c++20 "-O$OPT" -Wall -Wextra -Werror -fsanitize=address,undefined -fno-omit-frame-pointer -no-pie research/actor-cycle-reference-v1.cpp -o "$RUNNER_TEMP/actor-cycle-reference"
+          "$RUNNER_TEMP/actor-cycle-reference" > "$RUNNER_TEMP/actor-cycle-reference.bin"
+          test "$(wc -c < "$RUNNER_TEMP/actor-cycle-reference.bin")" -eq 262144
+          printf '%s  %s\n' '9678f7b54474809eead0e253cf7481176cea2349ec92453b42a3f8aa42f66be6' "$RUNNER_TEMP/actor-cycle-reference.bin" | sha256sum -c -
           echo 'NATIVE_HOST_MODEL_ONLY: no timings, guest or runtime certification'
