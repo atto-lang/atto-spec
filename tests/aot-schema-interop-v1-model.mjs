@@ -12,7 +12,7 @@ function run() {
  const rec=entries=>value("record",entries);
  const absent=Symbol();
  // Input is a normalized finite tree with distinct exact string keys. Duplicate
- // admission is separately modeled below; no getters, host objects, or cyclic graphs.
+ // admission is outside this model; no getters, host objects, or cyclic graphs.
  const compareKey=(a,b)=>a<b?-1:a>b?1:0; // ASCII fixture subset only.
  function engine(s,specialized){
    const sorted=(v)=>v.v.slice().sort((a,b)=>compareKey(a[0],b[0]));
