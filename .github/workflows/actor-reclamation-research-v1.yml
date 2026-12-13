@@ -6,7 +6,7 @@ on:
       - 'research/actor-pool-*.cpp'
       - 'research/actor-allocation-microbenchmark-v1.cpp'
       - 'research/actor-checked-allocation-v1.cpp'
-      - 'research/actor-graph-reclamation-v1.cpp'
+      - 'research/actor-graph-reclamation-v*.cpp'
       - 'research/actor-reclamation-*.mjs'
       - 'research/actor-*-model-v1.mjs'
       - 'proposals/actor-local-reclamation-research-v1.md'
@@ -78,4 +78,7 @@ jobs:
           git hash-object research/actor-graph-reclamation-v1.cpp
           "$CXX" -std=c++20 "-O$OPT" -Wall -Wextra -Werror -fsanitize=address,undefined -fno-omit-frame-pointer -no-pie research/actor-graph-reclamation-v1.cpp -o "$RUNNER_TEMP/actor-graph-reclamation"
           "$RUNNER_TEMP/actor-graph-reclamation" --check
+          git hash-object research/actor-graph-reclamation-v2.cpp
+          "$CXX" -std=c++20 "-O$OPT" -Wall -Wextra -Werror -fsanitize=address,undefined -fno-omit-frame-pointer -no-pie research/actor-graph-reclamation-v2.cpp -o "$RUNNER_TEMP/actor-graph-reclamation-v2"
+          "$RUNNER_TEMP/actor-graph-reclamation-v2" --check
           echo 'NATIVE_HOST_MODEL_ONLY: no timings, guest or runtime certification'
