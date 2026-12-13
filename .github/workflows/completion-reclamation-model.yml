@@ -3,6 +3,7 @@ on:
   pull_request:
     paths:
       - 'research/actor-completion-reclamation-model-v1.mjs'
+      - 'research/actor-completion-generation-model-v1.mjs'
       - '.github/workflows/completion-reclamation-model.yml'
 permissions:
   contents: read
@@ -26,3 +27,4 @@ jobs:
           git log -1 --format='SOURCE_HEAD_TREE %H %T'
           node --version
           node research/actor-completion-reclamation-model-v1.mjs
+          node research/actor-completion-generation-model-v1.mjs
