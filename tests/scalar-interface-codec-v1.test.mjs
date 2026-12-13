@@ -90,3 +90,60 @@ test('unknown version, target, convention, type and malformed name reject', () =
     assert.equal(encode(max).length, 79);
     assert.deepEqual(decode(encode(max)), max);
 });
+
+test('all legal name lengths, arities, and exact frame boundaries', () => {
+    let roundtrips = 0, prefixes = 0, suffixes = 0, headers = 0;
+    for (let n = 1; n <= 64; n++) {
+        const symbol = 'x'.repeat(n);
+        for (const shape of signatures) {
+            const d = {...shape, symbol}, bytes = encode(d);
+            assert.equal(bytes.length, 13 + n + d.params.length);
+            assert.deepEqual(decode(bytes), d);
+            roundtrips++;
+            for (let size = 0; size < bytes.length; size++) {
+                assert.throws(() => decode(bytes.subarray(0, size)));
+                prefixes++;
+            }
+            assert.throws(() => decode(Buffer.concat([bytes, Buffer.from([0])])));
+            suffixes++;
+        }
+        for (let k = 0; k <= 2; k++) {
+            const bytes = encode(descriptor(Array(k).fill('i64'), 'bool', symbol));
+            for (const offset of [10, 11 + n]) {
+                for (let b = 0; b < 256; b++) {
+                    if (b === bytes[offset]) continue;
+                    const changed = Buffer.from(bytes);
+                    changed[offset] = b;
+                    assert.throws(() => decode(changed));
+                    headers++;
+                }
+            }
+        }
+    }
+    assert.deepEqual([roundtrips, prefixes, suffixes, headers], [3328, 156800, 3328, 97920]);
+    console.log('SCALAR_FRAME_BOUNDARIES_PASS roundtrips=3328 prefixes=156800 suffixes=3328 headers=97920');
+});
+
+test('all byte values at every name position agree with the independent ASCII oracle', () => {
+    const bytes = encode(descriptor(['i64', 'bool'], 'f64', 'x'.repeat(64)));
+    let cases = 0, accepted = 0;
+    for (let i = 0; i < 64; i++) {
+        for (let b = 0; b < 256; b++) {
+            const changed = Buffer.from(bytes);
+            changed[11 + i] = b;
+            const alpha = (b >= 65 && b <= 90) || (b >= 97 && b <= 122);
+            const admitted = alpha || b === 95 || (i > 0 && b >= 48 && b <= 57);
+            if (admitted) {
+                const d = decode(changed);
+                assert.equal(d.symbol.charCodeAt(i), b);
+                assert.deepEqual(encode(d), changed);
+                accepted++;
+            } else {
+                assert.throws(() => decode(changed));
+            }
+            cases++;
+        }
+    }
+    assert.deepEqual([cases, accepted], [16384, 4022]);
+    console.log('SCALAR_NAME_ALPHABET_PASS cases=16384 accepted=4022 rejected=12362');
+});
