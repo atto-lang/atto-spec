@@ -7,6 +7,8 @@ on:
       - 'research/ActorCycleDecisionReference.java'
       - 'research/actor-cycle-decision-oracle-v1.mjs'
       - 'research/actor-cycle-*.cpp'
+      - 'research/actor-cycle-wasm-*.c'
+      - 'research/actor-cycle-wasm-*.mjs'
       - 'research/actor-allocation-microbenchmark-v1.cpp'
       - 'research/actor-checked-allocation-v1.cpp'
       - 'research/actor-graph-reclamation-v*.cpp'
@@ -49,6 +51,12 @@ jobs:
           node research/actor-cycle-decision-oracle-v1.mjs > "$RUNNER_TEMP/cycle-js.txt"
           diff -u "$RUNNER_TEMP/cycle-js.txt" "$RUNNER_TEMP/cycle-java.txt"
           grep -Fx 'HOST_REFERENCE_ONLY cases=262144 sha256=9678f7b54474809eead0e253cf7481176cea2349ec92453b42a3f8aa42f66be6' "$RUNNER_TEMP/cycle-java.txt"
+          git hash-object research/actor-cycle-wasm-reference-v1.c research/actor-cycle-wasm-driver-v1.mjs
+          clang --version
+          for opt in 1 2; do
+            clang --target=wasm32 -std=c17 "-O$opt" -Wall -Wextra -Werror -nostdlib -Wl,--no-entry -Wl,--export=cycle_dead research/actor-cycle-wasm-reference-v1.c -o "$RUNNER_TEMP/actor-cycle-reference-O$opt.wasm"
+            node research/actor-cycle-wasm-driver-v1.mjs "$RUNNER_TEMP/actor-cycle-reference-O$opt.wasm"
+          done
           echo 'HOST_MODEL_ONLY: no guest or runtime certification'
   native:
     runs-on: ubuntu-24.04
@@ -75,7 +83,7 @@ jobs:
           test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
           git log -1 --format='SOURCE_HEAD_TREE %H %T'
           "$CXX" --version
-          for model in actor-reclamation-comparison actor-reclamation-churn actor-reclamation-pool actor-pool-incarnation actor-cycle-native; do
+          for model in actor-reclamation-comparison actor-reclamation-churn actor-reclamation-pool actor-pool-incarnation actor-cycle-native actor-cycle-sliced; do
             git hash-object "research/$model-v1.cpp"
             "$CXX" -std=c++20 "-O$OPT" -Wall -Wextra -Werror -fsanitize=address,undefined -fno-omit-frame-pointer -no-pie "research/$model-v1.cpp" -o "$RUNNER_TEMP/$model"
             "$RUNNER_TEMP/$model"
