@@ -5,6 +5,7 @@ on:
       - 'research/actor-completion-reclamation-model-v1.mjs'
       - 'research/actor-completion-generation-model-v1.mjs'
       - 'research/actor-region-completion-model-v1.mjs'
+      - 'research/region-accounting-inductive-v1.smt2'
       - 'research/actor-completion-parallel-host-v1.cpp'
       - '.github/workflows/completion-reclamation-model.yml'
 permissions:
@@ -40,3 +41,13 @@ jobs:
               "$RUNNER_TEMP/parallel-host"
             done
           done
+      - name: Check arbitrary-size abstract region accounting invariant
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends z3
+          z3 --version
+          z3 research/region-accounting-inductive-v1.smt2 > "$RUNNER_TEMP/region-accounting.actual"
+          printf '%s\n' unsat unsat unsat unsat unsat unsat unsat sat sat sat sat > "$RUNNER_TEMP/region-accounting.expected"
+          diff -u "$RUNNER_TEMP/region-accounting.expected" "$RUNNER_TEMP/region-accounting.actual"
+          cat "$RUNNER_TEMP/region-accounting.actual"
