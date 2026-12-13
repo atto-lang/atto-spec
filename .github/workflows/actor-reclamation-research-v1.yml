@@ -34,7 +34,7 @@ jobs:
           test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
           git log -1 --format='SOURCE_HEAD_TREE %H %T'
           node --version
-          for model in actor-reclamation-oracle actor-incremental-mark-model actor-slot-reuse-model actor-mark-allocation-model actor-sweep-ticket-model actor-reclamation-pressure-model actor-pool-accounting-model actor-pool-lifetime-model actor-pool-receipt-model actor-pool-backing-model actor-dag-reclamation-model actor-dag-mutation-model; do
+          for model in actor-reclamation-oracle actor-incremental-mark-model actor-slot-reuse-model actor-mark-allocation-model actor-sweep-ticket-model actor-reclamation-pressure-model actor-pool-accounting-model actor-pool-lifetime-model actor-pool-receipt-model actor-pool-backing-model actor-dag-reclamation-model actor-dag-mutation-model actor-cycle-trial-model; do
             git hash-object "research/$model-v1.mjs"
             node "research/$model-v1.mjs"
           done
@@ -81,4 +81,9 @@ jobs:
           git hash-object research/actor-graph-reclamation-v2.cpp
           "$CXX" -std=c++20 "-O$OPT" -Wall -Wextra -Werror -fsanitize=address,undefined -fno-omit-frame-pointer -no-pie research/actor-graph-reclamation-v2.cpp -o "$RUNNER_TEMP/actor-graph-reclamation-v2"
           "$RUNNER_TEMP/actor-graph-reclamation-v2" --check
+          git hash-object research/actor-graph-reclamation-v3.cpp
+          for keep in 8 64; do
+            "$CXX" -std=c++20 "-O$OPT" "-DKEEP=$keep" -Wall -Wextra -Werror -fsanitize=address,undefined -fno-omit-frame-pointer -no-pie research/actor-graph-reclamation-v3.cpp -o "$RUNNER_TEMP/actor-graph-reclamation-v3-$keep"
+            "$RUNNER_TEMP/actor-graph-reclamation-v3-$keep" --check
+          done
           echo 'NATIVE_HOST_MODEL_ONLY: no timings, guest or runtime certification'
