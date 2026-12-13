@@ -102,3 +102,32 @@ Raw elapsed ns by repetition:
 Both heap objects occupy 6344 B for 32-byte payloads and 13256 B for 128-byte payloads, including reserved payload slots and in-object metadata, excluding temporary worklists and stack usage. No allocator or OS committed-memory measurement. Bitmap median time is 3.25x/2.54x lower in the respective workloads. This is NOT a general collector comparison: the workload has a small fixed capacity, low live fraction at collection, no cycles, no edge replacement, and no concurrent actors. RC creates a local fixed worklist on each root drop; the cost of that implementation choice may contribute substantially to the result. A persistent/reused worklist and a high-live-fraction sweep are priority controls before drawing conclusions. The RC and tracing branches share a cell layout, including a reference count field unused by tracing. No separate per-slice latency, scheduler fairness, RSS, physical release, cross-store capability, real compiler or guest evidence. Do not select a default based on this experiment.
 
 [Independent acyclic model](../research/actor-dag-reclamation-model-v1.mjs), exact local and uploaded blob `610b5d155774172b5a5b12895c3a0a1dfb9c69f9`, executed with Node 22.16.0. Covers all 64 directed graphs with four numbered slots and edges only from higher to lower index, all roots initially present and all root-removal orders via state exploration. 1024 graph-specific states and 2048 transitions checked against independent fixed-point reachability and exact incoming-reference counts. Omitting decrement of outgoing references on retirement yields 872 mutation witnesses. This is bounded acyclic root-removal equivalence only; it excludes graph insertion/replacement, cycles, identity reuse, pinning, parallelism, and implementation refinement. Existing zero-tracing policy unchanged.
+
+
+## Reusable reclamation worklist control (2026-12-13)
+
+[Protocol](../research/actor-graph-scratch-protocol-v2.md), committed at `3b3aca0b161fd44a0c0a1be6d6b61d29fe5c63b7` before timing. [V2 source](../research/actor-graph-reclamation-v2.cpp), exact locally tested/uploaded blob `8399057ed2cd14ab5bf34326a26ee879a26bd610`. V1 allocates and initializes a whole fixed scratch array on every RC decrement, including nonzero-count cases; V2 moves this worklist into the heap instance for both algorithms. Each invocation initializes its cursor, overwrites entries before reading and drains the worklist, under the exclusive, nonreentrant host abstraction. Mark bits are still reset per tracing collection. Both versions passed separate reduced executions at GCC/Clang O1/O2 with address and undefined-behavior sanitizers, leak detection and halt-on-error. The original DAG model was rerun: 64 graphs, 1024 states, 2048 transitions and 872 mutation witnesses.
+
+Fresh timings: GCC 14.2.0 O2, x86-64 AMD EPYC 9V74, shared host. Initial combined timing command timed out before samples; separate retry ran v2 then v1, retaining every sample of the completed runs. Five repetitions each, 500 warmup and 5000 timed turns. All forty samples matched analytical checksums. Neither process was CPU-pinned.
+
+| Payload | Strategy | V1 median ms (min–max) | V2 median ms (min–max) |
+| --- | --- | ---: | ---: |
+| 32 B | RC | 24.599 (21.499–40.341) | 9.088 (8.370–13.614) |
+| 32 B | Bitmap | 7.847 (6.375–16.525) | 8.423 (6.595–11.420) |
+| 128 B | RC | 27.135 (25.732–36.913) | 14.192 (12.271–22.302) |
+| 128 B | Bitmap | 11.145 (8.945–13.710) | 12.629 (9.225–14.431) |
+
+Raw elapsed nanoseconds by repetition:
+
+| Version | Payload | Strategy | 0 | 1 | 2 | 3 | 4 |
+| --- | --- | --- | ---: | ---: | ---: | ---: | ---: |
+| 1 | 32 | rc | 40341393 | 33878346 | 21498685 | 22603375 | 24598793 |
+| 1 | 32 | bitmap | 16525303 | 7339148 | 7846551 | 6375099 | 8103527 |
+| 1 | 128 | rc | 25731785 | 25792186 | 29500870 | 36913028 | 27135225 |
+| 1 | 128 | bitmap | 11144577 | 11433891 | 10165726 | 13709832 | 8945372 |
+| 2 | 32 | rc | 10632106 | 13614423 | 8569825 | 9087924 | 8370255 |
+| 2 | 32 | bitmap | 6594956 | 11420121 | 8423445 | 9085540 | 7098703 |
+| 2 | 128 | rc | 14192279 | 22302161 | 14535974 | 12270569 | 12462208 |
+| 2 | 128 | bitmap | 13358425 | 14431287 | 12629499 | 9225081 | 9348415 |
+
+V2 heap sizes 7496 B and 14408 B versus V1 6344 B and 13256 B; 1152 additional in-object bytes, not a total memory overhead estimate because v1 used stack scratch. V2 RC median is approximately 2.71x/1.91x faster than v1; the bitmap-vs-RC median ratio narrows to 1.08x/1.12x. Ranges overlap; no significance or algorithm superiority claim. The measured difference includes implementation and run-order/scheduling effects. Low live fraction, fixed capacity, acyclic topology, no graph replacement, no pins, no real actor scheduling, no production allocator or guest. High-live-fraction controls, mutation, and independent process replicates remain needed. No GC policy selected and existing zero-tracing contracts unchanged.
