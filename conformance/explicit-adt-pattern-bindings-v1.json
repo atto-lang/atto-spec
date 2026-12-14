@@ -6,7 +6,7 @@
   "cases": [
     {
       "id": "constant-hit",
-      "pattern": "Some(line)",
+      "pattern": "Some.(line)",
       "subject": "Some(42)",
       "setup": "const line = 42",
       "expected": "match",
@@ -14,7 +14,7 @@
     },
     {
       "id": "constant-miss",
-      "pattern": "Some(line)",
+      "pattern": "Some.(line)",
       "subject": "Some(43)",
       "setup": "const line = 42",
       "expected": "no_match",
@@ -22,7 +22,7 @@
     },
     {
       "id": "runtime-hit",
-      "pattern": "Some(line)",
+      "pattern": "Some.(line)",
       "subject": "Some(100)",
       "setup": "let mut line = 42; set line <- 100",
       "expected": "match",
@@ -30,7 +30,7 @@
     },
     {
       "id": "runtime-miss",
-      "pattern": "Some(line)",
+      "pattern": "Some.(line)",
       "subject": "Some(42)",
       "setup": "let mut line = 42; set line <- 100",
       "expected": "no_match",
@@ -46,7 +46,7 @@
     },
     {
       "id": "literal",
-      "pattern": "Some(42)",
+      "pattern": "Some.(42)",
       "subject": "Some(42)",
       "setup": "",
       "expected": "match",
@@ -54,7 +54,7 @@
     },
     {
       "id": "immutable",
-      "pattern": "Some(-> x)",
+      "pattern": "Some.(-> x)",
       "subject": "Some(42)",
       "setup": "",
       "expected": "bind x=42 immutable",
@@ -62,7 +62,7 @@
     },
     {
       "id": "mutable",
-      "pattern": "Some(-> mut x)",
+      "pattern": "Some.(-> mut x)",
       "subject": "Some(42)",
       "setup": "",
       "expected": "bind x=42 reassignable",
@@ -86,7 +86,7 @@
     },
     {
       "id": "nested-literal",
-      "pattern": "Some(Some(42))",
+      "pattern": "Some.(Some.(42))",
       "subject": "Some(Some(42))",
       "setup": "",
       "expected": "match",
@@ -102,7 +102,7 @@
     },
     {
       "id": "nested-capture",
-      "pattern": "Some(Some(-> x))",
+      "pattern": "Some.(Some.(-> x))",
       "subject": "Some(Some(42))",
       "setup": "",
       "expected": "bind x=42 immutable",
@@ -126,7 +126,7 @@
     },
     {
       "id": "mixed-a",
-      "pattern": "Some of Some(42)",
+      "pattern": "Some of Some.(42)",
       "subject": "Some(Some(42))",
       "setup": "",
       "expected": "match",
@@ -134,7 +134,7 @@
     },
     {
       "id": "mixed-b",
-      "pattern": "Some(Some of 42)",
+      "pattern": "Some.(Some of 42)",
       "subject": "Some(Some(42))",
       "setup": "",
       "expected": "match",
@@ -142,7 +142,7 @@
     },
     {
       "id": "wrong-tag",
-      "pattern": "Some(line)",
+      "pattern": "Some.(line)",
       "subject": "None",
       "setup": "runtime line with instrumented read",
       "expected": "no_match; zero reads of line",
@@ -158,7 +158,7 @@
     },
     {
       "id": "read-once",
-      "pattern": "Some(line)",
+      "pattern": "Some.(line)",
       "subject": "Some(42)",
       "setup": "runtime line=42 with instrumented read",
       "expected": "match; exactly one reached read",
@@ -166,7 +166,7 @@
     },
     {
       "id": "array",
-      "pattern": "Some([expected, -> y])",
+      "pattern": "Some.([expected, -> y])",
       "subject": "Some([10,32])",
       "setup": "const expected=10",
       "expected": "bind y=32 immutable",
@@ -174,7 +174,7 @@
     },
     {
       "id": "array-mismatch",
-      "pattern": "Some([expected, -> y])",
+      "pattern": "Some.([expected, -> y])",
       "subject": "Some([11,32])",
       "setup": "const expected=10",
       "expected": "no_match; no published binding",
@@ -182,7 +182,7 @@
     },
     {
       "id": "tuple",
-      "pattern": "Some(.(-> x, -> mut y))",
+      "pattern": "Some.(.(-> x, -> mut y))",
       "subject": "Some(.(10,32))",
       "setup": "",
       "expected": "bind x=10 immutable; y=32 reassignable",
@@ -190,7 +190,7 @@
     },
     {
       "id": "record",
-      "pattern": "Some(.{id: expected, name: -> name})",
+      "pattern": "Some.(.{id: expected, name: -> name})",
       "subject": "Some(.{id: 7, name: \"A\"})",
       "setup": "const expected=7",
       "expected": "bind name=A immutable",
@@ -198,7 +198,7 @@
     },
     {
       "id": "multiple",
-      "pattern": "Pair(-> x, -> mut y)",
+      "pattern": "Pair.(-> x, -> mut y)",
       "subject": "Pair(10,32)",
       "setup": "",
       "expected": "bind x=10 immutable; y=32 reassignable",
@@ -206,7 +206,7 @@
     },
     {
       "id": "wildcard",
-      "pattern": "Some(_)",
+      "pattern": "Some.(_)",
       "subject": "Some(42)",
       "setup": "",
       "expected": "match; no binding",
@@ -214,7 +214,7 @@
     },
     {
       "id": "unknown",
-      "pattern": "Some(typo)",
+      "pattern": "Some.(typo)",
       "subject": "Some(42)",
       "setup": "",
       "expected": "reject unresolved name",
@@ -222,7 +222,7 @@
     },
     {
       "id": "duplicate",
-      "pattern": "Pair(-> x, -> x)",
+      "pattern": "Pair.(-> x, -> x)",
       "subject": "Pair(10,32)",
       "setup": "",
       "expected": "reject duplicate binding",
@@ -230,7 +230,7 @@
     },
     {
       "id": "sibling",
-      "pattern": "Pair(-> x, x)",
+      "pattern": "Pair.(-> x, x)",
       "subject": "Pair(10,10)",
       "setup": "no outer x",
       "expected": "reject unresolved comparison",
@@ -246,7 +246,7 @@
     },
     {
       "id": "bad-type",
-      "pattern": "Some(line)",
+      "pattern": "Some.(line)",
       "subject": "Some(42)",
       "setup": "const line=\"42\"",
       "expected": "reject incompatible equality",
@@ -254,7 +254,7 @@
     },
     {
       "id": "unsafe-equality",
-      "pattern": "Some(line)",
+      "pattern": "Some.(line)",
       "subject": "Some(object)",
       "setup": "equality requires observable mutation or suspension",
       "expected": "reject unsafe equality",
@@ -262,7 +262,7 @@
     },
     {
       "id": "moved-value",
-      "pattern": "Some(line)",
+      "pattern": "Some.(line)",
       "subject": "Some(object)",
       "setup": "line already moved",
       "expected": "reject unavailable operand",
@@ -270,7 +270,7 @@
     },
     {
       "id": "runtime-exhaustiveness",
-      "pattern": "Some(line); None",
+      "pattern": "Some.(line); None",
       "subject": "Option<int>",
       "setup": "runtime line=42",
       "expected": "reject nonexhaustive",
@@ -278,7 +278,7 @@
     },
     {
       "id": "constant-exhaustiveness",
-      "pattern": "Some(42); None",
+      "pattern": "Some.(42); None",
       "subject": "Option<int>",
       "setup": "",
       "expected": "reject nonexhaustive",
@@ -286,7 +286,7 @@
     },
     {
       "id": "full-exhaustiveness",
-      "pattern": "Some(-> x); None",
+      "pattern": "Some.(-> x); None",
       "subject": "Option<int>",
       "setup": "",
       "expected": "exhaustive",
@@ -294,7 +294,7 @@
     },
     {
       "id": "scope",
-      "pattern": "Some(-> x); None",
+      "pattern": "Some.(-> x); None",
       "subject": "Option<int>",
       "setup": "read x outside its arm",
       "expected": "reject out-of-scope use",
@@ -302,7 +302,7 @@
     },
     {
       "id": "immutable-mutation",
-      "pattern": "Some(-> x)",
+      "pattern": "Some.(-> x)",
       "subject": "Some(42)",
       "setup": "set x++ in selected arm",
       "expected": "reject immutable reassignment",
@@ -310,7 +310,7 @@
     },
     {
       "id": "mutable-mutation",
-      "pattern": "Some(-> mut x)",
+      "pattern": "Some.(-> mut x)",
       "subject": "Some(42)",
       "setup": "set x++ in selected arm",
       "expected": "x=43",
@@ -318,10 +318,146 @@
     },
     {
       "id": "guard-failure",
-      "pattern": "Some(-> x) when false",
+      "pattern": "Some.(-> x) when false",
       "subject": "Some(noncopy)",
       "setup": "next arm requires original payload",
       "expected": "no_match; subject available; no leaked binding",
+      "status": "NOT_EXECUTED"
+    },
+    {
+      "id": "nested-whole-value",
+      "pattern": "Some.(Ok(42))",
+      "subject": "Some(Ok(42))",
+      "setup": "",
+      "expected": "match via whole Result equality",
+      "status": "NOT_EXECUTED"
+    },
+    {
+      "id": "nested-whole-value-keyword",
+      "pattern": "Some of Ok(42)",
+      "subject": "Some(Ok(42))",
+      "setup": "",
+      "expected": "match via whole Result equality",
+      "status": "NOT_EXECUTED"
+    },
+    {
+      "id": "nested-whole-value-miss",
+      "pattern": "Some.(Ok(42))",
+      "subject": "Some(Ok(43))",
+      "setup": "",
+      "expected": "no_match",
+      "status": "NOT_EXECUTED"
+    },
+    {
+      "id": "nested-structural-no-whole-eq",
+      "pattern": "Some.(Ok.(42))",
+      "subject": "Some(Ok(42))",
+      "setup": "Result whole-value equality unavailable; int equality admitted",
+      "expected": "match",
+      "status": "NOT_EXECUTED"
+    },
+    {
+      "id": "nested-value-no-whole-eq",
+      "pattern": "Some.(Ok(42))",
+      "subject": "Some(Ok(42))",
+      "setup": "Result whole-value equality unavailable",
+      "expected": "reject unsupported equality",
+      "status": "NOT_EXECUTED"
+    },
+    {
+      "id": "nested-runtime-construction",
+      "pattern": "Some.(Ok(expected))",
+      "subject": "Some(Ok(100))",
+      "setup": "let mut expected=42; set expected <- 100",
+      "expected": "match via whole equality; one reached read",
+      "status": "NOT_EXECUTED"
+    },
+    {
+      "id": "nested-construction-wrong-outer",
+      "pattern": "Some.(Ok(expected))",
+      "subject": "None",
+      "setup": "instrumented runtime expected",
+      "expected": "no_match; zero reads and zero constructor evaluations",
+      "status": "NOT_EXECUTED"
+    },
+    {
+      "id": "nested-mut",
+      "pattern": "Some.(Ok.(-> mut v))",
+      "subject": "Some(Ok(42))",
+      "setup": "",
+      "expected": "bind v=42 reassignable",
+      "status": "NOT_EXECUTED"
+    },
+    {
+      "id": "nested-mut-keyword",
+      "pattern": "Some of Ok as mut v",
+      "subject": "Some(Ok(42))",
+      "setup": "",
+      "expected": "bind v=42 reassignable",
+      "status": "NOT_EXECUTED"
+    },
+    {
+      "id": "undotted-binder",
+      "pattern": "Some(-> x)",
+      "subject": "Some(42)",
+      "setup": "",
+      "expected": "reject undotted binding",
+      "status": "NOT_EXECUTED"
+    },
+    {
+      "id": "undotted-inner-binder",
+      "pattern": "Some.(Ok(-> x))",
+      "subject": "Some(Ok(42))",
+      "setup": "",
+      "expected": "reject undotted binding",
+      "status": "NOT_EXECUTED"
+    },
+    {
+      "id": "leading-dot",
+      "pattern": ".Some(-> x)",
+      "subject": "Some(42)",
+      "setup": "",
+      "expected": "reject leading-dot variant pattern",
+      "status": "NOT_EXECUTED"
+    },
+    {
+      "id": "qualified-dot",
+      "pattern": "Option.Some.(Result.Ok.(-> x))",
+      "subject": "Some(Ok(42))",
+      "setup": "",
+      "expected": "bind x=42 with resolved nominal identity",
+      "status": "NOT_EXECUTED"
+    },
+    {
+      "id": "effectful-construction",
+      "pattern": "Some.(Ok(effectful()))",
+      "subject": "Some(Ok(42))",
+      "setup": "",
+      "expected": "reject arbitrary effectful operand call",
+      "status": "NOT_EXECUTED"
+    },
+    {
+      "id": "whole-subject-eq",
+      "pattern": "Some(42)",
+      "subject": "Some(42)",
+      "setup": "",
+      "expected": "match whole Option value; no structural projection",
+      "status": "NOT_EXECUTED"
+    },
+    {
+      "id": "empty-unary-dot",
+      "pattern": "Some.()",
+      "subject": "Some(42)",
+      "setup": "",
+      "expected": "reject arity",
+      "status": "NOT_EXECUTED"
+    },
+    {
+      "id": "mixed-inner-as",
+      "pattern": "Some.(Ok as x)",
+      "subject": "Some(Ok(42))",
+      "setup": "",
+      "expected": "bind x=42 immutable",
       "status": "NOT_EXECUTED"
     }
   ]
