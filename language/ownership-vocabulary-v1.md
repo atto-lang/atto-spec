@@ -3,13 +3,13 @@
 **Status: TARGET specification; browser subset and Rust model only.** Syntax
 admission is not proof of complete native guest runtime implementation.
 
-**Canonical spelling:** New code and formatters prefer `borrow!`, `borrow! mut`, `take!`, `share!`, `copy!` and separately gated `copy!!`. Legacy `rt borrow`, `rt take`, `rt share`, `rt copy` are migration compatibility aliases with identical typed events, ownership proof and lowering; they never bypass borrow checking. `rt ref`, `rt deref`, `rt unref` remain checked-handle operations, not automatically `ref!`, `deref!`, `unref!` aliases. The bare words are not newly reserved. The separate [Pointer<T> v1 profile](pointer-aot-safety-v1.md) defines the explicit borrowed-local exception: `ref!`, `deref!` and `unref!` alias the corresponding rt forms only when proven Pointer<T> authority is present. Other checked-handle families are not automatically admitted.
+**Canonical spelling:** New code and formatters prefer `borrow!`, `borrow! mut`, `take!`, `share!`, `copy!` and separately gated `copy!!`. `move!` is the owner-approved synonym for `take!` (see the [copy contract](copyable-ownership-v1.md)); normalize both expression spellings to one transfer event. `share!!` has no established semantics in this vocabulary: reject it as unsupported, never split it into `share!` and logical negation or guess a deep-sharing/mutable-sharing meaning pending an explicit language decision. Legacy `rt borrow`, `rt take`, `rt share`, `rt copy` are migration compatibility aliases with identical typed events, ownership proof and lowering; they never bypass borrow checking. `rt ref`, `rt deref`, `rt unref` remain checked-handle operations, not automatically `ref!`, `deref!`, `unref!` aliases. The bare words are not newly reserved. The separate [Pointer<T> v1 profile](pointer-aot-safety-v1.md) defines the explicit borrowed-local exception: `ref!`, `deref!` and `unref!` alias the corresponding rt forms only when proven Pointer<T> authority is present. Other checked-handle families are not automatically admitted.
 
 | Spelling | Meaning | Proof obligation |
 | --- | --- | --- |
 | borrow! value | Explicit scoped shared read loan | No overlapping mutable loan |
 | borrow! mut value | Explicit exclusive mutable loan | One writer, no shared readers |
-| take! value | Transfer unique ownership | Old owner invalidated; no loans |
+| take! value / move! value | Transfer unique ownership | Old owner invalidated; no loans; preserve identity |
 | share! value | Shared ownership of transitively frozen data or an explicitly guarded synchronization container | Unique writable capability consumed; no direct shared mutation |
 | copy! value | Shallow/value-copy operation | Copy or equivalent proven type trait |
 | copy!! value | Deep clone into separate object graph | Fresh nested allocations; preserve cycles/internal alias topology |
@@ -79,7 +79,7 @@ fnc read_first<lt! a, T>(Borrow<T, lt=a> value) -> T
 ~~~
 
 For nonprimitive callable arguments, an unadorned parameter implicitly borrows
-at the call site. No explicit Borrow<T> or borrow! token is needed in the
+at the call site. In the strict target `T x` equals `borrow! T x`, and `mut T x` equals `borrow! mut T x`; writes through a readonly formal are rejected even if the caller supplies `mut`. Infer transitive effects to validate, not upgrade, declared authority. Historical inferred-writer profiles are migration-only. No explicit Borrow<T> or borrow! token is needed in the
 ordinary case. Explicit borrow! is still useful for disambiguation; mut requests
 an exclusive mutable loan. The compiler must prove the owner outlives each
 loan, track escaped closures/returns, and fence cancellation and suspension.
@@ -132,7 +132,7 @@ methods and backends.
 | Ordinary readonly call | `inspect(owner)` | Implicit `borrow!` for a named live nonprimitive owner, valid for the call only |
 | Disambiguated readonly loan | `inspect(borrow! owner)` | Identical rights and lifetime to the implicit loan, never an escape hatch |
 | Exclusive mutable call | `update(mut owner)` | Unique write authority, no overlapping shared or mutable loans; `borrow! mut owner` is an equivalent explicit spelling |
-| Consuming call | `consume(take! owner)` | Formal explicitly declares `take! T`; old owner is invalid and no live loan survives |
+| Consuming call | `consume(take! owner)` / `consume(move! owner)` | Formal explicitly declares `take! T`; old owner is invalid and no live loan survives |
 | Frozen sharing | `share! frozen_owner` | Transitive readonly proof or an explicitly verified synchronization guard; no implied mutable sharing |
 | Shallow copy | `copy! owner` | Independent root with no unproved mutable child alias; otherwise reject |
 | Deep graph copy | `copy!! owner` | Independent mutable reachable graph with cycle/identity preservation and rollback on failure |
@@ -186,7 +186,7 @@ See the [current AttoLang language specification](https://github.com/atto-lang/a
 6. Pin relocation prohibition, with handle moves and cross-thread transfers
 7. lt! lifetime shadowing, dangling outlives, unknown binder, and unsafe escape
 8. Borrow conflict among implicit/shared/mut accesses across repeated CFG arms
-9. Parse copy!! as adjacent bangs, not copy! plus unary boolean not
+9. Parse copy!! as adjacent bangs, not copy! plus unary boolean not; reject unratified share!! as a unit; prove move!/take! equivalent, including use-after-transfer and live-loan denial
 10. No success-shaped backend output for unimplemented heap/actor operations
 
 These regressions are required even if native CI minutes are unavailable;
