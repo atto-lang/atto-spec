@@ -24,10 +24,11 @@ context-owned endpoint capabilities**, not new channels on each lookup:
 permission to invoke every operation on a process-owned endpoint.
 The compiler checks `Readable<string>`/`Writable<string>` capability
 directions: `readch stdio.out`, `readch stdio.err`, `readch stdio.meta`, and
-`writech stdio.in, "x"` are errors. The three output streams remain
-distinct sinks with independent ordering; no global cross-stream merge
-order is guaranteed. Aliases use the same endpoint object, queue,
-lifecycle, and capability generation, not copied platform descriptors.
+`writech stdio.in, "x"` are errors. The three output streams retain distinct logical identities. The metadata
+endpoint always exists in hosted programs; when no dedicated sink is configured,
+it shares stderr's physical queue, ordering, lifecycle and budget. No global
+ordering is guaranteed across distinct physical sinks. Each alias pair uses the
+same logical endpoint and capability generation, not copied platform descriptors.
 User code cannot close the process-owned descriptor by dropping an alias.
 
 A channel read **does not return bare `string`**. On this CLI text
@@ -58,45 +59,56 @@ Static `stdio.print`, `println`, and `log` continue to target stdout.
 Metadata is not supervisor CONTROL mail. It never grants a new ambient
 host capability and must not implicitly expose secrets or tenant data.
 
-**Proposed host mapping, pending transport qualification:** an Atto-aware
-POSIX launcher may bind metadata to a dedicated writable fd 3 (or another
-explicitly authorized descriptor). Do not blindly claim arbitrary inherited
-fd 3: the launcher/profile must establish its identity and ownership.
-Windows may bind an authorized distinct inherited handle; browser/worker
-profiles may inject a distinct authorized sink. No portable fd number is
-assumed on those targets. If no metadata sink is available, checked writes
-must report explicit unavailability rather than silently fall back to stdout,
-stderr, or a null sink. The other stdio endpoints remain usable. A profile
-without process I/O retains its unsupported-profile diagnostic. No framing
-beyond the existing UTF-8 string and write_line contract is mandated; JSONL
-is an optional application convention, not a new required wire format.
+**Owner-directed default binding (2026-12-14):** `stdio.meta` is a
+non-optional writable channel. On hosted targets the trusted launcher resolves
+its physical destination once at startup, before runtime-owned descriptor
+allocation. A dedicated, explicitly authorized writable metadata destination
+takes precedence; otherwise use stderr's existing physical sink. An Atto-aware
+POSIX launcher may designate inherited fd 3 (or another explicitly authorized
+descriptor); the mere existence of fd 3 is not evidence of authority. Never
+claim an unrelated inherited descriptor. Explicit authorized stderr aliasing
+uses the shared sink, not a second writer. Windows may provide an authorized
+inherited handle; browser/worker hosts may inject a callback. The binding is
+stable until process shutdown. A dedicated sink that later fails is not
+silently rebound; checked operations report failure. If stderr itself is
+unusable, the metadata endpoint still exists and reports checked I/O failure.
+Never redirect metadata to stdout or discard it unless the host explicitly
+authorizes a discard sink. A profile without process I/O retains its
+unsupported-profile diagnostic. No framing beyond the existing UTF-8 string
+and write_line contract is mandated; JSONL is optional.
 
-Each output owns a separate bounded ordered queue and admission/retirement
-state, under any shared aggregate budget. A saturated metadata sink must
-not prevent unrelated runnable work or eligible writes to the other sinks
-when their budgets permit. Orderly exit seals and drains all authorized
-outputs under the same bounded deadline and sticky failure policy; an
-unbound unused endpoint must not make ordinary process exit fail. An
-unbound or failed metadata sink must never recursively report to itself.
+Each distinct physical sink owns one bounded ordered queue and
+admission/retirement state, under any shared aggregate budget. Fallback metadata
+and stderr retain distinct logical identities while sharing physical queue
+capacity, FIFO admission order, one writer, one seal and one flush. Their
+physical shutdown receipts agree. Dedicated metadata has independent capacity
+and ordering. A saturated physical sink must not prevent unrelated runnable
+work or eligible writes to independent sinks. Orderly exit seals and drains
+each authorized physical sink exactly once under the same bounded deadline and
+sticky failure policy. No recursive reporting to the failed sink, duplicated
+delivery, or automatic retry of a failed dedicated write through stderr.
 
 This owner-directed API target is hosted `std` functionality, not a new
 OS dependency in freestanding `core` or allocator-only `alloc`. Shared
 portable source may describe the contract; target adapters own the actual
 host binding. No full compiler or general guest parity is claimed.
 
-**Restricted hosted-profile evidence (2026-12-14):** [JS compiler #1211](https://github.com/atto-lang/atto-source.js/pull/1211), [Rust compiler #2168](https://github.com/atto-lang/atto-source.rs/pull/2168) and [Wasm adapters #1044](https://github.com/atto-lang/atto-source.wasm/pull/1044) execute both metadata aliases for closed literal `write_line` guests with bounded records. [Shared capture oracle #2103](https://github.com/atto-lang/atto-platform-conformance/pull/2103) checks separate UTF-8 captures and unavailable admission. Native Linux Node guest subprocesses with an explicitly supplied fd 3 passed; no automatic descriptor discovery is standardized. [Formal partial-write and generation model #780](https://github.com/atto-lang/atto-spec/pull/780) is a finite serialized reference, not runtime refinement. These results do not qualify general `readch`/`writech`, dynamic values, tenant generation routing, Windows or other hosted backends.
+**Restricted hosted-profile evidence (2026-12-14):** [JS compiler #1211](https://github.com/atto-lang/atto-source.js/pull/1211), [Rust compiler #2168](https://github.com/atto-lang/atto-source.rs/pull/2168) and [Wasm adapters #1044](https://github.com/atto-lang/atto-source.wasm/pull/1044) execute both metadata aliases for closed literal `write_line` guests with bounded records. [Shared capture oracle #2103](https://github.com/atto-lang/atto-platform-conformance/pull/2103) originally checked separate UTF-8 captures and unavailable admission; this historical policy is superseded by the fallback rule above. Native Linux Node guest subprocesses with an explicitly supplied fd 3 passed; no automatic descriptor discovery is standardized. [Formal partial-write and generation model #780](https://github.com/atto-lang/atto-spec/pull/780) is a finite serialized reference, not runtime refinement. These results do not qualify general `readch`/`writech`, dynamic values, tenant generation routing, Windows or other hosted backends.
 
 ### Metadata conformance additions (general typed target; not fully executed)
 
 - Verify alias identity, write-only direction, no close on alias drop,
   shadowing, and checked error propagation for both names.
-- Capture all three sinks separately; interleave calls through both metadata
-  aliases, assert exact UTF-8 bytes, LF only for write_line, FIFO within each
-  sink, and no metadata bytes in stdout or stderr. No inter-sink order claim.
-- Saturate metadata with a deterministic gate and one guest carrier; prove
-  unrelated work and eligible stdout/stderr progress before release, then
-  exactly-once admission and resume, bounded bytes and cancellation retirement.
-- Exercise unbound sink, unrelated inherited fd, broken pipe, revoked and
+- Capture dedicated sinks separately; interleave both metadata aliases, assert
+  exact UTF-8 bytes, LF only for write_line, FIFO within each physical sink.
+  With no dedicated binding, assert combined stderr/metadata admission order,
+  empty separate metadata capture, unchanged stdout and successful exit.
+- Saturate dedicated metadata with a deterministic gate and one guest carrier;
+  prove unrelated work and eligible stdout/stderr progress before release.
+  In fallback, prove shared stderr capacity and cancellation, independent stdout,
+  exactly-once admission/resume and physical retirement.
+- Exercise absent and unrelated inherited fd (fallback), explicitly shared
+  stderr, broken dedicated pipe (no rebinding), revoked and
   stale tenant grants, partial writes, shutdown timeout, and successful drain
   on both zero and nonzero exits. Never report failed delivery as success.
 - Compile negative direction and unsafe critical/borrow cases. Repeat on Java,
@@ -279,7 +291,7 @@ The output driver owns admitted bytes and drains independently of guest
 producers. Use readiness/completion reactors for genuinely nonblocking
 sinks and a bounded blocking-I/O adapter for sinks that may block an OS
 thread. Do not block a shared network reactor on a terminal, file or host
-stream. stdout, stderr and stdmeta retain distinct bounded queues and ordering.
+stream. stdout and stderr retain distinct bounded queues; dedicated stdmeta has a separate queue, while fallback stdmeta shares stderr's queue and ordering.
 Orderly root return (including nonzero status) drains accepted records
 under the existing shutdown/failure policy; an unsuccessful drain must
 remain observable, not silently report delivery or recurse into the
@@ -325,7 +337,7 @@ admission, physical delivery and continuation dispatch.
 
 Implementation requirements:
 - One ordered admission/consumer path per descriptor, shared across aliases
-  and all adapters. stdout, stderr and stdmeta have separate order; use finite
+  and all adapters. distinct physical sinks have separate order; fallback stderr and stdmeta share admission order; use finite
   item, byte, in-flight and waiter budgets, including retained payloads.
   A producer may retain a bounded owned payload while waiting; charge
   all retained memory. Oversize records and permanent quota failures
