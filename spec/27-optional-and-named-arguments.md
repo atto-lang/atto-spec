@@ -39,7 +39,7 @@ Standalone `const x = y ?? Some(3) ??= Some(4);` uses the same independent branc
 
 ### Overload resolution
 
-Normalize source spelling and types before duplicate signature checking. Same owner/name/type vector (and existing generic signature identity) cannot be distinguished by labels, defaults, omittability, return type alone or declaration spelling. Keep receiver separate from caller-visible arity. First determine compatible candidates using checked slot binding and actual supplied types, ignoring default values; no implicit Some. A unique type-compatible complete-arity candidate wins over omission-dependent candidates, subject to existing nominal specificity rules (proposed V2 ranking: complete-arity tier first, then ordinary specificity within tier). If no complete candidate, require a unique compatible winner under ordinary specificity; do not rank by default value or number of omitted slots. Labels bind slots, not overload keys; never use labels alone to rescue an otherwise ambiguous family. No positional shifting. Preserve named-call source order; this chapter retains V1 runtime labels `name: expr` pending reconciliation with any separate equals-label proposal.
+Normalize source spelling and types before duplicate signature checking. Same owner/name/type vector (and existing generic signature identity) cannot be distinguished by labels, defaults, omittability, return type alone or declaration spelling. Keep receiver separate from caller-visible arity. First determine compatible candidates using checked slot binding and actual supplied types, ignoring default values; no implicit Some. A unique type-compatible complete-arity candidate wins over omission-dependent candidates, subject to existing nominal specificity rules (proposed V2 ranking: complete-arity tier first, then ordinary specificity within tier). If no complete candidate, require a unique compatible winner under ordinary specificity; do not rank by default value or number of omitted slots. Labels bind slots, not overload keys; never use labels alone to rescue an otherwise ambiguous family. No positional shifting. Preserve named-call source order; runtime labels are exclusively `name: expr` in the canonical profile.
 
 Overlapping arity ranges may coexist when normalized signatures differ; reject ambiguous CALLS rather than blanket-rejecting every overlapping interval (V2 proposed refinement). For `foo(x?: int? ?? 3 ??= 4)` and `foo(x?: string? ?? "bar" ??= "star")`, foo() and untyped foo(None) are ambiguous; typed None and Some select their nominal Option type. A type-incompatible exact-arity candidate cannot win. Reject duplicates even when only one is omittable. Reject nontrailing omissions without explicit hole or correct named binding.
 
@@ -122,7 +122,7 @@ The example is **illustrative source**; no backend is certified by this document
 
 ## Named runtime arguments versus named generic types
 
-Runtime call items use **`label: expression`**. Generic type arguments use **`Name=Type`**. The two name spaces are not interchangeable. `f(x = 2)` must not be silently interpreted as `f(x: 2)`; assignments, record fields, actor mail and named metadata are not named argument calls. Names match the statically resolved formal labels exactly and case-sensitively; changing an inherited/public formal label is a source-level compatibility break.
+Runtime call items use **`label: expression`**. Generic type arguments use **`Name=Type`**. The two name spaces are not interchangeable. `f(x = 2)` is a syntax error and must not be silently interpreted as `f(x: 2)`; assignments, record fields, actor mail and named metadata are not named argument calls. Names match the statically resolved formal labels exactly and case-sensitively; changing an inherited/public formal label is a source-level compatibility break.
 
 A positional prefix may be followed by named items. Once any named item appears, later positional items are rejected, except the separately verified *single final trailing closure* rule. A named item may target a nontrailing omittable formal; later required formals can be supplied by name without positional shifting. The callee/receiver is evaluated once, then supplied argument expressions are evaluated once **in original source order**, including named reordering; only then are temporary values permuted to formal-order ABI slots. Failed static binding emits no executable IR and evaluates no expression. The full formal ABI arity remains stable.
 
@@ -169,3 +169,30 @@ The [byte-pinned Rust/Wasm guest candidate corpus](../contracts/optional-named-p
 A versioned [source-free reference contract](../contracts/optional-named-parameters-v1/cases.json) checks binding shape and source provenance; its [Node test](../tests/optional-named-parameters-contract.test.mjs) is **not** parser, typechecker, compiler or guest evidence.
 
 Actual parity requires the same canonical `.atto` fixtures compiled on Java/JVM and Graal Native Image, native LLVM, .NET Native AOT, WebAssembly and Forge (plus other enabled targets), with positive and negative parser, formatter, type, default, overload, constructor/method/interface, indirect-call, ownership, cancellation, source-order, generic and error-path cases. Verify executable tree/blob identities and real runner steps; zero-step Actions jobs, host-only models, and draft PRs do not pass the gate. Track unsupported behavior as `NOT_EXECUTED`, never silently accept degraded semantics.
+
+
+## Colon-only runtime labels and value-producing mutation
+
+**Owner-approved syntax decision (2026-12-14); compiler/formatter execution NOT_VERIFIED.** This amendment supersedes conflicting ordinary equals-label and simple `set =` examples, compatibility targets and earlier fixtures throughout the canonical specification. It does not change generic bindings, Record field syntax, intrinsic fieldwise struct construction, or independently specified explicit Pair/pun/spread expansion.
+
+```ebnf
+argument       ::= IDENT ':' expression | expression ;
+simple_mutation ::= 'set' assignable '<-' expression ;
+```
+
+The reduced grammar shows ordinary explicit labels and simple mutation only; existing `:identifier` pun, explicit spread, checked Pair expansion, omissions, compound mutations and prefix/postfix updates retain their separate rules. An immediate `IDENT = expression` ordinary call item is a syntax error, as is `set place = expression` in every expression or statement context. Neither may be recovered by reinterpretation as a positional aggregate or mutation. This applies to functions, methods, ordinary constructors, actor invocations and spawn calls with statically verified signatures. Named type arguments retain `<T=Type>`; declarations retain `let x = value`. Equality remains governed by the existing equality contract.
+
+```atto
+fnc foo(int a, int b) -> void { }
+pub fnc main() -> int {
+  let mut x = 5;
+  foo(a: set x <- 10, b: set x += 2);
+  return x;
+}
+```
+
+The call supplies 10 and 12 in formal slots a and b; x ends at 12. `foo(set x <- 4, x)` supplies two positional values 4 and 4. A simple mutation expression evaluates its assignable place and RHS once, commits the checked store and produces exactly one assigned value where ownership permits; it does not create a Pair, tuple, Record, named-label descriptor or runtime argument map. A named label is static slot metadata, not an evaluated operand. Preserve full mutation effects, ownership, failure propagation and source-order evaluation; earlier successful mutations are not rolled back merely because a subsequent argument fails. Non-Copy results require ordinary checked ownership; never duplicate an exclusive owner to produce a result. Reject unsupported value-producing mutations rather than synthesizing an unsafe copy or silently dropping the result.
+
+Required positive witnesses: `foo(a: 4, b: 5)`, `foo(set x <- 4, x)`, `foo(b: set x <- 10, a: set x += 2)` (formal a=12, b=10, final x=12), `foo(a: set x++, b: x)` (initial 5 yields a=5, b=6), named generic `<T=int>` combined with `a: 4`, and ordinary named whole-Pair argument with a compatible formal. Required negative witnesses: `foo(a = 4, b: 5)`, `foo(set x = 4, x)`, `foo(x <- 4, x)`, mutation of an immutable binding, duplicate or unknown labels, positional-after-named, conflicting loans, and exclusive-owner duplication. Invalid static binding must not emit an executable artifact. The ordinary formatter preserves invalid tokens for diagnostics or rejects the input; it must not silently repair invalid syntax. A separately invoked migration tool is not a second accepted language syntax.
+
+Conformance must independently verify parse roles, typed call plan, source-order effects, exactly-once target/RHS evaluation, mutation result ownership, diagnostics, formatter round trip and actual guest execution on each supported backend. These witnesses are target requirements, not execution receipts.
