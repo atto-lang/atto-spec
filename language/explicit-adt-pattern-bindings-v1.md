@@ -146,3 +146,11 @@ This is a breaking change from implicit refutable payload captures. Migrate only
 ## Evidence
 
 [Target vectors](../conformance/explicit-adt-pattern-bindings-v1.json) are semantic cases, NOT_EXECUTED. Run exact-head compiler and actual guest positive/negative tests (including no artifact for negatives) across all maintained backends; separately verify format/parse/format and legacy migration. No backend support or formal proof is claimed by this document.
+
+### Abstract model replay (2026-12-14)
+
+- [Finite executable reference](../conformance/explicit-adt-pattern-reference.mjs), Git blob `4d5c3cceaa160f014425fd45effe0fddbffaad50`: 2,316 assertions passed, 14 abstract subjects, 4 operand values, 4/4 explicit defective implementations detected in connector JS; exact source readback.
+- [Symbolic transition model](../conformance/explicit-adt-pattern-transition.smt2), Git blob `fd47161bca4138c201b1e7c97899b48e464595bb`: Z3 local execution returned seven UNSAT counterexample queries and four SAT defect witnesses; exact tested file hash matches committed blob.
+- [Source-local workflow](../.github/workflows/explicit-adt-pattern-reference.yml) pins exact blobs and checkout and checks complete ordered outputs. Hosted qualification pending.
+
+The models assume well-typed ADT subjects, safe equality, a staged capture map and abstract immutable subject state; no production parser, ownership implementation, emitted code, formatter or backend refinement proof is established. The 103 semantic target vectors remain NOT_EXECUTED at compiler/guest level. Neither model replaces negative no-artifact tests or real guest execution.
