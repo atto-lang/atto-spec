@@ -301,6 +301,18 @@ Reject explicit suspension in unannotated callers as before. Include
 real compiled guests and actual scheduler traces on each supported
 backend, not merely a host queue model or parser acceptance.
 
+## Reactor-owned delivery and normal process exit
+
+The owner-approved buffered method direction also covers ordinary `stdio.out.write_line(text)` and `stdio.err.write_line(text)` and their process aliases. Encode the text and append exactly one LF as a single logical record. These methods do not require explicit await; admission may cooperatively park under bounded pressure as above. Preserve the resolved method's checked error ABI; do not silently discard a mandatory error result. Explicit stream completion and checked channel operations remain distinct.
+
+The runtime's NIO reactor owns readiness, progress and flush orchestration for each authorized output descriptor, not the producer's actor or application task. Use the existing ordered endpoint consumer; no second unordered writer. A host sink that can block (including redirected regular files or host wrappers) must use a bounded authorized I/O worker, not a reactor/carrier thread. Keep the in-flight record and its byte credits until physical retirement; partial writes advance a byte offset and retry only the unsent suffix. Fair progress must be independent across descriptors and unrelated actors.
+
+Normal return from main, including a nonzero application exit, initiates runtime-owned shutdown: quiesce authorized producers, seal both output endpoints, drain all admitted records and finish host flush before publishing successful drain. The shutdown deadline is bounded by the target policy. Pending admissions not committed at seal settle explicitly; queued and in-flight records cannot silently disappear on a successful drain. Sink failure or deadline expiry is sticky, observable and cannot become success on a late physical completion; late completion may only retire its own credits. A zero application exit must not conceal output failure; preserve an existing nonzero application status and report secondary failure through the authorized runtime reporting policy, without recursive reporting to a failed stderr. Abrupt external termination is outside the normal-exit guarantee. Delivery means host sink acceptance, not terminal rendering or storage durability.
+
+An explicit awaited flush is a completion barrier, not a prerequisite for each ordinary write. The precise checked method ABI follows the applicable endpoint profile. This section is a normative target, not a claim of guest/compiler implementation.
+
+The [finite shutdown model](../conformance/stdio-reactor-shutdown-model-v1.mjs) checks independent output endpoints, partial byte progress, sticky failure and exit gating. It does not establish OS or scheduler liveness, deadlines, physical flush, or compiler parity. Require real compiled guests with a stalled pipe, unrelated runnable work, broken pipe, exact diagnostic bytes at nonzero exit, and explicit flush before claiming implementation.
+
 ## Text and frame portability
 
 The portable CLI text profile uses UTF-8 and LF-delimited stdin records;
