@@ -4,6 +4,7 @@ on:
     paths:
       - 'contracts/optional-named-parameters-v1/**'
       - 'conformance/colon-only-runtime-labels-arrow-mutation-v1.json'
+      - 'conformance/dual-label-binding.smt2'
       - 'tests/colon-only-call-labels-model.test.mjs'
       - 'tests/optional-named-guest-fixtures.test.mjs'
       - 'tests/optional-named-parameters-contract.test.mjs'
@@ -14,6 +15,7 @@ on:
     paths:
       - 'contracts/optional-named-parameters-v1/**'
       - 'conformance/colon-only-runtime-labels-arrow-mutation-v1.json'
+      - 'conformance/dual-label-binding.smt2'
       - 'tests/colon-only-call-labels-model.test.mjs'
       - 'tests/optional-named-guest-fixtures.test.mjs'
       - 'tests/optional-named-parameters-contract.test.mjs'
@@ -33,3 +35,13 @@ jobs:
           persist-credentials: false
       - name: Validate source-free reference shape (not guest tests)
         run: node --test tests/optional-named-parameters-contract.test.mjs tests/optional-named-guest-fixtures.test.mjs tests/colon-only-call-labels-model.test.mjs
+      - name: Verify abstract named-call binding SMT obligations (not compiler proof)
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends z3
+          z3 -version
+          actual="$(z3 -smt2 conformance/dual-label-binding.smt2)"
+          expected="$(printf '%s\n' unsat unsat unsat unsat unsat sat sat)"
+          printf '%s\n' "$actual"
+          test "$actual" = "$expected"
