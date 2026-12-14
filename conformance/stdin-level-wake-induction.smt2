@@ -91,10 +91,12 @@
 (assert (and (ready w retired abandoned revoked staged terminal) (= token w)))
 (check-sat)
 (pop)
-; 12 Repeated observation leaves the wake level and all counters unchanged
+; 12 Both event orders produce the same ready level for a live reservation.
+; Completion after retirement, or retirement after completion, must enable it.
 (push)
-(assert (not (= (ite (ready w retired abandoned revoked staged terminal) w 0)
-                (ite (ready w retired abandoned revoked staged terminal) w 0))))
+(assert (and (> w 0) (not abandoned) (not revoked)
+             (or (and retired active) (and (not retired) (or (= staged 1) terminal)))))
+(assert (not (ready w true abandoned revoked (ite active 1 staged) terminal)))
 (check-sat)
 (pop)
 ; Negative controls (actual reachable invariant-compatible states).
