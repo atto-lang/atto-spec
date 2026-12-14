@@ -39,3 +39,25 @@ Exact prior head CI: [spec lint run](https://github.com/atto-lang/atto-spec/acti
 ## Bounded sequential trace refinement
 
 The [trace model](../formal/math-mutation-trace.smt2) independently derives stage counters and first-execution positions from a six-transition abstract state machine, then checks them against a separate source-order contract. The reference terminates in success or failure; a failed destination check prevents RHS evaluation, a failed RHS prevents computation, arithmetic failure prevents publication, and success writes exactly once. Five altered transition/counting rules must each violate the contract. Run `z3 -smt2 formal/math-mutation-trace.smt2` and compare complete output with `formal/math-mutation-trace.expected.txt`. Z3 4.13.3.0 replayed all five UNSAT and five SAT results locally, model blob 3d2d6d0863949ee29454d1ab578e66b0f9c94473. This bounded sequential model abstracts validation and arithmetic as booleans; it does not prove compiler implementation, concurrency, rollback of RHS side effects, or borrow validity across suspension.
+
+## Owner-approved value-producing explicit set (2026-12-13)
+
+The owner has now approved `let mut x = 0; set x++; set x += 1; set x <- x+1;` and value-producing `let y = set x++;`, including prefix/postfix increment/decrement, compound results and arrow assignment results where ownership permits. This supersedes the **provisional statement-only** restriction for plain `set` in the November 27 binding profile (not a claim of implementation). Existing `set!` and legacy `set x = e` spellings require coordinated compatibility tests; do not remove them by implication. The new strict counter/update profile rejects bare `x++` and `x += 1`. Ordinary binding `=` stays; `<<` remains directional I/O, never a new binding delimiter. The existing `let` rebinding and `mut` referent-access axes remain distinct.
+
+| Source (independent initial x=10) | Produced value | Final x |
+| --- | ---: | ---: |
+| `let y = set x++;` | 10 | 11 |
+| `let y = set ++x;` | 11 | 11 |
+| `let y = set x--;` | 10 | 9 |
+| `let y = set --x;` | 9 | 9 |
+| `let y = set x += 5;` | 15 | 15 |
+| `let y = set x -= 5;` | 5 | 5 |
+| `let y = set x <- 20;` | 20 | 20 |
+
+Standalone forms discard the result, not any error obligation. Prefix/postfix increment/decrement use the target's checked arithmetic policy. Compound and arrow assignment produce the committed value; postfix produces the captured old value, never a second load. Parentheses in `(set x++) * 2` explicitly delimit the mutation. Proposed parser restriction pending full grammar reconciliation: use parentheses for mutation nested in larger expressions; reject ambiguous chains instead of inferring order. Existing modulo/remainder and bitwise operator contracts are not silently changed by this amendment.
+
+Initial lowering candidate: resolve writable place once (including receiver/index/bounds); reserve exclusive authority; read old value once for read-modify-write only; evaluate RHS once (no RHS for ++/--); perform checked arithmetic/type conversion; commit exactly once on success; expose old/new result only after successful commit. Arrow replacement does not semantically read the old value to compute the new value, but still performs existing owned-value destruction. Reject moved/fixed/read-only targets, overlapping loans, unproved reentry/suspension, or non-Copy consumed values until a separately verified ownership result policy exists. Failure does not publish a destination write; unrelated completed RHS effects are not rolled back. No implicit atomics, suspension, cloning, actor-state authority or heap allocation guarantee. Guarded actor state and shared mutation continue to require their existing contracts.
+
+Proposed qualification: parser/formatter round-trip, prefix/postfix results, discarded result, arithmetic failure, RHS failure, exactly-once index/receiver/RHS, read vs write capability, alias and lifetime negatives, no illegal output, and checked AOT guest execution across Rust, Java, LLVM, .NET, Forge, independent Wasm, JS, Cranelift and other supported profiles. A narrow scalar backend may reject unsupported target shapes before codegen rather than falsely claim parity.
+
+Executable bounded reference: `node tests/set-expression-reference.mjs`. Independently compares Number-based staged semantics with a BigInt oracle for all signed i8 operands, valid/invalid place, RHS success/failure, consumed/discarded result. Expected 2629632 comparisons (468464 successful, 2161168 failure transitions) and all 9 semantic mutants detected. This is abstract finite host-model evidence only; no actual guest, parser, optimizer, borrow checker, concurrent execution or compiler refinement proof. Exact-head material CI and independent verification remain required.
