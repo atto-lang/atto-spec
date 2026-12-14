@@ -194,6 +194,57 @@ requires resumability of ordinary transitive callers, including indirect
 calls where a nonparking target cannot be proven. A missing suspension
 modifier is not a guarantee of non-yielding execution.
 
+### Ordinary output naming and carrier progress (owner clarification, 2026-12-13)
+
+The ordinary buffered `write` and `write_line` operations on stdout
+and stderr, including their resolved process aliases, require neither
+`await`, a `_blocking` suffix, nor a new `parks` keyword or callable
+annotation. They are callable directly from ordinary functions and
+transitively from other ordinary functions. This narrow exception to the
+explicit blocking-operation naming convention does not rename existing
+explicit completion barriers or change their result/error ABI.
+
+When capacity is available, admit the complete owned record and return.
+On temporary fullness, retain the bounded payload and suspend the logical
+execution at that exact call until admission or terminal failure. Do not
+park the physical OS worker on the buffer: after retiring the current
+execution frame, the worker can dispatch unrelated eligible work. A worker
+may idle only under the scheduler's ordinary no-runnable-work policy.
+A capacity notification racing frame retirement must not dispatch the
+continuation early, lose the wake, or publish a second ready token.
+Do not re-evaluate arguments or duplicate an admitted record on resume.
+Keep implicit parking as compiler-inferred metadata, including indirect
+call edges, and preserve the existing borrow/critical and I/O authority
+checks. No new source-level function color is introduced.
+
+The output driver owns admitted bytes and drains independently of guest
+producers. Use readiness/completion reactors for genuinely nonblocking
+sinks and a bounded blocking-I/O adapter for sinks that may block an OS
+thread. Do not block a shared network reactor on a terminal, file or host
+stream. stdout and stderr retain distinct bounded queues and ordering.
+Orderly root return (including nonzero status) drains accepted records
+under the existing shutdown/failure policy; an unsuccessful drain must
+remain observable, not silently report delivery or recurse into the
+failed endpoint. No cross-descriptor ordering or crash durability promise
+is added.
+
+For qualification, gate the sink deterministically with a tiny full
+buffer and use one guest worker. An ordinary unannotated writer and an
+ordinary transitive caller must park without any source-level suspension
+marker; another eligible task must run on that worker before capacity is
+released. Verify exact output, retained locals, once-only argument
+evaluation and admission, cancellation/retirement races and the unchanged
+diagnostics for explicit suspension in an ordinary callable. Repeat for
+stdout, stderr and their aliases. These are target requirements, not
+evidence that current compilers already implement them.
+
+The [single-carrier progress model](https://github.com/atto-lang/atto-platform-conformance/pull/2000)
+includes a gated profile in which neither output sink releases capacity
+until an unrelated task has executed. The [Java runtime regression](https://github.com/atto-lang/atto-source.java/pull/3740)
+exercises two simultaneously saturated output sinks using the existing
+one-carrier scheduler. These are distinct from compiled-guest acceptance;
+neither permits claiming source-level lowering or cross-backend parity.
+
 This is not permission to call arbitrary explicit-suspending functions
 without their declared effect. Explicit checked `readch` / `writech`
 and other explicit suspension operations retain their existing rules.
