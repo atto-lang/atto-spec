@@ -4,6 +4,9 @@ on:
     paths:
       - 'language/named-argument-punning-v1.md'
       - 'conformance/verify-named-argument-punning-v1.mjs'
+      - 'conformance/verify-pair-key-named-pun-v1.mjs'
+      - 'language/pair-key-named-pun-v1.md'
+      - 'formal/pair-key-named-pun-v1.smt2'
       - 'conformance/verify-record-capture-candidate-v1.mjs'
       - '.github/workflows/named-argument-punning-model.yml'
   workflow_dispatch:
@@ -27,4 +30,13 @@ jobs:
           git diff --quiet
           node conformance/verify-named-argument-punning-v1.mjs
           node conformance/verify-record-capture-candidate-v1.mjs
+          node conformance/verify-pair-key-named-pun-v1.mjs
           echo 'HOST_ONLY: no production compiler or guest claim'
+      - name: Install Z3
+        run: sudo apt-get update && sudo apt-get install -y z3
+      - name: Check symbolic proof and negative-control outcomes
+        run: |
+          set -euo pipefail
+          z3 formal/pair-key-named-pun-v1.smt2 | tee /tmp/pair-pun-smt.txt
+          printf '%s\n' unsat unsat unsat unsat sat sat unsat unsat sat > /tmp/pair-pun-expected.txt
+          diff -u /tmp/pair-pun-expected.txt /tmp/pair-pun-smt.txt
