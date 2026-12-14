@@ -157,7 +157,7 @@ The singleton declaration keyword is `singleton`, not Scala-style `object`. Sing
 
 ### Explicit ADT payload patterns (owner-approved target 2026-12-14)
 
-See [explicit ADT payload patterns and bindings v1](../language/explicit-adt-pattern-bindings-v1.md) for the new target grammar: `Some(line)` and `Some of line` compare against a resolved existing constant or runtime value; `Some(-> line)` and `Some as line` declare an immutable runtime binding; `-> mut` / `as mut` permit rebinding. Bare names never introduce a binding in the new refutable payload grammar. Nested delimited and `of` patterns are equivalent; runtime equality is effect-safe and conditional for coverage. Existing implicit-capture examples describe the legacy profile pending coordinated migration. Compiler/guest support is not yet verified.
+See [explicit ADT payload patterns and bindings v1](../language/explicit-adt-pattern-bindings-v1.md) for the new target grammar: `Some.(line)` and `Some of line` compare against a resolved existing constant or runtime value; `Some.(-> line)` and `Some as line` declare an immutable runtime binding; `-> mut` / `as mut` permit rebinding. Bare names never introduce a binding in the new refutable payload grammar. Trailing-dot structural syntax and `of` are equivalent; undotted constructors remain values. `Some.(Ok(42))` compares a whole nested value, while `Some.(Ok.(-> v))` recursively projects and binds. Runtime equality is effect-safe and conditional for coverage. Leading-dot variant patterns and undotted binders are not admitted by the new grammar. Existing implicit-capture examples describe the legacy profile pending coordinated migration. Compiler/guest support is not yet verified.
 
 ### Match arm introducers
 
