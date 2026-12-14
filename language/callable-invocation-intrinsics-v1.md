@@ -95,6 +95,37 @@ Initial portable grammar (conservative admission; further expression contexts ne
 
 A bounded independent local host model checked 33 lexical/region boundary examples and exhaustively enumerated 125 three-item positional/named/unknown-label combinations (10 admitted, 115 rejected, source order preserved for admitted plans). This is a narrow design sanity check only: it is not the Atto parser, does not implement full expression typing, and is not a formal proof or guest execution receipt. Actual compiler/formatter/IR tests remain NOT_EXECUTED.
 
+
+### Grouped return sequences and ownership-qualified arguments (owner direction 2026-12-14)
+
+Comma-return sequences remain supported in profiles that admit them. An intrinsic invocation used as an item of an outer comma sequence must be explicitly grouped as a whole, or use the ordinary delimited invocation. In particular:
+
+```atto
+return 5, (foo.call 5, 6), 4; // evaluate 5, invoke foo(5, 6), return 4
+return 5, foo.call(5, 6), 4;   // same checked sequence
+return (foo.call 5, 6), 4;    // invoke, then return 4
+return foo.call 5, 6;         // standalone bare invocation, return its result
+```
+
+Reject `return 5, foo.call 5, 6, 4;` in the initial profile rather than guessing the invocation's arity. When a bare invocation starts a return operand, all its own top-level commas belong to it; to start an outer return sequence with that invocation, group it. The closing parenthesis of a standalone grouped intrinsic establishes the outer sequence boundary. Grouping adds neither a tuple nor a sequence node, temporary ownership transfer, extra cleanup boundary, or runtime allocation. Existing sequence rules govern intermediate-result disposal, mandatory error handling, suspension, source-order evaluation and exceptional exits; if an earlier operation propagates an error or terminates, subsequent items are not evaluated. This amendment does not enable comma returns in body profiles which independently disallow them.
+
+Reuse the exact existing ordinary call-item parser and ownership checker for both spellings. Attached-bang ownership prefixes and contextual `mut` are legal first or subsequent bare argument starters wherever the equivalent ordinary invocation admits them, including `borrow! x`, `borrow! mut x`, `mut x`, `take! x`, `share! x`, `copy! x`, `copy!! x`, and other already-admitted ownership operations. Preserve attached-bang lexing, prefix operand precedence, named argument labels, explicit mutation expressions and existing profile-specific restrictions. Do not reinterpret `borrow !` or an ordinary identifier as an ownership operator. These explicit prefix forms are not excluded by the ambiguous infix/postfix first-token rule above. No new modifiers or otherwise-invalid operand/formal combinations are admitted.
+
+```atto
+inspect.call borrow! item;
+adjust.call mut item;
+adjust.call borrow! mut item;
+consume.call take! owned;
+retain.call share! handle;
+inspect.call copy! item;
+inspect.call copy!! item;
+inspect_pair.call a: borrow! first, b: borrow! second;
+```
+
+Examples are conditional on matching verified signatures and permissions. In particular, consuming formals need the existing explicit transfer proof; sharing requires a shareable live owner/capability, not a borrowed-object promotion. The default nonprimitive read borrow, exclusivity of mutable loans, place provenance, moves, partial moves, copy and share legality, lifetime/suspension constraints, effect checks and cleanup must be identical to direct calls. A qualifier never grants extra authority. Reject use after move, overlapping incompatible loans, mutable access to readonly data, unsafe escape and unsupported operations with ordinary checked diagnostics. No implicit cloning or sharing to repair a failed plan. Preserve evaluation of the callee and supplied arguments once in source order; named slot reordering cannot reorder ownership effects. Grouping must not shorten a loan or extend its lifetime compared with the ordinary-call sequence.
+
+For apply, preserve the single statically shaped product operand and its existing ownership/projection rules. A prefix on that operand, e.g. `f.apply borrow! args`, is accepted only if the equivalent `f.apply(borrow! args)` has a verified product/projection plan in that profile; no per-field modifier broadcast, implicit move of the whole product, extra copies, or new aggregate representation. Test direct call and both intrinsic spellings against the same checked plans, including mutable loans, consuming formals, shareable and nonshareable values, nested products, rejected double moves and cancellation/exception cleanup. Explicitly requested ownership operations may have their existing costs; the intrinsic itself adds none.
+
 ### Zero incremental runtime footprint (mandatory)
 
 These are compile-time syntax/lowering operations, not callable instance members. Neither declaring a function nor using immediate call/apply may add a field, method slot, per-function method body, per-instance copied method, vtable entry, function object, wrapper, registration, descriptor, GC root, initialization step or reference-count operation solely for the intrinsics. This includes unused functions, named functions, bound methods and closure instances. Use existing code/receiver/environment representations and the canonical ordinary invocation IR. No additional runtime lookup, reflection, boxing, argument array, indirect dispatch, runtime type checking or allocation beyond the equivalent ordinary call with identical checked argument/projection plan. Existing dynamic dispatch and closure captures required by the underlying callable are not forbidden; explicit escaping operation references may require their ordinary closure representation under the existing reference rules, not eagerly installed adapters. Apply's existing aggregate storage and loads are not intrinsic overhead; immediate products must not require an extra object when equivalent direct marshaling is possible.
@@ -126,6 +157,13 @@ Require identical canonical checked call IR for equivalent plans, preservation o
 | layout-used | immediate bare and parenthesized intrinsic use | no new per-instance fields/slots/objects |
 | effect-order | callee and arguments with side effects | once-only source order, cleanup/effects equal baseline |
 | apply-shape | arrays, open records, wrong arity or erased Record labels | reject under existing apply contract |
+| grouped-return-sequence | `return 5, (foo.call 5, 6), 4;` | invoke once, return 4 on normal completion |
+| grouped-first-return-item | `return (foo.call 5, 6), 4;` | invoke once then return 4 |
+| ungrouped-return-sequence | `return 5, foo.call 5, 6, 4;` | reject ambiguous comma ownership |
+| ownership-prefix-parity | direct, delimited and bare calls with borrow!, borrow! mut, mut, take!, share!, copy!, copy!! | identical verified argument plans and cleanup |
+| named-ownership-prefix | `f.call b: borrow! y, a: borrow! x` | source-order loans, checked formal slots |
+| ownership-negative | consumed owners, incompatible loans, invalid sharing, unsupported moves | reject with same diagnostic class as direct call |
+| apply-ownership | qualified product operand and static projections | equivalent direct projection ownership plan or reject |
 
 ## Required conformance
 
