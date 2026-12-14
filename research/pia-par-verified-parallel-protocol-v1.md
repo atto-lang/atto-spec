@@ -8,7 +8,7 @@ This RFC combines two inspirations and one constraint:
 - **[Par](https://par.run/)** shows that concurrency can be *communication*, that communication can be a linear type, and that a tree-shaped topology rules out whole classes of deadlock by construction.
 - **AttoLang's existing contracts** already provide actors, checked ownership and borrowing, typed effects, contracts (`requires`/`ensures`/`invariant`), protocol typestate, AOT totality and GPU evidence gates. The proposal is to connect those contracts, not to add a second runtime or a second semantics.
 
-Companion registry: [atto-platform-conformance `contracts/pia-par-verified-parallel-protocol-v1.json`](https://github.com/atto-lang/atto-platform-conformance/blob/main/contracts/pia-par-verified-parallel-protocol-v1.json) (draft PR, host-only integrity and reference-model checks). That registry does not execute a compiler, a verifier or a GPU.
+Companion registry: [atto-platform-conformance `contracts/pia-par-verified-parallel-protocol-v1.json`](https://github.com/atto-lang/atto-platform-conformance/blob/main/contracts/pia-par-verified-parallel-protocol-v1.json) ([draft PR #2025](https://github.com/atto-lang/atto-platform-conformance/pull/2025), 16 pinned source candidates plus host-only integrity and reference-model checks). That registry does not execute a compiler, a verifier, a solver, a certificate check or a GPU.
 
 ## 1. Motivation
 
