@@ -85,6 +85,27 @@ A hot upgrade replaces an actor incarnation's code generation `N` with `N+1`. Th
 incarnation keeps its identity and its `ActorRef`s. A **restart**, by contrast,
 creates a new incarnation (see section 4).
 
+### 3.0 Scope and linkage independence (owner decision, 2026-12-13)
+
+**Only actor implementations are eligible for live hot loading and hot upgrade in the current Atto language contract.** This is a normative scope restriction, not a claim that any backend implements the feature. A supervisor qualifies only when it is itself an actor; a non-actor supervisor may coordinate an upgrade but its control-plane implementation is not a hot-upgrade target.
+
+The following are distinct dimensions:
+
+| Concept | Meaning |
+| --- | --- |
+| Static linking | Resolve package code into an artifact at build/link time. |
+| Dynamic linking | Resolve separately built, admitted dependencies at startup or another explicitly supported load point. |
+| Hot loading | Stage an admitted new actor implementation while the containing runtime remains running; staging is not activation. |
+| Hot upgrade | Transactionally publish a replacement actor code generation on the same live incarnation, preserving the identity and obligations specified below. |
+
+Dynamic linking does **not** imply hot loading or hot upgrade support, nor does it authorize live rebinding of existing non-actor code. Ordinary dynamically linked packages, standalone functions (including pure functions), classes, methods, modules, interfaces, records, enums, generic specializations, foreign libraries and runtime subsystems are not independently hot-loadable or hot-upgradeable. An ordinary dependency can be admitted at a qualified load point and pinned to its binding; a compatible replacement may be selected for a subsequent process execution. No guest-controlled arbitrary loader or live symbol replacement is implied.
+
+An actor image may contain generation-private helper functions, types and other implementation dependencies. They may change **as part of the actor image** if their dependency closure is validated and references are generation-bound; this is not independent replacement of a helper or of a shared live dependency. Shared non-actor bindings and instances must not be mutated or silently redirected. If a new actor requires incompatible shared dependencies, reject the upgrade or use a separately planned process replacement.
+
+AOT and linkage are independent: an actor candidate may be compiled ahead of time and staged through a target-qualified image loader, or selected from prelinked versions where explicitly supported. No JIT is required or permitted as an implicit fallback. A sealed static target may reject live loading entirely; prelinked version activation is not evidence of dynamic linking. Ordinary dynamic linkage alone is not evidence of actor upgrade support. See [package linkage profiles](../language/package-linkage-profiles-v1.md) and [actor deployment API](../architecture/actor-deployment-api-v1.md).
+
+A supported actor hot upgrade MUST satisfy the remaining drain, generation, migration, publication and mail rules in this chapter, including independent authorization, compatible protocol/effect/capability contracts, and retention of code until physical quiescence. Reject unsupported targets or non-actor upgrade requests before changing live dispatch, state or ownership. Do not silently fall back to restart. Broader live replacement of non-actor code requires a future explicit language-owner decision and separate verification.
+
 ### 3.1 What survives, and what does not
 
 | Owned thing | Hot upgrade (same incarnation) | Restart (new incarnation) |
