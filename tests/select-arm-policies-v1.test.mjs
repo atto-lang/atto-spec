@@ -6,6 +6,7 @@ function verify() {
   // stock is a bitset of three independent messages; phase 0=open,1=committed,2=cancelled.
   function step(s,a){
     if(a==="tick")return s.t<4?{...s,t:s.t+1}:s;
+    if(a==="refill")return s.stock!==7?{...s,stock:7}:s;
     if(a==="cancel")return s.phase===0?{...s,phase:2}:s;
     if(a==="next")return s.phase!==0?{...s,phase:0}:s;
     if(a==="reset")return s.phase!==0&&s.gen===0?{...initial,t:s.t,stock:s.stock,gen:1}:s;
@@ -16,11 +17,11 @@ function verify() {
       const h=s.h.filter(t=>t>s.t-2);
       return h.length<2&&(s.stock&2)?{...s,h:[...h,s.t],stock:s.stock&~2,phase:1}:s;
     }
-    const masks={all:7,quorum:3,any:4};
-    const m=masks[a];
-    return m&&(s.stock&m)===m?{...s,stock:s.stock&~m,q:[...s.q,m],phase:1}:s;
+    const candidates={all:[7],quorum:[3,5,6],any:[1,2,4]};
+    const m=candidates[a]?.find(m=>(s.stock&m)===m);
+    return m&&(s.stock&m)===m?{...s,stock:s.stock&~m,q:[m],phase:1}:s;
   }
-  const actions=["tick","cancel","next","reset","false_guard","failed_reservation","stale_generation","once","rate","all","quorum","any"];
+  const actions=["tick","refill","cancel","next","reset","false_guard","failed_reservation","stale_generation","once","rate","all","quorum","any"];
   let visited=new Map([[JSON.stringify(initial),initial]]),front=[initial],edges=0;
   for(let d=0;d<10;d++){
     const next=[];
@@ -30,13 +31,15 @@ function verify() {
       check(n.one<=1,"once limit");
       check(n.h.filter(t=>t>n.t-2).length<=2,"rolling window");
       if(["false_guard","failed_reservation","stale_generation"].includes(a))check(!changed,"loser changed state");
-      if(s.phase!==0&&!["next","reset","tick"].includes(a))check(!changed,"second commit or late cancellation");
+      if(s.phase!==0&&!["next","reset","tick","refill"].includes(a))check(!changed,"second commit or late cancellation");
       if(a==="reset"&&changed)check(n.gen===s.gen+1&&n.one===0&&n.h.length===0,"fresh generation");
-      if(s.stock!==n.stock){
+      if(a==="refill")check(n.stock===7,"refill");
+      if(s.stock!==n.stock&&a!=="refill"){
         check(s.phase===0&&n.phase===1,"consumption without commit");
         check((n.stock&s.stock)===n.stock,"invented payload");
-        const m={once:1,rate:2,all:7,quorum:3,any:4}[a];
-        check((s.stock^n.stock)===m,"partial/extra consumption");
+        const m=s.stock^n.stock;
+        const bits=[1,2,4].filter(b=>m&b).length;
+        check(bits===({all:3,quorum:2}[a]??1),"partial/extra consumption");
       }
       if(a==="cancel"&&changed)check(n.stock===s.stock&&n.one===s.one&&n.h===s.h,"cancel charged policy");
       const k=JSON.stringify(n);if(!visited.has(k)){visited.set(k,n);next.push(n)}
@@ -52,7 +55,9 @@ function verify() {
   let o=step(initial,"once");o=step(o,"next");o={...o,stock:o.stock|1};
   check(step(o,"once")===o,"once repeat with data");
   check(step({...initial,stock:5},"all").stock===5,"all partial");
-  check(step({...initial,stock:5},"quorum").stock===5,"fixed subset unavailable");
+  check(step({...initial,stock:5},"quorum").stock===0,"alternative quorum available");
+  check(step({...initial,stock:1},"quorum").stock===1,"insufficient quorum");
+  check(step({...initial,stock:4},"any").stock===0,"alternative any ready");
   check(step(initial,"quorum").stock===4,"quorum consumes exactly two");
   return {states:visited.size,edges,depth:10};
 }
