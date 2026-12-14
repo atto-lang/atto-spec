@@ -1,0 +1,22 @@
+name: Stdin level wake induction
+on:
+  pull_request:
+    paths: ['conformance/stdin-level-wake-induction.smt2', '.github/workflows/stdin-level-wake-induction.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  proof:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - run: |
+          set -euo pipefail
+          sudo apt-get update && sudo apt-get install -y z3
+          z3 conformance/stdin-level-wake-induction.smt2 > /tmp/results
+          cat /tmp/results
+          { for i in $(seq 1 12); do echo unsat; done; for i in $(seq 1 4); do echo sat; done; } > /tmp/expected
+          diff -u /tmp/expected /tmp/results
