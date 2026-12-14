@@ -5,6 +5,7 @@ on:
       - 'architecture/theatre-transactions-v1.md'
       - 'verification/theatre-transaction-protocol-v1.mjs'
       - 'verification/theatre-transaction-isolation-v1.mjs'
+      - 'verification/theatre-transaction-recovery-v1.mjs'
       - '.github/workflows/theatre-transaction-protocol-v1.yml'
   push:
     branches: ['draft/theatre-transaction-contract-v1-20261214']
@@ -28,3 +29,6 @@ jobs:
 
       - name: Check competing transactions, fencing and subscriber deduplication
         run: node verification/theatre-transaction-isolation-v1.mjs
+
+      - name: Check independent durable participants and coordinator recovery
+        run: node verification/theatre-transaction-recovery-v1.mjs
