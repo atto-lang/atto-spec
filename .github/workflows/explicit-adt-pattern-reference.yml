@@ -7,6 +7,7 @@ on:
       - 'conformance/explicit-adt-capture-ownership-reference.mjs'
       - 'conformance/explicit-adt-capture-ownership.smt2'
       - 'conformance/explicit-adt-ordered-comparison-reference.mjs'
+      - 'conformance/variant-pattern-coverage-reference.mjs'
       - 'language/explicit-adt-pattern-bindings-v1.md'
       - '.github/workflows/explicit-adt-pattern-reference.yml'
   push:
@@ -17,6 +18,7 @@ on:
       - 'conformance/explicit-adt-capture-ownership-reference.mjs'
       - 'conformance/explicit-adt-capture-ownership.smt2'
       - 'conformance/explicit-adt-ordered-comparison-reference.mjs'
+      - 'conformance/variant-pattern-coverage-reference.mjs'
       - 'language/explicit-adt-pattern-bindings-v1.md'
       - '.github/workflows/explicit-adt-pattern-reference.yml'
 permissions:
@@ -42,6 +44,7 @@ jobs:
           test "$(git hash-object conformance/explicit-adt-capture-ownership-reference.mjs)" = 8dea32d0d0e3d39e3bae0046d64e6b37fbf2ee37
           test "$(git hash-object conformance/explicit-adt-capture-ownership.smt2)" = 4b3bd8e6461d5727f9f155af0f82ed1fb180897e
           test "$(git hash-object conformance/explicit-adt-ordered-comparison-reference.mjs)" = af05caaa7c517f8e5d23cf9c39ad0294650931f9
+          test "$(git hash-object conformance/variant-pattern-coverage-reference.mjs)" = f42d8a82a7751c58eb567c8e10f6e0d1efb76575
       - name: Execute finite reference and mutation controls
         run: |
           set -eu
@@ -75,3 +78,9 @@ jobs:
           node conformance/explicit-adt-ordered-comparison-reference.mjs > "$RUNNER_TEMP/ordered-comparison.json"
           cat "$RUNNER_TEMP/ordered-comparison.json"
           node --input-type=module -e 'import assert from "node:assert/strict"; import fs from "node:fs"; const r=JSON.parse(fs.readFileSync(process.argv[1],"utf8")); for(const [k,v] of Object.entries({programs:740,scenarios:59200,checks:177603,detectedControls:3})) assert.equal(r[k],v,k)' "$RUNNER_TEMP/ordered-comparison.json"
+      - name: Execute finite nominal variant pattern coverage model
+        run: |
+          set -eu
+          node conformance/variant-pattern-coverage-reference.mjs > "$RUNNER_TEMP/variant-coverage.json"
+          cat "$RUNNER_TEMP/variant-coverage.json"
+          node --input-type=module -e 'import assert from "node:assert/strict"; import fs from "node:fs"; const r=JSON.parse(fs.readFileSync(process.argv[1],"utf8")); for(const [k,v] of Object.entries({checks:411,scenarios:288,descriptors:8})) assert.equal(r[k],v,k)' "$RUNNER_TEMP/variant-coverage.json"
