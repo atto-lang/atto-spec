@@ -41,3 +41,9 @@ serialize/atomically validate and update policy plus channel state, reject
 stale versions, and prove physical retirement independently. No liveness,
 fairness or concurrent runtime proof is claimed. The BigInt reference oracle
 is a bounded check of a mathematical transition system only.
+
+## Transactional buffered read profile
+
+The [three-endpoint combination SMT model](combination-read-v1.smt2) establishes exact quorum, inert misses, nonnegative queue/credit, one group-level policy charge and source-order choice under serialized admission. Local libz3 returned four UNSAT negated safety checks and two SAT mutation witnesses; committed proof blob fe3a2bcd011bb716b49402906d4fb9d0466a2e4a matches the executed file. This is not a proof of arbitrary concurrent scheduling.
+
+JS #1239 and LLVM #2386 implement a trusted immediate buffered-read profile (arity 2..64). Both preflight distinct endpoint identities; capture every selected notification batch before consuming any payload; choose the first N ready endpoints in lexical order; charge the private activation once and publish only after the group commits. Native acquires all channel state locks in stable identity order before inspecting queues. The JS sandbox exercised 98304 traces and 491520 transitions; native GCC and Clang ASan+UBSan each executed the same trace corpus plus 128 reversed-source-order concurrent group races. Exact native source/test blobs match the compiled files. These results do not establish suspension, actor cancellation/STOP, cross-worker domains, guest lowering, or arbitrary callback-copy safety. Rate-blocked immediate probes return miss before checking terminal endpoint exhaustion; a suspending coordinator must independently prove prompt exhaustion and wake delivery. Inner quorum selection is lexical, not a new implicit FAIR policy.
