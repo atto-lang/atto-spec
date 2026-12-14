@@ -827,6 +827,110 @@
       "setup": "format/parse/format",
       "expected": "preserve explicit const and lexical name; equivalent checked IR",
       "status": "NOT_EXECUTED"
+    },
+    {
+      "id": "core-some-pattern",
+      "pattern": "SomePattern",
+      "subject": "Some(42)",
+      "setup": "core constant = on Some",
+      "expected": "match without binding",
+      "status": "NOT_EXECUTED"
+    },
+    {
+      "id": "core-none-pattern",
+      "pattern": "NonePattern",
+      "subject": "None",
+      "setup": "core constant = on None",
+      "expected": "match without binding",
+      "status": "NOT_EXECUTED"
+    },
+    {
+      "id": "core-some-type",
+      "pattern": "SomeType",
+      "subject": "Some(42)",
+      "setup": "core constant = is Some; valid variant refinement",
+      "expected": "match with type-test semantics; no implicit binding",
+      "status": "NOT_EXECUTED"
+    },
+    {
+      "id": "core-none-type",
+      "pattern": "NoneType",
+      "subject": "None",
+      "setup": "core constant = is None; valid variant refinement",
+      "expected": "match with type-test semantics",
+      "status": "NOT_EXECUTED"
+    },
+    {
+      "id": "bare-stored-pattern-equivalence",
+      "pattern": "SomePattern",
+      "subject": "Some(42)",
+      "setup": "compare on SomePattern with bare arm",
+      "expected": "equivalent checked pattern and result",
+      "status": "NOT_EXECUTED"
+    },
+    {
+      "id": "bare-stored-pattern-unknown",
+      "pattern": "MissingPattern",
+      "subject": "Some(42)",
+      "setup": "unresolved name",
+      "expected": "reject; never implicit binder",
+      "status": "NOT_EXECUTED"
+    },
+    {
+      "id": "stored-variant-shadow",
+      "pattern": "SomeType -> 1; SomePattern -> 0",
+      "subject": "Some(42)",
+      "setup": "same canonical Option variant; no guards",
+      "expected": "reject unreachable second arm",
+      "status": "NOT_EXECUTED"
+    },
+    {
+      "id": "stored-variant-exhaustive",
+      "pattern": "SomePattern -> 1; NonePattern -> 0",
+      "subject": "Option<int>",
+      "setup": "both variants unguarded",
+      "expected": "exhaustive",
+      "status": "NOT_EXECUTED"
+    },
+    {
+      "id": "stored-variant-membership",
+      "pattern": "in [SomePattern, NonePattern]",
+      "subject": "Option<int>",
+      "setup": "ordered pattern disjunction",
+      "expected": "match entire Option domain",
+      "status": "NOT_EXECUTED"
+    },
+    {
+      "id": "stored-variant-type-membership",
+      "pattern": "is in [SomeType, NoneType]",
+      "subject": "Option<int>",
+      "setup": "only stored type-test nodes",
+      "expected": "match entire Option domain",
+      "status": "NOT_EXECUTED"
+    },
+    {
+      "id": "stored-variant-mixed-type-membership",
+      "pattern": "is in [SomeType, NonePattern]",
+      "subject": "Option<int>",
+      "setup": "mixed node categories",
+      "expected": "reject type-only collection",
+      "status": "NOT_EXECUTED"
+    },
+    {
+      "id": "stored-variant-nominal-isolation",
+      "pattern": "SomePattern",
+      "subject": "Unrelated.Some(42)",
+      "setup": "different nominal ADT family with same tag spelling",
+      "expected": "reject incompatible subject; no tag alias",
+      "status": "NOT_EXECUTED"
+    },
+    {
+      "id": "stored-pattern-sigil-module",
+      "pattern": "Pattern @SomePattern = on Some;",
+      "subject": "core declaration",
+      "setup": "proposed module Pattern-only sigil admission",
+      "expected": "same compile-time Pattern constant as explicit const; no ABI storage",
+      "status": "NOT_EXECUTED"
     }
   ]
 }
