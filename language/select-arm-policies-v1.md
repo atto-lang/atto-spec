@@ -1,16 +1,16 @@
 # Select arm policies and event combinations v1
 
-**Status: owner-directed TARGET, not guest/compiler certified.** Extends [chapter 06](../spec/06-async-and-scheduling.md) and [counted select](counted-select-v1.md); preserves their enclosing wait modes, result types, effects, cancellation, fairness and ownership. Existing when/case source remains valid. This amendment does not change match/switch or introduce global reserved words.
+**Status: owner-directed TARGET, not guest/compiler certified.** Extends [chapter 06](../spec/06-async-and-scheduling.md) and [counted select](counted-select-v1.md); preserves their enclosing wait modes, result types, effects, cancellation, fairness and ownership. Existing when/case arm introducers remain valid when used in an admitted enclosing wait mode. Bare select returns Future<T>; await select waits; do select is supervised and detached (not an immediate probe); try select is the immediate probe. No implicit wait or discarded Future. This amendment does not change match/switch or introduce global reserved words.
 
 ## Contextual syntax
 
 ```atto
 loop {
-  select<void> {
+  await select<void> {
     once startup >> val config -> initialize(config);
     ready<rl=3, per=1s> requests >> val req -> process(req);
     when<all>(orders >> val order, payments >> val payment) -> reconcile(order, payment);
-    case shutdown >> val reason -> { return; }
+    case shutdown >> val reason -> handle_shutdown(reason);
   }
 }
 ```
@@ -29,7 +29,7 @@ For a combination, operation is a parenthesized comma-delimited list of at least
 ```atto
 declare type MyReadyParams = Ready<rl=100, per=1s, burst=20>;
 
-select<void> {
+await select<void> {
   ready<MyReadyParams> requests >> val req -> process(req);
   ready<rl=100, per=1s, burst=20> other >> val msg -> process(msg);
 }

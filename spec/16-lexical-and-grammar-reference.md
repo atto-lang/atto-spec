@@ -66,8 +66,23 @@ The historical table lists 93 documented Java reserved words. The two additional
 Some of these are narrower than the table suggests:
 
 - `stop`, `do` and `done` may also name a callable, so `worker.stop()` is valid. `val stop = 1` is not.
-- `critical-read`, `critical-write` and `transform-pipe` are recognized by the parser only in declaration context, so `a-b` stays subtraction. Only `nb-select` is handled by the lexer.
+- `critical-read`, `critical-write` and `transform-pipe` are recognized by the parser only in declaration context, so `a-b` stays subtraction. The retired `nb-select` spelling may be recognized only to emit a migration diagnostic.
 - These words are not reserved by the Java lexer: `enum`, `supervisor`, `state`, `pipe`, `final`, `on`, `when`, `case`, `first`, `infer`, `record` and `tuple`. Some have contextual meaning in the grammar, and others are target features that compilers reject with a diagnostic.
+
+## Non-suspending channel prefix (December 14 target)
+
+`nb!` is a contiguous contextual channel-operation prefix, not Boolean negation
+or an ownership operator. No whitespace or comment between `nb` and `!`.
+Accept `nb! readch ch`, `nb! writech ch, value`, `nb! (<< ch)`,
+`nb! (sink << value)`, and `nb! (value >> sink)`. In an unambiguous
+statement the prefix scopes the complete directional operation:
+`nb! sink << source;` and `nb! source >> sink;`.
+Nested or ambiguous operator expressions require parentheses; do not consume
+`!=` or `!eq` as the suffix. Reject `nb! select`; select is Future-first.
+Bare `nb` channel spelling is a versioned migration form. A captured result
+uses the checked Future type; a discarded statement is void. This is a target,
+not a claim that historical lexers already admit the spelling. See
+[chapter 06](06-async-and-scheduling.md).
 
 ## Contextual ownership prefix operators
 
@@ -154,7 +169,7 @@ Ternary conditions must have static type `bool`. AttoLang has no truthiness conv
 
 ## Canonical match-arm introducer (target)
 
-Every arm after `over` starts with contextual `on`; `on Ok(ack)`, `on Err(err)` and `on _` are examples. `on default`, `default`, `else` and bare patterns are invalid match arms; `case` and `default` are switch forms. Use `->`, not `=>`. In `do match`, `do switch` and blocking `do select`, ordinary callable-body arm returns exit the enclosing callable, with its checked result type and cleanup; fallthrough continues after the construct. This supersedes the historical arm-local void policy. In value match, arm values join the common static result type. The formatter must preserve `on` and `on _`, and must not silently repair invalid bare arms or convert match to switch. Historical accepted spellings in this chapter are evidence only, not normative canonical grammar. Formatter and guest admission require independent proof.
+Every arm after `over` starts with contextual `on`; `on Ok(ack)`, `on Err(err)` and `on _` are examples. `on default`, `default`, `else` and bare patterns are invalid match arms; `case` and `default` are switch forms. Use `->`, not `=>`. In `do match` and `do switch`, ordinary callable-body arm returns exit the enclosing callable, with its checked result type and cleanup; fallthrough continues after the construct. This supersedes the historical arm-local void policy for those two constructs. Under the December 14 select amendment, `do select` is supervised non-suspending work with no caller transfer; `select<T>` yields Future<T>, explicit await waits, and `nb select` / `nb-select` are retired. In value match, arm values join the common static result type. The formatter must preserve `on` and `on _`, and must not silently repair invalid bare arms or convert match to switch. Historical accepted spellings in this chapter are evidence only, not normative canonical grammar. Formatter and guest admission require independent proof.
 
 ## Return-first named callables and explicit `begin`/`end` (target)
 
