@@ -931,6 +931,70 @@
       "setup": "proposed module Pattern-only sigil admission",
       "expected": "same compile-time Pattern constant as explicit const; no ABI storage",
       "status": "NOT_EXECUTED"
+    },
+    {
+      "id": "prelude-option-variant",
+      "pattern": "SomePattern -> 1; NonePattern -> 0",
+      "subject": "Option<int>",
+      "setup": "implicit core Pattern lookup",
+      "expected": "exhaustive without explicit declarations",
+      "status": "NOT_EXECUTED"
+    },
+    {
+      "id": "prelude-result-type",
+      "pattern": "OkType -> 1; ErrType -> 0",
+      "subject": "Result<int,int>",
+      "setup": "implicit core Pattern lookup",
+      "expected": "exhaustive without explicit declarations",
+      "status": "NOT_EXECUTED"
+    },
+    {
+      "id": "prelude-shadow-explicit",
+      "pattern": "SomePattern",
+      "subject": "None",
+      "setup": "file-scope Pattern @SomePattern = on None",
+      "expected": "explicit lexical declaration wins",
+      "status": "NOT_EXECUTED"
+    },
+    {
+      "id": "prelude-ordinary-name",
+      "pattern": "return SomePattern",
+      "subject": "int parameter SomePattern",
+      "setup": "no core Pattern application",
+      "expected": "ordinary name remains valid",
+      "status": "NOT_EXECUTED"
+    },
+    {
+      "id": "prelude-ambiguous-shadow",
+      "pattern": "SomePattern -> 1; NonePattern -> 0",
+      "subject": "Option<int>",
+      "setup": "same local parameter spelling",
+      "expected": "resolve lexical identity or fail closed; never silently reinterpret",
+      "status": "NOT_EXECUTED"
+    },
+    {
+      "id": "prelude-foreign-overlap",
+      "pattern": "in [SomePattern, OkPattern]; in [NonePattern, OkPattern]",
+      "subject": "Option<int>",
+      "setup": "repeat only foreign alternative",
+      "expected": "exhaustive disjoint coverage after specialization",
+      "status": "NOT_EXECUTED"
+    },
+    {
+      "id": "prelude-local-overlap",
+      "pattern": "in [SomePattern, OkPattern]; in [SomePattern, NonePattern]",
+      "subject": "Option<int>",
+      "setup": "repeat applicable alternative",
+      "expected": "reject duplicate coverage after specialization",
+      "status": "NOT_EXECUTED"
+    },
+    {
+      "id": "prelude-runtime-escape",
+      "pattern": "SomePattern -> SomePattern",
+      "subject": "Option<int>",
+      "setup": "return stored Pattern as runtime value",
+      "expected": "reject before artifact",
+      "status": "NOT_EXECUTED"
     }
   ]
 }
