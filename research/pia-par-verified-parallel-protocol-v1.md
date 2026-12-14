@@ -78,7 +78,7 @@ Every admission condition from the Bend direction becomes a named obligation wit
 
 `O1`, `O6` and `O9` are largely consequences of Atto's existing typed facts; the new work is making them *named* goals that a report can enumerate, and making the remaining obligations decidable in a documented order.
 
-Candidate author surface (not parsed by any current compiler):
+Candidate author surface (not parsed by any current compiler; **this exact example is a negative admission case** until its checked-overflow obligations are proved):
 
 ```atto
 fnc i64 <- total_score(Sequence<i64> scores)
@@ -93,6 +93,12 @@ end
 ```
 
 `law` and `decreases` are candidate clauses. `requires`, `ensures` and `invariant` already exist. A backend that cannot evaluate a `law` clause must reject the reduction; it must not assume associativity from the operator's spelling.
+
+**Checked integer addition is not unconditionally associative.** For i64 inputs MAX, 1, -1, the left grouping overflows while the right grouping succeeds with MAX. The converse is possible as well. A representable final mathematical sum and a length bound do not prove that all intermediate checked operations succeed. A `law` clause is an obligation, never a user assertion that overrides the numeric contract.
+
+For a candidate tree reassociation the compiler must establish that all intermediate sums in both the reference order and the proposed tree are representable, or establish a stronger verified domain invariant (for example, nonnegative i64 leaves with a proved total at most MAX). If the proof is absent, retain the reference ordered fold where supported, or reject a parallel transformation that requires reassociation. Preserve typed failure and its ordering; do not silently switch to wrapping or saturating arithmetic. The identity law with zero is separate and does not establish associativity.
+
+Reference SMT obligations and counterexamples: [conformance #2023](https://github.com/atto-lang/atto-platform-conformance/pull/2023), `formal/pia-par-checked-reduction-v1.smt2`. This is a model-level obligation, not compiler execution evidence.
 
 ### 4.2 Ordered discharge tiers
 
