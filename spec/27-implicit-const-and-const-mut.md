@@ -34,6 +34,15 @@ Alternative declarations of y above are independent examples, not a single scope
 - Evaluate the initializer exactly once before installing the new binding. Resolve a shadowing initializer against the preceding environment. Do not silently default-initialize, leak mutation authority through aliases, bypass sealed actor state, or introduce runtime storage/dispatch merely because of syntax.
 - Type-first shorthand applies to local declaration positions only; no change to fields, parameters, module declarations, destructuring, or contextual match/if bindings. Ambiguous type/expression prefixes must be resolved with the real parser, not regular-expression source rewriting.
 
+### 2026-12-14 owner-approved const sigil
+
+```atto
+int @x = 5;
+@y = get_value();
+```
+
+These are exact local declaration aliases of `const int x = 5;` and `const y = get_value();`, respectively. References use `x` and `y`, not `@x` and `@y`. The at-sign is a declaration-only qualifier, not an identifier character or a constexpr assertion. Normalize to existing local const before name resolution and checking; preserve source spelling for diagnostics and formatting. Apply identical once-only initialization, type, ownership, fixed-binding, duplicate-name and shadowing rules. Do not combine the sigil with another binding qualifier; no change to let, val, mut, const mut, implicit type-first const or existing module, field and parameter contracts. No apostrophe shorthand. The initial profile admits local typed and inferred declarations and explicit ADT pattern binding targets as described in [the pattern contract](../language/explicit-adt-pattern-bindings-v1.md). Other declaration contexts and lexical collisions require separate audit before broadening admission. Runtime initialization remains allowed; constexpr-only contexts still require static proof. The target is not executed compiler evidence.
+
 ### Explicit local replacement and expression boundaries
 
 Owner-confirmed syntax: a repeated same-scope `let` is fresh lexical shadowing, not a write to the previous binding; duplicate same-scope `const` is rejected. Ordinary `x = e;` is invalid as a local assignment, while `set x = e;` and `set! x = e;` explicitly replace the existing reassignable binding. Resolve the nearest lexical identity first; do not skip a fixed binding to find an outer writable name. An unknown target or incompatible replacement type is rejected; neither form widens referent write permission.
