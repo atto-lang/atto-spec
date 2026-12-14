@@ -46,6 +46,10 @@ pub fnc main(): int {
 
 `mut` on the argument requests exclusive access; it does not rebind the caller's name or grant mutation of `final` fields, readonly referents, sealed actor state, other actors' heaps or foreign capabilities. The caller must possess writable referent permission and there may be no incompatible active loan. The callee cannot move or retain the borrowed object.
 
+### Mutable qualifier spelling parity (2026-12-14)
+
+`mut!` and `mut` are contextually equivalent qualifiers; `borrow! mut!` and `borrow! mut` are likewise equivalent. In existing mutable formal positions, `mut! Foo f` has the same declared exclusive loan as `mut Foo f`; `f: mut! Foo` has the same mode as `f: mut Foo` where name-first formals are admitted. In call items, `adjust(mut! foo)`, `adjust(mut foo)`, `adjust(borrow! mut! foo)` and `adjust(borrow! mut foo)` use the identical checked argument plan. The explicit bare intrinsic syntax additionally admits `adjust.call mut! foo` under its own grammar profile. The alias does not allow a readonly formal, shared referent, or conflicting loan to acquire mutation rights. Preserve existing source-order evaluation and binding versus referent distinctions. Follow the [ownership vocabulary](ownership-vocabulary-v1.md) for attached bang, required whitespace and duplicate-qualifier rejection. Backend implementation and guest parity remain NOT_EXECUTED for this alias.
+
 ## Qualification: distinguish declarations, calls and compatibility profiles
 
 In the strict borrow-default target, even an uncalled writer with a plain or explicitly readonly formal is invalid. A mutable call-site marker cannot upgrade a readonly signature. Historical inferred-writer receipts remain scoped to their original profile; they are not evidence of the strict target. No implicit conversion between owned, shared and loan modes is permitted.
