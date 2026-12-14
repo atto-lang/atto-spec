@@ -4,6 +4,8 @@ on:
     paths:
       - 'conformance/explicit-adt-pattern-reference.mjs'
       - 'conformance/explicit-adt-pattern-transition.smt2'
+      - 'conformance/explicit-adt-capture-ownership-reference.mjs'
+      - 'conformance/explicit-adt-capture-ownership.smt2'
       - 'language/explicit-adt-pattern-bindings-v1.md'
       - '.github/workflows/explicit-adt-pattern-reference.yml'
   push:
@@ -11,6 +13,8 @@ on:
     paths:
       - 'conformance/explicit-adt-pattern-reference.mjs'
       - 'conformance/explicit-adt-pattern-transition.smt2'
+      - 'conformance/explicit-adt-capture-ownership-reference.mjs'
+      - 'conformance/explicit-adt-capture-ownership.smt2'
       - 'language/explicit-adt-pattern-bindings-v1.md'
       - '.github/workflows/explicit-adt-pattern-reference.yml'
 permissions:
@@ -33,6 +37,8 @@ jobs:
           test -z "$(git status --porcelain)"
           test "$(git hash-object conformance/explicit-adt-pattern-reference.mjs)" = 4d5c3cceaa160f014425fd45effe0fddbffaad50
           test "$(git hash-object conformance/explicit-adt-pattern-transition.smt2)" = fd47161bca4138c201b1e7c97899b48e464595bb
+          test "$(git hash-object conformance/explicit-adt-capture-ownership-reference.mjs)" = 8dea32d0d0e3d39e3bae0046d64e6b37fbf2ee37
+          test "$(git hash-object conformance/explicit-adt-capture-ownership.smt2)" = 4b3bd8e6461d5727f9f155af0f82ed1fb180897e
       - name: Execute finite reference and mutation controls
         run: |
           set -eu
@@ -50,3 +56,13 @@ jobs:
           cat "$RUNNER_TEMP/pattern-z3.txt"
           printf '%s\n' unsat unsat unsat unsat unsat unsat unsat sat sat sat sat > "$RUNNER_TEMP/pattern-expected.txt"
           diff -u "$RUNNER_TEMP/pattern-expected.txt" "$RUNNER_TEMP/pattern-z3.txt"
+      - name: Execute ownership model and deliberate defect controls
+        run: |
+          set -eu
+          node conformance/explicit-adt-capture-ownership-reference.mjs > "$RUNNER_TEMP/capture-model.json"
+          cat "$RUNNER_TEMP/capture-model.json"
+          node --input-type=module -e 'import assert from "node:assert/strict"; import fs from "node:fs"; const r=JSON.parse(fs.readFileSync(process.argv[1],"utf8")); for(const [k,v] of Object.entries({assertions:1392420,plans:3616,availabilityPlans:28928,accepted:645,rejected:28283,scenarios:347136,defectControls:6})) assert.equal(r[k],v,k)' "$RUNNER_TEMP/capture-model.json"
+          z3 -smt2 conformance/explicit-adt-capture-ownership.smt2 > "$RUNNER_TEMP/capture-z3.txt"
+          cat "$RUNNER_TEMP/capture-z3.txt"
+          printf '%s\n' unsat unsat unsat unsat unsat unsat sat sat sat > "$RUNNER_TEMP/capture-expected.txt"
+          diff -u "$RUNNER_TEMP/capture-expected.txt" "$RUNNER_TEMP/capture-z3.txt"
