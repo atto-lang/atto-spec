@@ -72,8 +72,7 @@ inherited handle; browser/worker hosts may inject a callback. The binding is
 stable until process shutdown. A dedicated sink that later fails is not
 silently rebound; checked operations report failure. If stderr itself is
 unusable, the metadata endpoint still exists and reports checked I/O failure.
-Never redirect metadata to stdout or discard it unless the host explicitly
-authorizes a discard sink. A profile without process I/O retains its
+Never redirect metadata to stdout or silently discard it. A profile without process I/O retains its
 unsupported-profile diagnostic. No framing beyond the existing UTF-8 string
 and write_line contract is mandated; JSONL is optional.
 
@@ -337,7 +336,7 @@ admission, physical delivery and continuation dispatch.
 
 Implementation requirements:
 - One ordered admission/consumer path per descriptor, shared across aliases
-  and all adapters. distinct physical sinks have separate order; fallback stderr and stdmeta share admission order; use finite
+  and all adapters. Distinct physical sinks have separate order; fallback stderr and stdmeta share admission order; use finite
   item, byte, in-flight and waiter budgets, including retained payloads.
   A producer may retain a bounded owned payload while waiting; charge
   all retained memory. Oversize records and permanent quota failures
