@@ -48,6 +48,65 @@ Lower recognized intrinsics to the same typed invocation IR used by ordinary cal
 
 Immediate Tuple or Record literals should be scalar-replaced/directly marshalled without an additional tuple object wherever the equivalent direct call can do so. An existing product may require loads according to its layout. An escaping adapter is an ordinary closure, not a mandatory runtime method table. Do not promise byte-identical instruction sequences for distinct input storage, effect ordering, calling conventions or optimization settings. Require identical canonical call lowering for equivalent checked argument plans, and measure incremental allocations, dispatch and layout. On managed targets use the equivalent host/guest baseline; do not claim native pointer sizes for all targets.
 
+
+## Parenthesis-free explicit invocation (owner direction 2026-12-14)
+
+The following extension is an owner-directed TARGET, not an execution claim.
+
+```atto
+fnc add(a: int, b: int): int { return a + b; }
+
+add.call 5, 4;
+let result = add.call 5, 4;
+add.call b: 4, a: 5;
+let args = Tuple.of(5, 4);
+add.apply args;
+return add.call 5, 4;
+```
+
+Only explicit dotted callable intrinsics admit this new surface. Bare `add 5, 4` is invalid. The parenthesized forms remain admitted; `add.call` and `add.apply` without operands retain callable-reference semantics. Zero-formal call uses `add.call()` for the appropriate zero-arity callable; no zero-argument bare invocation. Bare apply consumes exactly one product expression, never a comma list or variadic expansion. `add.call 5, 4` has two call items; `add.call(tuple(5, 4))` has one item; `add.apply args` uses the statically checked product plan.
+
+### Deterministic comma and expression boundaries
+
+Initial portable grammar (conservative admission; further expression contexts need separate review):
+
+- In a statement expression, initializer, explicit return/caret operand, or explicitly parenthesized standalone expression, recognize a *root* dotted `call` / `apply` followed on the same logical line by a nonempty operand. Require separating whitespace after the intrinsic name. A following `(` always selects the existing parenthesized syntax, regardless of whitespace. Ambiguous first tokens that could instead continue a member-reference expression (e.g. infix/postfix operators, indexing, member selection, or an explicit line terminator) do not introduce bare operands. Use `f.call(-5, 4)` or `f.apply((...))` when needed. A colon-labelled first argument starts with its label; the existing named argument and punning grammar applies where unambiguous.
+- Parse bare call using the existing call-item parser with the current standalone expression boundary in place of its closing parenthesis. Commas at its own nesting level belong to the intrinsic, not the enclosing return sequence. Nested delimited expressions keep their commas. Reject missing/empty/trailing items, wrong arity, duplicate/unknown labels and positional-after-named items under the ordinary call rules. Bare apply accepts one ordinary expression; a top-level comma in its standalone region rejects. A bare call consumes its argument expressions through the current statement/group boundary (including ordinary infix operators); `f.call 5, 4 + 2` invokes with 5 and 6. To use the result as an operand, write `(f.call 5, 4) + 2`. For the initial profile, use parentheses around a whole bare invocation before a pipeline or other enclosing operator whose scope would otherwise be ambiguous.
+- The terminating boundary is the enclosing statement terminator, admitted line end, closing block/keyword delimiter or closing standalone expression group; it is never inferred by arity or type checking. Respect existing logical-line continuation rules inside nested delimiters; the initial profile does not admit multiline bare argument lists at their own nesting level. In surrounding comma-list contexts (ordinary call arguments, tuple/record elements, comma-body/sequence steps, etc.), use a dedicated group around a bare invocation or use its parenthesized form: `g((f.call 5, 4), 10)` or `g(f.call(5, 4), 10)`. Do not reinterpret existing comma-body or return-sequence expressions without the new explicit operand marker; `return f.call(5, 4), 10;` remains a return sequence. `return f.call 5, 4;` returns the call result. No arity-dependent parsing, silent grouping or arbitrary whitespace application.
+- The parser produces a candidate explicit invocation with the same call items as the delimited form; semantic resolution confirms that its base is a callable and that the operation is intrinsic. An ordinary class member named call/apply is not granted bare invocation by this amendment; existing ordinary member calls and references keep their meaning. Reject unsupported profiles or ambiguous syntax before guest emission. For formatter round trips preserve the selected bare/delimited form or insert explicit parentheses with a checked equivalent parse; never strip disambiguating grouping.
+
+### Zero incremental runtime footprint (mandatory)
+
+These are compile-time syntax/lowering operations, not callable instance members. Neither declaring a function nor using immediate call/apply may add a field, method slot, per-function method body, per-instance copied method, vtable entry, function object, wrapper, registration, descriptor, GC root, initialization step or reference-count operation solely for the intrinsics. This includes unused functions, named functions, bound methods and closure instances. Use existing code/receiver/environment representations and the canonical ordinary invocation IR. No additional runtime lookup, reflection, boxing, argument array, indirect dispatch, runtime type checking or allocation beyond the equivalent ordinary call with identical checked argument/projection plan. Existing dynamic dispatch and closure captures required by the underlying callable are not forbidden; explicit escaping operation references may require their ordinary closure representation under the existing reference rules, not eagerly installed adapters. Apply's existing aggregate storage and loads are not intrinsic overhead; immediate products must not require an extra object when equivalent direct marshaling is possible.
+
+Require identical canonical checked call IR for equivalent plans, preservation of layout/ABI and identical dispatch path at unoptimized and optimized settings. Prove by inspection and measure allocations/dispatch/representation (including functions never using the syntax); wall-clock benchmarks are supplementary, not a proof. Backend evidence must distinguish parenthesized and bare spellings and must report unsupported/unexecuted separately.
+
+### Additional acceptance vectors (target, NOT_EXECUTED)
+
+| ID | Source fragment | Required result |
+| --- | --- | --- |
+| bare-call | `add.call 5, 4;` | 9; same checked IR as add(5, 4) |
+| bare-return | `return add.call 5, 4;` | returns 9, not last argument |
+| bare-initializer | `let n = add.call 5, 4;` | n = 9 |
+| bare-named | `add.call b: 4, a: 5;` | binds b then a; source-order evaluation |
+| bare-infix-argument | `add.call 5, 4 + 2;` | 11 |
+| grouped-result | `(add.call 5, 4) + 2` | 11 |
+| grouped-nested | `g((add.call 5, 4), 10)` | two outer arguments, 9 and 10 |
+| bare-apply | `add.apply args;` | same product plan as add.apply(args) |
+| bare-record-apply | `add.apply record_args;` | verified closed Record named projection |
+| reference-preserved | `let f = add.call;` | callable reference, no invocation |
+| direct-bare-denied | `add 5, 4;` | syntax error |
+| missing-comma | `add.call 5 4;` | syntax error |
+| trailing-comma | `add.call 5,;` | syntax error |
+| bare-apply-list | `add.apply args, other;` | syntax error |
+| noncallable-member | `object.call 5, 4;` | reject if ordinary member, not intrinsic |
+| sequence-preserved | `return add.call(5, 4), 10;` | evaluate call then return 10 under return-sequence profile |
+| ungrouped-nested | `g(add.call 5, 4, 10)` | reject in initial bare grammar; do not guess by arity |
+| layout-unused | callable type/instance with no intrinsic use | no layout or metadata change |
+| layout-used | immediate bare and parenthesized intrinsic use | no new per-instance fields/slots/objects |
+| effect-order | callee and arguments with side effects | once-only source order, cleanup/effects equal baseline |
+| apply-shape | arrays, open records, wrong arity or erased Record labels | reject under existing apply contract |
+
 ## Required conformance
 
 Execute independently on all applicable atto-source.* targets (Java/Graal, LLVM, Forge, Rust, Cranelift, .NET, Wasm, JS, Atto self-hosted, realtime and HDL where supported). Unsupported callable profiles must explicitly reject, not silently substitute another backend. Native target coverage includes i686/32-bit where supported, AMD64 and ARM64; Wasm32 and relevant managed targets use their own ABI.
