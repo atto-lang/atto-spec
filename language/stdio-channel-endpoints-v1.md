@@ -238,6 +238,13 @@ diagnostics for explicit suspension in an ordinary callable. Repeat for
 stdout, stderr and their aliases. These are target requirements, not
 evidence that current compilers already implement them.
 
+The [single-carrier progress model](https://github.com/atto-lang/atto-platform-conformance/pull/2000)
+includes a gated profile in which neither output sink releases capacity
+until an unrelated task has executed. The [Java runtime regression](https://github.com/atto-lang/atto-source.java/pull/3740)
+exercises two simultaneously saturated output sinks using the existing
+one-carrier scheduler. These are distinct from compiled-guest acceptance;
+neither permits claiming source-level lowering or cross-backend parity.
+
 This is not permission to call arbitrary explicit-suspending functions
 without their declared effect. Explicit checked `readch` / `writech`
 and other explicit suspension operations retain their existing rules.
