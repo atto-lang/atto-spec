@@ -1,7 +1,7 @@
 {
-  "contract": "colon-only-runtime-labels-arrow-mutation-v1",
+  "contract": "runtime-labels-arrow-mutation-v1",
   "status": "TARGET_ONLY_NOT_EXECUTED",
-  "scope": "source witnesses, not complete compilable fixtures; scalar normalized-item model excludes parser, type checker, ownership, effects, formatter and guest execution",
+  "scope": "source witnesses, not complete compilable fixtures; scalar normalized-item model excludes parser, type checker, ownership, effects, formatter and guest execution; both explicit label spellings share normalized items; source spelling is a target witness, not parser evidence",
   "formals": [
     "a",
     "b"
@@ -125,7 +125,26 @@
     {
       "id": "CL06",
       "call": "foo(a = 4, b: 5)",
-      "reject": "syntax_equals_label"
+      "initial": 5,
+      "items": [
+        {
+          "label": "a",
+          "op": "literal",
+          "value": 4
+        },
+        {
+          "label": "b",
+          "op": "literal",
+          "value": 5
+        }
+      ],
+      "expected": {
+        "args": [
+          4,
+          5
+        ],
+        "x": 5
+      }
     },
     {
       "id": "CL07",
@@ -285,6 +304,83 @@
         }
       ],
       "reject": "duplicate_label"
+    },
+    {
+      "id": "CL21",
+      "call": "foo(b = set x <- 10, a = set x += 2)",
+      "initial": 5,
+      "items": [
+        {
+          "label": "b",
+          "op": "set",
+          "value": 10
+        },
+        {
+          "label": "a",
+          "op": "add",
+          "value": 2
+        }
+      ],
+      "expected": {
+        "args": [
+          12,
+          10
+        ],
+        "x": 12
+      }
+    },
+    {
+      "id": "CL22",
+      "call": "foo(b = set x <- 10, a: set x += 2)",
+      "initial": 5,
+      "items": [
+        {
+          "label": "b",
+          "op": "set",
+          "value": 10
+        },
+        {
+          "label": "a",
+          "op": "add",
+          "value": 2
+        }
+      ],
+      "expected": {
+        "args": [
+          12,
+          10
+        ],
+        "x": 12
+      }
+    },
+    {
+      "id": "CL23",
+      "call": "foo(a: set x <- 4, a = 5)",
+      "initial": 5,
+      "items": [
+        {
+          "label": "a",
+          "op": "set",
+          "value": 4
+        },
+        {
+          "label": "a",
+          "op": "literal",
+          "value": 5
+        }
+      ],
+      "reject": "duplicate_label"
+    },
+    {
+      "id": "CL24",
+      "call": "foo(a = set x = 4, b: x)",
+      "reject": "syntax_equals_mutation"
+    },
+    {
+      "id": "CL25",
+      "call": "foo(a = p)",
+      "context": "p is a nominal Pair and a formal accepts whole Pair",
+      "expectation": "pass whole Pair; no implicit projection"
     }
   ],
   "backend_status": {
