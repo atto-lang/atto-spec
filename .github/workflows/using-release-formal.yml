@@ -1,0 +1,32 @@
+name: Using release reference proofs
+on:
+  pull_request:
+    paths: ['formal/using-immediate-release-model.mjs','formal/using-cancel-settlement-model.mjs','formal/ReadyMutexSequential.smt2','spec/03-functions-and-effects.md','.github/workflows/using-release-formal.yml']
+  push:
+    branches: [main]
+    paths: ['formal/using-immediate-release-model.mjs','formal/using-cancel-settlement-model.mjs','formal/ReadyMutexSequential.smt2','spec/03-functions-and-effects.md','.github/workflows/using-release-formal.yml']
+permissions:
+  contents: read
+jobs:
+  model:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - name: Replay bounded lifecycle models and full-width arithmetic proof
+        env:
+          EXPECTED_HEAD: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
+          git log -1 --format='SOURCE_HEAD_TREE %H %T'
+          node formal/using-immediate-release-model.mjs
+          node formal/using-cancel-settlement-model.mjs
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends z3
+          timeout 60 z3 -smt2 formal/ReadyMutexSequential.smt2 > "$RUNNER_TEMP/ready-proof"
+          cat "$RUNNER_TEMP/ready-proof"
+          printf '%s\n' unsat unsat unsat sat sat sat | diff -u - "$RUNNER_TEMP/ready-proof"
