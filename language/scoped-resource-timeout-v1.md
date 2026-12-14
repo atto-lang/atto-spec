@@ -12,9 +12,9 @@ import sleep from pkg "std.time";
 
 pub suspends fnc main(): int {
   using span("playground.demo") as current_span {
-    with timeout(2000) {
+    with timeout(2s) {
       current_span.set_attribute("feature", "import");
-      await sleep(1);
+      await sleep(100ms);
       stdio.println("span retained over suspension");
     }
   }
@@ -46,7 +46,14 @@ block        = "{", { statement }, "}" ;
   resource live across suspension must satisfy the target's suspend-safe
   ownership rule; borrow/loan state and cleanup obligation are retained in
   the continuation frame. Suspension alone **does not close** the span.
-- `with timeout(2000)` begins a monotonic deadline on entry, in milliseconds.
+- `with timeout(2s)` begins a monotonic deadline on entry. The timeout
+  operand and `std.time.sleep` operand must accept a `Duration` value, both
+  unit-suffixed literals such as `1000ms` / `2s` and typed expressions such as
+  `val budget: Duration = 2s; with timeout(budget) { ... }`.
+  The unit is part of the value's type, not inferred from an arbitrary integer.
+  Backends may normalize to checked millisecond ticks at the ABI boundary;
+  no implicit unit erasure or overflow is allowed. Legacy integer-millisecond
+  overloads are a separate compatibility question, not the canonical API.
   Nested timeouts use the effective minimum deadline. The scope includes all
   async child work that has not been explicitly detached under a separate
   capability, and must not block an underlying host/actor thread.
@@ -62,18 +69,27 @@ block        = "{", { statement }, "}" ;
 
 1. Acquire the span, bind `current_span`, and establish its cleanup guard.
 2. Enter the timeout scope, register its monotonic deadline and task
-   cancellation hook. With a 2000 ms deadline, `await sleep(1)` should
+   cancellation hook. With a `2s` deadline, `await sleep(100ms)` should
    normally finish first, but scheduling delays may still trigger timeout.
 3. At `await`, persist the span handle and guard in the task continuation.
-   Resume inside both scopes with the same resource identity.
+   Register a real monotonic timer with the scheduler/reactor, suspend the task,
+   and let other ready work proceed. Resume inside both scopes with the same
+   resource identity only when the timer is ready and the scope has not expired.
+   A virtual clock is appropriate only for explicitly selected simulation/test
+   execution; it must not be silently used by the public real-time playground.
 4. On a normal body exit, return, handled or escaping throw/raise, timeout,
    or cooperative cancellation: retire the timeout scope, then unwind the
    `using` guard **exactly once** after all scoped operations complete.
    Nested cleanup occurs in reverse acquisition order; the span is never
    closed merely because the task is suspended.
 5. On timeout, request structured cancellation and propagate a typed timeout
-   failure only after scoped cleanup completes. A cancellation/timeout race
-   must admit one terminal outcome, not double-release or use-after-close.
+   failure only after scoped cleanup completes. A sleep longer than the
+   remaining effective deadline must be interrupted at the effective deadline,
+   not at the later sleep time. A cancellation/timeout race must admit one
+   terminal outcome, not double-release or use-after-close. A timeout must be
+   distinguishable from invalid duration, task-handle failure and the host's
+   independent execution watchdog. Exact error representation and simultaneous
+   readiness/deadline tie-breaking require a shared backend conformance decision.
 6. A hard process abort or forcibly terminated Wasm instance cannot promise
    in-guest cleanup; host-owned resources require their own terminal cleanup.
    Do not claim ordinary unwind semantics for such termination.
@@ -94,6 +110,15 @@ Positive checks:
   cooperative cancellation, and timer cancellation after early completion.
 - Verify current suspended task can resume without replaying resource
   acquisition, attribute writes, or completed print operations.
+- Compile `await sleep(1000ms)` and `await sleeper(3000ms)` with exact source;
+  observe no early resume on a real monotonic clock after the timer is armed.
+  Exercise both the event-loop and carrier scheduler modes, with other ready
+  tasks making progress while the sleeper is pending. Keep an independent
+  bounded host watchdog with sufficient startup and execution margin.
+- Exercise typed Duration variables, equivalent `1s` and `1000ms` literals,
+  nested shorter/longer deadlines, and a sleep beyond the effective deadline;
+  verify a distinct timeout outcome, no post-timeout continuation, no pending
+  timer/child work, and exactly-once resource cleanup.
 
 Negative checks:
 - Reject `await` in a non-`suspends` callable; invalid imports and
