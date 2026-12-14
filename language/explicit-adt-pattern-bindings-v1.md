@@ -36,7 +36,7 @@ adt_payload_pattern = variant_ref ".(" [ pattern { "," pattern } ] ")"
                     | variant_ref "of" pattern
                     | variant_ref "as" binding_target ;
 binding_pattern     = "->" binding_target ;
-binding_target      = [ "mut" ] identifier ;
+binding_target      = [ "mut" | "const" | "@" ] identifier ;
 value_ctor_operand  = variant_ref "(" [ value_operand { "," value_operand } ] ")" ;
 ```
 
@@ -67,7 +67,7 @@ Owner-approved extension: a completed subpattern followed by `-> name` or `-> mu
 binding_pattern    = "->" binding_target ;
 constrained_slot   = primary_pattern [ "->" binding_target ] ;
 grouped_pattern    = "(" constrained_slot ")" ;
-binding_target     = [ "mut" ] identifier ;
+binding_target      = [ "mut" | "const" | "@" ] identifier ;
 ```
 
 Here primary_pattern includes the ordinary structural, equality, wildcard and grouped patterns, but not a prefix binder; the grammar is schematic and must be integrated into the existing pattern grammar. Do not accept repeated ungrouped capture suffixes. The suffix captures the current node's matched value; it does not capture the comparison operand. Preserve source position, lexical scope, mutability and nominal type. `Some of Ok of 42 as v` binds the innermost integer: `of` recurses into its operand before returning, and a non-variant value/structural operand may take a constrained `as` suffix. Direct unary variant `Ok as v` continues to bind its payload. Preserve existing whole-variant aliases; use explicit grouping and arrow capture to specify a whole variant unambiguously.
@@ -85,6 +85,43 @@ Every pipe-style anonymous function must start with an explicit paired parameter
 A typed ConstrainedBind(child, binder, mutability) covers exactly the domain of child, including runtime conditionality. Perform child checks before capture publication; guards can see checked temporary bindings but failure must discard them and preserve the subject for subsequent arms. Bind the actual matched value, never a reconstructed literal or equality operand. Capture at multiple structural levels may require overlapping loans; reject conflicting mutable loans, duplicate binders, double moves or partial moves incompatible with an enclosing capture. Preserve existing borrow/effect/isolation rules and never infer new ownership permission from `mut`. Formatters must preserve grouping, arrow role, explicit pipes and capture level; no rewrite to unconstrained binding.
 
 Additional proof obligations: constrained binding preserves the child's match predicate, captures the correct subject projection, and cannot publish a binding on failure; prefix and wildcard-constrained binding normalize equivalently; arrow role is determined syntactically without name lookup; a rejected lambda operand cannot execute; arm delimiter and capture grouping survive format/parse/format.
+
+## Explicit constant binding shorthand (owner-approved)
+
+`@name` is a declaration-only spelling of `const name`. It is not a distinct binding category, identifier prefix, annotation, address operation or compile-time assertion. In the new local and pattern-binding profile it resolves to the ordinary identifier name with exactly the existing local const qualifier. The full keyword stays available.
+
+| Full spelling | Shorthand |
+| --- | --- |
+| `const int x = 5;` | `int @x = 5;` |
+| `const x = get_value();` | `@x = get_value();` |
+| `Some.(-> const v)` | `Some.(-> @v)` |
+| `Some.(42 -> const v)` | `Some.(42 -> @v)` |
+| `Some of Ok as const v` | `Some of Ok as @v` |
+| `Some of Ok of 42 as const v` | `Some of Ok of 42 as @v` |
+
+```atto
+match first result over
+  on Some.(Ok.(42 -> mut v)) -> {
+    set v++;
+    print(v);
+  }
+  on Some.(Ok.(-> @v)) -> {
+    print(v);
+  }
+  on Some of Err as @e -> {
+    print(e);
+  }
+  on None -> {}
+end
+```
+
+`@v` may appear only in an admitted declaration-name slot: local declaration or explicit prefix/postfix pattern binding target, including the keyword equivalents. It does not replace the binding introducer: `Some.(@v)` is invalid. Use `v` in references and comparison patterns; `print(@v)` and `set @v++` are invalid. The apostrophe alternative is not admitted. Existing uses of at-sign outside these slots are unchanged; audit actual lexer and grammar productions before enabling the profile. Treat the sigil as a separate token attached to the declaration syntax, not part of lexical identity.
+
+The binding is fixed, initialized once, and governed by chapter 27 local const access rules, including ownership-checked read-only access. It need not be known at compile time. A runtime capture cannot be used in a constexpr-only context merely because of its qualifier. No implicit freeze of unrelated aliases, no allocation or copy introduced by the spelling. Match and guard failure retain the existing temporary-capture cleanup and no-publication semantics.
+
+This amendment does not change the existing semantics or spellings of unqualified, let, val or mut bindings, the separate const mut/val policy, module-level constants, fields or parameters. Do not combine `@` with another binding modifier (e.g. `const @x`, `mut @x`, `let @x`); write the appropriate existing full form instead. Duplicate and shadow checks use the bare name and normalized qualifier, never a separate @-namespace. Formatter preserves explicit @ or const spelling by default; opt-in equivalent rewrites must preserve binding identity, qualifier and source semantics.
+
+Proof obligations: full and abbreviated forms normalize to the same checked binding qualifier and lexical name; runtime initialization and captures are once-only; illegal writes, invalid mutable access and duplicate declarations fail identically; constrained capture does not alter the matched domain; no new meaning is assigned to @ outside admitted declaration slots.
 
 ## Name resolution and equality
 
