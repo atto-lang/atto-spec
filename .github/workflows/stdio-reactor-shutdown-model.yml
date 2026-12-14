@@ -1,0 +1,24 @@
+name: Stdio reactor shutdown model (host only)
+on:
+  pull_request:
+    paths:
+      - 'conformance/stdio-reactor-shutdown-model-v1.mjs'
+      - 'language/stdio-channel-endpoints-v1.md'
+      - '.github/workflows/stdio-reactor-shutdown-model.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'conformance/stdio-reactor-shutdown-model-v1.mjs'
+      - 'language/stdio-channel-endpoints-v1.md'
+      - '.github/workflows/stdio-reactor-shutdown-model.yml'
+permissions:
+  contents: read
+jobs:
+  model:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - run: node conformance/stdio-reactor-shutdown-model-v1.mjs
