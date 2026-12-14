@@ -1,0 +1,52 @@
+name: Explicit ADT pattern abstract model (not compiler evidence)
+on:
+  pull_request:
+    paths:
+      - 'conformance/explicit-adt-pattern-reference.mjs'
+      - 'conformance/explicit-adt-pattern-transition.smt2'
+      - 'language/explicit-adt-pattern-bindings-v1.md'
+      - '.github/workflows/explicit-adt-pattern-reference.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'conformance/explicit-adt-pattern-reference.mjs'
+      - 'conformance/explicit-adt-pattern-transition.smt2'
+      - 'language/explicit-adt-pattern-bindings-v1.md'
+      - '.github/workflows/explicit-adt-pattern-reference.yml'
+permissions:
+  contents: read
+jobs:
+  reference:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - name: Verify checkout and exact proof blobs
+        env:
+          EXPECTED: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          set -eu
+          test "$(git rev-parse HEAD)" = "$EXPECTED"
+          test -z "$(git status --porcelain)"
+          test "$(git hash-object conformance/explicit-adt-pattern-reference.mjs)" = 4d5c3cceaa160f014425fd45effe0fddbffaad50
+          test "$(git hash-object conformance/explicit-adt-pattern-transition.smt2)" = fd47161bca4138c201b1e7c97899b48e464595bb
+      - name: Execute finite reference and mutation controls
+        run: |
+          set -eu
+          node --version
+          node conformance/explicit-adt-pattern-reference.mjs > "$RUNNER_TEMP/pattern-model.json"
+          cat "$RUNNER_TEMP/pattern-model.json"
+          node --input-type=module -e 'import assert from "node:assert/strict"; import fs from "node:fs"; const r=JSON.parse(fs.readFileSync(process.argv[1],"utf8")); assert.equal(r.assertions,2316); assert.equal(r.subjects,14); assert.equal(r.operandValues,4); assert.equal(r.mutantsDetected,4)' "$RUNNER_TEMP/pattern-model.json"
+      - name: Execute symbolic transition obligations and defect witnesses
+        run: |
+          set -eu
+          sudo apt-get update
+          sudo apt-get install --no-install-recommends -y z3
+          z3 -version
+          z3 -smt2 conformance/explicit-adt-pattern-transition.smt2 > "$RUNNER_TEMP/pattern-z3.txt"
+          cat "$RUNNER_TEMP/pattern-z3.txt"
+          printf '%s\n' unsat unsat unsat unsat unsat unsat unsat sat sat sat sat > "$RUNNER_TEMP/pattern-expected.txt"
+          diff -u "$RUNNER_TEMP/pattern-expected.txt" "$RUNNER_TEMP/pattern-z3.txt"
