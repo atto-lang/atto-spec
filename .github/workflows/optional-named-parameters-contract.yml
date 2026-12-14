@@ -5,6 +5,7 @@ on:
       - 'contracts/optional-named-parameters-v1/**'
       - 'conformance/colon-only-runtime-labels-arrow-mutation-v1.json'
       - 'conformance/dual-label-binding.smt2'
+      - 'conformance/dual-label-evaluation-prefix.smt2'
       - 'tests/colon-only-call-labels-model.test.mjs'
       - 'tests/optional-named-guest-fixtures.test.mjs'
       - 'tests/optional-named-parameters-contract.test.mjs'
@@ -16,6 +17,7 @@ on:
       - 'contracts/optional-named-parameters-v1/**'
       - 'conformance/colon-only-runtime-labels-arrow-mutation-v1.json'
       - 'conformance/dual-label-binding.smt2'
+      - 'conformance/dual-label-evaluation-prefix.smt2'
       - 'tests/colon-only-call-labels-model.test.mjs'
       - 'tests/optional-named-guest-fixtures.test.mjs'
       - 'tests/optional-named-parameters-contract.test.mjs'
@@ -45,3 +47,9 @@ jobs:
           expected="$(printf '%s\n' unsat unsat unsat unsat unsat sat sat)"
           printf '%s\n' "$actual"
           test "$actual" = "$expected"
+      - name: Check abstract evaluation-prefix induction and controls
+        run: |
+          set -euo pipefail
+          actual="$(z3 -smt2 conformance/dual-label-evaluation-prefix.smt2)"
+          printf '%s\n' "$actual"
+          test "$actual" = "$(printf '%s\n' unsat unsat unsat unsat unsat unsat sat sat sat)"
