@@ -26,7 +26,7 @@ Checked providers reuse exactly the same explicit introducers and close rules af
 
 ## Text, escapes and interpolation
 
-Subject to existing source-admission policy (NUL, forbidden controls, malformed Unicode and disallowed source separators still reject), preserve Unicode scalar values, leading/trailing whitespace, CRLF and indentation exactly after decoding. No trimming, dedenting or normalization. Quotes and backticks are ordinary text.
+Subject to existing source-admission policy (NUL, forbidden controls, malformed Unicode and disallowed source separators still reject), preserve Unicode scalar values, leading/trailing whitespace, CRLF and indentation exactly after decoding. No implicit trimming, dedenting or normalization. A pre-existing explicit checked-provider option such as `trim=true` is applied after decoding under that provider's own contract; the delimiter itself never trims. Quotes and backticks are ordinary text.
 
 At each text-mode position apply these rules in order:
 
