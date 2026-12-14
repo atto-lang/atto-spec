@@ -291,6 +291,47 @@ parent context are kept in the continuation and completed when the body
 actually exits. Resource acquisition failure follows the expression's
 ordinary error semantics and cannot close a never-acquired resource.
 
+**Immediate release at the lexical exit boundary (owner direction, 13 December 2026).**
+For every admitted scoped resource, successful scope exit is a cleanup
+completion barrier, not merely a request to enqueue cleanup. The compiler
+MUST release the acquired resource exactly once before executing the next
+statement outside its scope, publishing a return/result, transferring control
+to an enclosing handler, or reporting managed task/actor completion. Nested
+scopes release in reverse acquisition order; inner release precedes the
+next outer-body statement. A loop iteration releases its resources before
+the next iteration or a break target. A caught failure inside a still-live
+scope does not exit it.
+
+Resource release means revoking the live handle/loan and settling the
+resource's specified ownership obligation (e.g. unlocking a mutex, closing
+an owned descriptor, releasing an owned allocation or ending a span).
+Do not defer this to GC, finalizers, actor-heap collection, an unrelated
+scheduler turn, or eventual destruction of the scope alias. Physical page
+return to the OS and background telemetry export are distinct from release:
+allocator reuse and buffering are permitted only after the resource's
+observable release obligation is settled. Do not free independently owned
+or borrowed backing storage. If a resource requires suspending cleanup,
+admit it only under a separately specified, explicitly effect-checked
+cleanup contract; no hidden suspension or fire-and-forget substitute.
+Cleanup failure must preserve a pending body failure and cannot report
+successful release without evidence. Hard process abort or forced instance
+termination is not ordinary guest unwind; trusted host resources require
+separate revocation/settlement evidence.
+
+All compiler targets MUST implement the same observable ordering or reject
+the unsupported construct before emitting executable code. A test that only
+observes eventual zero live resources at process exit is insufficient.
+Required guest tests observe resource state at the very next instruction
+after each normal/early exit, before any forced GC or scheduler tick; include
+nested LIFO, loop continue/break, acquisition failure, handled errors,
+escaping errors, legal suspend/resume, cancellation races and invalid
+escape/double-close controls. Test a reusable capacity-one resource by
+immediate reacquisition, and distinguish logical retirement from actual
+resource release. Require exact compiler revision, fixture identity,
+executed guest assertions and negative controls independently for every
+supported backend. Parser-only, reference-model-only and zero-step CI
+receipts do not establish compiler parity.
+
 A `SpanScope` is **runtime-owned and nominally sealed at the trust
 boundary**: a guest module or class with the same names
 (`telemetry.span`, `SpanScope`, or `close_scope`) cannot impersonate

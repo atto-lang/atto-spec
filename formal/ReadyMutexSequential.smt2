@@ -1,0 +1,52 @@
+; Ready-only lease arithmetic model. Not a proof of emitted Wasm or scheduler.
+(set-logic QF_BV)
+(declare-const initial (_ BitVec 64))
+(declare-const delta (_ BitVec 64))
+(define-fun wide ((a (_ BitVec 64))) (_ BitVec 66) ((_ sign_extend 2) a))
+(define-fun fit ((a (_ BitVec 66))) Bool
+  (and (bvsle (wide #x8000000000000000) a) (bvsle a (wide #x7fffffffffffffff))))
+(define-fun s1 () (_ BitVec 66) (bvadd (wide initial) (wide delta)))
+(define-fun w1 () (_ BitVec 64) (bvadd initial delta))
+(define-fun s2 () (_ BitVec 66) (bvadd s1 (wide delta)))
+(define-fun w2 () (_ BitVec 64) (bvadd w1 delta))
+; First checked addition matches signed mathematical sum.
+(push)
+(assert (fit s1))
+(assert (distinct (wide w1) s1))
+(check-sat)
+(pop)
+; Both checked additions imply no machine wrapping at the second step.
+(push)
+(assert (fit s1))
+(assert (fit s2))
+(assert (distinct (wide w2) s2))
+(check-sat)
+(pop)
+; Checking the second result using the first machine result is equivalent
+; to checking the mathematical second sum, given a valid first step.
+(push)
+(assert (fit s1))
+(assert (distinct (fit s2) (fit (bvadd (wide w1) (wide delta)))))
+(check-sat)
+(pop)
+; Non-vacuity: a nonzero update admits two successful acquisitions.
+(push)
+(assert (distinct delta #x0000000000000000))
+(assert (fit s1))
+(assert (fit s2))
+(check-sat)
+(pop)
+; Negative control: dropping first guard permits overflow even when final sum fits.
+(push)
+(assert (not (fit s1)))
+(assert (fit (bvadd (wide w1) (wide delta))))
+(assert (distinct (wide w1) s1))
+(check-sat)
+(pop)
+; Negative control: dropping the second guard permits overflow after a safe first step.
+(push)
+(assert (fit s1))
+(assert (not (fit s2)))
+(assert (distinct (wide w2) s2))
+(check-sat)
+(pop)
