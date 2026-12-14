@@ -48,6 +48,44 @@ value_ctor_operand  = variant_ref "(" [ value_operand { "," value_operand } ] ")
 - Compose with already admitted tuple, record and sequence patterns: `Some.(.(-> x, -> y))` and `Some.(.{id: expected, name: -> name})`. Preserve existing sequence-rest spelling/restrictions. No new rest alias is ratified here.
 - Nullary `None` remains supported. Explicit discard of unary payload is `Some.(_)`; legacy `Some()` payload discard is limited to the legacy profile, not a new construction arity. Empty dotted patterns must satisfy actual zero payload arity. The prefix binding arrow occurs in pattern slots; arm delimiter follows the complete pattern and optional guard/annotation. No changes to casts, callable, return type or pipeline grammar.
 
+## Constrained bindings and arrow disambiguation
+
+Owner-approved extension: a completed subpattern followed by `-> name` or `-> mut name` checks that subpattern and then captures the actual matched subject at that position. Prefix `-> name` is the shorthand for `_ -> name`. A constrained binding is not an assignment, lambda, or additional equality check.
+
+| Pattern | Meaning |
+| --- | --- |
+| `Some.(Ok.(42 -> v))` | Check both tags and integer 42, then bind the actual integer |
+| `Some.(Ok.(42 -> mut v))` | Same, with reassignable binding |
+| `Some.(Ok.(expected -> v))` | Compare against an existing runtime/constant value, then bind the actual payload |
+| `Some.(Ok.(42) -> v)` | Check the inner structure, then bind the actual complete inner Result |
+| `Some.(Ok(42) -> v)` | Compare the inner whole value, then bind the actual inner Result |
+| `Some of Ok of (42 -> v)` | Keyword equivalent of the first pattern |
+| `Some of Ok of 42 as v` | Same innermost constrained binding |
+| `Some.([42 -> x, -> y])` | Constrained and unconditional bindings in separate array slots |
+
+```ebnf
+binding_pattern    = "->" binding_target ;
+constrained_slot   = primary_pattern [ "->" binding_target ] ;
+grouped_pattern    = "(" constrained_slot ")" ;
+binding_target     = [ "mut" ] identifier ;
+```
+
+Here primary_pattern includes the ordinary structural, equality, wildcard and grouped patterns, but not a prefix binder; the grammar is schematic and must be integrated into the existing pattern grammar. Do not accept repeated ungrouped capture suffixes. The suffix captures the current node's matched value; it does not capture the comparison operand. Preserve source position, lexical scope, mutability and nominal type. `Some of Ok of 42 as v` binds the innermost integer: `of` recurses into its operand before returning, and a non-variant value/structural operand may take a constrained `as` suffix. Direct unary variant `Ok as v` continues to bind its payload. Preserve existing whole-variant aliases; use explicit grouping and arrow capture to specify a whole variant unambiguously.
+
+At arm root, the ungrouped arrow terminates the pattern (or guard/annotation); it is never guessed to be a constrained binder by examining the arm body or symbol table. Use `on (Some.(Ok.(42)) -> outer) -> body` for a whole-subject arrow capture. Within dotted payload slots, aggregate pattern slots and explicit pattern grouping, the postfix arrow is a capture. `on Some.(Ok.(42 -> v)) -> body` has one capture and one arm separator. Grouping is not the anonymous tuple syntax `.()`.
+
+### Lambda delimiter rule
+
+Every pipe-style anonymous function must start with an explicit paired parameter delimiter: `|| -> x` for zero parameters, `|x| -> x` for one, and `|x, y| -> x` for multiple. No pipe-less arrow-only anonymous function, including `-> x` or `x -> x`, is admitted in the new grammar. Existing named function return arrows and other explicitly introduced constructs are unaffected. The lexer/parser must recognize the empty paired pipes in lambda context without changing logical operators or interpreting a pattern binder as a lambda.
+
+`Some.(Ok.((|| -> 42) -> v))` is not a call and does not produce integer 42: the grouped lambda denotes a function value, and the outer arrow denotes a constrained pattern binding. General lambda-valued comparisons and arbitrary inline function invocation are not admitted by this amendment; reject them with a diagnostic rather than implicitly invoking a function or treating its arrow as a capture. `Some.(Ok.((|| -> 42)() -> v))` is likewise outside the admitted operand grammar. Future computed-value patterns require a separate effect/equality contract. No `>> let`/shift-based binding syntax is introduced.
+
+### Capture semantics and checking
+
+A typed ConstrainedBind(child, binder, mutability) covers exactly the domain of child, including runtime conditionality. Perform child checks before capture publication; guards can see checked temporary bindings but failure must discard them and preserve the subject for subsequent arms. Bind the actual matched value, never a reconstructed literal or equality operand. Capture at multiple structural levels may require overlapping loans; reject conflicting mutable loans, duplicate binders, double moves or partial moves incompatible with an enclosing capture. Preserve existing borrow/effect/isolation rules and never infer new ownership permission from `mut`. Formatters must preserve grouping, arrow role, explicit pipes and capture level; no rewrite to unconstrained binding.
+
+Additional proof obligations: constrained binding preserves the child's match predicate, captures the correct subject projection, and cannot publish a binding on failure; prefix and wildcard-constrained binding normalize equivalently; arrow role is determined syntactically without name lookup; a rejected lambda operand cannot execute; arm delimiter and capture grouping survive format/parse/format.
+
 ## Name resolution and equality
 
 A bare name in a refutable payload pattern resolves in the pre-pattern lexical environment to a valid existing named value, variant or Pattern constant. Unknown names reject with a positioned diagnostic suggesting `-> name` or `as name`. Never implicitly bind a name, including on failed type checking. Sibling declarations do not become operands of sibling patterns. Explicit binders introduce fresh arm-local lexical declarations subject to existing shadowing and duplicate rules; they never assign to an outer variable. Immutable runtime binding does not require constexpr; `mut` permits explicit reassignment but grants no additional ownership or writable referent authority.
@@ -58,7 +96,7 @@ Comparison uses the existing checked value-equality relation, not object identit
 
 ## Checking, lowering and proof obligations
 
-Normalize equivalent spellings to typed Variant, Literal, NamedValue (compile-time or runtime), ConstructedValueEquality, Bind, Wildcard and aggregate child nodes, preserving the whole-value comparison versus structural projection distinction, nominal identity, binder identity, mutability, source spans and value type. Evaluate scrutinee once; validate tag and shape before projection; preserve source order, overlap rules and guard evaluation. Bindings are visible only in their own guard/body. Failed pattern/guard cannot consume a subject needed by later arms; defer moves or use checked temporary loans. Release loans and clean up exactly once on every exit; enforce actor isolation, suspension and lifetime rules.
+Normalize equivalent spellings to typed Variant, Literal, NamedValue (compile-time or runtime), ConstructedValueEquality, Bind, ConstrainedBind, Wildcard and aggregate child nodes, preserving the whole-value comparison versus structural projection distinction, nominal identity, binder identity, mutability, source spans and value type. Evaluate scrutinee once; validate tag and shape before projection; preserve source order, overlap rules and guard evaluation. Bindings are visible only in their own guard/body. Failed pattern/guard cannot consume a subject needed by later arms; defer moves or use checked temporary loans. Release loans and clean up exactly once on every exit; enforce actor isolation, suspension and lifetime rules.
 
 Runtime equality constraints contribute no unconditional exhaustiveness coverage without a static proof. An explicit binder or wildcard covers its entire typed payload domain if unguarded. Constant comparisons contribute only the statically proven value subset. A runtime equality arm is conditional even if the binding is immutable; guard and reachability rules remain independent.
 
