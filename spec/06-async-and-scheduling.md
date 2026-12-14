@@ -115,6 +115,8 @@ to exactly `writech`/`readch`); LLVM and .NET reject them before code emission.
 
 ### Static select: expression versus procedural statement (TARGET)
 
+> **Language-owner clarification (2026-12-13): statement selection migration target.** In a statement loop, bare `select { ... }` / `select over ... end` is the suspending selection form: if no arm is ready and there is no default, park the logical task, not the carrier. `do select` does not suspend the caller. A compiler must not silently lower the bare statement to an abandoned Future or turn `do select` into a blocking wait. This supersedes conflicting earlier statement-form descriptions below; the historical value-producing and dynamic plan forms, exact non-suspending miss/registration behavior of `do select`, arm-local effect/return behavior and the `nb`/explicit-await aliases require a separate owner-approved reconciliation. Do not infer a new ABI or introduce implicit detached work. The first acceptance target is the [stdio demo select fixture](https://github.com/atto-poc/atto-stdio-cli-demo.atto/pull/1). No compiler execution is certified by this amendment.
+
 The static form arbitrates one set of channel/Future operations. The following
 target reconciles the Java static-select contract with the language-level
 statement/expression distinction. It is not a certification of any backend.
