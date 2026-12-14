@@ -667,6 +667,166 @@
       "setup": "",
       "expected": "reject shift-based binding",
       "status": "NOT_EXECUTED"
+    },
+    {
+      "id": "const-sigil-prefix",
+      "pattern": "Some.(-> @v)",
+      "subject": "Some(42)",
+      "setup": "",
+      "expected": "bind v=42 with const qualifier",
+      "status": "NOT_EXECUTED"
+    },
+    {
+      "id": "const-keyword-prefix",
+      "pattern": "Some.(-> const v)",
+      "subject": "Some(42)",
+      "setup": "",
+      "expected": "same checked binding as Some.(-> @v)",
+      "status": "NOT_EXECUTED"
+    },
+    {
+      "id": "const-sigil-runtime",
+      "pattern": "Some.(Ok.(-> @v))",
+      "subject": "Some(Ok(runtime_value))",
+      "setup": "runtime_value obtained at runtime",
+      "expected": "bind actual runtime value once; no constexpr requirement",
+      "status": "NOT_EXECUTED"
+    },
+    {
+      "id": "const-sigil-constrained",
+      "pattern": "Some.(42 -> @v)",
+      "subject": "Some(42)",
+      "setup": "",
+      "expected": "match and bind v=42 const",
+      "status": "NOT_EXECUTED"
+    },
+    {
+      "id": "const-sigil-constrained-miss",
+      "pattern": "Some.(42 -> @v)",
+      "subject": "Some(43)",
+      "setup": "",
+      "expected": "no match; no binding",
+      "status": "NOT_EXECUTED"
+    },
+    {
+      "id": "const-sigil-as",
+      "pattern": "Some of Err as @e",
+      "subject": "Some(Err(error))",
+      "setup": "",
+      "expected": "bind actual error with const qualifier",
+      "status": "NOT_EXECUTED"
+    },
+    {
+      "id": "const-sigil-constrained-as",
+      "pattern": "Some of Ok of 42 as @v",
+      "subject": "Some(Ok(42))",
+      "setup": "",
+      "expected": "bind v=42 const",
+      "status": "NOT_EXECUTED"
+    },
+    {
+      "id": "const-sigil-array",
+      "pattern": "Some.([-> @x, -> @y])",
+      "subject": "Some([42,7])",
+      "setup": "",
+      "expected": "bind x and y with const qualifier",
+      "status": "NOT_EXECUTED"
+    },
+    {
+      "id": "const-sigil-rebind",
+      "pattern": "Some.(-> @v)",
+      "subject": "Some(42)",
+      "setup": "set v++ in selected arm",
+      "expected": "reject const reassignment",
+      "status": "NOT_EXECUTED"
+    },
+    {
+      "id": "const-sigil-write-access",
+      "pattern": "Some.(-> @v)",
+      "subject": "Some(object)",
+      "setup": "write through const binding without independent write authority",
+      "expected": "reject unauthorized write; same as const keyword",
+      "status": "NOT_EXECUTED"
+    },
+    {
+      "id": "const-sigil-duplicate",
+      "pattern": "Pair.(-> @x, -> const x)",
+      "subject": "Pair(42,7)",
+      "setup": "",
+      "expected": "reject duplicate lexical name x",
+      "status": "NOT_EXECUTED"
+    },
+    {
+      "id": "const-sigil-reference",
+      "pattern": "Some.(-> @v)",
+      "subject": "Some(42)",
+      "setup": "print(@v) in selected arm",
+      "expected": "reject sigil outside declaration",
+      "status": "NOT_EXECUTED"
+    },
+    {
+      "id": "const-sigil-no-introducer",
+      "pattern": "Some.(@v)",
+      "subject": "Some(42)",
+      "setup": "",
+      "expected": "reject missing explicit binding introducer",
+      "status": "NOT_EXECUTED"
+    },
+    {
+      "id": "const-sigil-mixed",
+      "pattern": "Some.(-> mut @v)",
+      "subject": "Some(42)",
+      "setup": "",
+      "expected": "reject combined qualifier",
+      "status": "NOT_EXECUTED"
+    },
+    {
+      "id": "const-sigil-local-typed",
+      "pattern": "int @x = 5;",
+      "subject": "local declaration",
+      "setup": "",
+      "expected": "same checked binding as const int x = 5; name x",
+      "status": "NOT_EXECUTED"
+    },
+    {
+      "id": "const-sigil-local-runtime",
+      "pattern": "@x = get_value();",
+      "subject": "local declaration",
+      "setup": "initializer returns at runtime",
+      "expected": "same as const x; evaluate once",
+      "status": "NOT_EXECUTED"
+    },
+    {
+      "id": "const-sigil-local-duplicate",
+      "pattern": "@x = 5; const x = 6;",
+      "subject": "local declarations",
+      "setup": "",
+      "expected": "reject duplicate same-scope const name",
+      "status": "NOT_EXECUTED"
+    },
+    {
+      "id": "const-sigil-constexpr",
+      "pattern": "Some.(-> @v)",
+      "subject": "Some(runtime_value)",
+      "setup": "use v in compile-time-only context without proof",
+      "expected": "reject not proven constexpr",
+      "status": "NOT_EXECUTED"
+    },
+    {
+      "id": "const-sigil-guard",
+      "pattern": "Some.(42 -> @v) when false",
+      "subject": "Some(42)",
+      "setup": "later arm requires subject",
+      "expected": "discard temporary capture; subject preserved",
+      "status": "NOT_EXECUTED"
+    },
+    {
+      "id": "const-sigil-formatter",
+      "pattern": "Some of Ok of 42 as @v",
+      "subject": "Some(Ok(42))",
+      "setup": "format/parse/format",
+      "expected": "preserve explicit const and lexical name; equivalent checked IR",
+      "status": "NOT_EXECUTED"
     }
   ]
 }
