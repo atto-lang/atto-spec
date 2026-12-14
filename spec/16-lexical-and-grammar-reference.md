@@ -69,6 +69,21 @@ Some of these are narrower than the table suggests:
 - `critical-read`, `critical-write` and `transform-pipe` are recognized by the parser only in declaration context, so `a-b` stays subtraction. The retired `nb-select` spelling may be recognized only to emit a migration diagnostic.
 - These words are not reserved by the Java lexer: `enum`, `supervisor`, `state`, `pipe`, `final`, `on`, `when`, `case`, `first`, `infer`, `record` and `tuple`. Some have contextual meaning in the grammar, and others are target features that compilers reject with a diagnostic.
 
+## Non-suspending channel prefix (December 14 target)
+
+`nb!` is a contiguous contextual channel-operation prefix, not Boolean negation
+or an ownership operator. No whitespace or comment between `nb` and `!`.
+Accept `nb! readch ch`, `nb! writech ch, value`, `nb! (<< ch)`,
+`nb! (sink << value)`, and `nb! (value >> sink)`. In an unambiguous
+statement the prefix scopes the complete directional operation:
+`nb! sink << source;` and `nb! source >> sink;`.
+Nested or ambiguous operator expressions require parentheses; do not consume
+`!=` or `!eq` as the suffix. Reject `nb! select`; select is Future-first.
+Bare `nb` channel spelling is a versioned migration form. A captured result
+uses the checked Future type; a discarded statement is void. This is a target,
+not a claim that historical lexers already admit the spelling. See
+[chapter 06](06-async-and-scheduling.md).
+
 ## Contextual ownership prefix operators
 
 | Operation | Canonical spelling | Legacy compatibility spelling |
