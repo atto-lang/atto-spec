@@ -49,6 +49,24 @@
       "form": "select",
       "scenario": "formatter round-trip",
       "expect": "do marker not added or removed"
+    },
+    {
+      "id": "SEL-09",
+      "form": "select",
+      "scenario": "notification captured, waiter revoked, slot reused, old notification delivered",
+      "expect": "old generation cannot consume or revoke replacement; losing effects stutter"
+    },
+    {
+      "id": "SEL-10",
+      "form": "select",
+      "scenario": "advisory terminal readiness before owner commits EOF",
+      "expect": "exact terminal token remains valid until owner commits or revokes; no second commit"
+    },
+    {
+      "id": "SEL-11",
+      "form": "select",
+      "scenario": "ticket belonging to another channel",
+      "expect": "commit is rejected without consuming or publishing data or retiring foreign registration"
     }
   ],
   "backends": {
