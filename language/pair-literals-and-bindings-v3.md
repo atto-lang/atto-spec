@@ -138,6 +138,10 @@ No Tuple key proof exists or is needed: Tuple elements are positional, regardles
 
 First implement a shared call-planning contract, typed operand classification and diagnostic negatives; then actual parser + typed IR, ordered lowering and compiled guests for each backend. Cover nonliteral argument effects in reverse parameter order, prebuilt tuples and Records, empty and mixed tuples, explicit/default/duplicate slots, arbitrary/dynamic/duplicate Pair keys in positional tuples, unknown Record field names, generic instantiations, .apply preservation, and no-artifact ownership failures. Host/reference checks are not evidence of guest execution.
 
+## Owner-directed call-pun refinement (2026-12-13)
+
+The [Pair-key named argument amendment](pair-key-named-pun-v1.md) supersedes the earlier immediate-call prohibition only for explicit `:identifier` call items. For an authenticated nominal Pair, the statically proved Pair key binds the formal and its checked payload is supplied; a non-Pair pun retains its lexical name and whole value. Ordinary positional arguments, explicitly labelled whole values, Record captures and Tuple/apply/spread behavior are unchanged. Canonical explicit runtime labels use colon; equals is compatibility input only where previously admitted. The formatter must not collapse `x: x` to `:x` without a non-Pair proof. This is a typed resolution rule, not general Pair extraction.
+
 ## Intrinsic read-only key and value projections (accepted)
 
 The canonical property names are `key` and `value` for both nominal association types. For a resolved Pair<V>, .key has type string and .value has type V; for a resolved Entry<K,V>, .key has type K and .value has type V. The compiler must resolve the authenticated nominal receiver before lowering the projection; unrelated user-defined members follow ordinary member rules. This supersedes the old Pair first/second terminology in the contextual arrow contract. Neither get_key() nor get_value() is a required intrinsic; legacy APIs, if any, are separate compatibility work. The formatter must not rewrite properties into method calls.
