@@ -121,16 +121,18 @@ The static form arbitrates one set of channel/Future operations. The following
 target reconciles the Java static-select contract with the language-level
 statement/expression distinction. It is not a certification of any backend.
 
-A value select is a Future: `select` registers its arms and returns
-immediately, and `await` waits for the result. There is no separate
-nonblocking spelling for the value form (decided 2026-11-27).
+The historical value-position contract is a Future: value `select` registers
+its arms and returns immediately, and `await` waits for the result. The
+2026-11-27 value-form decision is not a rule for the owner-selected bare
+statement form above.
 
 | Form | Result and control boundary |
 | --- | --- |
-| `select { ... }` / `select over ... end` | `Future<T>`, returned immediately. The arms are registered atomically at evaluation; the Future settles with the winning arm's value of the common arm type `T` |
+| `select { ... }` / `select over ... end` in statement position, with block arms | Owner-selected target: no value; cooperatively waits until an arm commits when no arm is ready and there is no default. |
+| `select { ... }` / `select over ... end` in value position | Historical value target: `Future<T>`, returned immediately; the Future settles with the winning arm's value of the common arm type `T`. This is distinct from the suspending statement target; grammar reconciliation remains gated. |
 | `await select { ... }` / `await select over ... end` | `T`: suspends the logical task (never the carrier) until one arm commits, then evaluates that arm's value in place, so the arm's value expression may itself suspend |
 | `try select { ... }` | `Option<T>`: one immediate probe; `None` on a miss, with no pending registration |
-| `do select { ... }` / `do select over ... end` | Procedural statement, no value. Block arms; `return` exits the enclosing callable, `break`/`continue` target its lexical loop |
+| `do select { ... }` / `do select over ... end` | Owner-selected target: does not suspend the caller. Exact miss/registration, completion and arm-local control semantics remain gated; do not lower to a blocking wait. |
 | `nb select { ... }` (value position) | Rejected: `select` already returns a Future. Migrate to `select` (Future) or `await select` (value) |
 | `do nb select` | Legacy detached Java statement only; target migration is an observed Future<void>, not silent result discard |
 | `do try select` | Not admitted in the current Java grammar |
@@ -142,20 +144,18 @@ one common type `T`. The arm values of a `select` Future are evaluated after the
 winning arm commits, so they must not suspend; use `await select` to suspend
 inside the winning arm.
 
-A select Future must not be discarded: an unawaited registration could still
-consume a message or publish a send. A statement `select { ... };` whose value
-is dropped is rejected; bind it, `await` it, or use `do select` with block
-arms. Explicit `select<T>` remains a separately gated syntax proposal.
+A value-select Future must not be discarded: an unawaited registration could
+still consume a message or publish a send. A bare procedural `select` is not
+an abandoned Future and must use the suspending statement target. Reject
+ambiguous or unsupported forms until parser/type/effect disambiguation is
+qualified. Explicit `select<T>` remains a separately gated syntax proposal.
 
 ```atto
-do select over
+// Target statement form: no default, so readiness may suspend the task.
+select over
   when readch updates: int value -> {
-    if value < 0 then
-      return -1;
-    fi
     process(value);
   }
-  default: -> {}
 end
 
 val int result = await select over
