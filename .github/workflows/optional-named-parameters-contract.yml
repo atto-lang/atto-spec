@@ -3,6 +3,8 @@ on:
   push:
     paths:
       - 'contracts/optional-named-parameters-v1/**'
+      - 'conformance/colon-only-runtime-labels-arrow-mutation-v1.json'
+      - 'tests/colon-only-call-labels-model.test.mjs'
       - 'tests/optional-named-guest-fixtures.test.mjs'
       - 'tests/optional-named-parameters-contract.test.mjs'
       - 'tests/helpers/optional-named-binder-reference.mjs'
@@ -11,6 +13,8 @@ on:
   pull_request:
     paths:
       - 'contracts/optional-named-parameters-v1/**'
+      - 'conformance/colon-only-runtime-labels-arrow-mutation-v1.json'
+      - 'tests/colon-only-call-labels-model.test.mjs'
       - 'tests/optional-named-guest-fixtures.test.mjs'
       - 'tests/optional-named-parameters-contract.test.mjs'
       - 'tests/helpers/optional-named-binder-reference.mjs'
@@ -28,4 +32,4 @@ jobs:
         with:
           persist-credentials: false
       - name: Validate source-free reference shape (not guest tests)
-        run: node --test tests/optional-named-parameters-contract.test.mjs tests/optional-named-guest-fixtures.test.mjs
+        run: node --test tests/optional-named-parameters-contract.test.mjs tests/optional-named-guest-fixtures.test.mjs tests/colon-only-call-labels-model.test.mjs
