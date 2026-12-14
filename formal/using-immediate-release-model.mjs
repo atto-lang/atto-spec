@@ -1,6 +1,6 @@
 // Bounded reference transition-system check, not compiler refinement.
 function verify(){
-  const initial={next:0,stack:[],live:0,closed:0,phase:"run",target:0};
+  const initial={next:0,stack:[],live:0,closed:0,phase:"run",target:0,terminal:false};
   const bit=i=>1<<i;
   const fail=(s,why)=>{throw Error(why+" "+JSON.stringify(s))};
   function check(s){
@@ -17,19 +17,19 @@ function verify(){
       add("failed-acquire",{...s});
       if(s.stack.length){
         add("suspend",mutant==="suspend-release"?{...s,phase:"suspended",live:0}:{...s,phase:"suspended"});
-        for(let d=0;d<s.stack.length;d++)add("exit:"+d,{...s,phase:"exit",target:d});
+        for(let d=0;d<s.stack.length;d++)add("exit:"+d,{...s,phase:"exit",target:d,terminal:false});
       }
-      add("cancel",{...s,phase:"exit",target:0});
+      add("cancel",{...s,phase:"exit",target:0,terminal:true});
     } else if(s.phase==="suspended"){
-      add("resume",{...s,phase:"run"});add("cancel",{...s,phase:"exit",target:0});
+      add("resume",{...s,phase:"run"});add("cancel",{...s,phase:"exit",target:0,terminal:true});
     } else if(s.phase==="exit"){
-      add("cancel",{...s,target:0});
+      add("cancel",{...s,target:0,terminal:true});
       if(s.stack.length>s.target){
         const i=mutant==="fifo"?s.stack[0]:s.stack[s.stack.length-1];
         add("release:"+i,{...s,stack:mutant==="fifo"?s.stack.slice(1):s.stack.slice(0,-1),live:s.live&~bit(i),closed:s.closed|bit(i)});
-        if(mutant==="early-publish")add("publish",{...s,phase:s.target===0?"done":"run"});
+        if(mutant==="early-publish")add("publish",{...s,phase:s.terminal?"done":"run"});
       }else{
-        add("publish",{...s,phase:s.target===0?"done":"run"});
+        add("publish",{...s,phase:s.terminal?"done":"run"});
         if(mutant==="double-close"&&s.closed)add("release-again",{...s});
       }
     }
@@ -47,12 +47,13 @@ function verify(){
     if(op==="acquire"&&(t.live!==(s.live|bit(s.next))||t.closed!==s.closed))fail(t,"bad acquire");
   }
   function explore(mutant){
-    const key=s=>JSON.stringify([s.next,s.stack,s.live,s.closed,s.phase,s.target]);
+    const key=s=>JSON.stringify([s.next,s.stack,s.live,s.closed,s.phase,s.target,s.terminal]);
     const seen=new Set([key(initial)]),queue=[initial];let edges=0;
     for(let p=0;p<queue.length;p++){
       const s=queue[p];check(s);
       for(const [op,t] of transitions(s,mutant)){edges++;edge(s,op,t);check(t);const k=key(t);if(!seen.has(k)){seen.add(k);queue.push(t)}}
     }
+    if(mutant==="none"&&!queue.some(s=>s.phase==="run"&&s.next===4&&s.closed===15&&s.live===0))throw Error("missing sequential reacquisition witness");
     return {states:seen.size,edges};
   }
   const result=explore("none");const controls={};
