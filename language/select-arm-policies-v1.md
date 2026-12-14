@@ -64,6 +64,8 @@ Guards are total, strict bool, non-suspending, effect-safe, cannot mutate, alloc
 
 ## Refinement obligations
 
+See [Ready policy alias and rate refinement](../formal/ready-policy-refinement-v1.md) for the algebraic safety arguments and bounded-arithmetic refinement.
+
 Normalize into the shared SelectPlan with immutable arm descriptors and activation-owned policy state. Atomically linearize policy charges, selected endpoint consumption and one invocation winner against cancellation and actor STOP; execute only the winning body afterwards on its authorized lane. Default and immediate misses do not change policy or fair cursor. No rollback after commitment. Bound policy history, combination arity, registrations and generation identities before admission; physical retirement is separately accounted. No hidden GC or JIT requirement; AOT layouts derive bounds from compile-time configuration and explicit budgets.
 
 Prove alias normalization equivalence, independent per-arm state, bounded burst credit, at-most-limit, rolling-window bound, all-or-none combination, exact quorum, no loser consumption, one winner per invocation, cancellation/commit exclusion and generation isolation. Liveness/deadlock/fairness claims require real concurrent refinement and stated scheduling assumptions; bounded sequential exploration is not that proof. Unsupported forms must diagnose before emitting artifacts. Guest matrix includes Java, LLVM, Rust, .NET, Wasm, JS, Forge, Cranelift and applicable HDL/realtime profiles, with exact source/tree, real stepful execution, negative ownership/effect tests, AOT and formatter round-trip.
