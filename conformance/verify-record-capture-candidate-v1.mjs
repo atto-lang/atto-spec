@@ -1,4 +1,4 @@
-// Candidate model only. Not an approved new syntax or compiler execution.
+// Candidate model plus named argument pun amendment; not compiler execution.
 // Run with node conformance/verify-record-capture-candidate-v1.mjs.
 // Abstract tokens, bounded derivation enumeration, independent span recognizer,
 // finite shape and evaluation-trace model. No production lexer or ownership proof.
@@ -16,7 +16,8 @@ function verifyCaptureModel() {
     Entries:[["Entry"],["Entry",",","Entries"]],
     Entry:[["E","->","E"],["E","=>","E"]],
     Call:[["id","(",")"],["id","(","Args",")"]],
-    Args:[["E"],["E",",","Args"]]
+    Arg:[["E"],[":","id"],["id",":","E"],["id","=","E"]],
+    Args:[["Arg"],["Arg",",","Args"]]
   };
   function enumerate(g,start,max) {
     const memo=new Map(), active=new Set();
@@ -79,7 +80,7 @@ function verifyCaptureModel() {
     ["R","{ id -> num }",0],["M","{ id -> num , id => num }",1],
     ["E","{ : id , id => num }",0],
     ["Call","id ( id , { : id } , { : id , : id } )",1],
-    ["Call","id ( ( : id ) )",1],["Call","id ( : id )",0],
+    ["Call","id ( ( : id ) )",1],["Call","id ( : id )",1],["Call","id ( : id , id : num )",1],["Call","id ( : id , id = num )",1],["Call","id ( : num )",0],["Call","id ( : id -> num )",0],["E",": id",0],
     ["Call","id ( ( : , id ) )",1]
   ];
   for(const [s,t,want] of tests){const got=count(G,s,t);if(got!==want)throw Error(`${s}: ${t}: ${got} != ${want}`);}
