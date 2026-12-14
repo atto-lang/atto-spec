@@ -31,7 +31,7 @@ Preserve a distinct unresolved pun AST role (or equivalent lossless metadata) un
 
 ## Formatting
 
-Prefer `:x` for an already admitted named argument with an exact bare lexical identifier x only if non-Pair identity is proved. For a Pair, `x: x` passes the entire Pair and is NOT equivalent to `:x`. Never rewrite without the type/semantic proof; otherwise preserve the explicit form. Prefer `x: expr` for explicit named arguments. Preserve source item order, comments, and semantics. Only normalize equals on positively classified admitted named-call/fieldwise surfaces; do not guess from punctuation. On ambiguous/unverified source preserve the input, and never touch generic labels, assignment, Pair or formal defaults. Formatting twice must be idempotent; parse and checked IR round trip must preserve meaning.
+Prefer `:x` for an already admitted named argument with an exact bare lexical identifier x only if non-Pair identity is proved. For a Pair, `x: x` passes the entire Pair and is NOT equivalent to `:x`. Never rewrite without the type/semantic proof; otherwise preserve the explicit form. Prefer `x: expr` for explicit named arguments. Preserve source item order, comments, and semantics. Do not normalize invalid equals-labeled ordinary calls into valid programs in the ordinary formatter. An explicitly requested migration tool may rewrite only positively classified historical call labels with semantic proof; independently specified fieldwise construction remains separate. Do not guess from punctuation. On ambiguous/unverified source preserve the input, and never touch generic labels, assignment, Pair or formal defaults. Formatting twice must be idempotent; parse and checked IR round trip must preserve meaning.
 
 ## Verification
 
