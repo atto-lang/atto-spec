@@ -196,8 +196,7 @@ independent eager read/write operations to form an arm. Both delimiters preserve
 identical control and arbitration semantics. A static selection has at least
 one arm and at most one default, last; executable arm arrows are slim
 `->`, never `=>` or repeated arrows. `among` is not part of the current
-Java delimiter contract. Legacy arrowless arms and `case` are compatibility
-syntax, not new semantics.
+Java delimiter contract. Legacy arrowless arms are compatibility syntax. Contextual `case` follows the select-arm-policy amendment below.
 
 Dynamic `select from cases` returns a selected outcome (or a corresponding
 Future/probe outcome). Reject `do select from cases` and `do nb select from
@@ -320,6 +319,8 @@ and no implicit await. Check exact source head/tree, actual executed
 compiler and guest steps, native AOT where applicable, and independent
 review. Unsupported variants fail closed before code emission; a
 host-only model or zero-step CI does not certify guest behavior.
+
+The [select arm policies v1 amendment](../language/select-arm-policies-v1.md) adopts contextual `ready`, `once`, `case`, and `when` as the source target. It supersedes the legacy-only status of `case` for select arms; bare `ready`, `case`, and `when` are equivalent, while `once` carries a persistent commit limit. The amendment defines bounded rolling rate limits and atomic receive combinations without altering the enclosing wait mode, result type or counted selection contract. Compiler admission remains independently gated; unsupported policies must reject before code emission.
 
 ### Typed selection (TARGET) and counted selection (PROPOSED)
 
