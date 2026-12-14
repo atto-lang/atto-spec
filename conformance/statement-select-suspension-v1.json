@@ -79,5 +79,31 @@
     "cranelift": "NOT_EXECUTED",
     "js": "NOT_EXECUTED",
     "atto": "NOT_EXECUTED"
+  },
+  "runtime_substrate_targets": {
+    "status": "TARGET_NOT_GUEST_EXECUTION",
+    "cases": [
+      {
+        "id": "CREDIT-01",
+        "scenario": "One remaining physical slot; concurrent ticket registration and external I/O reservation",
+        "expect": "Exactly one admitted; combined pending and physical leases never exceed capacity"
+      },
+      {
+        "id": "CREDIT-02",
+        "scenario": "Close while claimed callback and external I/O leases remain",
+        "expect": "Pending registrations revoked, leases stay charged until actual completion; no early retirement"
+      },
+      {
+        "id": "CREDIT-03",
+        "scenario": "Generation rollover while an external I/O lease remains",
+        "expect": "Rollover rejected without changing generation, pending registrations or debt; succeeds only after physical release"
+      },
+      {
+        "id": "CREDIT-04",
+        "scenario": "Late or duplicate external lease release after retirement",
+        "expect": "No duplicate refund or admission beyond capacity"
+      }
+    ],
+    "evidence_scope": "Independent host substrate tests are not compiler lowering or guest acceptance. Concrete receipts must name source revision, exact tested blobs and execution environment. No guest status changes."
   }
 }
