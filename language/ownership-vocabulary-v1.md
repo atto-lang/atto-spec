@@ -66,6 +66,8 @@ mismatch rejection, mutation/owned escape rejection and actual guest execution.
 Do not infer mutable or rebindable loan semantics from this narrow shared
 `val` slice. Unsupported implementations must report that limitation.
 
+The [implicit local loan v1 profile](implicit-local-borrow-v1.md) separately covers bare named class initializers for fixed readonly const locals. Do not reinterpret explicit projected val loans as implicit borrowing or general mutable admission. Historical JVM evidence for this narrow explicit profile: [five actual tests](https://github.com/zed-pkg-test/rust-app/actions/runs/49181436929/job/151295022106) on Java cc4e94f5c1a7a79d11857343f32224f539a4f576 and corpus fabb235fdef2629463993d3cf316a3f4838c28a5, both exact trees checked, two guests returned 42 and three semantic type/ownership checks rejected. That historical receipt does not certify the moving Java head, native AOT or the separate implicit profile.
+
 ## Lifetimes and implicit borrowing
 
 Named binders use lt! a, NEVER Rust-style apostrophes. They can appear in
