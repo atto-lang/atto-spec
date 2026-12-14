@@ -160,3 +160,31 @@ The models assume well-typed ADT subjects, safe equality, a staged capture map a
 [Finite ownership reference](../conformance/explicit-adt-capture-ownership-reference.mjs) (blob `8dea32d0d0e3d39e3bae0046d64e6b37fbf2ee37`) executed 3,616 ordered capture plans (up to three captures), eight availability masks, and all match/guard outcomes and three exit kinds: 347,136 scenarios, 1,392,420 assertions, six detected defect controls. Independent leaf-local admission oracle is compared against pairwise capture planning. Conflicting overlapping parent/child moves, shared/exclusive conflicts, eager moves, leaked loans, early publication and double drops are explicitly challenged. Failure leaves the available subject unchanged; successful capture transfers ownership only after the guard and cleans up all owned modeled leaves exactly once across modeled return, throw and cancellation.
 
 [Two-capture symbolic ownership model](../conformance/explicit-adt-capture-ownership.smt2) (blob `4b3bd8e6461d5727f9f155af0f82ed1fb180897e`) executed locally with Z3: six UNSAT counterexample queries and three SAT defect witnesses. CI pins both exact blobs and checks the complete results. This is an abstract proof over a fixed leaf domain and modeled transitions, not an implementation of borrow checking or a production refinement proof. Guard effects, actual object destructors, dynamic aliases, suspension, exceptions during cleanup and concurrent actors require separate implementation evidence. All 103 compiler target vectors remain NOT_EXECUTED.
+
+## Named variant Pattern constants and core exports (target)
+
+Retain the semantic distinction between an unbound variant discriminant pattern `on Some` and a variant-specific type test `is Some`. The former does not require a standalone runtime value for a payload-bearing constructor. The latter requires a resolved nominal variant refinement type. Resolve each against its canonical Option family and the static subject instantiation; never compare tag numbers across unrelated ADTs. Both recognize the same Some alternative of a closed Option when refinement is available. None follows the corresponding zero-payload rule.
+
+The core Option module should expose binding-free compile-time Pattern constants with the following denotations (module export visibility follows the core module contract):
+
+```atto
+const Pattern SomePattern = on Some;
+const Pattern NonePattern = on None;
+const Pattern SomeType = is Some;
+const Pattern NoneType = is None;
+```
+
+The requested equivalent `Pattern @Name = ...` spelling in core/module declarations is a target extension for these compile-time Pattern constants beyond the previously admitted local sigil profile; do not generalize it to other module-level declarations without a separate decision. These are Pattern declarations, not type aliases, runtime type objects, or constructed Some values. Expose corresponding Ok/Err constants from the core Result module as a proposed library symmetry; automatic prelude visibility remains a separate integration decision.
+
+A resolved Pattern constant may be the complete arm head without an extra introducer:
+
+```atto
+match first result over
+  SomePattern -> 1;
+  NonePattern -> 0;
+end
+```
+
+Retain `on SomePattern` as an equivalent compatibility spelling. The exception to ordinary arm introducers is lexical and semantic: only a resolved Pattern constant qualifies, not arbitrary bare variable values, unknown names, types or implicit binders. Preserve the original stored node kind through expansion. `SomeType` is still a Pattern constant; `is SomeType` is not a type test unless that name separately resolves to a valid type under ordinary namespace rules. Require explicit arm separators where needed. `in [SomePattern, NonePattern]` applies the ordered disjunction of stored patterns; `is in [SomeType, NoneType]` is a type-pattern-only collection; mixed pattern kinds require ordinary `in`. No runtime allocation or reflection. Use bounded, hygienic compile-time expansion before coverage analysis; preserve nominal family identity and diagnose impossible subject domains. A preceding unguarded SomeType arm makes an equivalent later SomePattern arm unreachable, and a wildcard after complete Some/None coverage is unreachable. Stored patterns remain binding-free in this profile.
+
+Parameterized `Pattern<T>` is not established by this amendment. A possible future subject-domain parameter is distinct from a type-test operation or a structural pattern; its exact variance, contextual generic family resolution and refinement typing remain open.
