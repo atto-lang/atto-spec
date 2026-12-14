@@ -13,7 +13,7 @@ admission is not proof of complete native guest runtime implementation.
 | share! value | Shared ownership of transitively frozen data or an explicitly guarded synchronization container | Unique writable capability consumed; no direct shared mutation |
 | copy! value | Shallow/value-copy operation | Copy or equivalent proven type trait |
 | copy!! value | Deep clone into separate object graph | Fresh nested allocations; preserve cycles/internal alias topology |
-| mut | Mutable binding/referent qualifier | Must not bypass exclusive borrows |
+| mut / mut! | Mutable binding/referent qualifier | Same context, proof and lowering; must not bypass exclusive borrows |
 | lt! a | Named lifetime binder | Name is a plain identifier, not a runtime value |
 | lifetime! a | Long-form lifetime binder alias | Canonical formatter spelling lt! a |
 | Borrow<T, lt=a> | Reference with named lifetime | Owner outlives named region |
@@ -21,6 +21,12 @@ admission is not proof of complete native guest runtime implementation.
 | weak! shared | Non-owning reference | Atomic upgrade gives Option<Shared<T>>; generation and domain check |
 | pin! take! value | Fix pointee storage address | No relocation; not OS-thread pinning |
 | drop! value | Consume owner/release resource | No double-drop, live borrow, or unverified destructor |
+
+## Explicit mutable qualifier alias (owner direction 2026-12-14)
+
+`mut!` is a contextual spelling alias of `mut`, not a new ownership operation. Accept either wherever the corresponding `mut` qualifier is already admitted (binding/referent qualifier, receiver/formal, closure parameter or argument), including `borrow! mut! x` wherever `borrow! mut x` is legal. Normalize at the grammar/typed-mode boundary to the existing mutable qualifier; no new IR event, ABI, allocation, permission, overload identity, refcount or runtime dispatch. Preserve the distinction between binding reassignability and mutable referent authority in each context. The canonical ownership and borrowing checks are unchanged; a readonly signature or frozen/shared referent cannot gain write rights from either spelling.
+
+`mut!` requires an attached single bang and at least one ASCII whitespace character immediately after it, matching the existing bang operator rule. `mut ! x`, `mut!x`, `mut!! x`, duplicate qualifiers (`mut mut! x`, `mut! mut x`) and `mut!` with no required operand/declaration are not alternate spellings; do not tokenize a separated `!` as the alias or consume a valid logical NOT elsewhere. Ordinary identifier use of `mut` remains contextual. Formatter may preserve either spelling, or normalize to `mut` with checked round-trip equivalence; never remove an unrelated logical NOT. Both `f(mut! x)` and `f.call mut! x` (under the explicit bare invocation profile) use the same checked call plan as `f(mut x)`. Unsupported contexts remain unsupported, not silently widened by the alias.
 
 ## Deep copy versus shallow copy
 
