@@ -198,8 +198,17 @@ records the following at its own head:
 - Region diagnostics (`buffer_admissions`, `growth_events`,
   `peak_reserved_elements`) make admissions observable to host fixtures. They
   are not guest-visible and do not affect quota.
-- The restricted source subset admits `Array<int>.clear()` and lowers it to
-  the clear ABI; `.size` remains the only readable guest field.
+- The restricted source subset admits `Array<int>.clear()` and
+  `Array<int>.reserve(capacity)` and lowers each to its checked ABI entry;
+  `.size` remains the only readable guest field, and capacity is still not
+  guest-visible.
+- `reserve(n)` is failure-atomic: a failed reservation leaves handle, length,
+  capacity and elements unchanged. In the executable source gate,
+  `reserve(8)` plus four appends lowers to exactly one `try_reserve` and four
+  `try_add` calls and executes; the runtime counter tests prove the reserve is
+  one admission and the appends add none. This is a lowering receipt for the
+  CS18 *shape*, not an `@noalloc` admission: the realtime effect lattice still
+  classifies every array call as allocating.
 - Hosted and provider-backed freestanding runtimes make identical storage
   decisions, with the freestanding provider unmoved by clear or
   append-after-clear.
