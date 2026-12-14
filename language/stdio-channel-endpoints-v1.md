@@ -82,9 +82,11 @@ unbound or failed metadata sink must never recursively report to itself.
 This owner-directed API target is hosted `std` functionality, not a new
 OS dependency in freestanding `core` or allocator-only `alloc`. Shared
 portable source may describe the contract; target adapters own the actual
-host binding. No backend implementation or guest execution is claimed.
+host binding. No full compiler or general guest parity is claimed.
 
-### Metadata conformance additions (NOT_EXECUTED)
+**Restricted hosted-profile evidence (2026-12-14):** [JS compiler #1211](https://github.com/atto-lang/atto-source.js/pull/1211), [Rust compiler #2168](https://github.com/atto-lang/atto-source.rs/pull/2168) and [Wasm adapters #1044](https://github.com/atto-lang/atto-source.wasm/pull/1044) execute both metadata aliases for closed literal `write_line` guests with bounded records. [Shared capture oracle #2103](https://github.com/atto-lang/atto-platform-conformance/pull/2103) checks separate UTF-8 captures and unavailable admission. Native Linux Node guest subprocesses with an explicitly supplied fd 3 passed; no automatic descriptor discovery is standardized. [Formal partial-write and generation model #780](https://github.com/atto-lang/atto-spec/pull/780) is a finite serialized reference, not runtime refinement. These results do not qualify general `readch`/`writech`, dynamic values, tenant generation routing, Windows or other hosted backends.
+
+### Metadata conformance additions (general typed target; not fully executed)
 
 - Verify alias identity, write-only direction, no close on alias drop,
   shadowing, and checked error propagation for both names.
@@ -359,7 +361,7 @@ backend, not merely a host queue model or parser acceptance.
 
 ## Reactor-owned delivery and normal process exit
 
-The owner-approved buffered method direction also covers ordinary `stdio.out.write_line(text)` and `stdio.err.write_line(text)` and their process aliases. Encode the text and append exactly one LF as a single logical record. These methods do not require explicit await; admission may cooperatively park under bounded pressure as above. Preserve the resolved method's checked error ABI; do not silently discard a mandatory error result. Explicit stream completion and checked channel operations remain distinct.
+The owner-approved buffered method direction also covers ordinary `stdio.out.write_line(text)`, `stdio.err.write_line(text)` and `stdio.meta.write_line(text)` and their process aliases. Encode the text and append exactly one LF as a single logical record. These methods do not require explicit await; admission may cooperatively park under bounded pressure as above. Preserve the resolved method's checked error ABI; do not silently discard a mandatory error result. Explicit stream completion and checked channel operations remain distinct.
 
 The runtime's NIO reactor owns readiness, progress and flush orchestration for each authorized output descriptor, not the producer's actor or application task. Use the existing ordered endpoint consumer; no second unordered writer. A host sink that can block (including redirected regular files or host wrappers) must use a bounded authorized I/O worker, not a reactor/carrier thread. Keep the in-flight record and its byte credits until physical retirement; partial writes advance a byte offset and retry only the unsent suffix. Fair progress must be independent across descriptors and unrelated actors.
 
