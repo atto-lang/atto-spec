@@ -155,6 +155,10 @@ The singleton declaration keyword is `singleton`, not Scala-style `object`. Sing
 
 `match` destructures values/patterns, `switch` dispatches on equality/constant cases, and `if x is type Dog dog` performs nominal refinement. `x as T` is a checked cast; `x as? T` returns `Option<T>` on mismatch. No dynamic reflection is required merely to implement a source-level type test when static metadata is enough.
 
+### Explicit ADT payload patterns (owner-approved target 2026-12-14)
+
+See [explicit ADT payload patterns and bindings v1](../language/explicit-adt-pattern-bindings-v1.md) for the new target grammar: `Some(line)` and `Some of line` compare against a resolved existing constant or runtime value; `Some(-> line)` and `Some as line` declare an immutable runtime binding; `-> mut` / `as mut` permit rebinding. Bare names never introduce a binding in the new refutable payload grammar. Nested delimited and `of` patterns are equivalent; runtime equality is effect-safe and conditional for coverage. Existing implicit-capture examples describe the legacy profile pending coordinated migration. Compiler/guest support is not yet verified.
+
 ### Match arm introducers
 
 Ordinary patterns require `on`, including literals, constructor patterns without `is`, and the wildcard `on _`. A type-test pattern may begin directly with `is`; `on is` remains equivalent input syntax. This rule applies to statement and value matches, with explicit or piped subjects, and either outer delimiter. The formatter prefers `is` for a type-test arm and must preserve comments and arm boundaries. It must not remove `on` from any other pattern.
