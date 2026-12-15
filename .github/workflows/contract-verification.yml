@@ -78,3 +78,4 @@ jobs:
           test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
           elan run leanprover/lean4:v4.19.0 lean --version
           elan run leanprover/lean4:v4.19.0 lean verification/contracts/Refinement.lean
+          elan run leanprover/lean4:v4.19.0 lean verification/contracts/Core.lean
