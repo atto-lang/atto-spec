@@ -1,0 +1,57 @@
+name: Forward progress reference proof (host only)
+on:
+  pull_request:
+    paths:
+      - 'formal/forward-progress-reference-v1.mjs'
+      - 'formal/forward-progress-rank-v1.smt2'
+      - 'conformance/forward-progress-targets-v1.json'
+      - '.github/workflows/forward-progress-reference-v1.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'formal/forward-progress-reference-v1.mjs'
+      - 'formal/forward-progress-rank-v1.smt2'
+      - 'conformance/forward-progress-targets-v1.json'
+      - '.github/workflows/forward-progress-reference-v1.yml'
+permissions:
+  contents: read
+jobs:
+  host-only:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - name: Check exact source identity
+        env:
+          EXPECTED_HEAD: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
+          git log -1 --format='SOURCE_HEAD_TREE %H %T'
+      - name: Explore bounded interleavings and negative controls
+        run: |
+          set -euo pipefail
+          node --version
+          node formal/forward-progress-reference-v1.mjs
+      - name: Install solver
+        run: sudo apt-get update -qq && sudo apt-get install -y --no-install-recommends z3
+      - name: Replay SMT obligations and verify evidence boundary
+        run: |
+          set -euo pipefail
+          z3 -version
+          python3 -I - <<'PY'
+          import json, subprocess
+          with open("conformance/forward-progress-targets-v1.json", encoding="utf-8") as f:
+              registry = json.load(f)
+          assert len(registry["fixtures"]) == len({x["id"] for x in registry["fixtures"]}) == 23
+          assert set(registry["backends"].values()) == {"NOT_EXECUTED"}
+          assert all(x["guestEvidence"] == "NOT_EXECUTED" for x in registry["fixtures"])
+          expected = ["unsat", "unsat", "unsat", "sat", "unsat", "sat"]
+          assert registry["reference"]["solverExpected"] == expected
+          result = subprocess.run(["z3", "-smt2", "formal/forward-progress-rank-v1.smt2"], capture_output=True, text=True, timeout=30, check=True)
+          assert not result.stderr and result.stdout.splitlines() == expected, repr(result)
+          print("HOST_REFERENCE_ONLY_NOT_GUEST_EXECUTION", expected)
+          PY
