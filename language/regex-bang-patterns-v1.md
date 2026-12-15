@@ -101,3 +101,40 @@ A reached descriptor construction or resource failure propagates; it is
 not fallback. Later arms must not execute after successful ordered selection.
 Runtime descriptor storage/escape, cross-actor transfer and capture APIs
 remain subject to the existing independent ownership and AOT gates.
+
+## Candidate portable Boolean DFA profile
+
+The initial portable representation is a validated immutable logical record,
+not a frozen wire ABI: version 1, profile scalar-full-v1, start state, sorted
+inclusive scalar intervals, rectangular state-by-interval transition table,
+and one Boolean accepting flag per state. Intervals partition exactly
+U+0000..U+D7FF and U+E000..U+10FFFF; surrogate code points are excluded.
+Reject gaps, overlaps, reversed intervals, unknown versions/profiles,
+out-of-range targets, non-Boolean flags, and inconsistent table lengths.
+Check state, interval and checked table-cell limits before allocation.
+The finite host model uses candidate limits 4096 states, 4096 intervals,
+1048576 cells; these are not fixed language limits. Native implementations
+must check byte-size arithmetic separately. Validated program storage must
+be immutable or protected by ordinary ownership; no mutable caller alias
+may invalidate admission.
+
+Each scalar selects exactly one interval by binary search, then one validated
+transition. By induction on the number of consumed scalars, the stored state
+is the DFA state after that prefix. Accept only at end-of-input; prefix
+acceptance cannot prune alternatives in a prioritized NFA used for full
+matching. One scalar transition consumes one logical step; charge decoding,
+lookup, construction, memory and proof costs separately in production.
+The model does not implement canonical string admission, cumulative composite
+budgets, captures, flags, source parsing, wire serialization, or no-allocation
+execution. A non-string or invalid scalar is distinct from an ordinary
+mismatch in the interpreter; the surrounding heterogeneous Pattern dispatcher
+applies the existing domain rules. For malformed input after a budget failure
+the model reports the first observed failure; production canonical String
+validation occurs at its existing boundary.
+
+The executable model `verification/regex-bang-portable-dfa.cjs` checks 64
+two-state binary DFAs embedded in a complete scalar interval partition,
+2,560 word outcomes, 6,528 insufficient execution-budget cases, 20 malformed
+program mutations and four boundary checks (including caller mutation after
+validation). This is host-only finite verification of a candidate logical
+representation, not a production compiler or guest result.
