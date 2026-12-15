@@ -3,6 +3,7 @@ on:
   pull_request:
     paths:
       - 'formal/forward-progress-reference-v1.mjs'
+      - 'formal/wait-dependency-closure-v1.mjs'
       - 'formal/forward-progress-rank-v1.smt2'
       - 'conformance/forward-progress-targets-v1.json'
       - '.github/workflows/forward-progress-reference-v1.yml'
@@ -10,6 +11,7 @@ on:
     branches: [main]
     paths:
       - 'formal/forward-progress-reference-v1.mjs'
+      - 'formal/wait-dependency-closure-v1.mjs'
       - 'formal/forward-progress-rank-v1.smt2'
       - 'conformance/forward-progress-targets-v1.json'
       - '.github/workflows/forward-progress-reference-v1.yml'
@@ -36,6 +38,7 @@ jobs:
           set -euo pipefail
           node --version
           node formal/forward-progress-reference-v1.mjs
+          node formal/wait-dependency-closure-v1.mjs
       - name: Install solver
         run: sudo apt-get update -qq && sudo apt-get install -y --no-install-recommends z3
       - name: Replay SMT obligations and verify evidence boundary
