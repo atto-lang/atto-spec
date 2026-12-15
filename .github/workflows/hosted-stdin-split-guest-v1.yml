@@ -1,0 +1,16 @@
+name: Hosted stdin split guest model
+on:
+  pull_request:
+    paths: ['conformance/hosted-stdin-split-guest-v1.mjs', '.github/workflows/hosted-stdin-split-guest-v1.yml']
+permissions:
+  contents: read
+jobs:
+  model:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - run: node conformance/hosted-stdin-split-guest-v1.mjs
