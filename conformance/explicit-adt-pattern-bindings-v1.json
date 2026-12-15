@@ -995,6 +995,110 @@
       "setup": "return stored Pattern as runtime value",
       "expected": "reject before artifact",
       "status": "NOT_EXECUTED"
+    },
+    {
+      "id": "local-sigil-spaced",
+      "pattern": "@ x = get_value();",
+      "subject": "local declaration",
+      "setup": "initializer returns at runtime",
+      "expected": "same checked binding as const x; evaluate once",
+      "status": "NOT_EXECUTED"
+    },
+    {
+      "id": "local-sigil-colon",
+      "pattern": "@ voltage: Voltage = 12 V;",
+      "subject": "local declaration",
+      "setup": "quantity types available",
+      "expected": "same typed IR as const voltage: Voltage = 12 V;",
+      "status": "NOT_EXECUTED"
+    },
+    {
+      "id": "local-sigil-cast",
+      "pattern": "@ current = 2 A as Current;",
+      "subject": "local declaration",
+      "setup": "quantity types available",
+      "expected": "preserve checked cast; infer Current",
+      "status": "NOT_EXECUTED"
+    },
+    {
+      "id": "local-sigil-mut-spaced",
+      "pattern": "@ mut x = make_buffer();",
+      "subject": "local declaration",
+      "setup": "valid mutable owned result; instrument initializer",
+      "expected": "same as const mut x and val x; initializer once; no implicit clone",
+      "status": "NOT_EXECUTED"
+    },
+    {
+      "id": "local-sigil-mut-compact",
+      "pattern": "@mut x = make_buffer();",
+      "subject": "local declaration",
+      "setup": "valid mutable owned result",
+      "expected": "same checked IR as spaced sigil",
+      "status": "NOT_EXECUTED"
+    },
+    {
+      "id": "local-val-alias",
+      "pattern": "val x = make_buffer();",
+      "subject": "local declaration",
+      "setup": "valid mutable owned result; authorized interior write",
+      "expected": "same checked IR and mutation as const mut x",
+      "status": "NOT_EXECUTED"
+    },
+    {
+      "id": "local-val-mut-warning",
+      "pattern": "val mut x = make_buffer();",
+      "subject": "local declaration",
+      "setup": "ordinary warning settings; valid mutable owned result",
+      "expected": "accept; exactly one redundant_mut warning; same checked IR as val",
+      "status": "NOT_EXECUTED"
+    },
+    {
+      "id": "local-val-mut-scalar",
+      "pattern": "val mut x = 12;",
+      "subject": "local declaration",
+      "setup": "ordinary warning settings",
+      "expected": "accept fixed scalar; exactly one redundant_mut warning",
+      "status": "NOT_EXECUTED"
+    },
+    {
+      "id": "local-val-mut-rebind",
+      "pattern": "val mut x = 12; set x <- 24;",
+      "subject": "local declaration",
+      "setup": "ordinary warning settings",
+      "expected": "redundant_mut warning and immutable_reassignment error; no artifact",
+      "status": "NOT_EXECUTED"
+    },
+    {
+      "id": "local-sigil-mut-rebind",
+      "pattern": "@ mut x = make_buffer(); set x <- make_buffer();",
+      "subject": "local declaration",
+      "setup": "valid mutable owned result",
+      "expected": "reject fixed-root reassignment",
+      "status": "NOT_EXECUTED"
+    },
+    {
+      "id": "local-val-alias-duplicate",
+      "pattern": "val x = 12; @ mut x = 24;",
+      "subject": "local declaration",
+      "setup": "",
+      "expected": "reject duplicate lexical binding",
+      "status": "NOT_EXECUTED"
+    },
+    {
+      "id": "local-val-alias-borrow",
+      "pattern": "val mut x = make_buffer();",
+      "subject": "local declaration",
+      "setup": "live incompatible loan; attempt interior mutation",
+      "expected": "reject unauthorized write; redundant_mut warning does not confer permission",
+      "status": "NOT_EXECUTED"
+    },
+    {
+      "id": "local-sigil-spacing-format",
+      "pattern": "@x = 1; @mut y = make_buffer(); val mut z = make_buffer();",
+      "subject": "local declaration",
+      "setup": "format twice",
+      "expected": "canonical @ x and @ mut y; preserve val mut warning; idempotent; equivalent checked IR",
+      "status": "NOT_EXECUTED"
     }
   ]
 }
