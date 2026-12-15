@@ -5,6 +5,9 @@ on:
       - 'formal/forward-progress-reference-v1.mjs'
       - 'formal/wait-dependency-closure-v1.mjs'
       - 'formal/bounded-data-dispatch-v1.mjs'
+      - 'formal/priority-donation-chain-v1.mjs'
+      - 'formal/priority-donation-chain-v1.smt2'
+      - 'proposals/conditional-priority-inversion-v1.md'
       - 'formal/bounded-data-dispatch-v1.smt2'
       - 'proposals/conditional-data-fairness-v1.md'
       - 'formal/forward-progress-rank-v1.smt2'
@@ -16,6 +19,9 @@ on:
       - 'formal/forward-progress-reference-v1.mjs'
       - 'formal/wait-dependency-closure-v1.mjs'
       - 'formal/bounded-data-dispatch-v1.mjs'
+      - 'formal/priority-donation-chain-v1.mjs'
+      - 'formal/priority-donation-chain-v1.smt2'
+      - 'proposals/conditional-priority-inversion-v1.md'
       - 'formal/bounded-data-dispatch-v1.smt2'
       - 'proposals/conditional-data-fairness-v1.md'
       - 'formal/forward-progress-rank-v1.smt2'
@@ -46,6 +52,7 @@ jobs:
           node formal/forward-progress-reference-v1.mjs
           node formal/wait-dependency-closure-v1.mjs
           node formal/bounded-data-dispatch-v1.mjs
+          node formal/priority-donation-chain-v1.mjs
       - name: Install solver
         run: sudo apt-get update -qq && sudo apt-get install -y --no-install-recommends z3
       - name: Replay SMT obligations and verify evidence boundary
@@ -65,5 +72,7 @@ jobs:
           assert not result.stderr and result.stdout.splitlines() == expected, repr(result)
           fairness = subprocess.run(["z3", "-smt2", "formal/bounded-data-dispatch-v1.smt2"], capture_output=True, text=True, timeout=30, check=True)
           assert not fairness.stderr and fairness.stdout.splitlines() == ["unsat"] * 4 + ["sat"] * 2, repr(fairness)
-          print("HOST_REFERENCE_ONLY_NOT_GUEST_EXECUTION", expected, fairness.stdout.splitlines())
+          donation = subprocess.run(["z3", "-smt2", "formal/priority-donation-chain-v1.smt2"], capture_output=True, text=True, timeout=30, check=True)
+          assert not donation.stderr and donation.stdout.splitlines() == ["unsat"] * 4 + ["sat"] * 2, repr(donation)
+          print("HOST_REFERENCE_ONLY_NOT_GUEST_EXECUTION", expected, fairness.stdout.splitlines(), donation.stdout.splitlines())
           PY
