@@ -78,3 +78,9 @@ jobs:
           test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
           elan run leanprover/lean4:v4.19.0 lean --version
           elan run leanprover/lean4:v4.19.0 lean verification/contracts/Refinement.lean
+          elan run leanprover/lean4:v4.19.0 lean verification/contracts/Core.lean
+          sed 's/(n + m)/(n + m + 1)/' verification/contracts/Core.lean > /tmp/CoreMutant.lean
+          if cmp -s verification/contracts/Core.lean /tmp/CoreMutant.lean; then exit 1; fi
+          if elan run leanprover/lean4:v4.19.0 lean /tmp/CoreMutant.lean > /tmp/core-mutant.log 2>&1; then exit 1; fi
+          grep -E 'error:|error ' /tmp/core-mutant.log
+          git diff --exit-code HEAD --
