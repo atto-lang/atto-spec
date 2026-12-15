@@ -51,6 +51,8 @@ Immediate Tuple or Record literals should be scalar-replaced/directly marshalled
 
 ## Parenthesis-free explicit invocation (owner direction 2026-12-14)
 
+**2026-12-15 owner amendment:** The [unparenthesized invocation contract](unparenthesized-invocation-v1.md) supersedes the direct-bare prohibition, the restriction of bare calls to intrinsic `.call`, implicit statement terminators, and same-line-only bare call operands below. Ordinary direct and nominal method calls now have a marker-free target; require an explicit statement semicolon or an explicitly grouped call boundary. The callable-specific `.apply` product contract, checked receiver resolution, signed-operand disambiguation and zero-incremental-runtime-footprint requirements are preserved. Historical narrow-profile evidence cannot certify the widened rule.
+
 The following extension is an owner-directed TARGET, not an execution claim.
 
 ```atto
@@ -64,7 +66,7 @@ add.apply args;
 return add.call 5, 4;
 ```
 
-Only explicit dotted callable intrinsics admit this new surface. Bare `add 5, 4` is invalid. The parenthesized forms remain admitted; `add.call` and `add.apply` without operands retain callable-reference semantics. Zero-formal call uses `add.call()` for the appropriate zero-arity callable; no zero-argument bare invocation. Bare apply consumes exactly one product expression, never a comma list or variadic expansion. `add.call 5, 4` has two call items; `add.call(tuple(5, 4))` has one item; `add.apply args` uses the statically checked product plan.
+The 2026-12-14 profile initially admitted only explicit dotted callable intrinsics; the 2026-12-15 amendment also targets `add 5, 4;` and ordinary nominal method calls. The parenthesized forms remain admitted; `add.call` and `add.apply` without operands retain callable-reference semantics. Zero-formal call uses `add.call()` for the appropriate zero-arity callable; no zero-argument bare invocation. Bare apply consumes exactly one product expression, never a comma list or variadic expansion. `add.call 5, 4` has two call items; `add.call(tuple(5, 4))` has one item; `add.apply args` uses the statically checked product plan.
 
 ### Deterministic comma and expression boundaries
 
@@ -150,7 +152,7 @@ Require identical canonical checked call IR for equivalent plans, preservation o
 | bare-apply | `add.apply args;` | same product plan as add.apply(args) |
 | bare-record-apply | `add.apply record_args;` | verified closed Record named projection |
 | reference-preserved | `let f = add.call;` | callable reference, no invocation |
-| direct-bare-denied | `add 5, 4;` | syntax error |
+| direct-bare | `add 5, 4;` | 9; same checked call IR (new owner target) |
 | missing-comma | `add.call 5 4;` | syntax error |
 | trailing-comma | `add.call 5,;` | syntax error |
 | bare-apply-list | `add.apply args, other;` | syntax error |
