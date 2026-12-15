@@ -76,3 +76,5 @@ jobs:
         run: cargo run --locked --offline --quiet --manifest-path tools/spec-lint/Cargo.toml -- .
       - name: Run all source-free reference models (not guest execution)
         run: node --test tests/*.test.mjs
+      - name: Verify bounded invocation terminator model (not guest execution)
+        run: node formal/unparenthesized-invocation-terminators-v1.mjs
