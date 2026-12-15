@@ -89,3 +89,9 @@ jobs:
           diff -u /tmp/marker-free-receiver-expected /tmp/marker-free-receiver-result
       - name: Verify bounded exactly-once call evaluation (not guest execution)
         run: node formal/marker-free-call-evaluation-v1.mjs
+      - name: Prove abstract named-binding slot projection and failure prefix
+        run: |
+          set -euo pipefail
+          z3 -T:30 formal/marker-free-named-binding-order-v1.smt2 > /tmp/named-binding-actual
+          printf '%s\n' unsat unsat unsat unsat sat sat sat > /tmp/named-binding-expected
+          diff -u /tmp/named-binding-expected /tmp/named-binding-actual
