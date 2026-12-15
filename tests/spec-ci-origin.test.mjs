@@ -7,8 +7,8 @@ import { spawnSync } from 'node:child_process';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-const fullName = 'ores-truffle-oreslang/attolang-language-spec.md';
-const repoId = 1444921662;
+const fullName = 'atto-lang/atto-spec';
+const repoId = 1448718746;
 const workflow = readFileSync(new URL('../.github/workflows/spec-lint.yml', import.meta.url), 'utf8');
 const lines = workflow.split(/\r?\n/);
 const opener = lines.findIndex(line => line.trim() === "python3 - <<'PY'");
@@ -28,8 +28,8 @@ function execute({ event = 'pull_request', repoName = fullName, baseName = fullN
     writeFileSync(path, validJson ? JSON.stringify(payload) : '{invalid-json');
     return spawnSync('python3', ['-'], {
       encoding: 'utf8', timeout: 10_000, input: py,
-      env: { ...process.env, GH_EVENT_PATH: path, GH_EVENT_NAME: event,
-             GH_REPOSITORY: repoName },
+      env: { PATH: process.env.PATH ?? '', GITHUB_EVENT_PATH: path,
+             GITHUB_EVENT_NAME: event, GITHUB_REPOSITORY: repoName },
     });
   } finally {
     rmSync(dir, { recursive: true, force: true });
@@ -43,7 +43,7 @@ for (const [name, input, expected] of [
   ['spoofed PR head ID is rejected', { headId: 88 }, false],
   ['spoofed base repo ID is rejected', { baseId: 88 }, false],
   ['spoofed base repo name is rejected', { baseName: 'foreign/spec' }, false],
-  ['spoofed GH_REPOSITORY is rejected', { repoName: 'foreign/spec' }, false],
+  ['spoofed GITHUB_REPOSITORY is rejected', { repoName: 'foreign/spec' }, false],
   ['absent PR head is rejected', { includeHead: false }, false],
   ['unsupported event is rejected', { event: 'workflow_dispatch' }, false],
   ['malformed event JSON is rejected', { validJson: false }, false],
