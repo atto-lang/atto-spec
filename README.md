@@ -77,6 +77,8 @@ Define normative syntax and semantics; document actor isolation, effects, owners
 
 - [Browser compiler integration profile](spec/23-browser-compiler-profile.md): dated Wasm/ESM execution evidence, tenant-worker topology and explicitly unsupported target features.
 
+- [Implicit-parallel AOT admission and progress model v1](proposals/implicit-parallel-aot-safety-v1.md): host-only admission checker, static manifest and bounded progress explorer for the [Bend-inspired implicit-parallel RFC](research/bend-inspired-implicit-parallel-v1.md); 23 mutation controls and deterministic worker-count checks, with all compiler, scheduler and device execution **NOT_EXECUTED**.
+
 - [Actor attached state and guarded activation](language/actor-attached-state-and-lifecycle-v1.md): nominal schema ownership, initialization fence and scoped state access target; no compiler certification.
 
 - [Typed actor job envelopes and acknowledgements](language/actor-job-envelope-v1.md): candidate single-worker dispatch, admission versus settlement, bounded volatile and durable ledger distinctions; not an implemented guest ABI.
