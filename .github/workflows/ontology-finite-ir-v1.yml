@@ -1,0 +1,37 @@
+name: Finite ontology IR v1 (host only)
+on:
+  pull_request:
+    paths:
+      - 'language/ontology-finite-ir-v1.md'
+      - 'verification/formal/ontology-finite-ir-v1.mjs'
+      - 'verification/ontology/ontology_finite_ir_vectors.py'
+      - '.github/workflows/ontology-finite-ir-v1.yml'
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  host-fixtures:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - name: Execute exact finite ontology data fixture corpus
+        run: |
+          set -euo pipefail
+          node verification/formal/ontology-finite-ir-v1.mjs
+          python3 verification/ontology/ontology_finite_ir_vectors.py > "$RUNNER_TEMP/ontology-vectors.tsv"
+          echo "aee5344ca2f4c155775ff6f7e8c28ecfdf4e4199cd8972d355e96a85958acd1e  $RUNNER_TEMP/ontology-vectors.tsv" | sha256sum -c -
+          node --input-type=module - "$RUNNER_TEMP/ontology-vectors.tsv" <<'JS'
+          import {readFileSync} from 'node:fs';
+          import {decode} from './verification/formal/ontology-finite-ir-v1.mjs';
+          const rows=readFileSync(process.argv[2],'utf8').trimEnd().split('\n');
+          if(rows.length!==2588)throw Error('fixture count');
+          for(const row of rows){
+            const [expected,id,hex]=row.split('\t');
+            if(decode(Buffer.from(hex,'hex').toString('latin1')).status.toUpperCase()!==expected)throw Error(id);
+          }
+          console.log('Reference byte vectors: '+rows.length);
+          JS
