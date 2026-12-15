@@ -6,6 +6,7 @@ on:
       - 'conformance/ontology-guardrails-v1.json'
       - 'verification/formal/ontology-admission-v1.py'
       - 'verification/formal/ontology-closure-v1.mjs'
+      - 'verification/formal/ontology-receipt-race-v1.mjs'
       - '.github/workflows/ontology-admission-v1.yml'
   push:
     branches: [main]
@@ -23,6 +24,8 @@ jobs:
         run: python3 verification/formal/ontology-admission-v1.py
       - name: Run finite closure oracle
         run: node verification/formal/ontology-closure-v1.mjs
+      - name: Explore guarded admission interleavings
+        run: node verification/formal/ontology-receipt-race-v1.mjs
       - name: Validate target registry
         run: |
           python3 - <<'PY'
