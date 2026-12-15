@@ -7,6 +7,9 @@ on:
       - 'formal/bounded-data-dispatch-v1.mjs'
       - 'formal/priority-donation-chain-v1.mjs'
       - 'formal/weighted-blocking-v1.mjs'
+      - 'formal/hold-cost-inventory-v1.mjs'
+      - 'formal/hold-cost-inventory-v1.smt2'
+      - 'proposals/conditional-hold-cost-inventory-v1.md'
       - 'formal/weighted-blocking-v1.smt2'
       - 'proposals/conditional-weighted-blocking-v1.md'
       - 'formal/priority-donation-chain-v1.smt2'
@@ -24,6 +27,9 @@ on:
       - 'formal/bounded-data-dispatch-v1.mjs'
       - 'formal/priority-donation-chain-v1.mjs'
       - 'formal/weighted-blocking-v1.mjs'
+      - 'formal/hold-cost-inventory-v1.mjs'
+      - 'formal/hold-cost-inventory-v1.smt2'
+      - 'proposals/conditional-hold-cost-inventory-v1.md'
       - 'formal/weighted-blocking-v1.smt2'
       - 'proposals/conditional-weighted-blocking-v1.md'
       - 'formal/priority-donation-chain-v1.smt2'
@@ -60,6 +66,7 @@ jobs:
           node formal/bounded-data-dispatch-v1.mjs
           node formal/priority-donation-chain-v1.mjs
           node formal/weighted-blocking-v1.mjs
+          node formal/hold-cost-inventory-v1.mjs
       - name: Install solver
         run: sudo apt-get update -qq && sudo apt-get install -y --no-install-recommends z3
       - name: Replay SMT obligations and verify evidence boundary
@@ -83,5 +90,7 @@ jobs:
           assert not donation.stderr and donation.stdout.splitlines() == ["unsat"] * 4 + ["sat"] * 2, repr(donation)
           weighted = subprocess.run(["z3", "-smt2", "formal/weighted-blocking-v1.smt2"], capture_output=True, text=True, timeout=30, check=True)
           assert not weighted.stderr and weighted.stdout.splitlines() == ["unsat"] * 3 + ["sat"] * 2, repr(weighted)
-          print("HOST_REFERENCE_ONLY_NOT_GUEST_EXECUTION", expected, fairness.stdout.splitlines(), donation.stdout.splitlines(), weighted.stdout.splitlines())
+          census = subprocess.run(["z3", "-smt2", "formal/hold-cost-inventory-v1.smt2"], capture_output=True, text=True, timeout=30, check=True)
+          assert not census.stderr and census.stdout.splitlines() == ["unsat"] * 4 + ["sat"] * 2, repr(census)
+          print("HOST_REFERENCE_ONLY_NOT_GUEST_EXECUTION", expected, fairness.stdout.splitlines(), donation.stdout.splitlines(), weighted.stdout.splitlines(), census.stdout.splitlines())
           PY
