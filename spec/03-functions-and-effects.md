@@ -16,6 +16,10 @@ fnc choose() -> infer { return 42; }
 
 A constructor has no return annotation, since construction is not an ordinary return-valued callable; lambdas retain separately specified contextual inference. See the [normative return-type contract](https://github.com/atto-lang/atto-spec/blob/main/language/explicit-callable-return-types-v1.md). This is an accepted target; backend execution and formatter parity remain separately gated.
 
+## Explicit fnc expression bodies and callable bindings (2026-12-14 target)
+
+The [explicit fnc callable bodies contract](../language/explicit-fnc-callable-bodies-v1.md) admits four alternatives: `static fnc f(int x): int -> x;`, `static fnc f = |int x|: int -> x;`, `static f = fnc(int x): int -> x;`, and `static fnc f = (int x): int -> x;`. The first is a named declaration; the other three are immutable callable bindings. Parenthesized parameters are admitted only after an explicit anonymous fnc token or the declaration prefix fnc name =. Bare parenthesized lambda heads remain invalid. Preserve checked ownership, effects, closure lifetimes, static initialization and existing pipe-style delimiters. Compiler and formatter parity remain NOT_EXECUTED.
+
 ## Candidate static binding type queries
 
 Explicit `infer` is already part of the target return annotation contract. The separate [static binding type query proposal](../language/return-binding-type-query-target-v1.md) describes `typeof name` and parenthesized compatibility input; it does not certify backend support or permit omitted annotations.
