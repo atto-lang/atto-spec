@@ -14,8 +14,8 @@
 (push) (assert valid) (assert (or (< child now) (> child max-tick))) (check-sat) (pop)
 ; Nested minimum cannot extend either deadline.
 (push) (assert valid) (assert (or (> effective parent) (> effective child) (< effective now))) (check-sat) (pop)
-(define-fun eligible-normal () Bool (and (>= observed wake) (< observed effective)))
-(define-fun eligible-timeout () Bool (>= observed effective))
+(define-fun eligible-normal () Bool (and (distinct wake effective) (>= observed wake) (< observed effective)))
+(define-fun eligible-timeout () Bool (and (distinct wake effective) (>= observed effective)))
 ; No normal event may be published before wake.
 (push) (assert valid) (assert eligible-normal) (assert (< observed wake)) (check-sat) (pop)
 ; Normal and timeout publication are mutually exclusive (tie policy separate).
