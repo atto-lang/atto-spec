@@ -6,6 +6,8 @@ on:
       - 'conformance/colon-only-runtime-labels-arrow-mutation-v1.json'
       - 'conformance/dual-label-binding.smt2'
       - 'conformance/dual-label-evaluation-prefix.smt2'
+      - 'conformance/dual-label-exclusive-transfer.smt2'
+      - 'conformance/dual-label-literal-permutation.smt2'
       - 'tests/colon-only-call-labels-model.test.mjs'
       - 'tests/optional-named-guest-fixtures.test.mjs'
       - 'tests/optional-named-parameters-contract.test.mjs'
@@ -18,6 +20,8 @@ on:
       - 'conformance/colon-only-runtime-labels-arrow-mutation-v1.json'
       - 'conformance/dual-label-binding.smt2'
       - 'conformance/dual-label-evaluation-prefix.smt2'
+      - 'conformance/dual-label-exclusive-transfer.smt2'
+      - 'conformance/dual-label-literal-permutation.smt2'
       - 'tests/colon-only-call-labels-model.test.mjs'
       - 'tests/optional-named-guest-fixtures.test.mjs'
       - 'tests/optional-named-parameters-contract.test.mjs'
@@ -53,3 +57,15 @@ jobs:
           actual="$(z3 -smt2 conformance/dual-label-evaluation-prefix.smt2)"
           printf '%s\n' "$actual"
           test "$actual" = "$(printf '%s\n' unsat unsat unsat unsat unsat unsat sat sat sat)"
+      - name: Verify abstract exclusive call staging and cleanup
+        run: |
+          set -euo pipefail
+          actual="$(z3 -smt2 conformance/dual-label-exclusive-transfer.smt2)"
+          printf '%s\n' "$actual"
+          test "$actual" = "$(printf '%s\n' unsat unsat unsat unsat unsat unsat unsat sat sat sat sat)"
+      - name: Verify abstract literal permutation and alias/effect controls
+        run: |
+          set -euo pipefail
+          actual="$(z3 -smt2 conformance/dual-label-literal-permutation.smt2)"
+          printf '%s\n' "$actual"
+          test "$actual" = "$(printf '%s\n' unsat unsat unsat unsat unsat sat sat sat)"
