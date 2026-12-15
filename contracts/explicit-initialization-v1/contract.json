@@ -135,6 +135,30 @@
       "expected_exit": null,
       "expected_diagnostic_category": "incomplete_initialization",
       "status": "AUTHORED_NOT_EXECUTED"
+    },
+    {
+      "id": "final-string-initialization-positive",
+      "path": "contracts/explicit-initialization-v1/fixtures/final-string-initialization-positive.atto",
+      "kind": "compile_and_execute",
+      "expected_exit": 42,
+      "expected_diagnostic_category": null,
+      "status": "AUTHORED_NOT_EXECUTED"
+    },
+    {
+      "id": "final-overload-missing-reject",
+      "path": "contracts/explicit-initialization-v1/fixtures/final-overload-missing-reject.atto",
+      "kind": "compile_reject",
+      "expected_exit": null,
+      "expected_diagnostic_category": "incomplete_initialization",
+      "status": "AUTHORED_NOT_EXECUTED"
+    },
+    {
+      "id": "final-overload-initialization-positive",
+      "path": "contracts/explicit-initialization-v1/fixtures/final-overload-initialization-positive.atto",
+      "kind": "compile_and_execute",
+      "expected_exit": 42,
+      "expected_diagnostic_category": null,
+      "status": "AUTHORED_NOT_EXECUTED"
     }
   ],
   "future_required_proofs": [
