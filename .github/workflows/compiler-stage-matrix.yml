@@ -1,0 +1,21 @@
+name: Compiler stage matrix (advisory)
+on:
+  pull_request:
+    paths:
+      - 'scripts/compiler-stage-matrix.mjs'
+      - 'tests/compiler-stage-matrix.test.mjs'
+      - 'conformance/full-aot-feature-inventory-v1.tsv'
+      - 'conformance/compiler-stage-matrix-v1.md'
+      - '.github/workflows/compiler-stage-matrix.yml'
+permissions:
+  contents: read
+jobs:
+  inventory:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - run: node --test tests/compiler-stage-matrix.test.mjs
+      - run: node scripts/compiler-stage-matrix.mjs > matrix.json
+      - run: node -e 'const m=require("./matrix.json"); console.log(m.certification,m.counts)'

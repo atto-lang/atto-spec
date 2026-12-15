@@ -1,0 +1,40 @@
+name: Scalar ABI framing and name boundary reference
+on:
+  pull_request:
+    paths:
+      - 'tests/scalar-interface-codec-v1.test.mjs'
+      - 'tests/scalar-interface-framing-v1.smt2'
+      - '.github/workflows/scalar-interface-framing-v1.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  framing:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22.16.0'
+      - name: Execute boundary census and framing obligations
+        env:
+          EXPECTED_HEAD: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
+          git log -1 --format='SOURCE_HEAD_TREE %H %T'
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends z3
+          node --test tests/scalar-interface-codec-v1.test.mjs | tee "$RUNNER_TEMP/codec.log"
+          grep -F 'SCALAR_FRAME_BOUNDARIES_PASS roundtrips=3328 prefixes=156800 suffixes=3328 headers=97920' "$RUNNER_TEMP/codec.log"
+          grep -F 'SCALAR_NAME_ALPHABET_PASS cases=16384 accepted=4022 rejected=12362' "$RUNNER_TEMP/codec.log"
+          z3 tests/scalar-interface-framing-v1.smt2 > "$RUNNER_TEMP/framing.actual"
+          printf '%s\n' unsat unsat unsat unsat sat sat > "$RUNNER_TEMP/framing.expected"
+          diff -u "$RUNNER_TEMP/framing.expected" "$RUNNER_TEMP/framing.actual"
+          cat "$RUNNER_TEMP/framing.actual"
+          git diff --exit-code HEAD --
+          git log -1 --format='EXECUTED_SOURCE_HEAD_TREE %H %T'

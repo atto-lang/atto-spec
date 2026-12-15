@@ -1,0 +1,23 @@
+name: Scoped deadline arithmetic (host-only)
+on:
+  pull_request:
+    paths:
+      - 'language/scoped-resource-timeout-v1.md'
+      - 'verification/formal/scoped-deadline-arithmetic-v1.*'
+      - '.github/workflows/scoped-deadline-arithmetic-v1.yml'
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  proof:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - run: |
+          set -euo pipefail
+          sudo apt-get update -qq && sudo apt-get install -y z3
+          z3 -T:30 verification/formal/scoped-deadline-arithmetic-v1.smt2 | diff -u verification/formal/scoped-deadline-arithmetic-v1.expected -

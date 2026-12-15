@@ -1,0 +1,72 @@
+name: Actor deployment bounded reference models (HOST_MODEL)
+
+on:
+  pull_request:
+    paths:
+      - 'models/actor-deployment-*.mjs'
+      - 'tests/actor-deployment-operation-v1.test.mjs'
+      - '.github/workflows/actor-deployment-models.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'models/actor-deployment-*.mjs'
+      - 'tests/actor-deployment-operation-v1.test.mjs'
+      - '.github/workflows/actor-deployment-models.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  deployment-models:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Reject foreign or unrecognized workflow sources before checkout
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import json, os, sys
+          event_path = os.environ["GITHUB_EVENT_PATH"]
+          name = os.environ["GITHUB_EVENT_NAME"]
+          repo = os.environ["GITHUB_REPOSITORY"]
+          if not event_path or not name or not repo:
+              sys.exit("MISSING_RUNNER_EVENT_CONTEXT")
+          with open(event_path, encoding="utf-8") as f:
+              event = json.load(f)
+          base = event.get("repository") or {}
+          if repo != "atto-lang/atto-spec":
+              sys.exit("UNTRUSTED_REPOSITORY_NAME")
+          if base.get("full_name") != repo or base.get("id") != 1448718746:
+              sys.exit("UNTRUSTED_REPOSITORY_IDENTITY")
+          if name == "pull_request":
+              head = ((event.get("pull_request") or {}).get("head") or {}).get("repo") or {}
+              if head.get("full_name") != repo or head.get("id") != 1448718746:
+                  sys.exit("FOREIGN_PULL_REQUEST_HEAD_DENIED")
+          elif name != "push":
+              sys.exit("UNSUPPORTED_EVENT")
+          print("SOURCE_OWNER_ONLY=true")
+          PY
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - name: Record exact checkout identity (not an execution receipt)
+        env:
+          EXPECTED_HEAD: ${{ github.event.pull_request.head.sha || github.sha }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          echo "SOURCE_HEAD=$(git rev-parse HEAD)"
+          echo "SOURCE_TREE=$(git rev-parse 'HEAD^{tree}')"
+          echo "RUN_ID=${GITHUB_RUN_ID}"
+          echo "RUN_ATTEMPT=${GITHUB_RUN_ATTEMPT}"
+          test "$(git rev-parse HEAD)" = "${EXPECTED_HEAD}"
+          python3 tools/spec-lint/verify_raw_checkout.py --self-test
+          python3 tools/spec-lint/verify_raw_checkout.py .
+          echo "SOURCE_FREE_SPEC_MODEL_ONLY=true"
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: '22'
+      - name: Run deployment reference models (not guest execution)
+        run: node --test tests/actor-deployment-operation-v1.test.mjs

@@ -34,7 +34,7 @@ These signatures are **conceptual**, not an assertion that AttoLang currently su
 // Construct an unstarted graph plan; only start attempts publication.
 val graph_result = Actor.pipe(
   Reader("/tmp/source"),
-  Transformer(batch_size=256),
+  Transformer(batch_size: 256),
   Writer("/tmp/destination")
 ).start()
 // Check/propagate graph_result before using the graph.
@@ -84,3 +84,22 @@ A portable `.atto` suite MUST cover:
 4. Real source compilation **and execution** from the same fixture on JVM/GraalVM, LLVM AOT, Wasm, Forge and .NET Native AOT with exact compiler/source SHA, runtime evidence and verified failure classes.
 
 The host-only Wasm `actor-pipe-factory-plan.mjs` checks typed *metadata* and reuses the existing `ActorPipelineSelector`; it cannot spawn, wire, supervise, or prove source-language factory execution. The same is true of the source-free nested plan test in [chapter 15](15-nested-actor-pipelines.md). This feature remains **NOT_VERIFIED on all five backends** until real `.atto` programs execute. See [chapter 11](11-conformance.md).
+
+## Unratified infix and graph-drop amendments (S-54/S-55)
+
+**PROPOSED, NOT ADOPTED.** An earlier draft proposed interpreting the infix
+`spawn A() pipe spawn B()` as a single staged-descriptor grammar production,
+rejecting parenthesized spawned-ref operands. Another draft instead evaluates
+individual spawn operands first. S-54 remains unresolved: neither alternate
+may replace the deferred, move-only `Actor.pipe(...).start()` builder of
+chapters 14–15 without a separately reviewed amendment and shared compiler
+fixtures. A backend that cannot distinguish the two readings MUST reject
+ambiguous forms rather than silently pick immediate or deferred publication.
+
+**PROPOSED, NOT ADOPTED.** S-55 asks whether dropping an admitted
+`ActorGraph` requests bounded graceful stop and waits for physical
+completion under structured ownership. Until that lifetime/await protocol
+has been verified for every backend, no documentation may imply that dropping
+a graph automatically stops its actors or detaches them safely. Require an
+explicit owner and stop/completion path; add negative tests for discarded
+admission results and move-only builders.

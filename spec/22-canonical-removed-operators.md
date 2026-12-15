@@ -1,6 +1,6 @@
-# Canonical operator fixture reconciliation (source-only)
+# 22 — Canonical operator fixture reconciliation (source-only)
 
-Status: TARGET / NOT EXECUTED by guest compilers. This supersedes the November 5 blanket token-removal proposal. The current [bitwise and stream operator contract](../language/bitwise-and-stream-operators-v1.md) and [return sequence contract](../language/return-shorthand-and-sequences-v1.md) govern.
+**Status: TARGET / NOT EXECUTED by guest compilers.** This supersedes the November 5 blanket token-removal proposal. The current [bitwise and stream operator contract](../language/bitwise-and-stream-operators-v1.md) and [return sequence contract](../language/return-shorthand-and-sequences-v1.md) govern.
 
 - A single infix caret (e.g. `42 ^ 7`) is invalid. Statement-leading `^ expression;` and the contextual literal `return ^ (steps..., tail)` are distinct legal target forms.
 - Integer `^^` is bitwise XOR, not a removed token. Boolean `^^` is a typed rejection; use `Xor(bool,bool)`. No implicit coercion.

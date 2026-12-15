@@ -58,3 +58,55 @@ const result = (function runContractOracle() {
   return {schedules,assertions,payloadAssertions:cases.length*2,scope:"sequential host oracle only"};
 })();
 console.log(JSON.stringify(result));
+
+// Bounded descriptor ownership, FAIR and physical ACK model; not a compiler proof.
+function dynamicDescriptorOracle(mode){
+ // Bounded model: two independent invocations, two versions, two always-ready cases.
+ // phases: 0 fresh, 1 pending, 2 committed, 3 logical terminal, 4 physically retired.
+ // refs include one current-cache owner; debt counts each nonretired admission.
+ const initial=[0,[0,0],[1,0],0,[[0,-1,-1],[0,-1,-1]]];
+ const q=[initial],seen=new Set([JSON.stringify(initial)]),paths=new Map([[JSON.stringify(initial),[]]]);
+ let transitions=0,violations=0,witness=null;
+ for(let k=0;k<q.length;k++){
+  const [v,credit,refs,debt,inv]=q[k],moves=[],key=JSON.stringify(q[k]);
+  const add=(s,op)=>moves.push([s,op]);
+  if(v===0){const r=refs.slice();r[0]--;r[1]++;add([1,credit,r,debt,inv],"mutate");}
+  // Version exhaustion is rejection without changes.
+  if(v===1)add(q[k],"reject-exhausted-version");
+  for(let i=0;i<2;i++){
+   const [phase,g,w]=inv[i];
+   const change=(p,ng,nw,cc,rr,dd,op)=>{const a=inv.map(x=>x.slice());a[i]=[p,ng,nw];add([v,cc,rr,dd,a],`${i}:${op}`);};
+   if(phase===0){
+    if(debt<2){const r=refs.slice();r[v]++;change(1,v,-1,credit,r,debt+1,"admit");}
+    add(q[k],`${i}:failed-admission`);
+   }
+   if(phase===1){
+    const c=credit.slice(),winner=c[g];c[mode==="global_credit"?v:g]=1-winner;
+    change(2,g,winner,c,refs,debt,"commit");
+    const r=refs.slice();if(mode==="early_release")r[g]--;
+    change(3,g,-1,credit,r,debt-(mode==="early_release"?1:0),"cancel");
+   }
+   if(phase===2){
+    const r=refs.slice();if(mode==="early_release")r[g]--;
+    change(3,g,w,credit,r,debt-(mode==="early_release"?1:0),"settle");
+   }
+   if(phase===3){const r=refs.slice();r[g]--;change(4,g,w,credit,r,debt-1,"physical-ack");}
+   if(phase===4||phase===3)add(q[k],`${i}:stale-commit`);
+   if(phase===4)add(q[k],`${i}:duplicate-ack`);
+  }
+  for(const [s,op] of moves){
+   transitions++;const [nv,nc,nr,nd,ni]=s,expected=[Number(nv===0),Number(nv===1)];let live=0;
+   for(const [phase,g] of ni)if(phase>=1&&phase<=3){expected[g]++;live++;}
+   let bad=nd!==live||nr.some((x,i)=>x!==expected[i]);
+   if(op.endsWith(":commit")&&!op.endsWith(":stale-commit")){
+    const i=Number(op[0]),g=inv[i][1];bad ||= ni[i][2]!==credit[g]||nc[g]!==1-credit[g]||nc[1-g]!==credit[1-g];
+   }else bad ||= nc.some((x,i)=>x!==credit[i]);
+   if(bad){violations++;witness??=[...paths.get(key),op];continue;}
+   const nk=JSON.stringify(s);if(!seen.has(nk)){seen.add(nk);q.push(s);paths.set(nk,[...paths.get(key),op]);}
+  }
+ }
+ return {states:seen.size,transitions,violations,witness};
+}
+const dynamicResults = ['correct','global_credit','early_release'].map(dynamicDescriptorOracle);
+if (JSON.stringify(dynamicResults) !== "[{\"states\":245,\"transitions\":1141,\"violations\":0,\"witness\":null},{\"states\":245,\"transitions\":1141,\"violations\":26,\"witness\":[\"0:admit\",\"mutate\",\"0:commit\"]},{\"states\":37,\"transitions\":153,\"violations\":58,\"witness\":[\"0:admit\",\"0:cancel\"]}]") throw Error('dynamic descriptor oracle mismatch');
+console.log(JSON.stringify({dynamicDescriptorOracle:dynamicResults}));

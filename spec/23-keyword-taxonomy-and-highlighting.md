@@ -21,7 +21,7 @@ For example, in the **TARGET** form `declare actor Worker implements Runnable;`,
 | **Action verbs** | Introduce declarations or actions | `define`, `spawn`, `return`, `await`, `throw`, `raise`, `panic`; TARGET `declare`; ownership operations `borrow`, `take`, `copy`, `share` | Ownership spellings are a design/grammar family, **not** asserted standalone Java lexer keywords |
 | **Relational verbs** | Connect types or expressions | `implements`, `extends`, `conforms`, `is` | Semantics differ: implementation/inheritance clauses versus identity/type tests |
 | **Adjectives / qualifiers** | Constrain a declaration, binding, or access | `pub`, `private`, `static`, `const`, `mut`, `abstract`; TARGET/contextual `final`, `sealed` | `final` and `sealed` are not reserved by the documented Java lexer; validity depends on grammar context |
-| **Adverbs / execution qualifiers** | Specify execution or access mode | `async`, `suspends`, `rt`, `nb`; compound `critical-read`, `critical-write`, `nb-select` | `critical-read`/`critical-write` are context-handled by the parser; `nb-select` is a lexer-recognized compound |
+| **Adverbs / execution qualifiers** | Specify execution or access mode | `async`, `suspends`, `rt`, `nb`; compound `critical-read`, `critical-write`; retired spelling `nb-select` | `critical-read`/`critical-write` are context-handled by the parser; `nb-select` was lexer-recognized historically; recognition now serves a migration diagnostic only |
 | **Connectives / prepositions** | Introduce clauses and relations | `as`, `from`, `of`, `over`, `then` | Different grammar productions; `as` can occur in more than one role |
 | **Control / structural words** | Form branching and syntactic boundaries | `if`, `ifnot`, `unless`, `else`, `elif`, `fi`, `match`, `switch`, `select`, `do`, `done`, `end`, `while` | These are structural tokens, not uniform nouns or verbs |
 | **Comparatives / logical relations** | Compare or join expressions | `eq`, `neq`, `is`, `matches` | `\|>` is a pipeline **operator**, not a keyword; current `,` and `\|` in conditions are operators, not reserved words `and` and `or` |
@@ -92,13 +92,13 @@ These scopes are a design vocabulary; no theme is required to adopt a particular
 
 ## Canonical keyword registry (staged contract)
 
-The [versioned catalog](../contracts/keyword-taxonomy-v1/catalog.json) now stores a **documentation-derived snapshot** of the historical 93 documented Java reserved words plus two explicitly staged target additions (`ifnot`, `unless`) in chapter 16, all 12 words chapter 16 explicitly names as non-reserved, four recognized compounds, 10 additional *candidate/contextual* spellings, and special-case/non-keyword examples. Its status is `DRAFT_TOOLING_METADATA_NOT_COMPILER_VERIFIED`.
+The [versioned catalog](../contracts/keyword-taxonomy-v1/catalog.json) now stores a **documentation-derived snapshot** of the historical 93 documented Java reserved words plus two explicitly staged target additions (`ifnot`, `unless`) in chapter 16, all 12 words chapter 16 explicitly names as non-reserved, three contextual compounds and one historically recognized retired compound, 10 additional *candidate/contextual* spellings, and special-case/non-keyword examples. Its status is `DRAFT_TOOLING_METADATA_NOT_COMPILER_VERIFIED`.
 
 The catalog's `reserved_groups` provide grouped metadata (`id`, `linguistic_role`, `semantic_role`, `highlight_scope`, `lsp_fallback`, `lexical_status`, and `words`). A group is a compact representation of per-word classification, **not** evidence of a compiler AST node or proof that every occurrence of a member has the same syntactic role. Context-sensitive spellings remain separately recorded. The catalog distinguishes:
 
 - `documented_java_reserved`: words in the chapter 16 historical inventory, **not** words newly verified against a current lexer.
 - `documented_java_not_reserved`: words chapter 16 specifically says are not reserved; parser admission must be determined contextually.
-- `documented_lexer_compound`: `nb-select` as singled out in chapter 16.
+- `documented_lexer_compound`: historical tokenization of `nb-select`; admission is `retired_select_migration_diagnostic_only` under the December 14 amendment. Lexical highlighting may recognize it for diagnostics, but must not advertise it as supported syntax.
 - `documented_parser_contextual_compound`: `critical-read`, `critical-write`, and `transform-pipe`, which must never turn ordinary subtraction into hyphenated identifiers.
 - `not_listed_in_documented_java_reserved_inventory`: target/contextual candidates such as `declare`, `sealed`, and `singleton` whose presence in the catalog **does not** assert recognition.
 
@@ -138,7 +138,7 @@ The following are **tooling acceptance criteria**, not claims of currently passi
 
 1. Parse/context highlighting must distinguish `actor` (entity keyword), `implements` (relation), and the declared names (symbols) in an admitted actor declaration. The example using `declare` is TARGET; test admitted `define actor` forms separately.
 2. Track contextual words independently from reserved words: `singleton`, `enum`, `supervisor`, `final`, `sealed`, `pipe` and parser-handled compounds must not be indiscriminately highlighted in non-keyword contexts.
-3. Recognize only enumerated ASCII hyphen compounds; `a-b` remains subtraction, and Unicode dashes are not substitutes. Test `nb-select` separately from `critical-read`/`critical-write` because their documented lexer/parser handling differs.
+3. Recognize only enumerated ASCII hyphen compounds; `a-b` remains subtraction, and Unicode dashes are not substitutes. Test `nb-select` separately from `critical-read`/`critical-write` because their historical lexer/parser handling differs; retired recognition is not admission.
 4. Do not highlight keyword-like text inside comments, ordinary strings, raw template text or quoted Symbols. Highlight interpolation based on a parsed interpolation grammar, not a blanket regex.
 5. Preserve callable-name contexts where reserved spellings are legal (`worker.stop()` and `stop()`) rather than assuming every such spelling is an entity keyword; see chapter 16.
 6. Keep ownership/effect distinctions clear: `rt` is documented; `borrow`/`take`/`copy`/`share` require grammar-context evidence; `suspends` is not interchangeable with `suspend`.

@@ -6,7 +6,7 @@
 
 A callable's checked may-suspend effect (susp, suspends, ⧖, ∂) is distinct from the actual scheduler outcome at a site. A ready await, buffered channel read or uncontended admission need not suspend at all. A Future-producing operation is not itself an await. A compiler must keep potential sites in effect/ownership analysis even when a particular execution takes the fast path.
 
-A logical wait releases the guest-executing carrier; a cooperative yield requeues runnable work; a debugger pause has its own authorization and safe-point policy. An idle carrier PARK in the scheduler keeper is a separate carrier event, never a guest wait. Do not infer a new execution state, lock acquisition permission, or source effect exemption from a telemetry reason.
+A logical wait releases the guest-executing carrier; a cooperative yield requeues runnable work; a debugger pause has its own authorization and safe-point policy. An idle carrier PARK in the scheduler keeper is a separate carrier event, never a guest wait. Do not infer a new execution state, lock acquisition permission, or source effect exemption from a telemetry reason. See [cooperative deadlock detection](cooperative-deadlock-detection-v1.md) for mandatory dependency admission and cycle failure.
 
 ## Stable semantic reason identifiers (v1 proposal)
 

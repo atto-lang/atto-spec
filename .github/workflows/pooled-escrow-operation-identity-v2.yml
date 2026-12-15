@@ -1,0 +1,33 @@
+name: Pooled escrow operation identity v2
+on:
+  pull_request:
+    paths:
+      - 'formal/check-pooled-escrow-operation-identity-v2.mjs'
+      - 'formal/check-pooled-escrow-incarnation-v2.mjs'
+      - 'formal/pooled-escrow-operation-identity-v2.md'
+      - '.github/workflows/pooled-escrow-operation-identity-v2.yml'
+permissions:
+  contents: read
+jobs:
+  model:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - name: Verify exact head and execute model
+        env:
+          EXPECTED: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$EXPECTED"
+          git log -1 --format='%H %T'
+          node formal/check-pooled-escrow-operation-identity-v2.mjs | tee /tmp/escrow.json
+          node -e 'const r=require("/tmp/escrow.json"); if(r.states!==400||r.actions!==52||r.checked!==20800||r.accepted!==1404||r.staleEpoch!==864||r.staleOp!==288||r.full!==36||r.repeated!==48||Object.keys(r.kills).length!==6||Object.values(r.kills).some(x=>x<=0)) process.exit(1)'
+      - name: Check restart and pinned backing
+        run: |
+          set -euo pipefail
+          node formal/check-pooled-escrow-incarnation-v2.mjs | tee /tmp/incarnation.json
+          node -e 'const r=require("/tmp/incarnation.json"); if(r.states!==2800||r.actions!==128||r.checks!==358400||r.accepted!==8344||r.oldPinRelease!==192||r.quarantinedRestart!==96||r.staleStops!==3232||Object.keys(r.kills).length!==7||Object.values(r.kills).some(x=>x<=0)) process.exit(1)'

@@ -33,6 +33,11 @@ Borrow checking is not optional for a native backend. Aliased writes, use-after-
 
 Compact operands (`copy!value`, `borrow!mut value`) normalize to one ASCII space after the bang. The historical `mut borrow! value` is a migration alias for `borrow! mut value`. Prefix precedence is unary with postfix member/index expressions binding tighter; evaluate each operand once. Duplicate `mut` qualifiers reject. The [checked-handle call-loan profile](../language/checked-handle-call-loans-v1.md) defines all-path retirement, explicit lexical `block` scopes and versioned borrow-default call proof boundaries.
 
+
+## Implicit read-only local object binding (target)
+
+The [versioned implicit local loan profile](../language/implicit-local-borrow-v1.md) distinguishes intrinsic scalar copy from fixed readonly class binding, which creates a checked non-owning loan. It is a separate migration from implicit argument borrowing; legacy local moves are not evidence of the new profile. Explicit ownership operations remain authoritative.
+
 ## Implicit argument borrowing (target)
 
 The [versioned borrow-default profile](../language/implicit-argument-borrow-v1.md) makes ordinary nonprimitive object formals temporary loans. `inspect(foo)` and `inspect(borrow! foo)` have identical read-loan facts for a proven read-only parameter. `update(mut foo)` requires writable owner authority, a nonconflicting exclusive loan and a sealed callee write effect. Frozen data, sealed foreign actor state and ambiguous provenance never gain write rights. Borrow checks include subsequent arguments, exceptional edges, cleanup and all-path returned-loan provenance. Primitive scalars retain value passing. Explicit consuming `take! T` formals and explicit `take! owner` arguments are separate; `copy!!`, `share!` and `rebind` retain their own contracts. Legacy owned-formal behavior requires an explicit migration profile; do not silently switch it. No general compiler or ABI certification is implied.
@@ -195,9 +200,13 @@ The [lifetime design](27-inferred-lifetimes.md) describes named `lt! a` binders 
 
 A `Task<T>` result has an owner and exactly-once completion/drop semantics. Move-only arguments move into the Task at launch; merely capturing a pointer to a caller stack slot is forbidden.
 
+`await task` **consumes** the Task handle, as `rt take` does: a second `await`, or any later use of the same handle, is a compile-time use-after-move error. `Task<T>` is never Copy. A `Future<T>` whose `T` is not Copy also yields its value by move to exactly one awaiter. Observing a settled value from several places requires an explicit `rt share` to a shared/frozen `T` (or a Future type whose contract says it broadcasts), never an implicit duplicate of an owned value.
+
 ## Memory regions
 
 The **target topology** is a persistent allocation arena per actor, with separate scratch/task scopes and explicit frozen/read-only regions. Actor retirement drops its owned data once, after live continuation and native I/O loans retire. Shared actors do not implicitly share writable actor arenas.
+
+Collection buffers are placed by the same topology; where a buffer lives (frame, inline owner, actor arena, turn scratch) is decided by the bound and nonescape rules in [collection storage, capacity and allocation contracts v1](../language/collection-storage-contract-v1.md), not by the collection being variable size.
 
 - **Java/GraalVM:** minimize managed allocation and GC pressure through off-heap/arena placement where safe, but Java/Truffle wrappers and runtime objects can remain GC-managed. `near-zero GC` is an optimization objective, not a universal zero-GC guarantee.
 - **LLVM/native:** use ownership/region destruction to target **zero tracing GC** on admitted paths; prove actual behavior with allocator and runtime tests.

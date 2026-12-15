@@ -15,6 +15,8 @@ The adopted platform names are **Atto Theater** (OTP-style application platform)
 - [Atto Theater v1 — canonical naming, layering, safety boundaries and conformance plan](architecture/atto-theater-v1.md)
 - [Event-sourced actors v1 — append-only domain events, deterministic replay, commit/ACK semantics and conformance targets](architecture/event-sourced-actors-v1.md): **draft proposal**; explicitly distinct from durable snapshots/changefeeds and not a claim of implementation or backend support.
 
+- [First-class actor hot upgrades and deployment API v1](architecture/actor-deployment-api-v1.md): draft management interface, per-actor provenance, transactional upgrades, canary and rollback semantics; bounded operation model, no guest certification.
+
 ## AttoLang 1.0 release acceptance
 
 - [AttoIndex semantic indexing and local SQLite MCP](architecture/atto-index-release-v1.md): mandatory release gate for every Tier 1 compiler; implementation and executable evidence independently gated.
@@ -35,6 +37,10 @@ Define normative syntax and semantics; document actor isolation, effects, owners
 - [28 — Explicit initialization and no implicit default values](spec/28-explicit-initialization-no-implicit-defaults.md)
 
 ## Language contracts
+
+- [Stateful select arm policies and event combinations v1](language/select-arm-policies-v1.md): owner-directed TARGET for contextual ready/once/case/when, bounded rolling rate limits and atomic all/any/quorum; bounded host oracle only, guest/compiler parity NOT_EXECUTED.
+
+- [First-class schemas, contracts, generation and declarative migration v1](language/schema-contracts-migrations-v1.md): owner-directed design target; `define schema`, `implements`, `extends`, `conforms`, TypeSpec/JSON Schema interoperability, `atto gen`, `atto migrate`; [38 target cases](conformance/schema-contracts-migrations-v1.json), NOT_EXECUTED.
 
 - [Confidential computing v1](language/confidential-computing-v1.md): host-side TEE attestation and key-release target, independent of secure per-TenantVM shared-process isolation; hardware support **NOT VERIFIED**.
 
@@ -173,6 +179,8 @@ Define normative syntax and semantics; document actor isolation, effects, owners
 
 - [Primitive, aggregate and object storage v1 — Java/LLVM](language/primitive-object-storage-java-llvm-v1.md): **draft target** for inline scalars, nominal Struct/structural Record, identity classes, actor-private heap handles and verified implicit borrowing. [30 target cases](conformance/primitive-object-storage-java-llvm-v1.json) are **NOT_EXECUTED** on Java and LLVM.
 
+- [Collection storage, capacity and allocation contracts v1](language/collection-storage-contract-v1.md): **owner-directed design target** for value-descriptor collections, inline `Array<T,N>`/`FixedVector<T,N>`, bounded `SmallVector<T,N>`, checked geometric growth on `GrowableVector<T>`, and the frame/enclosing-value/allocator placement rule; fully monomorphized AOT lowering, no blocking acquire in a turn, and deadlock/race/starvation obligations are explicit. [30 target cases](conformance/collection-storage-contract-v1.json) are **NOT_EXECUTED** on every backend.
+
 - [Control-loop and actor unmanaged memory v1](language/control-and-actor-unmanaged-memory-v1.md): **draft target** for separate control/actor Ref32 memory domains, versioned offset-vs-slot ABIs, unmanaged JVM/.NET guest payloads and measured zero-managed-allocation hot paths; no backend certification.
 
 - [Hybrid actor memory v1 — 32/64/128-bit extensibility](language/hybrid-actor-memory-v1.md): **draft target** preserving the Ref32 offset8+1 layout while permitting explicitly versioned extended heaps, native pointers, SIMD and capability profiles; guest parity unverified.
@@ -228,6 +236,8 @@ Define normative syntax and semantics; document actor isolation, effects, owners
 - [Implicit argument borrowing v1](language/implicit-argument-borrow-v1.md): target non-owning default for nonprimitive call arguments, checked mutable loans, explicit ambiguous cases and breaking ownership migration (not yet compiler-certified).
 
 - [Struct field equals initializer v1](language/struct-field-equals-v1.md): restricted `StructName(field=value)` with checked name resolution, ordinary-call rejection, and source-order safety (TARGET / NOT EXECUTED).
+- [Struct construction and attached behavior v2](language/struct-construction-v2.md): proposed fixed-arity exact-type struct overloads, contextual `make`, static factories and delegation; [38 target sources](conformance/struct-construction-v2.json) and a bounded [host-only model](tests/struct-construction-v2.test.mjs). Guest/compiler/native AOT execution remains NOT_EXECUTED.
+
 - [Out-of-line receivers, constructors and protected class state v1](language/out-of-line-receivers-constructors-and-state-v1.md): TARGET declaration/linkage semantics for class and struct receiver methods, typed constructors, and guarded per-instance class state. Accompanying source-only cases are **not compiler/guest execution evidence**.
 
 - [Class-field visibility v1](language/class-field-visibility-v1.md): canonical `pub[pkg]`, explicit and implicit `private`, and immutable-by-default class fields; cross-package linker tests and multi-backend guest validation remain pending.
@@ -242,9 +252,74 @@ Define normative syntax and semantics; document actor isolation, effects, owners
 
 - [Failure capabilities v1](language/failure-capability-interfaces-v1.md): proposed `Throwable`, `Raisable`, and `Panicable` nominal contracts for `throw` / `raise` / `panic`; no executable-backend parity claim.
 
+## Chapter index
+
+Numeric chapter prefixes are historical and may be shared by multiple documents; the full path identifies each document. This index does not change normative precedence or renumber references.
+
+Chapter IDs with a letter suffix identify existing companion chapters within the same numbered group. Stable file paths and original heading anchors are retained for cross-repository references.
+
+| Chapter | Document |
+| --- | --- |
+| 00 | [scope and status](spec/00-scope-and-status.md) |
+| 01 | [source and syntax](spec/01-source-and-syntax.md) |
+| 02 | [types and patterns](spec/02-types-and-patterns.md) |
+| 03 | [functions and effects](spec/03-functions-and-effects.md) |
+| 04 | [ownership and memory](spec/04-ownership-and-memory.md) |
+| 05 | [actors and state](spec/05-actors-and-state.md) |
+| 06 | [async and scheduling](spec/06-async-and-scheduling.md) |
+| 07 | [errors and failure](spec/07-errors-and-failure.md) |
+| 08 | [isolation and permissions](spec/08-isolation-and-permissions.md) |
+| 09 | [modules and aot](spec/09-modules-and-aot.md) |
+| 10 | [dop and realtime](spec/10-dop-and-realtime.md) |
+| 11 | [conformance](spec/11-conformance.md) |
+| 12 | [open questions](spec/12-open-questions.md) |
+| 13 | [supervisor hierarchies](spec/13-supervisor-hierarchies.md) |
+| 14 | [actor pipeline factories](spec/14-actor-pipeline-factories.md) |
+| 15 | [nested actor pipelines](spec/15-nested-actor-pipelines.md) |
+| 16 | [lexical and grammar reference](spec/16-lexical-and-grammar-reference.md) |
+| 17 | [primitives and core types](spec/17-primitives-and-core-types.md) |
+| 18 | [runtime guarantees](spec/18-runtime-guarantees.md) |
+| 19 | [observed status 2026 11 03](spec/19-observed-status-2026-11-03.md) |
+| 20 | [virtual actors directory inspection](spec/20-virtual-actors-directory-inspection.md) |
+| 21 | [semantic floor and parity](spec/21-semantic-floor-and-parity.md) |
+| 22 | [canonical removed operators](spec/22-canonical-removed-operators.md) |
+| 22a | [concurrency and shared ownership](spec/22-concurrency-and-shared-ownership.md) |
+| 22b | [persistent actors and storage](spec/22-persistent-actors-and-storage.md) |
+| 23 | [browser compiler profile](spec/23-browser-compiler-profile.md) |
+| 23a | [effects and lifetimes](spec/23-effects-and-lifetimes.md) |
+| 23b | [functors and nested adts](spec/23-functors-and-nested-adts.md) |
+| 23c | [keyword taxonomy and highlighting](spec/23-keyword-taxonomy-and-highlighting.md) |
+| 23d | [pull push and lazy collections](spec/23-pull-push-and-lazy-collections.md) |
+| 23e | [range iteration and value blocks](spec/23-range-iteration-and-value-blocks.md) |
+| 24 | [aot zero gc controlled dynamism](spec/24-aot-zero-gc-controlled-dynamism.md) |
+| 25 | [receive invocation stacks](spec/25-receive-invocation-stacks.md) |
+| 26 | [bytes and async tcp](spec/26-bytes-and-async-tcp.md) |
+| 27 | [actor heaps stacks and hot upgrade](spec/27-actor-heaps-stacks-and-hot-upgrade.md) |
+| 27a | [aot overloads nested and binary patterns](spec/27-aot-overloads-nested-and-binary-patterns.md) |
+| 27b | [atomics and receive only serialization](spec/27-atomics-and-receive-only-serialization.md) |
+| 27c | [channel immediate probes](spec/27-channel-immediate-probes.md) |
+| 27d | [collection layout named generics](spec/27-collection-layout-named-generics.md) |
+| 27e | [conditional expression modes](spec/27-conditional-expression-modes.md) |
+| 27f | [implicit const and const mut](spec/27-implicit-const-and-const-mut.md) |
+| 27g | [inferred lifetimes](spec/27-inferred-lifetimes.md) |
+| 27h | [inverted structs classes aot jit](spec/27-inverted-structs-classes-aot-jit.md) |
+| 27i | [loops and iteration](spec/27-loops-and-iteration.md) |
+| 27j | [optional and named arguments](spec/27-optional-and-named-arguments.md) |
+| 27k | [root object actor lifecycle](spec/27-root-object-actor-lifecycle.md) |
+| 27l | [telemetry source identity and tracing](spec/27-telemetry-source-identity-and-tracing.md) |
+| 27m | [typed enum pattern aliases](spec/27-typed-enum-pattern-aliases.md) |
+| 27n | [value conditionals and do if](spec/27-value-conditionals-and-do-if.md) |
+| 28 | [explicit initialization no implicit defaults](spec/28-explicit-initialization-no-implicit-defaults.md) |
+| 28a | [fatal fault containment evidence](spec/28-fatal-fault-containment-evidence.md) |
+| 29 | [dual-form guard and flow narrowing](spec/29-guard.md) |
+
 ## Validation
 
 Validation should rely on checked-in tests and exact-commit CI results. When reporting parity, distinguish **passed**, **failed**, **unsupported**, and **not executed**. Avoid inferring guest-runtime support from host-only tests.
+
+## Semantic hardening audit (2026-11-04)
+
+The [2026-11-04 semantic hardening audit](docs/audit/2026-11-04-spec-hardening.md) distinguishes adopted rules from proposals and documents outstanding compiler parity checks.
 
 ## Status and development
 

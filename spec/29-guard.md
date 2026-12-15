@@ -1,9 +1,11 @@
-# 15 — Dual-form `guard` and flow narrowing
+# 29 — Dual-form `guard` and flow narrowing
 
-**Status: TARGET contract.** The scalar boolean subset is being introduced in
+**Status: TARGET contract / NOT VERIFIED.** The scalar boolean subset is being introduced in
 Java and LLVM frontends independently. Optional payload narrowing is **not**
 certified on any backend by this chapter; it requires type/ownership proof
 before executable admission.
+
+This chapter restores the target contract from [merged PR #200](https://github.com/atto-lang/atto-spec/pull/200), at commit `f5a8e5bb9350a9086002caa666bdc7234b3d9526`. The chapter number changes to avoid existing Chapter 15 and Chapter 20 collisions. Current [source and syntax](01-source-and-syntax.md) and subsequent reviewed amendments retain precedence; no feature ratification or fresh compiler evidence is implied.
 
 ## Motivation and syntax
 

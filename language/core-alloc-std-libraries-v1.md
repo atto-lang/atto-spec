@@ -140,9 +140,31 @@ checked and trap on overflow; the helpers below report overflow as values.
 * `std/path`: `separator_code()`, `list_separator_code()`,
   `is_separator_code(c)`, `is_windows()`, `join(parent, child): string`.
 
-Backends may implement a unit in different source (each `atto-source.*`
-repository owns its own `.atto` files, written in the subset that backend
-lowers), but public names, types and results are the parity boundary.
+### Shared source and target variants
+
+Portable implementations of built-in units can be maintained once in
+[`atto-common-source/stdlib`](https://github.com/atto-lang/atto-common-source/tree/main/stdlib).
+Each `atto-source.*` repository owns its shipped source selection and may
+adopt shared units independently. Pin the selected upstream commit and
+source hashes, and include the selected source in the compiler's offline
+build. The compiler's normal library registry assigns the unit identity
+and selects the target profile. The source distribution layout has no
+effect on import spelling or resolution.
+
+An implementation may combine shared Atto definitions with backend-local
+definitions or bind them to compiler primitives and runtime adapters.
+Where a profile needs a different implementation, select it explicitly and
+record the reason. For every admitted profile, public signatures and
+observable behavior follow the same contract, including ownership,
+effects, error behavior and documented platform distinctions. Keep
+freestanding `core`, explicit allocator admission for `alloc`, and hosted
+capability admission for `std` at the compiler boundary.
+
+Conformance receipts identify the compiler revision, target profile and
+effective library sources. Record the upstream library revision and hash
+for shared sources, and identify any backend-specific inputs. Source
+identity and byte checks establish provenance. Compiler and guest runs
+establish executable conformance.
 
 ## 6. Conformance
 

@@ -1,0 +1,44 @@
+name: Dynamic select debt induction (abstract)
+on:
+  pull_request:
+    paths:
+      - 'tests/dynamic-select-debt-induction-v1.smt2'
+      - 'tests/select-invocation-identity-v1.smt2'
+      - 'tests/select-invocation-reuse-v1.smt2'
+      - 'tests/select-invocation-multislot-v1.smt2'
+      - '.github/workflows/dynamic-select-debt-induction-v1.yml'
+permissions:
+  contents: read
+jobs:
+  induction:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - name: Execute exact proof
+        env:
+          EXPECTED: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$EXPECTED"
+          test "$(git hash-object tests/dynamic-select-debt-induction-v1.smt2)" = 80baed15c6976f6878fc1babdd2fd6c54ba0d88d
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends z3
+          z3 -smt2 tests/dynamic-select-debt-induction-v1.smt2 | tee "$RUNNER_TEMP/actual.txt"
+          printf '%s\n' unsat unsat unsat unsat unsat unsat unsat unsat sat sat sat > "$RUNNER_TEMP/expected.txt"
+          diff -u "$RUNNER_TEMP/expected.txt" "$RUNNER_TEMP/actual.txt"
+          test "$(git hash-object tests/select-invocation-identity-v1.smt2)" = 4dccb2f97b1b4802fe56b42e980c9f05deec3e83
+          z3 -smt2 tests/select-invocation-identity-v1.smt2 | tee "$RUNNER_TEMP/identity-actual.txt"
+          printf '%s\n' unsat unsat unsat unsat unsat unsat unsat unsat sat sat sat > "$RUNNER_TEMP/identity-expected.txt"
+          diff -u "$RUNNER_TEMP/identity-expected.txt" "$RUNNER_TEMP/identity-actual.txt"
+          test "$(git hash-object tests/select-invocation-reuse-v1.smt2)" = 0a110bc18e41488bc05955a8f5a2138aeb8d5458
+          z3 -smt2 tests/select-invocation-reuse-v1.smt2 | tee "$RUNNER_TEMP/reuse-actual.txt"
+          printf '%s\n' unsat unsat unsat unsat unsat unsat unsat unsat unsat unsat sat sat sat sat > "$RUNNER_TEMP/reuse-expected.txt"
+          diff -u "$RUNNER_TEMP/reuse-expected.txt" "$RUNNER_TEMP/reuse-actual.txt"
+          test "$(git hash-object tests/select-invocation-multislot-v1.smt2)" = 504bfa5cfe7a800aae18b7847509833aa520aa40
+          z3 -smt2 tests/select-invocation-multislot-v1.smt2 | tee "$RUNNER_TEMP/multislot-actual.txt"
+          printf '%s\n' unsat unsat unsat unsat unsat unsat unsat unsat unsat unsat unsat sat sat sat sat > "$RUNNER_TEMP/multislot-expected.txt"
+          diff -u "$RUNNER_TEMP/multislot-expected.txt" "$RUNNER_TEMP/multislot-actual.txt"

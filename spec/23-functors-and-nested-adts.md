@@ -1,6 +1,6 @@
 # 23 — Functors, Nested ADTs and Checked Return Types
 
-**DRAFT TARGET / NOT VERIFIED across backends.** This chapter defines the
+**Status: DRAFT TARGET / NOT VERIFIED across backends.** This chapter defines the
 portable semantics intended for AttoLang. The Java compiler has pre-existing
 `Option`/`Result` combinators; proposed symmetric `Result.transpose` and
 `Result.flatten` are staged on an implementation branch, **not certified**.

@@ -92,6 +92,8 @@ Migration must: (1) introduce a **new versioned async guest/host ABI** for ready
 - **No `await`, `select`, `readch`, `yield`, or transitive suspending/unknown-effect call while a lease is live**, regardless of whether acquisition was via `lock()` or `lock_async()`. The word `async` describes waiting *before* guard entry, not permission to suspend *inside* the guarded region. This restriction agrees with the existing shared-ownership guard contract; any future suspend-safe guard is a different, explicitly reviewed type/feature.
 - A fast, synchronous lexical critical section still requires bounded resource accounting, scheduler cooperative fairness at entry/exit and anti-starvation design. Lock ordering, poison/recovery and fairness policy must be documented in the library/backend and covered by contention tests; deadlock freedom is not implied.
 
+See [cooperative deadlock detection](cooperative-deadlock-detection-v1.md) for the wait-for dependency and cycle-closing failure requirements at contended acquisition and handoff.
+
 ## Cancellation of active leases and structured task teardown
 
 Cancellation of a task which **already entered** a guarded critical section MUST NOT unlock it by merely invalidating a logical ticket. That would let a successor mutate protected storage while the original holder is still executing. Acquisition has distinct `waiting`, `granted-unclaimed`, `active-claimed`, `cancel-requested-active`, and `released` phases. A queued waiter or never-claimed grant can be revoked atomically with handoff. An active claimed lease must retain exclusive access until safe-point lexical cleanup releases it.

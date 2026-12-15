@@ -75,5 +75,32 @@ function shutdownOrder(tree) {
   return ordered;
 }
 
-export { validateHierarchy, restartTargets, shutdownOrder };
+function createRestartBudget({max_restarts, window_ms, initial_backoff_ms, max_backoff_ms}) {
+  if (![max_restarts, window_ms, initial_backoff_ms, max_backoff_ms].every(Number.isSafeInteger) ||
+      max_restarts < 0 || max_restarts > 100000 || window_ms < 1 ||
+      initial_backoff_ms < 1 || max_backoff_ms < initial_backoff_ms) throw new Error("invalid restart budget");
+  let attempts = [], last = -1, terminal = false;
+  return {
+    // Only call after authoritative single-winner restart selection.
+    // This model is local to one supervisor incarnation and does not authenticate notices.
+    admit(now) {
+      if (!Number.isSafeInteger(now) || now < 0 || now < last) throw new Error("invalid monotonic time");
+      last = now;
+      if (terminal) return {kind:"escalate"};
+      attempts = attempts.filter(at => now - at < window_ms);
+      if (attempts.length >= max_restarts) {
+        terminal = true;
+        return {kind:"escalate"};
+      }
+      let delay_ms = initial_backoff_ms;
+      for (let i=0; i<attempts.length && delay_ms<max_backoff_ms; i++) {
+        delay_ms = delay_ms > Math.floor(max_backoff_ms/2) ? max_backoff_ms : delay_ms*2;
+      }
+      attempts.push(now);
+      return {kind:"restart", delay_ms};
+    }
+  };
+}
+
+export { validateHierarchy, restartTargets, shutdownOrder, createRestartBudget };
 

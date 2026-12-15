@@ -59,12 +59,13 @@ define virtual actor Cart as
 end
 
 val cart = VirtualActor.get<Cart>(namespace: "shop", key: "cart-42")
-val count = await cart.get_count()
+// Conceptual typed message admission; get_count remains internal.
+val admission = await cart.send(AddItem(1))
 ```
 
 `VirtualActor.get<T>` returns a typed logical reference; it MUST NOT create or activate the actor merely because the reference was obtained. The first admitted invocation may request activation. Exact constructor, key and result types remain subject to parser/type/effect conformance review. The parser must reject a virtual actor declaration until the backend has implemented its complete identity, activation, state and supervisor contract; recognizing the keyword alone is not support.
 
-A typed virtual actor reference is a restricted capability. It supports only the source methods explicitly exported for remote/logical invocation, plus safe metadata inspection. It does not expose a mutable activation, state pointer, mailbox internals, supervisor CONTROL handle or arbitrary host object. Functions, closures and lexical environments are never transported as invocation arguments.
+A typed virtual actor reference is a restricted capability. It supports only explicitly declared receive-protocol messages, plus safe metadata inspection. Generated RPC client methods are message constructors and never direct remote source-method dispatch. See [receive-only actor RPC v1](../proposals/receive-only-actor-rpc-v1.md). It does not expose a mutable activation, state pointer, mailbox internals, supervisor CONTROL handle or arbitrary host object. Functions, closures and lexical environments are never transported as invocation arguments.
 
 **Reference types are deliberately distinct.** An ordinary `ActorRef<T>` returned by `spawn` addresses one actor instance under the existing chapter 18 termination rule: after that logical instance is permanently terminal, sends fail and never retarget a later instance in the same slot. A `VirtualActorRef<T>` addresses a persistent logical identity and may resolve to a newer activation after a restart, relocation or passivation, provided the logical identity has not been permanently tombstoned and the caller remains authorized. An `ActivationRef<T>` is bound to exactly one activation generation and becomes stale when that generation ends. No implicit conversion among these three reference types is permitted.
 
@@ -96,7 +97,7 @@ An activation must renew its lease within bounded timing rules. Loss of director
 
 Virtual invocation uses the same typed message ownership, bounded mailbox, DATA/CONTROL separation, bounded concurrent receives or explicit serial-receive admission, cancellation and structured-concurrency rules as ordinary actors. Remote transport does not weaken those rules. Each request has a bounded correlation identity, caller authority, deadline, cancellation state and target generation fence.
 
-A successful enqueue means **admitted**, not processed. A successful method result means the target turn committed its state and outbound messages according to the transaction boundary in [chapter 18](18-runtime-guarantees.md). A caller disconnect or timeout does not imply the operation did not commit; mutation APIs that need retry safety must accept an idempotency key and deduplicate it within a declared retention bound. The language does not promise exactly-once delivery across arbitrary network failures.
+A successful enqueue means **admitted**, not processed. A successful typed reply means the target turn completed according to the declared transaction boundary in [chapter 18](18-runtime-guarantees.md); durability is promised only by an explicitly durable contract. A caller disconnect or timeout does not imply the operation did not commit; mutation APIs that need retry safety must accept an idempotency key and deduplicate it within a declared retention bound. The language does not promise exactly-once delivery across arbitrary network failures.
 
 Persistent state belongs to the logical identity, not to the transient activation heap. The activation receives a bounded, ownership-checked view. An actor restart or relocation restores the latest committed state. Schema evolution is explicit, versioned and atomic; incompatible state must fail activation or use an approved migration, never be silently reinterpreted. In-memory tenant-local and durable cross-process tiers retain their separate failure guarantees from chapter 18.
 
@@ -137,7 +138,7 @@ The exact API name/signature remains open, but the semantic split is mandatory:
 - `locate(id)` returns a time-bounded placement hint; it does not authorize traffic.
 - `ensure_active(ref)` is an explicit lifecycle request, authorized and budgeted by the supervisor.
 - `restart(ref)`, `passivate(ref)`, `stop(ref)` are separate privileged management actions, never aliases for lookup.
-- `invoke(ref, method, args)` is subject to type, capability, quota, deadline and activation-fence checks.
+- `invoke(ref, request)` is a conceptual typed message operation subject to type, capability, quota, deadline and activation-fence checks. It admits ordinary DATA through the target mailbox; only `receive` is an application dispatch entry point.
 
 Inspection snapshots are immutable, bounded and timestamped/versioned. A snapshot may be stale immediately after return; include the directory revision and observed generation so callers can detect staleness. Do not return mutable live runtime objects or claim that an inspected activation remains current. A public health endpoint should reveal only the minimum configured metadata; tenant IDs, key values, topology, stack traces and failure details may be sensitive and require scoped authorization/redaction.
 
