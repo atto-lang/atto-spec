@@ -1,0 +1,16 @@
+name: Stdin shared descriptor ownership model
+on:
+  pull_request:
+    paths: ['conformance/stdin-shared-descriptor-ownership.mjs','.github/workflows/stdin-shared-descriptor-ownership.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  proof:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - run: timeout 60 node conformance/stdin-shared-descriptor-ownership.mjs

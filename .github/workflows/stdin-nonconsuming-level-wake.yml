@@ -1,0 +1,16 @@
+name: Stdin non-consuming level wake model
+on:
+  pull_request:
+    paths: ['conformance/stdin-nonconsuming-level-wake.mjs', '.github/workflows/stdin-nonconsuming-level-wake.yml']
+permissions:
+  contents: read
+jobs:
+  model:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - run: node conformance/stdin-nonconsuming-level-wake.mjs
