@@ -53,8 +53,8 @@ proposed refinements of Chapter 27, not a change to its committed revision rule:
   actor identity, incarnation and code generation. Matching a code generation
   alone cannot authorize releasing a later operation in that same generation.
   Cancellation is not physical completion. Exhaustion fails closed without wrapping.
-- Bound into reservations, FFI handles and capability grants that outlive the
-  admission (stable native ABI v1, Section 5: stale-generation rejection).
+- The actor incarnation and published code generation are bound into reservations,
+  FFI handles and capability grants that outlive the admission (stable native ABI v1, Section 5: stale-generation rejection).
 - Reported in runtime receipts alongside the build identity (roadmap item 5):
   a hotload claim from a stale head is not evidence.
 
@@ -104,14 +104,15 @@ Sealed profile additionally requires:
 2. An ordering test: no new-generation mailbox delivery before the full trust
    chain completes (trace-verified).
 3. A generation-reuse test: retired generation ids never reappear.
-4. A sealed rollback test: rollback re-admits through the chain and burns a
-   new generation id.
+4. On a qualified sealed/prelinked target, downgrade re-admits through the chain,
+   allocates a fresh candidate identity and advances the committed revision only
+   upon successful publication. On an unsupported target, test explicit denial.
 5. All tests bind to the exact build identity of the runtime and artifact.
 6. Reject stale candidate publication after abort or STOP; never reopen a stopped actor.
 7. Deliver a duplicate completion for an earlier operation in the same generation while a later operation is pinned: the later pin must remain charged.
 8. Preserve old heap, mailbox and logical identity on prepublication failure; downgrade after publication is a fresh admitted migration, not an unconditional rollback.
 
-The bounded reference models in conformance #2299 exercise abstract lifecycle and ticket obligations only. Actual compiler-backed guest execution and authenticated artifact admission remain independent evidence gates.
+The bounded reference models in conformance #2299 exercise abstract lifecycle and ticket obligations only. The repeated-upgrade model uses candidate identities as abstract generation labels; it does not specify the concrete encoding of Chapter 27's committed route revision. Actual compiler-backed guest execution and authenticated artifact admission remain independent evidence gates.
 
 ## 7. Out of scope
 
