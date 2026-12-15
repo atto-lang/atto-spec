@@ -60,3 +60,27 @@ Unicode, capture priority, resource-accounting refinement, or guest parity.
 
 Source-free checks: `node verification/regex-bang-dfa-model.cjs` and
 `node verification/regex-bang-epsilon-nfa-model.cjs`.
+
+## Independently checkable product certificates
+
+A proof producer need not be trusted. For a product predicate P, an emptiness
+certificate is a set S of valid product states containing the initial pair,
+closed under every alphabet transition, and containing no pair satisfying P.
+By induction on word length, every reachable pair belongs to S; hence P is
+unreachable. S may overapproximate reachable states without compromising
+soundness. Conversely, a witness certificate is a word whose two independently
+replayed component runs end in a pair satisfying P. Reject malformed
+certificates, invalid state/symbol IDs, incomplete closure, unknown results,
+and mismatched automata/predicate identities. A certificate must be bound to
+the exact validated automata, alphabet, predicate and semantic profile; the
+finite model passes those directly to the checker, not via a wire format.
+Production checkers need their own checked resource limits; checker exhaustion
+is UNKNOWN, never an accepted proof.
+
+The companion `verification/regex-bang-product-certificates.cjs` checks all
+16,384 two-state binary DFA pair/predicate combinations: 8,846 witnesses and
+7,538 emptiness certificates. It independently examines 262,144 candidate
+invariant subsets and rejects 114,688 malformed certificate cases. It also
+rejects 34,668 UNKNOWN results from insufficient producer budgets. The
+abstract induction above is general; the executable checks are finite and
+do not establish production compiler or capture correctness.
