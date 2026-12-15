@@ -5,6 +5,7 @@ on:
       - 'language/ontology-finite-ir-v1.md'
       - 'verification/formal/ontology-finite-ir-v1.mjs'
       - 'verification/ontology/ontology_finite_ir_vectors.py'
+      - 'verification/ontology/ontology_finite_ir_grounding_v1.py'
       - '.github/workflows/ontology-finite-ir-v1.yml'
   push:
     branches: [main]
@@ -34,4 +35,18 @@ jobs:
             if(decode(Buffer.from(hex,'hex').toString('latin1')).status.toUpperCase()!==expected)throw Error(id);
           }
           console.log('Reference byte vectors: '+rows.length);
+          JS
+      - name: Execute exact finite grounding and limit controls
+        run: |
+          set -euo pipefail
+          python3 verification/ontology/ontology_finite_ir_grounding_v1.py > "$RUNNER_TEMP/grounding.tsv"
+          echo "c22fee23382cd61de374384231dbcbc946c62e544d0e98bdbc1713f5c9500218  $RUNNER_TEMP/grounding.tsv" | sha256sum -c -
+          test "$(wc -l < "$RUNNER_TEMP/grounding.tsv")" -eq 516
+          node --input-type=module - "$RUNNER_TEMP/grounding.tsv" <<'JS'
+          import {readFileSync} from 'node:fs';
+          import {decode} from './verification/formal/ontology-finite-ir-v1.mjs';
+          const rows=readFileSync(process.argv[2],'ascii').trimEnd().split('\n');
+          if(rows.length!==516)throw Error('fixture count');
+          for(const row of rows){const [expected,id,hex]=row.split('\t');if(decode(Buffer.from(hex,'hex').toString('latin1')).status.toUpperCase()!==expected)throw Error(id);}
+          console.log('Reference grounding/limit controls: '+rows.length);
           JS
