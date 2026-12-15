@@ -34,6 +34,41 @@ Alternative declarations of y above are independent examples, not a single scope
 - Evaluate the initializer exactly once before installing the new binding. Resolve a shadowing initializer against the preceding environment. Do not silently default-initialize, leak mutation authority through aliases, bypass sealed actor state, or introduce runtime storage/dispatch merely because of syntax.
 - Type-first shorthand applies to local declaration positions only; no change to fields, parameters, module declarations, destructuring, or contextual match/if bindings. Ambiguous type/expression prefixes must be resolved with the real parser, not regular-expression source rewriting.
 
+### 2026-12-14 owner-approved const sigil
+
+The owner confirms that `val` is exactly `const mut`, and `val mut` is accepted with a redundancy warning, not rejected. This supersedes contradictory historical restrictions below. The local v2 once-only initialization rules above remain authoritative.
+
+```atto
+@voltage = 12 V;
+@ voltage: Voltage = 12 V;
+@ current = 2 A as Current;
+@ mut buffer = [1, 2, 3];
+@mut other = [1, 2, 3];
+val third = [1, 2, 3];
+val mut fourth = [1, 2, 3]; // warning: redundant mut
+int @ x = 5;
+```
+
+- `@` is an independent token in an admitted declaration slot, with optional whitespace before the name or `mut`; it normalizes to `const`. The local forms `@ mut` and `@mut` normalize to `const mut`. `val`, `const mut`, and `val mut` normalize to the same fixed-root, ownership-checked mutable-access qualifier. The redundant `mut` on `val mut` produces exactly one warning (`redundant_mut`, suggested fix: remove only `mut`), not a language-level error; explicitly configured warnings-as-errors policy remains separate.
+- All aliases admit identical inferred, prefix-typed, colon-typed and supported name-first-as annotations. An initializer-level `as` is still a checked conversion. Initializers evaluate once, including runtime expressions permitted by local v2; no implicit clone, template, allocation, extra authority or constexpr requirement. Scalars are fixed and valid even when they have no mutable interior. Root reassignment fails for every fixed-binding alias; interior writes require ordinary ownership, borrow and isolation checks.
+- References use the bare identifier, never `@name`. Do not combine `@` with `const` or `let`; `mut @` is a separate proposed ordering, not required by this amendment. Bare `mut` remains invalid as a local declaration qualifier. No global token rewrite: annotation, module, field, parameter and pattern contexts retain their existing admission boundaries pending explicit reconciliation.
+- Canonical local shorthand formatting uses one space after `@`, e.g. `@ voltage` and `@ mut buffer`; preserve the choice of keyword versus sigil. Preserve `val mut` in ordinary formatting so the warning is not hidden; an explicit diagnostic fix may remove the redundant token. Parse/format/parse must preserve lexical binding, typed IR and semantics; warning behavior is equal except for the intentionally redundant spelling.
+- Required positive/negative compiler vectors include compact/spaced sigils, typed and inferred forms, runtime initializer once-only, scalar and mutable composite aliases, one warning without rejection, fixed-root reassignment, duplicate lexical identities, borrow/isolation violations, and formatter round trips. Existing compiler rejections of `val mut` are migration gaps, not the new language rule. Class-field defaults and contextual captures require their own audited reconciliation; do not silently change class initialization or layout.
+
+#### Local binding capability table (v2)
+
+| Local source qualifier | Root replacement | Interior write request | Warning |
+| --- | --- | --- | --- |
+| `const`, `@`, implicit resolved type-first | no | no | none |
+| `const mut`, `@ mut`, `@mut`, `val` | no | yes, subject to ownership | none |
+| `val mut` | no | yes, subject to ownership | exactly one `redundant_mut` |
+| `let` | yes | no | none |
+| `let mut` | yes | yes, subject to ownership | none |
+
+All rows allow a once-only runtime initializer under the local v2 rules. A qualifier is never a substitute for type checking, exclusive loan authority, or actor isolation.
+
+Status: owner-approved local contract. Bounded evidence: JS #1306 (40 focused compiler tests with actual ESM); Rust #2248 (four focused tests and actual Wasm guest returning 42); Java #3868 (19 parser/type/ownership tests, not AOT); formatter #135 (88 tests, simple local declaration heads). These are independently qualified subsets; full mutable aggregate, quantity, generic, field and cross-backend execution remain unverified. The older v1 table and constant-template sections below are historical and must not be used as the local v2 oracle.
+
 ### Explicit local replacement and expression boundaries
 
 Owner-confirmed syntax: a repeated same-scope `let` is fresh lexical shadowing, not a write to the previous binding; duplicate same-scope `const` is rejected. Ordinary `x = e;` is invalid as a local assignment, while `set x = e;` and `set! x = e;` explicitly replace the existing reassignable binding. Resolve the nearest lexical identity first; do not skip a fixed binding to find an outer writable name. An unknown target or incompatible replacement type is rejected; neither form widens referent write permission.
@@ -83,6 +118,8 @@ The first implementation slice covers scalar integer ++/-- and supported arithme
 Normalize aliases in typed AST/HIR while retaining spans and any real cast. Require equivalent diagnostics, typed IR and observable outputs; preserve formatter round-trip/idempotence and no semantic rewrite of casts. Test all eight compiler lanes (Java/GraalVM, LLVM, .NET NativeAOT, Rust, independent Wasm, JS, Forge, Cranelift), including actual guest execution, explicit rejection diagnostics, no illegal artifact, ownership/borrow and actor isolation, and AOT where applicable. No source-only test or zero-step Actions run constitutes compiler execution. Keep the older v1 descriptions below as historical implementation context until each dependent contract and compiler is reconciled.
 
 ## Decision and terminology
+
+**Historical v1 context:** the following v1 table and constant-template rules are superseded for local v2 declarations by the dated owner amendments above. They remain here for historical fixture interpretation and do not impose a compile-time initializer on local v2.
 
 A **local** declaration whose first syntax constituent is a resolved type and whose binding qualifier is omitted has exactly the meaning of an explicit `const` declaration. Omission changes spelling only, never evaluation time, ownership, storage, or mutability. In particular, the compiler **MUST NOT** recover from a non-constant initializer by silently choosing `val`.
 
