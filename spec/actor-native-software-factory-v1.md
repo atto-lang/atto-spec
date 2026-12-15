@@ -17,3 +17,13 @@ The initial bounded independent model is in [factory simulation PR 2](https://gi
 For Java, LLVM, Wasm, Forge, .NET, Rust, Cranelift, JS and HDL, record per-target applicability, exact compiler and source identities, actual guest execution, negative diagnostics, runtime refinement and unsupported gaps. Host model results do not certify any compiler. Require actual actor spawn/dispatch, queue saturation, lease retry, stale denial, cancellation and release deduplication in a shared guest fixture when supported. No current backend parity assertion.
 
 Use separate optional libraries/tooling for factory orchestration, simulation, proof checking and provenance. Core/alloc/std should supply only general primitives already justified independently. Do not introduce a parallel distributed scheduler or consensus system.
+
+## Reference evidence, 2026-12-15
+
+The host-only [worker lease model](https://github.com/atto-poc/atto-factory-simulation.atto/pull/3) explores 1,464 states and 5,148 transitions with three orders, two workers, queue capacity two and epoch bound two; zero violating transitions, three mutation controls detected. Queue-full retry is rejected without losing the current lease; exhaustion requires explicit terminal resolution. This is not a fairness or real scheduler claim.
+
+The host-only [durable outbox model](https://github.com/atto-poc/atto-factory-simulation.atto/pull/4) explores 28 states and 40 transitions, at most two crashes, atomic durable intent and atomic sink effect+dedup recording. Zero violating transitions; four negative mutations detected. No actual durable database or non-idempotent external sink is qualified. The [receipt predicate](https://github.com/atto-poc/atto-factory-simulation.atto/pull/5) checks 145,807 cases, including 145,805 denials, assuming trusted authenticated issuer metadata and immutable snapshots; it is not a signature implementation or atomic commit refinement.
+
+The [shared target conformance registry](https://github.com/atto-lang/atto-platform-conformance/pull/2269) pins four model blobs and records 12 mandatory target scenarios. It deliberately records NOT_EXECUTED for every compiler guest and runtime refinement. It builds on the existing actor job receipt contract rather than replacing actor identity or delivery.
+
+The initial model's [private runner replay](https://github.com/memebank-test/atto-ci/actions/runs/49476082127) completed checkout and the model step. Newer model evidence is direct exact-blob V8 replay until separate hosted qualification succeeds. This chapter remains a proposed target, not a ratified ABI or compiler feature. Any implementation must reject unsafe unsupported isolation/transport configurations.
