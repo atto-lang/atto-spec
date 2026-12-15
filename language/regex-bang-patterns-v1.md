@@ -1,0 +1,31 @@
+# First-class regex patterns v1
+
+Status: language-owner-directed TARGET (2026-12-15), not compiler or guest certification. The owner selected the contiguous constructor `regex!` rather than bare `regex`. The additional interfaces below are design targets, not evidence of implementation.
+
+## Surface and typing
+
+```atto
+const Pattern p = regex! digits;
+const Pattern[] ps = [on 5, is int, regex! digits];
+```
+
+Here digits is an immutable, validated Regex value. The operand is evaluated exactly once and the resulting Pattern owns or safely retains its program under ordinary ownership rules. No implicit stringification, host reflection, execution of user code inside the pattern, or hidden lexical bindings. Non-string subjects do not match. Use the canonical string type and existing pattern-position grammar; literal raw-string spelling and constructor precedence must be reconciled with the grammar before implementation. Constant regex source is compiled at build time; malformed or unsupported constant source is a diagnostic. Runtime source compilation is separately fallible, never an unchecked panic implied by the bang. This is distinct from compile-time-only std.pattern.SeqPart<T>; neither converts implicitly to the other.
+
+## Matching
+
+Full-string acceptance is the default, including the empty string where the language admits it. Search, iteration and capture extraction are separate explicit operations. Regex captures never introduce variables without ordinary explicit bindings. Borrowed captures cannot outlive their input; optional groups differ from participating empty groups. Freeze Unicode version, scalar alphabet, flags, character classes, case folding, newline semantics, capture priority and serialized format before claiming backend parity. Reject malformed encodings at admission under canonical string rules; never normalize silently or delegate to host regex defaults.
+
+The first portable profile is regular-language syntax only: literals, concatenation, alternation, classes, bounded/unbounded repetition; advanced flags, Unicode classes and captures require explicit conformance. No backreferences or arbitrary lookaround in this profile. Use a bounded nonbacktracking engine. Compilation, execution, memory and proof budgets are separate, cumulative under composite patterns. Exhaustion must be observable as an error or unknown proof result, never a successful match or ordinary mismatch. Specify how checked failures propagate through match and composition before accepting source. Avoid hidden allocations in core with validated precompiled programs and caller-supplied scratch; alloc owns dynamic construction; std provides streaming/search facilities. Mini availability remains separately gated.
+
+## Formal obligations
+
+For complete deterministic automata A and B over the same partitioned finite alphabet, product states are pairs; the transition on a symbol applies both component transitions. By induction on word length, each reachable product state equals the two independent runs. Intersection emptiness tests accepting A and B; inclusion A subset B tests emptiness of A and not B; union universality tests emptiness of neither; equivalence tests emptiness of exclusive-or. A reachable accepting pair produces a counterexample; if the entire reachable product has been explored and no accepting pair exists, the tested language is empty. A reachable witness has a shortest path of at most |Q_A|*|Q_B|-1 transitions. Unknown is required if exploration is incomplete, including state/time/memory limits; unknown never licenses exhaustive or unreachable-arm diagnostics. These claims concern Boolean language acceptance, not captures, effectful guards, dynamic runtime patterns or compiler refinement.
+
+The companion executable model enumerates all complete two-state binary DFAs with initial state zero, all pairs, and all four predicates, compares reachability with independent word enumeration through length three, validates witnesses and tests zero proof budget. This finite exhaustive check is not a proof of arbitrary parser, Unicode, NFA, capture or native execution correctness. The above induction is the general abstract product argument; refinement remains outstanding.
+
+## Acceptance gates
+
+- Exact constructor spelling, mixed Pattern array, operand type and once-only evaluation; preserve legacy value/type and fragment patterns; reject unsupported syntax explicitly.
+- Full vs substring; empty string; non-string; non-ASCII scalar and normalization; malformed source and dynamic compilation error; unsupported feature and budget failure; no hidden capture binding; lifetime and ownership checks.
+- Ordered-match arm behavior; regex intersection, inclusion, coverage and unknown; guard and dynamic-pattern cases never treated as static proof; verify counterexample replay.
+- Canonical IR/program schema and Unicode tables; independent reference interpreter and backend differential tests; real compiled guests, negative no-artifact cases and exact-head evidence for Java, LLVM, .NET, Wasm, Forge, Rust, JS, Cranelift, HDL and other supported profiles. Unsupported profiles fail closed. Do not count source-only checks or zero-step CI as parity.
