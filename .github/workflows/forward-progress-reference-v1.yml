@@ -4,6 +4,9 @@ on:
     paths:
       - 'formal/forward-progress-reference-v1.mjs'
       - 'formal/wait-dependency-closure-v1.mjs'
+      - 'formal/bounded-data-dispatch-v1.mjs'
+      - 'formal/bounded-data-dispatch-v1.smt2'
+      - 'proposals/conditional-data-fairness-v1.md'
       - 'formal/forward-progress-rank-v1.smt2'
       - 'conformance/forward-progress-targets-v1.json'
       - '.github/workflows/forward-progress-reference-v1.yml'
@@ -12,6 +15,9 @@ on:
     paths:
       - 'formal/forward-progress-reference-v1.mjs'
       - 'formal/wait-dependency-closure-v1.mjs'
+      - 'formal/bounded-data-dispatch-v1.mjs'
+      - 'formal/bounded-data-dispatch-v1.smt2'
+      - 'proposals/conditional-data-fairness-v1.md'
       - 'formal/forward-progress-rank-v1.smt2'
       - 'conformance/forward-progress-targets-v1.json'
       - '.github/workflows/forward-progress-reference-v1.yml'
@@ -39,6 +45,7 @@ jobs:
           node --version
           node formal/forward-progress-reference-v1.mjs
           node formal/wait-dependency-closure-v1.mjs
+          node formal/bounded-data-dispatch-v1.mjs
       - name: Install solver
         run: sudo apt-get update -qq && sudo apt-get install -y --no-install-recommends z3
       - name: Replay SMT obligations and verify evidence boundary
@@ -56,5 +63,7 @@ jobs:
           assert registry["reference"]["solverExpected"] == expected
           result = subprocess.run(["z3", "-smt2", "formal/forward-progress-rank-v1.smt2"], capture_output=True, text=True, timeout=30, check=True)
           assert not result.stderr and result.stdout.splitlines() == expected, repr(result)
-          print("HOST_REFERENCE_ONLY_NOT_GUEST_EXECUTION", expected)
+          fairness = subprocess.run(["z3", "-smt2", "formal/bounded-data-dispatch-v1.smt2"], capture_output=True, text=True, timeout=30, check=True)
+          assert not fairness.stderr and fairness.stdout.splitlines() == ["unsat"] * 4 + ["sat"] * 2, repr(fairness)
+          print("HOST_REFERENCE_ONLY_NOT_GUEST_EXECUTION", expected, fairness.stdout.splitlines())
           PY
