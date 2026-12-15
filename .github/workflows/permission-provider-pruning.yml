@@ -5,6 +5,8 @@ on:
       - 'language/host-permissions-v1.md'
       - 'tests/permission-provider-pruning-model.mjs'
       - '.github/workflows/permission-provider-pruning.yml'
+      - 'verification/permission-provider-pruning.smt2'
+      - 'verification/permission-provider-pruning.expected'
   push:
     branches: [main]
 permissions:
@@ -25,3 +27,13 @@ jobs:
           test "$(git rev-parse HEAD)" = "$EXPECTED"
           git rev-parse HEAD^{tree}
           node --test tests/permission-provider-pruning-model.mjs
+      - name: Execute symbolic permission safety proof and counterexample controls
+        run: |
+          set -euo pipefail
+          if ! command -v z3 >/dev/null; then
+            sudo apt-get update
+            sudo apt-get install -y z3
+          fi
+          z3 --version
+          z3 -T:30 verification/permission-provider-pruning.smt2 > /tmp/permission-proof.out
+          diff -u verification/permission-provider-pruning.expected /tmp/permission-proof.out

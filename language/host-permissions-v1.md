@@ -89,7 +89,10 @@ The trusted flags-2-env parser, manifest verification, deny-overrides, and
 resource-specific host checks remain mandatory. A native binary with an omitted
 provider is not thereby a sandbox. The finite reference test
 `tests/permission-provider-pruning-model.mjs` explores an abstract category
-and resource model; it is not a proof of compiler analysis or guest enforcement.
+and resource model. The symbolic SMT model `verification/permission-provider-pruning.smt2`
+checks membership at an arbitrary resource identity plus shared-provider retention,
+with seven impossible counterexamples and three satisfiable controls. Neither model
+proves compiler analysis, concrete scope parsing, or guest enforcement.
 
 ## Security conformance and release gate
 
