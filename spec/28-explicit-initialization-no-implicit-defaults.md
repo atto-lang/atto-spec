@@ -69,6 +69,44 @@ The implicit `val` class-field binding rule in [class-field-binding-defaults-v2]
 
 A failed constructor must unwind only those subobjects that were successfully initialized, exactly once. An under-construction object and its uninitialized fields must never escape, including through callbacks, closures, actor messages, FFI, exceptions, or a published handle.
 
+## Owner-approved constructor field lifecycle (2026-12-14)
+
+The following is the approved semantic target for ordinary instance fields; it does not assert that any backend implements it. Local declarations remain subject to the mandatory declaration initializer rule above.
+
+- `private final T field;` declares a required slot whose first and only initialization is performed by a constructor. Every successful overload, including a zero-argument overload and delegating constructor, must initialize it exactly once. A declaration initializer already consumes that initialization.
+- A non-final field without an initializer is also required, including a `let T` field where deferred initialization is admitted. Its first initialization is distinct from a later mutation, which remains governed by binding, receiver, ownership and explicit mutation rules. A fixed `val` or implicit-val field cannot gain rebinding authority through construction.
+- `final Option<T> field;` requires explicit initialization just like any other field; `None` is an actual initialized value, not a state of uninitialized storage. A plain `String` does not need to be made optional merely to support deferred initialization.
+- Constructor field initialization uses the existing constructor-owned `self.field = expr` initialization operation, not an implicit general assignment or a new runtime mutation spelling. Resolve the field by nominal identity (including inherited aliases), not textual name; require the constructor to own the initialization authority for that field. Do not expose that authority to arbitrary methods, callbacks, or foreign code.
+- Evaluate and type/ownership-check the RHS before committing its field initialization. An exceptional RHS does not initialize the slot. At a successful constructor return every required field is initialized; a missing field, read-before-init, possible second initialization of a fixed field, or partial-self escape is a semantic error before executable artifact emission.
+- A statically checked projection read of a definitely initialized field may be permitted during construction, subject to existing access/borrow rules; an uninitialized projection or whole-object operation that needs a fully constructed instance is not permitted. A constructor must not externally publish `self` while construction can still fail. This conservative publication boundary is an implementation safety requirement pending any separately specified non-escaping construction capability analysis.
+- Delegation and base constructors operate on the same under-construction object: reject cycles, resolve the target statically, and transfer proven field initialization effects without re-running field initializers or widening field authority. All successful exits of the complete constructor chain must satisfy the full required-field set. Failure must propagate through the same ownership cleanup chain.
+
+Example in the existing inline class form (the precise frontend syntax/profile is separately tested):
+
+```atto
+define pub class Html as
+  private final String encoded;
+
+  pub constructor(String untrusted_text) {
+    self.encoded = spin_html_text.escape(untrusted_text);
+  }
+
+  pub markup() -> String {
+    return self.encoded;
+  }
+end
+```
+
+No implicit Option wrapper or runtime field-initialized discriminator is required for a successfully constructed ordinary object. Failure cleanup may still need compiler-generated path-specific cleanup edges or temporary construction-local state when control flow cannot statically distinguish initialized subobjects; do not promise zero overhead on every exceptional path. No such mechanism supplies a source value or remains necessary for ordinary post-construction reads.
+
+### Dataflow proof obligation
+
+For each resolved field identity, model initialization as two facts: **must** (initialized on every reachable incoming path) and **may** (initialized on at least one reachable incoming path). Unreachable predecessors contribute nothing. At a CFG join, intersect must and union may; maintain must ⊆ may. Fixed-slot initialization is admissible only when the field is absent from may, a field read only when it is in must, and success only when every required field is in must. Transfer a successful initializer by adding the field to both sets; the exceptional edge retains the pre-commit state. Ordinary permitted mutation of an initialized rebindable slot is a separate operation and must not clear the initialization facts. Iterate loops to a sound fixed point, not one pass; cycles without a proof reject. Delegation summaries must preserve these transfer and exit obligations, including exceptional edges. Whole-object publication is gated by successful completion, not by a runtime-default value.
+
+Soundness follows by induction on reachable CFG edges: the initial explicit field-initializer state satisfies the abstraction, union of concrete predecessors preserves the intersection/union abstraction, and a legal initialization adds its bit on every successful successor. Therefore a checked read has an initialized slot on every concrete path, and a checked fixed-slot initialization cannot repeat an earlier one. At success every required slot is initialized; a declaration initializer and an explicit constructor assignment are not two independent permissions. For loops, induction applies to all finite reachable prefixes once the abstract state reaches a fixed point. This proof assumes accurate exceptional edges, field identity and escape analysis, which require independent compiler verification. The bounded executable reference model is [constructor-definite-initialization-v1](../tests/constructor-definite-initialization-v1-model.mjs); its passing result is host-model evidence only.
+
+Required additional negative fixtures: omitted initialization in a single branch or overload; duplicate initialization after a declaration initializer or possible branch assignment; read before initialization; fixed-slot assignment after construction; implicit None; delegation cycle and missing field in terminal constructor; inherited/aliased duplicate initialization; escape through a closure, actor message, FFI or exception; cleanup of a partially initialized object when an RHS fails. Positive cases include mutually exclusive branch initialization, explicit None, multiple fully initializing overloads and same-object delegation. Require targeted semantic diagnostics and no artifact for negative cases, and actual guest compile/run for positives. Cleanup requires independently instrumented exactly-once destruction evidence. Test each active compiler profile independently, including Java, LLVM, .NET, independent Wasm, Rust, JS, Forge and Cranelift; track additional profiles separately rather than inferring support.
+
 ## Structs, records, tuples, enums and collections
 
 - A struct or closed record literal must supply every required field, unless that specific declaration explicitly defines a supported field initializer. Omitted fields are errors; no zero-value fields are synthesized.
