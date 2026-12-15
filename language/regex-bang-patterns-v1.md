@@ -84,3 +84,20 @@ invariant subsets and rejects 114,688 malformed certificate cases. It also
 rejects 34,668 UNKNOWN results from insufficient producer budgets. The
 abstract induction above is general; the executable checks are finite and
 do not establish production compiler or capture correctness.
+
+## Integration with existing first-class Pattern rules
+
+This is an additive extension of [first-class Pattern values](first-class-pattern-values-v1.md)
+and [direct pattern arms](direct-pattern-match-arms-v2.md). It must not turn
+ordinary proof-checked match into an implicitly ordered match. Only explicit
+match first admits overlapping patterns with source-order priority; ordinary
+match still requires the existing disjointness/exhaustiveness rules. Static
+regex certificates apply only to their admitted string domain. A heterogeneous
+Pattern array retains its per-element descriptor identity; type/domain
+admission follows existing checked application rules, with no string coercion.
+A non-string value in a valid heterogeneous descriptor evaluation is a
+nonmatch, not permission to bypass static subject-domain diagnostics.
+A reached descriptor construction or resource failure propagates; it is
+not fallback. Later arms must not execute after successful ordered selection.
+Runtime descriptor storage/escape, cross-actor transfer and capture APIs
+remain subject to the existing independent ownership and AOT gates.
