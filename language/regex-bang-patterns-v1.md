@@ -29,3 +29,34 @@ The companion executable model enumerates all complete two-state binary DFAs wit
 - Full vs substring; empty string; non-string; non-ASCII scalar and normalization; malformed source and dynamic compilation error; unsupported feature and budget failure; no hidden capture binding; lifetime and ownership checks.
 - Ordered-match arm behavior; regex intersection, inclusion, coverage and unknown; guard and dynamic-pattern cases never treated as static proof; verify counterexample replay.
 - Canonical IR/program schema and Unicode tables; independent reference interpreter and backend differential tests; real compiled guests, negative no-artifact cases and exact-head evidence for Java, LLVM, .NET, Wasm, Forge, Rust, JS, Cranelift, HDL and other supported profiles. Unsupported profiles fail closed. Do not count source-only checks or zero-step CI as parity.
+
+## Epsilon-NFA determinization proof and bounded verification
+
+Let E(S) denote the least set containing S and closed under epsilon transitions.
+For each word w, let R(w) be the states reachable from the initial state by a
+path spelling w (ignoring epsilon transitions). Initially R(empty) = E({start}).
+For every symbol c, R(wc) = E(union of delta(q,c) for q in R(w)): split a path
+at its final consumed symbol; conversely concatenate any such prefix, symbol
+edge and epsilon suffix. Induction on word length therefore proves that the
+subset machine stores exactly R(w). Acceptance is intersection with the NFA
+final-state set, including for the empty word. The empty subset is a valid
+rejecting sink. Epsilon cycles terminate because closure monotonically grows
+within a finite state set. A complete determinized machine has at most 2^n
+states; that upper bound is not an allocation or time guarantee.
+
+Budget admission must happen before retaining a new subset. If construction is
+incomplete, return UNKNOWN (or a typed compilation error for executable
+construction); no partial executable DFA may escape. A proof budget does not
+authorize ordinary mismatch. This abstract proof assumes a fixed finite
+alphabet and valid transition relation, and proves Boolean acceptance only.
+
+The companion `verification/regex-bang-epsilon-nfa-model.cjs` enumerates all
+16,384 binary two-state epsilon-NFAs with fixed start state. It compares 245,760
+word outcomes with independent (state, input-offset) graph reachability through
+length three, exercises 81,920 construction-budget cases (0 through 4), and
+checks 30,848 incomplete cases do not expose rows. The word comparison is
+bounded, unlike the induction argument above. Neither establishes parser,
+Unicode, capture priority, resource-accounting refinement, or guest parity.
+
+Source-free checks: `node verification/regex-bang-dfa-model.cjs` and
+`node verification/regex-bang-epsilon-nfa-model.cjs`.
