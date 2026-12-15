@@ -84,8 +84,10 @@ Sealed profile additionally requires:
 2. Code pages mapped read-execute only; writable data separated by segment.
 3. No symbol-table-dependent behavior at runtime (the manifest *is* the
    symbol surface; abi-checker manifests are build-time artifacts).
-4. Rollback within a sealed tree re-admits a prior sealed artifact through
-   the same chain — sealed rollback is not a cache hit.
+4. Where the target explicitly supports a sealed/prelinked actor upgrade, a
+   downgrade re-admits the prior artifact through the same chain, including
+   current-state compatibility. This is not a cache hit; a sealed static-only
+   target may deny live upgrades altogether.
 
 ## 5. Failure modes and diagnostics
 
