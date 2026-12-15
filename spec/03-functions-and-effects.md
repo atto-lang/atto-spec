@@ -16,6 +16,10 @@ fnc choose() -> infer { return 42; }
 
 A constructor has no return annotation, since construction is not an ordinary return-valued callable; lambdas retain separately specified contextual inference. See the [normative return-type contract](https://github.com/atto-lang/atto-spec/blob/main/language/explicit-callable-return-types-v1.md). This is an accepted target; backend execution and formatter parity remain separately gated.
 
+## Explicit fnc expression bodies and callable bindings (2026-12-14 target)
+
+The [explicit fnc callable bodies contract](../language/explicit-fnc-callable-bodies-v1.md) admits four alternatives: `static fnc f(int x): int -> x;`, `static fnc f = |int x|: int -> x;`, `static f = fnc(int x): int -> x;`, and `static fnc f = (int x): int -> x;`. The first is a named declaration; the other three are immutable callable bindings. Parenthesized parameters are admitted only after an explicit anonymous fnc token or the declaration prefix fnc name =. Bare parenthesized lambda heads remain invalid. Preserve checked ownership, effects, closure lifetimes, static initialization and existing pipe-style delimiters. Compiler and formatter parity remain NOT_EXECUTED.
+
 ## Candidate static binding type queries
 
 Explicit `infer` is already part of the target return annotation contract. The separate [static binding type query proposal](../language/return-binding-type-query-target-v1.md) describes `typeof name` and parenthesized compatibility input; it does not certify backend support or permit omitted annotations.
@@ -25,6 +29,10 @@ See [canonical lambdas and AOT closure semantics](../language/canonical-lambdas-
 ## Callable invocation intrinsics (v1 target)
 
 Statically typed callable values expose `.call(args...)` and `.apply(product)` through compiler intrinsic lowering, not runtime methods. `.call` preserves ordinary argument boundaries. `.apply` accepts a fixed Tuple positionally or a closed Record by statically verified formal names; no spread is required. No ordinary argument-binding intrinsic, receiver substitution or implicit partial application. The separate [callable metadata binding proposal](../proposals/callable-metadata-binding-v1.md) defines a candidate schema-bound `::bind(...)` / `::(...)` operation that does not alter invocation formals; unsupported profiles reject. See the [callable invocation and runtime footprint contract](../language/callable-invocation-intrinsics-v1.md). Backend execution and allocation evidence remain separately gated.
+
+### Explicit parenthesis-free call/apply (2026-12-14 target)
+
+`f.call a, b` and `f.apply product` are explicit aliases of `f.call(a, b)` and `f.apply(product)` in the standalone grammar regions defined by the [intrinsic contract](../language/callable-invocation-intrinsics-v1.md#parenthesis-free-explicit-invocation-owner-direction-2026-12-14). `f a, b` is invalid; bare `f.call` / `f.apply` without operands remain references; zero-argument invocation uses parentheses. Require explicit grouping when surrounding comma-separated syntax could compete. Neither spelling creates runtime methods, copied method bodies, fields, per-call dispatch layers or per-instance metadata; lower to the ordinary checked call plan with static product projections. The owner-directed extension is a target, not a claim of executed compiler support or measured zero overhead.
 
 ## Flexible inline callable contracts
 
@@ -149,13 +157,13 @@ incomplete lowering or emit a false successful parity receipt.
 
 ## Parameter binding and reassignment (v1 target)
 
-In the opt-in borrow-default profile, parameters have fixed local bindings unless marked `rebind`. Reassign only using `set p = value;`; bare assignment and a `rebind` statement are invalid. Default nonprimitive arguments borrow; reuse the incoming reference when safe, materialize independent local reference storage only where necessary, and preserve caller binding and loan provenance. Opt-in profiles are migration gates, not the permanent language default. `mut` requests writable referent access and `take!` specifies transfer at entry; `rebind` does not alter the caller's binding or signature dispatch. Owned replacement values have separate proven origin, cleanup and lifetime. See [explicit parameter rebinding](../language/implicit-argument-borrow-v1.md#explicit-parameter-rebinding-v1).
+In the opt-in borrow-default profile, parameters have fixed local bindings unless marked `rebind`. Reassign only using `set p <- value;`; bare assignment and a `rebind` statement are invalid. Default nonprimitive arguments borrow; reuse the incoming reference when safe, materialize independent local reference storage only where necessary, and preserve caller binding and loan provenance. Opt-in profiles are migration gates, not the permanent language default. `mut` requests writable referent access and `take!` specifies transfer at entry; `rebind` does not alter the caller's binding or signature dispatch. Owned replacement values have separate proven origin, cleanup and lifetime. See [explicit parameter rebinding](../language/implicit-argument-borrow-v1.md#explicit-parameter-rebinding-v1).
 
 ## Named function, method and constructor arguments (v1 target)
 
 The detailed normative distinction between **`T? name`**, **`T name?`**, and **`T? name?`**, including omission provenance and negative conformance cases, is in [chapter 27](27-optional-and-named-arguments.md). This section is a summary and must not be read as a separate lowering rule.
 
-Runtime value arguments use **`label: expression`**, whereas generic type arguments use **`T=Type`**. The preferred same-name shorthand is `:label` (see the [named argument punning amendment](../language/named-argument-punning-v1.md)); it resolves the lexical operand's type first: ordinary values bind by lexical name; authenticated nominal Pairs bind by their statically proved key and checked payload (see [Pair-key expansion](../language/pair-key-named-pun-v1.md)). Unknown Pair keys reject; ordinary explicit `label: p` preserves the whole Pair. Existing admitted `label=expression` compatibility profiles are preserved; no assignment, Pair, or custom-constructor bypass is introduced. Ordinary assignment in a call is **not** a named argument. The dedicated `StructName(field=value)` target applies only to statically resolved implicit nominal struct fieldwise initialization, not ordinary callable arguments (see [layout chapter](27-collection-layout-named-generics.md)). This surface is intended for ordinary functions, instance/static methods and constructors with statically known parameter names; dynamic/foreign/opaque callables without a verified name-bearing signature reject named calls.
+Runtime value arguments accept **`label: expression`** (strongly preferred) and **`label = expression`** (equivalent); generic type arguments use **`T=Type`**. The preferred same-name shorthand is `:label` (see the [named argument punning amendment](../language/named-argument-punning-v1.md)); it resolves the lexical operand's type first: ordinary values bind by lexical name; authenticated nominal Pairs bind by their statically proved key and checked payload (see [Pair-key expansion](../language/pair-key-named-pun-v1.md)). Unknown Pair keys reject; ordinary explicit `label: p` or `label = p` preserves the whole Pair. Both separators select the same static formal slot; neither reassigns a caller binding or constructs a Pair. The owner-approved [runtime call-label and arrow-mutation amendment](27-optional-and-named-arguments.md#runtime-labels-and-value-producing-mutation) supersedes the earlier colon-only decision. Mutation requires explicit `set` and simple reassignment uses `<-`, never `=`. The dedicated `StructName(field=value)` target applies only to statically resolved implicit nominal struct fieldwise initialization, not ordinary callable arguments (see [layout chapter](27-collection-layout-named-generics.md)). This surface is intended for ordinary functions, instance/static methods and constructors with statically known parameter names; dynamic/foreign/opaque callables without a verified name-bearing signature reject named calls.
 
 ```atto
 fnc combine(int first, int second) -> int ::
@@ -290,6 +298,47 @@ suspension does **not** end the scope: its resource token and immutable
 parent context are kept in the continuation and completed when the body
 actually exits. Resource acquisition failure follows the expression's
 ordinary error semantics and cannot close a never-acquired resource.
+
+**Immediate release at the lexical exit boundary (owner direction, 13 December 2026).**
+For every admitted scoped resource, successful scope exit is a cleanup
+completion barrier, not merely a request to enqueue cleanup. The compiler
+MUST release the acquired resource exactly once before executing the next
+statement outside its scope, publishing a return/result, transferring control
+to an enclosing handler, or reporting managed task/actor completion. Nested
+scopes release in reverse acquisition order; inner release precedes the
+next outer-body statement. A loop iteration releases its resources before
+the next iteration or a break target. A caught failure inside a still-live
+scope does not exit it.
+
+Resource release means revoking the live handle/loan and settling the
+resource's specified ownership obligation (e.g. unlocking a mutex, closing
+an owned descriptor, releasing an owned allocation or ending a span).
+Do not defer this to GC, finalizers, actor-heap collection, an unrelated
+scheduler turn, or eventual destruction of the scope alias. Physical page
+return to the OS and background telemetry export are distinct from release:
+allocator reuse and buffering are permitted only after the resource's
+observable release obligation is settled. Do not free independently owned
+or borrowed backing storage. If a resource requires suspending cleanup,
+admit it only under a separately specified, explicitly effect-checked
+cleanup contract; no hidden suspension or fire-and-forget substitute.
+Cleanup failure must preserve a pending body failure and cannot report
+successful release without evidence. Hard process abort or forced instance
+termination is not ordinary guest unwind; trusted host resources require
+separate revocation/settlement evidence.
+
+All compiler targets MUST implement the same observable ordering or reject
+the unsupported construct before emitting executable code. A test that only
+observes eventual zero live resources at process exit is insufficient.
+Required guest tests observe resource state at the very next instruction
+after each normal/early exit, before any forced GC or scheduler tick; include
+nested LIFO, loop continue/break, acquisition failure, handled errors,
+escaping errors, legal suspend/resume, cancellation races and invalid
+escape/double-close controls. Test a reusable capacity-one resource by
+immediate reacquisition, and distinguish logical retirement from actual
+resource release. Require exact compiler revision, fixture identity,
+executed guest assertions and negative controls independently for every
+supported backend. Parser-only, reference-model-only and zero-step CI
+receipts do not establish compiler parity.
 
 A `SpanScope` is **runtime-owned and nominally sealed at the trust
 boundary**: a guest module or class with the same names

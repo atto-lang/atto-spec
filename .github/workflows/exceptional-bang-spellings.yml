@@ -8,6 +8,7 @@ on:
       - 'spec/16-lexical-and-grammar-reference.md'
       - 'contracts/exception-control-bang/v1/**'
       - 'tests/exception-control-bang-spellings.test.mjs'
+      - 'tests/exception-disposition-reference.test.mjs'
       - '.github/workflows/exceptional-bang-spellings.yml'
   workflow_dispatch:
 permissions:
@@ -32,7 +33,7 @@ jobs:
           test "$(git rev-parse HEAD)" = "$EXPECTED_SOURCE"
           test -z "$(git status --porcelain --untracked-files=all)"
           git rev-parse 'HEAD^{tree}'
-          for file in language/exception-control-bang-spellings-v1.md contracts/exception-control-bang/v1/cases.json tests/exception-control-bang-spellings.test.mjs; do
+          for file in language/exception-control-bang-spellings-v1.md contracts/exception-control-bang/v1/cases.json tests/exception-control-bang-spellings.test.mjs tests/exception-disposition-reference.test.mjs; do
             mode="$(git ls-files -s -- "$file" | cut -d' ' -f1)"
             test "$mode" = 100644 || { echo "Unsafe source mode for $file"; exit 1; }
           done
@@ -43,6 +44,6 @@ jobs:
       - name: Run source-only lexical contract tests
         run: |
           node --check tests/exception-control-bang-spellings.test.mjs
-          node --test tests/exception-control-bang-spellings.test.mjs
+          node --test tests/exception-control-bang-spellings.test.mjs tests/exception-disposition-reference.test.mjs
           echo 'EXCEPTION_BANG_SOURCE_REFERENCE=RUN'
           echo 'EXCEPTION_BANG_BACKEND_GUEST_PARITY=NOT_EXECUTED'

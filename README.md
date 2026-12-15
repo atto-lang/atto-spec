@@ -38,6 +38,8 @@ Define normative syntax and semantics; document actor isolation, effects, owners
 
 ## Language contracts
 
+- [Stateful select arm policies and event combinations v1](language/select-arm-policies-v1.md): owner-directed TARGET for contextual ready/once/case/when, bounded rolling rate limits and atomic all/any/quorum; bounded host oracle only, guest/compiler parity NOT_EXECUTED.
+
 - [First-class schemas, contracts, generation and declarative migration v1](language/schema-contracts-migrations-v1.md): owner-directed design target; `define schema`, `implements`, `extends`, `conforms`, TypeSpec/JSON Schema interoperability, `atto gen`, `atto migrate`; [38 target cases](conformance/schema-contracts-migrations-v1.json), NOT_EXECUTED.
 
 - [Confidential computing v1](language/confidential-computing-v1.md): host-side TEE attestation and key-release target, independent of secure per-TenantVM shared-process isolation; hardware support **NOT VERIFIED**.
@@ -252,6 +254,8 @@ Define normative syntax and semantics; document actor isolation, effects, owners
 
 Numeric chapter prefixes are historical and may be shared by multiple documents; the full path identifies each document. This index does not change normative precedence or renumber references.
 
+Chapter IDs with a letter suffix identify existing companion chapters within the same numbered group. Stable file paths and original heading anchors are retained for cross-repository references.
+
 | Chapter | Document |
 | --- | --- |
 | 00 | [scope and status](spec/00-scope-and-status.md) |
@@ -277,34 +281,34 @@ Numeric chapter prefixes are historical and may be shared by multiple documents;
 | 20 | [virtual actors directory inspection](spec/20-virtual-actors-directory-inspection.md) |
 | 21 | [semantic floor and parity](spec/21-semantic-floor-and-parity.md) |
 | 22 | [canonical removed operators](spec/22-canonical-removed-operators.md) |
-| 22 | [concurrency and shared ownership](spec/22-concurrency-and-shared-ownership.md) |
-| 22 | [persistent actors and storage](spec/22-persistent-actors-and-storage.md) |
+| 22a | [concurrency and shared ownership](spec/22-concurrency-and-shared-ownership.md) |
+| 22b | [persistent actors and storage](spec/22-persistent-actors-and-storage.md) |
 | 23 | [browser compiler profile](spec/23-browser-compiler-profile.md) |
-| 23 | [effects and lifetimes](spec/23-effects-and-lifetimes.md) |
-| 23 | [functors and nested adts](spec/23-functors-and-nested-adts.md) |
-| 23 | [keyword taxonomy and highlighting](spec/23-keyword-taxonomy-and-highlighting.md) |
-| 23 | [pull push and lazy collections](spec/23-pull-push-and-lazy-collections.md) |
-| 23 | [range iteration and value blocks](spec/23-range-iteration-and-value-blocks.md) |
+| 23a | [effects and lifetimes](spec/23-effects-and-lifetimes.md) |
+| 23b | [functors and nested adts](spec/23-functors-and-nested-adts.md) |
+| 23c | [keyword taxonomy and highlighting](spec/23-keyword-taxonomy-and-highlighting.md) |
+| 23d | [pull push and lazy collections](spec/23-pull-push-and-lazy-collections.md) |
+| 23e | [range iteration and value blocks](spec/23-range-iteration-and-value-blocks.md) |
 | 24 | [aot zero gc controlled dynamism](spec/24-aot-zero-gc-controlled-dynamism.md) |
 | 25 | [receive invocation stacks](spec/25-receive-invocation-stacks.md) |
 | 26 | [bytes and async tcp](spec/26-bytes-and-async-tcp.md) |
 | 27 | [actor heaps stacks and hot upgrade](spec/27-actor-heaps-stacks-and-hot-upgrade.md) |
-| 27 | [aot overloads nested and binary patterns](spec/27-aot-overloads-nested-and-binary-patterns.md) |
-| 27 | [atomics and receive only serialization](spec/27-atomics-and-receive-only-serialization.md) |
-| 27 | [channel immediate probes](spec/27-channel-immediate-probes.md) |
-| 27 | [collection layout named generics](spec/27-collection-layout-named-generics.md) |
-| 27 | [conditional expression modes](spec/27-conditional-expression-modes.md) |
-| 27 | [implicit const and const mut](spec/27-implicit-const-and-const-mut.md) |
-| 27 | [inferred lifetimes](spec/27-inferred-lifetimes.md) |
-| 27 | [inverted structs classes aot jit](spec/27-inverted-structs-classes-aot-jit.md) |
-| 27 | [loops and iteration](spec/27-loops-and-iteration.md) |
-| 27 | [optional and named arguments](spec/27-optional-and-named-arguments.md) |
-| 27 | [root object actor lifecycle](spec/27-root-object-actor-lifecycle.md) |
-| 27 | [telemetry source identity and tracing](spec/27-telemetry-source-identity-and-tracing.md) |
-| 27 | [typed enum pattern aliases](spec/27-typed-enum-pattern-aliases.md) |
-| 27 | [value conditionals and do if](spec/27-value-conditionals-and-do-if.md) |
+| 27a | [aot overloads nested and binary patterns](spec/27-aot-overloads-nested-and-binary-patterns.md) |
+| 27b | [atomics and receive only serialization](spec/27-atomics-and-receive-only-serialization.md) |
+| 27c | [channel immediate probes](spec/27-channel-immediate-probes.md) |
+| 27d | [collection layout named generics](spec/27-collection-layout-named-generics.md) |
+| 27e | [conditional expression modes](spec/27-conditional-expression-modes.md) |
+| 27f | [implicit const and const mut](spec/27-implicit-const-and-const-mut.md) |
+| 27g | [inferred lifetimes](spec/27-inferred-lifetimes.md) |
+| 27h | [inverted structs classes aot jit](spec/27-inverted-structs-classes-aot-jit.md) |
+| 27i | [loops and iteration](spec/27-loops-and-iteration.md) |
+| 27j | [optional and named arguments](spec/27-optional-and-named-arguments.md) |
+| 27k | [root object actor lifecycle](spec/27-root-object-actor-lifecycle.md) |
+| 27l | [telemetry source identity and tracing](spec/27-telemetry-source-identity-and-tracing.md) |
+| 27m | [typed enum pattern aliases](spec/27-typed-enum-pattern-aliases.md) |
+| 27n | [value conditionals and do if](spec/27-value-conditionals-and-do-if.md) |
 | 28 | [explicit initialization no implicit defaults](spec/28-explicit-initialization-no-implicit-defaults.md) |
-| 28 | [fatal fault containment evidence](spec/28-fatal-fault-containment-evidence.md) |
+| 28a | [fatal fault containment evidence](spec/28-fatal-fault-containment-evidence.md) |
 | 29 | [dual-form guard and flow narrowing](spec/29-guard.md) |
 
 ## Validation

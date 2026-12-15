@@ -35,57 +35,81 @@ The [typed task contract](../language/typed-task-payload-sync-v1.md) and [TaskFu
 
 ### Channel wait modes and result discard
 
-**Target contract; backend evidence is required before declaring parity.** A
-channel operation has one of three wait modes, independent of whether its result
-is used. A "blocking" source operation means **cooperative suspension of the
-logical task**, never blocking the underlying actor/scheduler worker.
+**December 14 language-owner target (implementation not certified).** Channel
+waiting mode and successful result disposition are independent. Plain reads and
+writes may cooperatively suspend the logical caller, never park a carrier.
+The contiguous token `nb!` explicitly admits a non-suspending asynchronous
+channel operation; it may remain pending. It is not a one-shot `try` operation.
 
-| Syntax | Return type | When not immediately ready |
+| Form | Consumed result | Discarded statement |
 | --- | --- | --- |
-| `readch ch` | `T` | Suspend the calling continuation until read commits |
-| `writech ch, value` | `void` | Suspend until write/rendezvous admission commits |
-| `nb readch ch` | `Future<T>` | Atomically register a pending read and return immediately |
-| `nb writech ch, value` | `Future<void>` | Atomically register a pending write and return immediately |
-| `try readch ch` | `Option<T>` | Return `None`, **without registering** |
-| `try writech ch, value` | `TryWriteResult<T>` | Return `Accepted`, `Full(original)` or `Closed(original)` **without registering** |
-| `do readch ch` | `void` statement | Exactly `readch`, but discard the received value |
-| `do writech ch, value` | `void` statement | Exactly `writech`, but discard the unit result |
+| `readch ch`, `<< ch` | T | void, may suspend |
+| `writech ch, value`, `ch << value`, `value >> ch` | void | void, may suspend |
+| `nb! readch ch`, `nb! (<< ch)` | Future<T> | void, no suspension |
+| `nb! writech ch, value`, `nb! (ch << value)`, `nb! (value >> ch)` | Future<void> | void, no suspension |
+| `do readch ch` | void | void, may suspend; discard successful payload |
+| `do writech ch, value` | void | void, may suspend |
+| `try readch ch` | Option<T> | no pending registration |
+| `try writech ch, value` | TryWriteResult<T> | no pending registration |
 
-The `do` qualifier is **result discard, not a detach or nonblocking
-modifier**. `do nb readch/writech` is rejected: silently throwing away an
-unsettled Future loses error observation, cancellation ownership and possibly a
-bounded channel registration. To perform a concurrent operation, explicitly
-retain and `await` its Future within a structured task scope. `try` and `nb`
-are not synonyms. Parenthesized intrinsic forms, when supported, preserve the
-same semantics.
+`nb!` also applies to the directional channel transfer forms:
+`nb! (sink << source)` and `nb! (source >> sink)`. The proposed transfer
+contract is a continuous ordered drain through source closure, subject to
+destination backpressure; `sink << (<< source)` transfers one value instead. The atomic
+reservation/commit refinement must preserve committed ownership even on
+cancellation, and may not dequeue a source value then lose it on a full sink.
+Closing the source does not close the sink. Preserve the historical directional
+binding grammar and distinguish a channel-valued payload from a transfer:
+ambiguous overloads must diagnose rather than guess. Bare `nb` channel
+operations are legacy migration spellings, not the new canonical grammar.
+`nb! select` is not an alias for Future-first select.
 
-Channel operations must type-check their channel capability and payload, and
-evaluate their operands once in source order. No competing `select` arm may
-consume a value after another arm has won. For bounded channels, full and empty
-states imply backpressure; capacity zero requires a rendezvous, not buffering.
-Cancelling a waiting task must detach its pending registration exactly once,
-refund its uncommitted admission quota, and leave the channel contents
-unchanged when the cancellation wins before commit. Committed ownership
-transfers must not be rolled back. Closing a channel must settle/fail its
-pending operations without leaving suspended continuations or losing committed
-buffered data. `nb` does not make admission quotas unbounded.
+For `task` and `nb!`, a discarded standalone expression has type void and
+starts required supervised work; `await` of a discarded result has type void
+and waits for completion. A consumed await yields T; explicit handle capture
+retains the typed asynchronous result. Existing TaskFuture ownership and
+explicit Future projection rules remain applicable to captured task handles
+until that ABI is reconciled; do not silently flatten TaskFuture. A result is
+consumed in arguments and returns as well as assignments. Typecheck the body
+and preserve side effects, destructors and failures even when eliminating
+result storage. Explicit checked Result/Option outcomes requiring handling are
+not silently erased: retain the mandatory error/EOF disposition contract.
+The existing `do task` spelling remains a compatibility form of supervised
+discard; this amendment does not change `sync task`. Do not confuse a discarded handle with cancellation or daemon
+status. No ordinary function acquires a hidden suspension merely by starting
+required asynchronous work.
 
-A pending operation saves typed locals, continuation position, cleanup/defer
-state, ownership/borrow state and actor generation; completion re-enqueues the
-continuation on the proper scheduler lane. It must **never** run guest code in
-the producer, reactor or Future completion callback. Do not carry live
-`critical-write` loans, mutex guards or otherwise unproven mutable borrows
-across a channel suspension. Callers must have a checked suspension effect or
-a verified resumable task path; a legacy direct evaluator that cannot resume
-must fail closed rather than park an actor worker.
+Lowering may use an immediate fast path, a bounded pending descriptor or a
+channel pump without a separately scheduled task or materialized Future.
+Register required pending work atomically with scope admission; scope
+settlement and normal process exit must wait for required descendants and
+physical retirement. Preserve error/supervisor delivery, cancellation and
+output draining even when the result object is elided. A never-closed source
+can keep a required pump alive; report its waiting scope and source location.
+Quota exhaustion must fail without suspending or silently dropping work.
+
+Channel operations must type-check capability and payload, and evaluate operands
+once in source order. Cancellation before commit leaves channel contents
+unchanged, releases reservations exactly once and returns/drops owned values
+according to the checked ownership contract. Committed transfers never roll
+back. Capacity zero means rendezvous; close settles pending operations without
+losing buffered data. A continuous pump must have bounded in-flight storage,
+fairness budgets and exactly-once settlement. Guest code must never run in
+producer/reactor callbacks. No escaping stack borrow or live critical-write
+loan may be captured across asynchronous waits. Backends lacking safe lowering
+must reject before emission, not park a carrier.
 
 ### Directional channel shorthand (target)
 
-The historical Java numeric double-angle shift and existing-local assignment forms are migration-only observations. The current [directional I/O contract](../language/io-direction-shorthand-v1.md) governs: source >> val item and val item << source bind one checked read, and sink << value performs one checked write. Integer shifts use the separately specified triple-angle operators. Keep read/write checked outcomes, capability, suspension and ownership checks; do not infer a continuous pipe or unchecked reassignment. See [prefix/postfix read contracts](../language/postfix-channel-read-expression-v1.md). Backend-specific lowering still needs compiled evidence.
+The [directional I/O contract](../language/io-direction-shorthand-v1.md)
+governs checked one-value bind/read/write forms; integer shifts use triple-angle
+operators. The new channel-to-channel transfer target above requires separate
+type-directed admission, ownership, backpressure and execution evidence.
+See [prefix/postfix read contracts](../language/postfix-channel-read-expression-v1.md).
 
 ### Conformance gates
 
-- Exact parse/typecheck/guest execution of plain, `nb`, `try` and `do`
+- Exact parse/typecheck/guest execution of plain, `nb!`, `try` and `do`
   forms for ready, empty, full and capacity-zero channels; both command and
   parenthesized intrinsic forms
 - Prove suspension releases scheduler carriers and resumes under the original
@@ -94,7 +118,7 @@ The historical Java numeric double-angle shift and existing-local assignment for
   payload ownership transfer and no phantom delivery on failure
 - Cancellation versus admission, closing/teardown versus resume, quota
   exhaustion and fairness under adversarial schedules
-- Reject `do nb` silent Future discard and suspend-across-critical-loan;
+- Reject unsafe untracked discard and suspend-across-critical-loan; verify required void operations, completion-only await, both transfer directions, and root-scope retirement;
   preserve legacy integer-shift behavior only in its explicitly selected migration profile
 - Record backend-specific fixture and CI run links; parser-only acceptance
   never counts as runtime parity
@@ -115,54 +139,56 @@ to exactly `writech`/`readch`); LLVM and .NET reject them before code emission.
 
 ### Static select: expression versus procedural statement (TARGET)
 
-The static form arbitrates one set of channel/Future operations. The following
-target reconciles the Java static-select contract with the language-level
-statement/expression distinction. It is not a certification of any backend.
-
-A value select is a Future: `select` registers its arms and returns
-immediately, and `await` waits for the result. There is no separate
-nonblocking spelling for the value form (decided 2026-11-27).
+> **Language-owner decision (2026-12-14): Future-first selection.** This supersedes the December 13 statement-position implicit wait and earlier blocking procedural select. Selection is eager; only explicit await may suspend the caller. This is a normative target, not a claim of implementation or guest parity.
 
 | Form | Result and control boundary |
 | --- | --- |
-| `select { ... }` / `select over ... end` | `Future<T>`, returned immediately. The arms are registered atomically at evaluation; the Future settles with the winning arm's value of the common arm type `T` |
-| `await select { ... }` / `await select over ... end` | `T`: suspends the logical task (never the carrier) until one arm commits, then evaluates that arm's value in place, so the arm's value expression may itself suspend |
-| `try select { ... }` | `Option<T>`: one immediate probe; `None` on a miss, with no pending registration |
-| `do select { ... }` / `do select over ... end` | Procedural statement, no value. Block arms; `return` exits the enclosing callable, `break`/`continue` target its lexical loop |
-| `nb select { ... }` (value position) | Rejected: `select` already returns a Future. Migrate to `select` (Future) or `await select` (value) |
-| `do nb select` | Legacy detached Java statement only; target migration is an observed Future<void>, not silent result discard |
-| `do try select` | Not admitted in the current Java grammar |
+| `select<T> { ... }` or inferred `select` | `Future<T>`; starts eager selection without suspending the caller |
+| `await select<T> { ... }` in value position | `T`; waits cooperatively for successful completion |
+| `await select<T> { ... };` in statement position | Waits for completion; discards the successful result, never an unhandled error |
+| `select<void> { ... }` | `Future<void>`; completion tracked without a value |
+| `await select<void> { ... }` | Waits for completion without a value |
+| `do select { ... }` | Non-suspending supervised procedural selection; no caller-facing Future |
+| `try select { ... }` | `Option<T>`; one immediate probe; None on a miss, with no pending registration |
+| Bare unused `select` | Reject accidental Future discard; use explicit await or do |
+| `nb select` / `do nb select` | Retired; reject with migration diagnostic |
+| `do try select` | Not admitted |
 
-Value arms are expressions after the slim arrow: `when readch ch: int v -> v + 1`,
-`when await f: v -> v`, `when writech ch, x: -> 1`, `default: -> 0`, optionally
-separated by `,` or `;`. Every arm must produce a value, and all arms must have
-one common type `T`. The arm values of a `select` Future are evaluated after the
-winning arm commits, so they must not suspend; use `await select` to suspend
-inside the winning arm.
+Both brace and over/end delimiters use the same wait-mode semantics. Eager
+selection does not mean eager execution of losing channel operations. Only
+the committed arm executes. Detached procedural selection must not return,
+break or continue into the initiating frame; a local arm exit is allowed
+subject to the checked procedural rules. No detached error may disappear:
+route terminal failure through the existing actor/task supervision contract.
+Captured values must satisfy the lifetime, ownership and scheduler-lane
+rules before registration. An unimplemented form fails closed.
 
-A select Future must not be discarded: an unawaited registration could still
-consume a message or publish a send. A statement `select { ... };` whose value
-is dropped is rejected; bind it, `await` it, or use `do select` with block
-arms. Explicit `select<T>` remains a separately gated syntax proposal.
+Value arms use the existing slim arrow and common result type T; explicit
+type arguments check the result, not the channel payload or Future wrapper.
+No implicit flattening or implicit await. Preserve the existing restriction
+on suspending deferred value arms; directly awaited in-place arms have
+their separately checked suspension effects. Fusion must preserve whichever
+arm execution context the source form admits.
+
+For standalone await select, use completion-only lowering when safe.
+The result slot, boxing, copying or pure unused materialization may be
+elided only if the optimized and ordinary wait-and-discard paths preserve
+the same effects, faults, ownership transfers, destructor timing, wakeup,
+fairness, cancellation and supervision behavior. A potentially throwing
+constructor, observable destructor, or mandatory checked outcome cannot
+be optimized away. A directly awaited selection may avoid allocating a
+Future object if its identity, lifetime and effects are unobservable.
 
 ```atto
-do select over
-  when readch updates: int value -> {
-    if value < 0 then
-      return -1;
-    fi
-    process(value);
-  }
-  default: -> {}
-end
+const Future<int> pending = select<int> {
+  when readch updates: int value -> value * 2
+};
+const int doubled = await pending;
 
-val int result = await select over
+await select<int> {
   when readch updates: int value -> value,
   default: -> 0
-end;
-
-val Future<int> pending = select { when readch updates: int value -> value * 2 };
-val int doubled = await pending;
+};
 ```
 
 Only the enclosing select specifies its wait mode and policy; do not perform
@@ -170,8 +196,7 @@ independent eager read/write operations to form an arm. Both delimiters preserve
 identical control and arbitration semantics. A static selection has at least
 one arm and at most one default, last; executable arm arrows are slim
 `->`, never `=>` or repeated arrows. `among` is not part of the current
-Java delimiter contract. Legacy arrowless arms and `case` are compatibility
-syntax, not new semantics.
+Java delimiter contract. Legacy arrowless arms are compatibility syntax. Contextual `case` follows the select-arm-policy amendment below.
 
 Dynamic `select from cases` returns a selected outcome (or a corresponding
 Future/probe outcome). Reject `do select from cases` and `do nb select from
@@ -189,15 +214,9 @@ mandatory through suspension, return, failure and cancellation. Default
 dispatch must not register a waiter; explicit priority/random and default fair
 selection require backend-specific conformance tests.
 
-Current Java main preserves bare statement and detached nonblocking forms for
-compatibility. Java implements the value forms above (`select` Future,
-`await select`, `try select`, with the `nb select` value form rejected).
-Tracked `Future<void>` completion for detached statements
-([Java #973](https://github.com/atto-lang/atto-source.java/pull/973)) remains
-separately gated. The older value-select integration
-([Java #696](https://github.com/atto-lang/atto-source.java/pull/696)) uses the
-superseded `select -> T` / `nb select -> Future<T>` split. Do not merge
-historical parser/runtime files wholesale.
+Historical Java implementations and branches may retain superseded blocking
+bare statements, blocking do-select and nb spellings. They are migration
+evidence only; do not merge historical parser/runtime files wholesale.
 Require exact-head guest execution, negative parser/type/ownership fixtures,
 return/defer and actor STOP races, native AOT and formatter round-trip proof.
 Backends without checked lowering must reject unsupported forms before code
@@ -301,13 +320,16 @@ compiler and guest steps, native AOT where applicable, and independent
 review. Unsupported variants fail closed before code emission; a
 host-only model or zero-step CI does not certify guest behavior.
 
-### Typed and counted selection (PROPOSED)
+The [select arm policies v1 amendment](../language/select-arm-policies-v1.md) adopts contextual `ready`, `once`, `case`, and `when` as the source target. It supersedes the legacy-only status of `case` for select arms; bare `ready`, `case`, and `when` are equivalent, while `once` carries a persistent commit limit. The amendment defines bounded rolling rate limits and atomic receive combinations without altering the enclosing wait mode, result type or counted selection contract. Compiler admission remains independently gated; unsupported policies must reject before code emission.
+
+### Typed selection (TARGET) and counted selection (PROPOSED)
 
 Explicit `select<T>` checks each reachable value arm against the result
 parameter T, not a channel payload or Future wrapper. Exactly one type
 argument, ordinary nested generic parsing, no implicit unwrap or flattening.
-The later static-select rules above take precedence: no `nb select` value
-alias, and a bare Future-producing selection has nonsuspending value arms.
+The static-select rules above take precedence: no `nb select` alias, and a
+bare Future-producing selection has nonsuspending value arms. Counted-plan
+semantics remain separately gated.
 Counted selection and optional continuous selection remain separate targets
 in [counted select v1](../language/counted-select-v1.md); an exact finite
 count returns `Future<Array<T>>`, not a scalar even when the count is one.

@@ -60,6 +60,48 @@ For this invocation `atto run --allow-net=example.com --allow-read=./data --allo
 
 Explicit static namespace imports are required for `fs` and `http`; the abbreviated user preview without an import is not yet canonical syntax. Unsupported freestanding targets must issue a deterministic no-artifact diagnostic rather than accepting a flag or silently implementing a no-op.
 
+## Distribution, static linkage and runtime provider initialization
+
+Distribution profiles and authority are independent. Mini does not admit actor,
+distributed or scientific library domains even under `--allow-all`. Library
+imports and pure helpers (path parsing, JSON, protocol codecs, numeric routines)
+must not disappear merely because a runtime grant is omitted.
+
+A sealed AOT build may prune an unreachable provider or a provider whose every
+reachable entry is provably denied by the artifact ceiling, provided the compiler
+preserves the specified typed permission failure, observable initialization,
+cleanup, effects, callbacks, and ABI. This is a checked optimization, not a
+permission mechanism. Unknown/dynamic effects must retain the provider or reject
+the build under compile-check mode; never infer purity. A partial scope does not
+prove that a whole category is denied. A shared provider serving other authorized
+categories must remain reachable if needed by any of them.
+
+For a separately built executable, launch flags may narrow authority but never
+change static imports, add providers or expand the sealed artifact. Runtime may
+skip unnecessary resource initialization and defer authorized providers until
+first use, only when observable semantics and cleanup are preserved. A combined
+`atto run` can use its explicit launch request as the ephemeral artifact ceiling
+as already specified above. No runtime JIT, dynamic code load or fallback is
+introduced by this optimization. All retained providers must still authorize the
+actual operation; denial must precede side effects, including initialization.
+
+The trusted flags-2-env parser, manifest verification, deny-overrides, and
+resource-specific host checks remain mandatory. A native binary with an omitted
+provider is not thereby a sandbox. The finite reference test
+`tests/permission-provider-pruning-model.mjs` explores an abstract category
+and resource model. The symbolic SMT model `verification/permission-provider-pruning.smt2`
+checks membership at an arbitrary resource identity plus shared-provider retention,
+with seven impossible counterexamples and three satisfiable controls. Neither model
+proves compiler analysis, concrete scope parsing, or guest enforcement.
+
+Before pruning, compute a conservative transitive effect summary over the full
+static call graph, including recursive SCCs and cleanup/callback edges. Unknown
+effects are contagious and must never be collapsed into a pure summary. The
+four-node symbolic reference `verification/permission-effect-closure.smt2`
+checks fixed-point convergence, least-closure containment, effect preservation
+and unknown propagation, with one-hop and unknown-erasure negative controls.
+It is a bounded graph theorem, not an implemented HIR/MIR analysis.
+
 ## Security conformance and release gate
 
 The portable conformance registry must cover default denial; scoped allow; denies overriding `--allow-all`; explicit deny-all serialization; malformed argv and manifest; non-escalating compilation/startup; actor/child/tenant delegation; symlink and rename race; host/IP/port/redirect/DNS rebinding; environment leaks; subprocess/FFI bypass; cancellation/revocation; stale actor/ticket; cross-tenant isolation. Include both allowed and denied **real compiled Atto guests**, exact artifact and source blob SHAs, target and toolchain, nonzero executed CI steps, file/network side-effect observations, and negative error diagnostics. Host-only reference models and source-only fixture validation are useful but **NOT guest execution**. Mark each backend PASSED, FAILED, UNSUPPORTED (with runtime rejection evidence), or NOT_EXECUTED. Do not assert multi-backend parity until actual cross-backend guests run.

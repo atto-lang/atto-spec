@@ -67,7 +67,7 @@ Do not accept a parser error, reserved nominal collision, process crash, skipped
 
 ## Explicit parameter rebinding v1
 
-**Status: TARGET, opt-in borrow-default profile; guest execution unverified.** Parameter bindings are fixed by default in the borrow-default profile. A function or method implementation can opt an individual parameter into local assignment with the declaration modifier `rebind`. The operation is `set f = expression;`, never `rebind f = expression;` or bare `f = expression;`. `mut` governs writes through the binding. `take!` independently governs ownership transfer at entry.
+**Status: TARGET, opt-in borrow-default profile; guest execution unverified.** Parameter bindings are fixed by default in the borrow-default profile. A function or method implementation can opt an individual parameter into local assignment with the declaration modifier `rebind`. The operation is `set f <- expression;`, never `set f = expression;`, `rebind f = expression;` or bare `f = expression;`. `mut` governs writes through the binding. `take!` independently governs ownership transfer at entry.
 
 ```atto
 define class Foo as
@@ -106,7 +106,7 @@ For ordinary nonprimitive parameters the language default is borrowing; opt-in b
 fnc void • example(rebind Person p, bool change) {
     stdio.out.write(p.name);
     if change {
-        set p = bob;
+        set p <- bob;
     }
     stdio.out.write(p.name);
 }

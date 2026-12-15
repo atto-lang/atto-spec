@@ -18,15 +18,17 @@ context-owned endpoint capabilities**, not new channels on each lookup:
 | `stdio.in` | `process.stdin` | `Channel<string>` readable only | checked `readch` |
 | `stdio.out` | `process.stdout` | `Channel<string>` writable only | checked `writech` |
 | `stdio.err` | `process.stderr` | `Channel<string>` writable only | checked `writech` |
+| `stdio.meta` | `process.stdmeta` | `Channel<string>` writable only | checked `writech` |
 
 `Channel<string>` denotes the nominal channel element contract, **not**
 permission to invoke every operation on a process-owned endpoint.
 The compiler checks `Readable<string>`/`Writable<string>` capability
-directions: `readch stdio.out`, `readch stdio.err`, and
-`writech stdio.in, "x"` are errors. The two output streams remain
-distinct sinks with independent ordering; no global stdout/stderr merge
-order is guaranteed. Aliases use the same endpoint object, queue,
-lifecycle, and capability generation, not copied platform descriptors.
+directions: `readch stdio.out`, `readch stdio.err`, `readch stdio.meta`, and
+`writech stdio.in, "x"` are errors. The three output streams retain distinct logical identities. The metadata
+endpoint always exists in hosted programs; when no dedicated sink is configured,
+it shares stderr's physical queue, ordering, lifecycle and budget. No global
+ordering is guaranteed across distinct physical sinks. Each alias pair uses the
+same logical endpoint and capability generation, not copied platform descriptors.
 User code cannot close the process-owned descriptor by dropping an alias.
 
 A channel read **does not return bare `string`**. On this CLI text
@@ -44,6 +46,73 @@ successful write admission is not proof of terminal rendering or durable
 flush. A typed write result may not be discarded when the checker requires
 inspection. The existing channel `try` and `nb` variants retain their
 separate ownership/ready/Future contracts and must not be substituted.
+
+## Dedicated metadata output — owner-directed target (2026-12-14)
+
+`stdio.meta` and `process.stdmeta` designate the identical, write-only,
+process-owned endpoint for metadata, separate from primary stdout and
+stderr diagnostics. This is a third standard output, not a third total
+stdio endpoint. Ordinary `write` and `write_line`, explicit checked
+`writech`, buffering, implicit parking, cancellation, flush, ownership,
+permissions and shutdown follow the existing output endpoint contract.
+Static `stdio.print`, `println`, and `log` continue to target stdout.
+Metadata is not supervisor CONTROL mail. It never grants a new ambient
+host capability and must not implicitly expose secrets or tenant data.
+
+**Owner-directed default binding (2026-12-14):** `stdio.meta` is a
+non-optional writable channel. On hosted targets the trusted launcher resolves
+its physical destination once at startup, before runtime-owned descriptor
+allocation. A dedicated, explicitly authorized writable metadata destination
+takes precedence; otherwise use stderr's existing physical sink. An Atto-aware
+POSIX launcher may designate inherited fd 3 (or another explicitly authorized
+descriptor); the mere existence of fd 3 is not evidence of authority. Never
+claim an unrelated inherited descriptor. Explicit authorized stderr aliasing
+uses the shared sink, not a second writer. Windows may provide an authorized
+inherited handle; browser/worker hosts may inject a callback. The binding is
+stable until process shutdown. A dedicated sink that later fails is not
+silently rebound; checked operations report failure. If stderr itself is
+unusable, the metadata endpoint still exists and reports checked I/O failure.
+Never redirect metadata to stdout or silently discard it. A profile without process I/O retains its
+unsupported-profile diagnostic. No framing beyond the existing UTF-8 string
+and write_line contract is mandated; JSONL is optional.
+
+Each distinct physical sink owns one bounded ordered queue and
+admission/retirement state, under any shared aggregate budget. Fallback metadata
+and stderr retain distinct logical identities while sharing physical queue
+capacity, FIFO admission order, one writer, one seal and one flush. Their
+physical shutdown receipts agree. Dedicated metadata has independent capacity
+and ordering. A saturated physical sink must not prevent unrelated runnable
+work or eligible writes to independent sinks. Orderly exit seals and drains
+each authorized physical sink exactly once under the same bounded deadline and
+sticky failure policy. No recursive reporting to the failed sink, duplicated
+delivery, or automatic retry of a failed dedicated write through stderr.
+
+This owner-directed API target is hosted `std` functionality, not a new
+OS dependency in freestanding `core` or allocator-only `alloc`. Shared
+portable source may describe the contract; target adapters own the actual
+host binding. No full compiler or general guest parity is claimed.
+
+**Restricted hosted-profile evidence (2026-12-14):** [JS compiler #1211](https://github.com/atto-lang/atto-source.js/pull/1211), [Rust compiler #2168](https://github.com/atto-lang/atto-source.rs/pull/2168) and [Wasm adapters #1044](https://github.com/atto-lang/atto-source.wasm/pull/1044) execute both metadata aliases for closed literal `write_line` guests with bounded records. [Shared capture oracle #2103](https://github.com/atto-lang/atto-platform-conformance/pull/2103) originally checked separate UTF-8 captures and unavailable admission; this historical policy is superseded by the fallback rule above. Native Linux Node guest subprocesses with an explicitly supplied fd 3 passed; no automatic descriptor discovery is standardized. [Formal partial-write and generation model #780](https://github.com/atto-lang/atto-spec/pull/780) is a finite serialized reference, not runtime refinement. These results do not qualify general `readch`/`writech`, dynamic values, tenant generation routing, Windows or other hosted backends.
+
+### Metadata conformance additions (general typed target; not fully executed)
+
+- Verify alias identity, write-only direction, no close on alias drop,
+  shadowing, and checked error propagation for both names.
+- Capture dedicated sinks separately; interleave both metadata aliases, assert
+  exact UTF-8 bytes, LF only for write_line, FIFO within each physical sink.
+  With no dedicated binding, assert combined stderr/metadata admission order,
+  empty separate metadata capture, unchanged stdout and successful exit.
+- Saturate dedicated metadata with a deterministic gate and one guest carrier;
+  prove unrelated work and eligible stdout/stderr progress before release.
+  In fallback, prove shared stderr capacity and cancellation, independent stdout,
+  exactly-once admission/resume and physical retirement.
+- Exercise absent and unrelated inherited fd (fallback), explicitly shared
+  stderr, broken dedicated pipe (no rebinding), revoked and
+  stale tenant grants, partial writes, shutdown timeout, and successful drain
+  on both zero and nonzero exits. Never report failed delivery as success.
+- Compile negative direction and unsafe critical/borrow cases. Repeat on Java,
+  LLVM, Forge, .NET, Rust, Cranelift, Wasm and JS where supported; report
+  unsupported profiles explicitly, including HDL without host stdio.
 
 ## Canonical stdout method spellings
 
@@ -221,7 +290,7 @@ The output driver owns admitted bytes and drains independently of guest
 producers. Use readiness/completion reactors for genuinely nonblocking
 sinks and a bounded blocking-I/O adapter for sinks that may block an OS
 thread. Do not block a shared network reactor on a terminal, file or host
-stream. stdout and stderr retain distinct bounded queues and ordering.
+stream. stdout and stderr retain distinct bounded queues; dedicated stdmeta has a separate queue, while fallback stdmeta shares stderr's queue and ordering.
 Orderly root return (including nonzero status) drains accepted records
 under the existing shutdown/failure policy; an unsuccessful drain must
 remain observable, not silently report delivery or recurse into the
@@ -235,7 +304,7 @@ marker; another eligible task must run on that worker before capacity is
 released. Verify exact output, retained locals, once-only argument
 evaluation and admission, cancellation/retirement races and the unchanged
 diagnostics for explicit suspension in an ordinary callable. Repeat for
-stdout, stderr and their aliases. These are target requirements, not
+stdout, stderr, stdmeta and their aliases. These are target requirements, not
 evidence that current compilers already implement them.
 
 The [single-carrier progress model](https://github.com/atto-lang/atto-platform-conformance/pull/2000)
@@ -267,7 +336,7 @@ admission, physical delivery and continuation dispatch.
 
 Implementation requirements:
 - One ordered admission/consumer path per descriptor, shared across aliases
-  and all adapters. stdout and stderr have separate order; use finite
+  and all adapters. Distinct physical sinks have separate order; fallback stderr and stdmeta share admission order; use finite
   item, byte, in-flight and waiter budgets, including retained payloads.
   A producer may retain a bounded owned payload while waiting; charge
   all retained memory. Oversize records and permanent quota failures
@@ -295,7 +364,7 @@ Backend acceptance: run an ordinary unannotated direct and transitive
 caller with a deterministic tiny queue and gated consumer. Fill the
 queue; show the next write parks, unrelated guest work progresses,
 release the sink, and show exactly-once wake/admission and exact mixed-alias
-output. Repeat for stderr, cancellation, sink failure, unsafe critical
+output. Repeat for stderr, stdmeta, cancellation, sink failure, unsafe critical
 regions and process shutdown. Measure item/byte/waiter high-water marks.
 Reject explicit suspension in unannotated callers as before. Include
 real compiled guests and actual scheduler traces on each supported
@@ -303,11 +372,11 @@ backend, not merely a host queue model or parser acceptance.
 
 ## Reactor-owned delivery and normal process exit
 
-The owner-approved buffered method direction also covers ordinary `stdio.out.write_line(text)` and `stdio.err.write_line(text)` and their process aliases. Encode the text and append exactly one LF as a single logical record. These methods do not require explicit await; admission may cooperatively park under bounded pressure as above. Preserve the resolved method's checked error ABI; do not silently discard a mandatory error result. Explicit stream completion and checked channel operations remain distinct.
+The owner-approved buffered method direction also covers ordinary `stdio.out.write_line(text)`, `stdio.err.write_line(text)` and `stdio.meta.write_line(text)` and their process aliases. Encode the text and append exactly one LF as a single logical record. These methods do not require explicit await; admission may cooperatively park under bounded pressure as above. Preserve the resolved method's checked error ABI; do not silently discard a mandatory error result. Explicit stream completion and checked channel operations remain distinct.
 
 The runtime's NIO reactor owns readiness, progress and flush orchestration for each authorized output descriptor, not the producer's actor or application task. Use the existing ordered endpoint consumer; no second unordered writer. A host sink that can block (including redirected regular files or host wrappers) must use a bounded authorized I/O worker, not a reactor/carrier thread. Keep the in-flight record and its byte credits until physical retirement; partial writes advance a byte offset and retry only the unsent suffix. Fair progress must be independent across descriptors and unrelated actors.
 
-Normal return from main, including a nonzero application exit, initiates runtime-owned shutdown: quiesce authorized producers, seal both output endpoints, drain all admitted records and finish host flush before publishing successful drain. The shutdown deadline is bounded by the target policy. Pending admissions not committed at seal settle explicitly; queued and in-flight records cannot silently disappear on a successful drain. Sink failure or deadline expiry is sticky, observable and cannot become success on a late physical completion; late completion may only retire its own credits. A zero application exit must not conceal output failure; preserve an existing nonzero application status and report secondary failure through the authorized runtime reporting policy, without recursive reporting to a failed stderr. Abrupt external termination is outside the normal-exit guarantee. Delivery means host sink acceptance, not terminal rendering or storage durability.
+Normal return from main, including a nonzero application exit, initiates runtime-owned shutdown: quiesce authorized producers, seal all authorized output endpoints, drain all admitted records and finish host flush before publishing successful drain. The shutdown deadline is bounded by the target policy. Pending admissions not committed at seal settle explicitly; queued and in-flight records cannot silently disappear on a successful drain. Sink failure or deadline expiry is sticky, observable and cannot become success on a late physical completion; late completion may only retire its own credits. A zero application exit must not conceal output failure; preserve an existing nonzero application status and report secondary failure through the authorized runtime reporting policy, without recursive reporting to a failed stderr. Abrupt external termination is outside the normal-exit guarantee. Delivery means host sink acceptance, not terminal rendering or storage durability.
 
 An explicit awaited flush is a completion barrier, not a prerequisite for each ordinary write. The precise checked method ABI follows the applicable endpoint profile. This section is a normative target, not a claim of guest/compiler implementation.
 
@@ -421,13 +490,13 @@ Implementation/negative rules are in
 
 ## Tenant security and profile rules
 
-All three endpoints are capability-scoped to an authorized process/root
+All four endpoints are capability-scoped to an authorized process/root
 context. Mutually untrusted tenant actors have **no ambient** host
 `stdio`/file-descriptor access merely because `process.stdin` exists.
 An authorized host broker may explicitly grant a tenant-generation-scoped
 redirected endpoint with operation, byte, queue, lifetime, and revocation
 limits. It must never expose a raw OS fd, unrelated tenant's input, another
-tenant's stderr, or a mutable shared channel reference. Check capability
+tenant's stderr or metadata, or a mutable shared channel reference. Check capability
 before starting I/O or allocating unbounded work. Stale-generation uses,
 post-revocation writes and process-global fd inheritance must fail closed.
 Actor-local `io.*` and supervisor CONTROL mail are distinct from

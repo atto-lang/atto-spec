@@ -202,3 +202,16 @@ fn missing_guard_pr_trigger_is_rejected() {
     ));
     fx.assert_rejected("guard-trigger");
 }
+
+#[test]
+fn explicit_companion_chapter_preserves_path_and_unique_identity() {
+    let fx = Fixture::new();
+    fx.put("spec/15-companion.md", "# 15 — Companion\n\n**Status: TARGET.**\n");
+    let readme = fs::read_to_string(fx.0.join("README.md")).unwrap();
+    fx.put("README.md", &(readme.clone() + "| 15a | [Companion](spec/15-companion.md) |\n"));
+    assert!(fx.run().status.success());
+    fx.put("README.md", &(readme.clone() + "| 15 | [Companion](spec/15-companion.md) |\n"));
+    fx.assert_rejected("chapter");
+    fx.put("README.md", &(readme + "| 16a | [Companion](spec/15-companion.md) |\n"));
+    fx.assert_rejected("chapter");
+}
