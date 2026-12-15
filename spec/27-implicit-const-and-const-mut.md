@@ -36,12 +36,26 @@ Alternative declarations of y above are independent examples, not a single scope
 
 ### 2026-12-14 owner-approved const sigil
 
+The owner confirms that `val` is exactly `const mut`, and `val mut` is accepted with a redundancy warning, not rejected. This supersedes contradictory historical restrictions below. The local v2 once-only initialization rules above remain authoritative.
+
 ```atto
-int @x = 5;
-@y = get_value();
+@voltage = 12 V;
+@ voltage: Voltage = 12 V;
+@ current = 2 A as Current;
+@ mut buffer = [1, 2, 3];
+@mut other = [1, 2, 3];
+val third = [1, 2, 3];
+val mut fourth = [1, 2, 3]; // warning: redundant mut
+int @ x = 5;
 ```
 
-These are exact local declaration aliases of `const int x = 5;` and `const y = get_value();`, respectively. References use `x` and `y`, not `@x` and `@y`. The at-sign is a declaration-only qualifier, not an identifier character or a constexpr assertion. Normalize to existing local const before name resolution and checking; preserve source spelling for diagnostics and formatting. Apply identical once-only initialization, type, ownership, fixed-binding, duplicate-name and shadowing rules. Do not combine the sigil with another binding qualifier; no change to let, val, mut, const mut, implicit type-first const or existing module, field and parameter contracts. No apostrophe shorthand. The initial profile admits local typed and inferred declarations and explicit ADT pattern binding targets as described in [the pattern contract](../language/explicit-adt-pattern-bindings-v1.md). Other declaration contexts and lexical collisions require separate audit before broadening admission. Runtime initialization remains allowed; constexpr-only contexts still require static proof. The target is not executed compiler evidence.
+- `@` is an independent token in an admitted declaration slot, with optional whitespace before the name or `mut`; it normalizes to `const`. The local forms `@ mut` and `@mut` normalize to `const mut`. `val`, `const mut`, and `val mut` normalize to the same fixed-root, ownership-checked mutable-access qualifier. The redundant `mut` on `val mut` produces exactly one warning (`redundant_mut`, suggested fix: remove only `mut`), not a language-level error; explicitly configured warnings-as-errors policy remains separate.
+- All aliases admit identical inferred, prefix-typed, colon-typed and supported name-first-as annotations. An initializer-level `as` is still a checked conversion. Initializers evaluate once, including runtime expressions permitted by local v2; no implicit clone, template, allocation, extra authority or constexpr requirement. Scalars are fixed and valid even when they have no mutable interior. Root reassignment fails for every fixed-binding alias; interior writes require ordinary ownership, borrow and isolation checks.
+- References use the bare identifier, never `@name`. Do not combine `@` with `const` or `let`; `mut @` is a separate proposed ordering, not required by this amendment. Bare `mut` remains invalid as a local declaration qualifier. No global token rewrite: annotation, module, field, parameter and pattern contexts retain their existing admission boundaries pending explicit reconciliation.
+- Canonical local shorthand formatting uses one space after `@`, e.g. `@ voltage` and `@ mut buffer`; preserve the choice of keyword versus sigil. Preserve `val mut` in ordinary formatting so the warning is not hidden; an explicit diagnostic fix may remove the redundant token. Parse/format/parse must preserve lexical binding, typed IR and semantics; warning behavior is equal except for the intentionally redundant spelling.
+- Required positive/negative compiler vectors include compact/spaced sigils, typed and inferred forms, runtime initializer once-only, scalar and mutable composite aliases, one warning without rejection, fixed-root reassignment, duplicate lexical identities, borrow/isolation violations, and formatter round trips. Existing compiler rejections of `val mut` are migration gaps, not the new language rule. Class-field defaults and contextual captures require their own audited reconciliation; do not silently change class initialization or layout.
+
+Status: owner-approved local contract; compiler, formatter and guest execution NOT VERIFIED.
 
 ### Explicit local replacement and expression boundaries
 
