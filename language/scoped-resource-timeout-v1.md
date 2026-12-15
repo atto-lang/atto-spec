@@ -110,7 +110,7 @@ Positive checks:
   cooperative cancellation, and timer cancellation after early completion.
 - Verify current suspended task can resume without replaying resource
   acquisition, attribute writes, or completed print operations.
-- Compile `await sleep(1000ms)` and `await sleeper(3000ms)` with exact source;
+- Compile `await sleep(1000ms)` and `await sleep(3000ms)` with exact source;
   observe no early resume on a real monotonic clock after the timer is armed.
   Exercise both the event-loop and carrier scheduler modes, with other ready
   tasks making progress while the sleeper is pending. Keep an independent
@@ -134,3 +134,7 @@ when native Rust and wasm32 compiler parity, real guest execution, browser
 Worker integration and resource lifecycle negative tests pass at exact
 source revision. Record unsupported backends honestly instead of inventing
 cross-backend evidence.
+
+## Bounded monotonic arithmetic reference
+
+The checked i64 tick representation in `verification/formal/scoped-deadline-arithmetic-v1.smt2` is a reference for a backend choosing that representation, not a required clock width or a scheduler implementation. Check deadline addition before publication; a nested scope never extends a parent's deadline. For distinct sleep and scope deadlines the earlier event is eligible first; equality remains an explicit unresolved tie rule. The proof models arithmetic and eligibility, not scheduling latency, actual timer delivery or cleanup execution.
