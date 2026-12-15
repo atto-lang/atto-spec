@@ -55,7 +55,19 @@ int @ x = 5;
 - Canonical local shorthand formatting uses one space after `@`, e.g. `@ voltage` and `@ mut buffer`; preserve the choice of keyword versus sigil. Preserve `val mut` in ordinary formatting so the warning is not hidden; an explicit diagnostic fix may remove the redundant token. Parse/format/parse must preserve lexical binding, typed IR and semantics; warning behavior is equal except for the intentionally redundant spelling.
 - Required positive/negative compiler vectors include compact/spaced sigils, typed and inferred forms, runtime initializer once-only, scalar and mutable composite aliases, one warning without rejection, fixed-root reassignment, duplicate lexical identities, borrow/isolation violations, and formatter round trips. Existing compiler rejections of `val mut` are migration gaps, not the new language rule. Class-field defaults and contextual captures require their own audited reconciliation; do not silently change class initialization or layout.
 
-Status: owner-approved local contract; compiler, formatter and guest execution NOT VERIFIED.
+#### Local binding capability table (v2)
+
+| Local source qualifier | Root replacement | Interior write request | Warning |
+| --- | --- | --- | --- |
+| `const`, `@`, implicit resolved type-first | no | no | none |
+| `const mut`, `@ mut`, `@mut`, `val` | no | yes, subject to ownership | none |
+| `val mut` | no | yes, subject to ownership | exactly one `redundant_mut` |
+| `let` | yes | no | none |
+| `let mut` | yes | yes, subject to ownership | none |
+
+All rows allow a once-only runtime initializer under the local v2 rules. A qualifier is never a substitute for type checking, exclusive loan authority, or actor isolation.
+
+Status: owner-approved local contract. Bounded evidence: JS #1306 (40 focused compiler tests with actual ESM); Rust #2248 (four focused tests and actual Wasm guest returning 42); Java #3868 (19 parser/type/ownership tests, not AOT); formatter #135 (88 tests, simple local declaration heads). These are independently qualified subsets; full mutable aggregate, quantity, generic, field and cross-backend execution remain unverified. The older v1 table and constant-template sections below are historical and must not be used as the local v2 oracle.
 
 ### Explicit local replacement and expression boundaries
 
@@ -106,6 +118,8 @@ The first implementation slice covers scalar integer ++/-- and supported arithme
 Normalize aliases in typed AST/HIR while retaining spans and any real cast. Require equivalent diagnostics, typed IR and observable outputs; preserve formatter round-trip/idempotence and no semantic rewrite of casts. Test all eight compiler lanes (Java/GraalVM, LLVM, .NET NativeAOT, Rust, independent Wasm, JS, Forge, Cranelift), including actual guest execution, explicit rejection diagnostics, no illegal artifact, ownership/borrow and actor isolation, and AOT where applicable. No source-only test or zero-step Actions run constitutes compiler execution. Keep the older v1 descriptions below as historical implementation context until each dependent contract and compiler is reconciled.
 
 ## Decision and terminology
+
+**Historical v1 context:** the following v1 table and constant-template rules are superseded for local v2 declarations by the dated owner amendments above. They remain here for historical fixture interpretation and do not impose a compile-time initializer on local v2.
 
 A **local** declaration whose first syntax constituent is a resolved type and whose binding qualifier is omitted has exactly the meaning of an explicit `const` declaration. Omission changes spelling only, never evaluation time, ownership, storage, or mutability. In particular, the compiler **MUST NOT** recover from a non-constant initializer by silently choosing `val`.
 
