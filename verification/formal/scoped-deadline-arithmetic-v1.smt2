@@ -14,13 +14,20 @@
 (push) (assert valid) (assert (or (< child now) (> child max-tick))) (check-sat) (pop)
 ; Nested minimum cannot extend either deadline.
 (push) (assert valid) (assert (or (> effective parent) (> effective child) (< effective now))) (check-sat) (pop)
-; Sleep strictly earlier than scope can resume when ready, never before wake.
-(push) (assert valid) (assert (< wake effective)) (assert (>= observed wake)) (assert (< observed wake)) (check-sat) (pop)
-; At/after earlier scope deadline no normal resumption is eligible.
-(push) (assert valid) (assert (< effective wake)) (assert (>= observed effective)) (assert (and (>= observed wake) (< observed effective))) (check-sat) (pop)
+(define-fun eligible-normal () Bool (and (>= observed wake) (< observed effective)))
+(define-fun eligible-timeout () Bool (>= observed effective))
+; No normal event may be published before wake.
+(push) (assert valid) (assert eligible-normal) (assert (< observed wake)) (check-sat) (pop)
+; Normal and timeout publication are mutually exclusive (tie policy separate).
+(push) (assert valid) (assert eligible-normal) (assert eligible-timeout) (check-sat) (pop)
 ; Mutant: unchecked duration addition can overflow.
 (push) (assert (= now max-tick)) (assert (= duration 1)) (assert (> child max-tick)) (check-sat) (pop)
 ; Mutant: choose maximum of deadlines, extending parent.
 (push) (assert valid) (assert (> child parent)) (check-sat) (pop)
 ; Tie exists; do not assign winner without conformance decision.
 (push) (assert valid) (assert (= wake effective)) (check-sat) (pop)
+
+; If the wake is strictly before deadline, its exact observation is eligible.
+(push) (assert valid) (assert (< wake effective)) (assert (= observed wake)) (assert eligible-normal) (check-sat) (pop)
+; If the deadline is strictly earlier than wake, timeout is eligible at it.
+(push) (assert valid) (assert (< effective wake)) (assert (= observed effective)) (assert eligible-timeout) (assert (not eligible-normal)) (check-sat) (pop)
