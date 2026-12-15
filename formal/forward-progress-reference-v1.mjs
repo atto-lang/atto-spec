@@ -31,7 +31,7 @@ function verifyForwardProgress() {
         if(color[j]===0){color[j]=1;active.set(j,stack.length);stack.push([j,0,label]);}
       }
     }
-    return {states:states.length,edges:edges.reduce((n,e)=>n+e.length,0),deadlocks:sinks.length,deadlockWitness:sinks.length?prefix(sinks[0]):null,cycle,success:states.filter(s=>terminal(s)&&s.every?.(x=>x.phase==="done")).length};
+    return {states:states.length,edges:edges.reduce((n,e)=>n+e.length,0),deadlocks:sinks.length,deadlockWitness:sinks.length?prefix(sinks[0]):null,cycle,success:states.filter(s=>terminal(s)&&(Array.isArray(s)?s.every(x=>x.phase==="done"):s==="success")).length};
   }
   function locks(orders,budget,mutant=false) {
     const terminal=s=>s.every(x=>x.phase==="done"||x.phase==="failed");
@@ -48,7 +48,12 @@ function verifyForwardProgress() {
           if(x.left===0&&!mutant)emit("exhaust",{...x,phase:"failed",held:0});
           else emit("retry",{...x,phase:"ready",held:0,left:mutant?budget:x.left-1});
         }
-      }return out;
+       }
+      if(budget!==null&&!mutant){
+        const rank=t=>t.reduce((sum,x,i)=>sum+((x.phase==="done"||x.phase==="failed")?0:x.left*(orders[i].length+2)+orders[i].length+1-x.held),0);
+        for(const [label,t] of out)assert(rank(t)<rank(s),"nondecreasing global rank: "+label);
+      }
+      return out;
     }
     return explore(initial,next,terminal);
   }
@@ -82,8 +87,8 @@ function verifyForwardProgress() {
   models.serialEscape=actor(true,false);
   models.serialTimeout=actor(false,true);
   assert(models.serialCycle.deadlocks===1,"logical receive cycle missed");
-  assert(models.serialEscape.deadlocks===0&&!models.serialEscape.cycle,"eligible escape missed");
-  assert(models.serialTimeout.deadlocks===0&&!models.serialTimeout.cycle,"typed timeout escape missed");
+  assert(models.serialEscape.deadlocks===0&&!models.serialEscape.cycle&&models.serialEscape.success===1,"eligible escape missed");
+  assert(models.serialTimeout.deadlocks===0&&!models.serialTimeout.cycle&&models.serialTimeout.success===0,"typed timeout escape missed");
   // Ranking proof for retry model: each acquire or settlement decreases the
   // phase component; each retry consumes one budget and may reset phase.
   // Validate the local symbolic inequality over a finite stress domain;
