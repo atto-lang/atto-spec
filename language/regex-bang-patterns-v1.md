@@ -138,3 +138,32 @@ two-state binary DFAs embedded in a complete scalar interval partition,
 program mutations and four boundary checks (including caller mutation after
 validation). This is host-only finite verification of a candidate logical
 representation, not a production compiler or guest result.
+
+## Candidate shared execution-budget refinement
+
+For a sequentially visited composite, let B be the initial logical execution
+budget and R the remaining budget. Each reached leaf consumes its actual
+charged steps c, with 0 <= c <= R. Set R' = R-c; if further work is required
+when R' = 0, return BUDGET rather than Boolean mismatch. No child receives
+a fresh copy of B. By induction on visited leaves, R = B minus the sum of
+charged steps, and 0 <= R <= B. A nested composite preserves the same
+invariant if it receives and returns the same ledger rather than resetting
+it. This argument is independent of the number of nested nodes.
+
+Only Boolean outcomes may be negated or used for Boolean short-circuiting.
+A reached failure propagates unchanged; unvisited arms incur no leaf work.
+The candidate host model treats leaf costs as precomputed scalar charges
+and simulates consuming the remaining budget when a leaf needs more work.
+It distinguishes DOMAIN from INVALID_INPUT; actual heterogeneous dispatch
+must resolve domain admission under existing Pattern rules before evaluation.
+It does not specify the public composition API, parallel scheduling,
+decoding/lookup charges, zero-cost node overhead, or error precedence within
+a leaf. Production must bound those costs independently.
+
+`verification/regex-bang-composite-budget.cjs` enumerates all sequences of
+up to three abstract leaves, costs 0..2, four leaf outcomes, seven budgets
+and applicable sequential ALL/ANY/NOT/FIRST operations. It compares a
+remaining-budget interpreter with an independent prefix-sum oracle:
+39,669 checks, including 7,392 budget failures and 21,150 reached non-Boolean
+failures. These are bounded host-model checks, not production refinement or
+proof of nested/parallel implementations.
