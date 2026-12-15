@@ -94,6 +94,14 @@ checks membership at an arbitrary resource identity plus shared-provider retenti
 with seven impossible counterexamples and three satisfiable controls. Neither model
 proves compiler analysis, concrete scope parsing, or guest enforcement.
 
+Before pruning, compute a conservative transitive effect summary over the full
+static call graph, including recursive SCCs and cleanup/callback edges. Unknown
+effects are contagious and must never be collapsed into a pure summary. The
+four-node symbolic reference `verification/permission-effect-closure.smt2`
+checks fixed-point convergence, least-closure containment, effect preservation
+and unknown propagation, with one-hop and unknown-erasure negative controls.
+It is a bounded graph theorem, not an implemented HIR/MIR analysis.
+
 ## Security conformance and release gate
 
 The portable conformance registry must cover default denial; scoped allow; denies overriding `--allow-all`; explicit deny-all serialization; malformed argv and manifest; non-escalating compilation/startup; actor/child/tenant delegation; symlink and rename race; host/IP/port/redirect/DNS rebinding; environment leaks; subprocess/FFI bypass; cancellation/revocation; stale actor/ticket; cross-tenant isolation. Include both allowed and denied **real compiled Atto guests**, exact artifact and source blob SHAs, target and toolchain, nonzero executed CI steps, file/network side-effect observations, and negative error diagnostics. Host-only reference models and source-only fixture validation are useful but **NOT guest execution**. Mark each backend PASSED, FAILED, UNSUPPORTED (with runtime rejection evidence), or NOT_EXECUTED. Do not assert multi-backend parity until actual cross-backend guests run.

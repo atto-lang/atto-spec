@@ -7,6 +7,8 @@ on:
       - '.github/workflows/permission-provider-pruning.yml'
       - 'verification/permission-provider-pruning.smt2'
       - 'verification/permission-provider-pruning.expected'
+      - 'verification/permission-effect-closure.smt2'
+      - 'verification/permission-effect-closure.expected'
   push:
     branches: [main]
 permissions:
@@ -37,3 +39,5 @@ jobs:
           z3 --version
           z3 -T:30 verification/permission-provider-pruning.smt2 > /tmp/permission-proof.out
           diff -u verification/permission-provider-pruning.expected /tmp/permission-proof.out
+          z3 -T:30 verification/permission-effect-closure.smt2 > /tmp/effect-closure.out
+          diff -u verification/permission-effect-closure.expected /tmp/effect-closure.out
