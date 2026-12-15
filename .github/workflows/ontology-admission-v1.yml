@@ -3,6 +3,8 @@ on:
   pull_request:
     paths:
       - 'language/ontology-guardrails-v1.md'
+      - 'language/ontology-finite-ir-v1.md'
+      - 'verification/formal/ontology-finite-ir-v1.mjs'
       - 'conformance/ontology-guardrails-v1.json'
       - 'verification/formal/ontology-admission-v1.py'
       - 'verification/formal/ontology-closure-v1.mjs'
@@ -26,6 +28,8 @@ jobs:
         run: node verification/formal/ontology-closure-v1.mjs
       - name: Explore guarded admission interleavings
         run: node verification/formal/ontology-receipt-race-v1.mjs
+      - name: Test canonical finite IR
+        run: node verification/formal/ontology-finite-ir-v1.mjs
       - name: Validate target registry
         run: |
           python3 - <<'PY'
