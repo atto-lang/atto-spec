@@ -5,6 +5,7 @@ on:
       - 'language/ontology-guardrails-v1.md'
       - 'conformance/ontology-guardrails-v1.json'
       - 'verification/formal/ontology-admission-v1.py'
+      - 'verification/formal/ontology-closure-v1.mjs'
       - '.github/workflows/ontology-admission-v1.yml'
   push:
     branches: [main]
@@ -20,6 +21,8 @@ jobs:
           persist-credentials: false
       - name: Run bounded model
         run: python3 verification/formal/ontology-admission-v1.py
+      - name: Run finite closure oracle
+        run: node verification/formal/ontology-closure-v1.mjs
       - name: Validate target registry
         run: |
           python3 - <<'PY'
