@@ -167,3 +167,29 @@ remaining-budget interpreter with an independent prefix-sum oracle:
 39,669 checks, including 7,392 budget failures and 21,150 reached non-Boolean
 failures. These are bounded host-model checks, not production refinement or
 proof of nested/parallel implementations.
+
+## Ordered epsilon closure without host recursion
+
+For a prioritized NFA, visit a state at most once per input position, marking
+it before following outgoing epsilon edges. The explicit DFS worklist models
+the pending recursive calls: a split pushes the lower-priority successor
+first, then the higher-priority successor, so LIFO order is identical to
+recursive left-first evaluation. A save operation copies its capture state
+before updating a slot; siblings retain the prior state. Induction on the
+pending-call stack establishes identical terminal order, first-visit
+deduplication and capture-state choice for this closure operation. For N
+instructions with at most two successors, at most 1+2N work items are popped
+per closure invocation, and at most N+1 are pending simultaneously. These
+bounds exclude capture-copy costs and do not constitute total match budgets.
+
+The companion `verification/regex-bang-ordered-closure.cjs` enumerates 4096
+three-state instruction graphs, three entry states and eight initial visited
+masks (98,304 comparisons). It checks ordered terminals, abstract capture
+traces, first-visit order and stack/pop bounds against a recursive oracle.
+The model abstracts anchors and actual capture-slot values; it is not a
+proof of source parser, complete Pike VM, or cross-backend guest refinement.
+
+JavaScript host offset convention: a valid UTF-16 code-unit offset cannot
+split a surrogate pair. After an empty match, advance one whole scalar, or
+stop if at end-of-input. The host convention does not freeze the public Atto
+capture-index ABI or canonical String validation.
