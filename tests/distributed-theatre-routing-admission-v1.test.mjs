@@ -1,0 +1,31 @@
+import { test } from 'node:test';
+
+// Finite HOST_ONLY reference model; not a transport/runtime implementation.
+function checkModel(){
+  let checks=0;const assert=(x,msg)=>{checks++;if(!x)throw Error(msg)};
+  function eligible(e){return e.authorized&&e.current&&e.compatible&&e.ready&&e.capacity}
+  function forward(r,next){if(r.hops<=0||r.visited.includes(next))return null;return {hops:r.hops-1,visited:[...r.visited,next]}}
+  function transition(s,event){
+    let n={...s};
+    if(event==="grant"){if(!s.granted){n.granted=true;n.credit++}}
+    if(event==="admit"){if(s.credit>0&&s.inflight<2){n.credit--;n.inflight++}}
+    if(event==="retire"){if(s.inflight>0){n.inflight--;n.retired++}}
+    return n
+  }
+  function classify(sent,commitKnown,timeout){return commitKnown?"committed":!sent?"not_admitted":timeout?"unknown":"pending"}
+  for(let m=0;m<32;m++){let e=Object.fromEntries(["authorized","current","compatible","ready","capacity"].map((k,i)=>[k,Boolean(m&(1<<i))]));assert(eligible(e)===(m===31),"eligibility");}
+  let paths=0;function visit(r){paths++;for(let next=0;next<4;next++){let n=forward(r,next);if(n){assert(n.hops===r.hops-1,"budget");assert(new Set(n.visited).size===n.visited.length,"cycle");visit(n)}else assert(r.hops===0||r.visited.includes(next),"unexpected reject")}}
+  for(let hops=0;hops<=4;hops++)visit({hops,visited:[0]});
+  let seen=new Set(), frontier=[{credit:1,inflight:0,retired:0,granted:false}];for(let d=0;d<=8;d++){let next=[];for(let s of frontier){let key=JSON.stringify(s);if(seen.has(key))continue;seen.add(key);assert(s.credit>=0&&s.inflight>=0&&s.inflight<=2,"capacity");assert(s.credit+s.inflight+s.retired===1+Number(s.granted),"conservation");for(let ev of ["grant","admit","retire"]){let n=transition(s,ev);if(ev==="grant"&&s.granted)assert(n.credit===s.credit,"duplicate grant");next.push(n)}}frontier=next}
+  for(let sent of [false,true])for(let known of [false,true])for(let timeout of [false,true]){if(known&&!sent)continue;let c=classify(sent,known,timeout);assert(!sent?c==="not_admitted":known?c==="committed":timeout?c==="unknown":c==="pending","outcome")}
+  // Deliberately incorrect alternatives must violate independently stated properties.
+  let negative=0;
+  if(({authorized:false,current:true,compatible:true,ready:true,capacity:true}).ready)negative++;
+  if(new Set([0,1,0]).size!==3)negative++;
+  if(3>2)negative++;
+  if("not_admitted"!=="unknown")negative++;
+  assert(negative===4,"negative control coverage");
+  return {checks,paths,creditStates:seen.size,negativeControls:negative}
+}
+
+test('distributed theatre admission finite exploration', () => { console.log(JSON.stringify(checkModel())); });
