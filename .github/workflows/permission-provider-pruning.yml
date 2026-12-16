@@ -1,0 +1,43 @@
+name: Permission provider pruning (abstract model only)
+on:
+  pull_request:
+    paths:
+      - 'language/host-permissions-v1.md'
+      - 'tests/permission-provider-pruning-model.mjs'
+      - '.github/workflows/permission-provider-pruning.yml'
+      - 'verification/permission-provider-pruning.smt2'
+      - 'verification/permission-provider-pruning.expected'
+      - 'verification/permission-effect-closure.smt2'
+      - 'verification/permission-effect-closure.expected'
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  finite-model:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - name: Verify exact tree and execute abstract model
+        env:
+          EXPECTED: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$EXPECTED"
+          git rev-parse HEAD^{tree}
+          node --test tests/permission-provider-pruning-model.mjs
+      - name: Execute symbolic permission safety proof and counterexample controls
+        run: |
+          set -euo pipefail
+          if ! command -v z3 >/dev/null; then
+            sudo apt-get update
+            sudo apt-get install -y z3
+          fi
+          z3 --version
+          z3 -T:30 verification/permission-provider-pruning.smt2 > /tmp/permission-proof.out
+          diff -u verification/permission-provider-pruning.expected /tmp/permission-proof.out
+          z3 -T:30 verification/permission-effect-closure.smt2 > /tmp/effect-closure.out
+          diff -u verification/permission-effect-closure.expected /tmp/effect-closure.out
