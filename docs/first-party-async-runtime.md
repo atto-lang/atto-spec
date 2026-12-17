@@ -14,3 +14,5 @@ Backend implementation dependencies (including Tokio) are permitted if internal,
 Compile and execute a canonical Atto-only networked concurrent application using only standard platform modules, without third-party runtime dependencies or manual executor initialization. Exercise ready/pending await, timers, channels, streams, cancellation, deadlines, backpressure, supervision, shutdown, and hungry-actor affinity where supported. Require exact-head executable receipts across Tier-1 profiles; zero-step CI is NOT_EXECUTED. No host-only test establishes guest parity.
 
 Related: #620; atto-lang/atto-platform-conformance#1677. This proposal is not implementation evidence.
+
+The authoritative requirement register (deduplicated CONT/FV/HUNGRY/ASYNC rows with priorities, plus backend-maintenance pricing and host-native delegation) is [proposals/continuation-runtime-requirements-v1.md](../proposals/continuation-runtime-requirements-v1.md); this document is a summary.
