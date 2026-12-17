@@ -40,6 +40,52 @@ and what happens to that memory when the actor's code is replaced.
    outstanding loan blocks retirement, the incarnation is quarantined; pinned memory is
    never freed.
 
+
+### Runtime-enforced heap access
+
+A private arena is not an access-control boundary merely because it is separately
+allocated. The actor-heap isolation guarantee requires compiler/runtime enforcement
+on every guest access path.
+
+- Every heap reference is bound to a trusted owner tuple
+  `(execution_domain_id, execution_domain_generation, actor_id,
+  actor_incarnation, heap_id)`. For tenant-owned actors, the execution domain
+  is the `TenantVM`. Owner metadata is authenticated runtime state; guest-supplied
+  identifiers and raw offsets never establish authority.
+- Before dereference, the runtime MUST establish that the current execution
+  context belongs to that exact owner tuple and validate offset arithmetic,
+  allocation extent, bounds and alignment. A compiler-generated access lease may
+  amortize checks only when it is non-forgeable and valid for the complete
+  access lifetime. It may cross suspension only where the existing pinned-frame,
+  alias and cancellation rules prove that safe. Callback/FFI boundaries and
+  actor/domain switches MUST revalidate authority; cancellation, retirement or
+  an owner-generation change invalidates the lease.
+- A reference owned by actor A MUST NOT be dereferenceable by actor B, even if
+  it is captured in a closure, task or continuation, copied as integer bits,
+  reconstructed from an offset, or passed through a host helper. Forged, stale,
+  recycled, cross-domain, cross-actor, cross-incarnation and out-of-bounds
+  references MUST fail closed before guest memory is read or written. Equal
+  numeric offsets in different heaps identify unrelated locations.
+- Raw native pointers or unrestricted JVM/CLR references into an actor-private
+  heap MUST NOT be exposed as transferable guest references or cross an actor
+  or tenant boundary. An explicitly permitted FFI pin remains scoped to its
+  owner and declared lifetime; it does not grant another actor access.
+- Cross-actor communication uses bounded, typed messages or an explicitly
+  admitted ownership transfer. Payload graphs cross only through a proved move
+  (`take!`), copy (`copy!` / `copy!!`), or permitted frozen sharing
+  (`share!`) under the transport rules in [chapter 04](04-ownership-and-memory.md)
+  and [Mailman actor delivery](../language/mailman-actor-delivery-v1.md).
+  Mutable references and raw pointers never cross as aliases.
+
+This is a runtime-enforced memory boundary inside the TenantVM, not a separate
+OS process or hardware address space. It does not replace TenantVM isolation.
+It also does not by itself serialize concurrent turns of the same actor:
+scheduling and conflicting state access remain governed by
+[chapter 05](05-actors-and-state.md) and
+[chapter 22](22-concurrency-and-shared-ownership.md). A backend that cannot
+enforce these rules MUST report the relevant isolation profile as
+`UNSUPPORTED` or `DENIED`; separate allocation alone is not evidence.
+
 ## 2. Stacks
 
 Chapter 25 governs:
@@ -199,6 +245,21 @@ A supported actor hot upgrade MUST satisfy the remaining drain, generation, migr
 7. Mail of a removed message type is rejected to its sender after the upgrade.
 8. A restart's new incarnation cannot be reached through old refs, tickets or
    continuations.
+9. Actor B cannot read or write actor A's heap using a reference captured
+   in a closure, task or continuation, reconstructed from an offset, or passed
+   through a host helper. The rejection occurs before guest memory access.
+10. Forged, stale, recycled, cross-domain, cross-actor and cross-incarnation
+    references fail closed, including when two actors use the same numeric
+    offset in their distinct heaps.
+11. Raw native/JVM/CLR pointers into actor A's heap cannot be transported to
+    actor B or another tenant. Any explicitly admitted FFI pin remains bound
+    to A and its declared lifetime; callbacks cannot use it under B's identity.
+12. Typed message transfers using the admitted move, copy and frozen-share
+    operations preserve their distinct ownership semantics and never create
+    an untracked mutable alias in the receiving actor.
+13. Cached access proofs/leases cannot be replayed after owner-generation
+    changes, cancellation or retirement; suspension/resumption and callback/FFI
+    paths preserve or revalidate the proof exactly as its declared lifetime allows.
 
 ## 7. Status (2026-11-20)
 
