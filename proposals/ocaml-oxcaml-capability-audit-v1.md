@@ -1,22 +1,31 @@
-# OCaml/OxCaml capability audit v1
+# OCaml and OxCaml design review for AttoLang
 
-Status: PROPOSAL / NOT_EXECUTED. Tracking #903. This document adds no grammar or normative rules.
+[Tracking issue 903](https://github.com/atto-lang/atto-spec/issues/903) · Documentation proposal · Guest evidence NOT_EXECUTED
 
-## Work packages
+The four companion drafts explore mechanisms that fit Atto's existing goals. They grant no language syntax, change no adopted rule and make no backend support claim. The [evidence guide](ocaml-oxcaml-semantics-and-evidence-v1.md) separates the claims reviewers should evaluate.
 
-| Area | Existing authority | Acceptance |
-|---|---|---|
-| Types | spec/02-types-and-patterns.md; language/generic-callables-v1.md | Constructor equations, existential witnesses, bounded inference; reject escaping witnesses and inconsistent equations |
-| Patterns | spec/27-aot-overloads-nested-and-binary-patterns.md | Exhaustiveness, unreachable cases, guarded branches and ownership joins |
-| Memory | spec/04-ownership-and-memory.md; spec/27-inferred-lifetimes.md; language/ownership-vocabulary-v1.md | No escaping local references, double consumption, invalid cross-actor aliases; prove allocation elimination and unboxed layout |
-| Optimization | spec/24-aot-zero-gc-controlled-dynamism.md | Tail calls and tail-modulo-constructor preserve evaluation order, cleanup and bounded stack; uniqueness-based collection reuse |
-| Modules | spec/09-modules-and-aot.md | Abstract representations, static module composition, named arguments, explicit partial application, separate compilation and authenticated specialization; module functors are not ADT functors |
-| Effects | spec/23-effects-and-lifetimes.md | Explicit suspension, one-shot continuation ownership, cancellation cleanup and deterministic effect simulation |
+| Review topic | Issue | Draft PR |
+| --- | --- | --- |
+| Constructor equations, hidden types, guarded coverage and moves | [#910](https://github.com/atto-lang/atto-spec/issues/910) | [#914](https://github.com/atto-lang/atto-spec/pull/914) |
+| Escaping loans, actor transfers, allocation scope and ABI | [#911](https://github.com/atto-lang/atto-spec/issues/911) | [#915](https://github.com/atto-lang/atto-spec/pull/915) |
+| Module identity, separate compilation, callback effects and cancellation | [#912](https://github.com/atto-lang/atto-spec/issues/912) | [#916](https://github.com/atto-lang/atto-spec/pull/916) |
+| Stack bounds, incomplete construction and persistent updates | [#913](https://github.com/atto-lang/atto-spec/issues/913) | [#917](https://github.com/atto-lang/atto-spec/pull/917) |
 
-## Grammar gate
+## Where current contracts end
 
-Use the current adopted edition and existing syntax. Distinguish targets from adopted rules. Any missing syntax requires a separately reviewed owner decision; do not introduce OCaml/Rust spellings by analogy. Preserve explicit effects and actor isolation. No implicit conversions or silent flattening. Reconcile Java #280 and conformance #172 and inspect open/legacy overlapping PRs before implementation.
+| Starting point | Question for review |
+| --- | --- |
+| [Nominal variants and generics](../spec/02-types-and-patterns.md) | Which constructor equations may refine an index, and where must inference stop? |
+| [Scoped pattern aliases](../spec/27-typed-enum-pattern-aliases.md) | Which field obligations remain after a selected arm consumes part of a value? |
+| [Inferred lifetimes](../spec/27-inferred-lifetimes.md) | Which backing regions can remain borrowed across suspension? |
+| [Modules and AOT](../spec/09-modules-and-aot.md) | Do two applications of a static provider produce interchangeable abstract types? |
+| [Effects and lifetimes](../spec/23-effects-and-lifetimes.md) | Who retires pending captures if a handler exits early? |
+| [Persistent collections](../language/persistent-immutable-collections-v1.md) | Can reuse preserve all prior versions, including shared descendants? |
 
-## Qualification
+## Scope of review
 
-For each of java, rs, llvm, cranelift, net, js, wasm, wasmtime and forge: record exact compiler and spec SHA, edition, toolchain, positive and negative .atto fixtures, diagnostics, actual guest execution, full AOT evidence and zero-GC profile evidence. Test both threading modes when runtime behavior is involved. Formal obligations include type preservation, branch refinement, exhaustiveness, linear/affine resource conservation, lifetime safety, actor isolation, representation equivalence, continuation retirement and module abstraction. Include counterexample controls. Host-only checks and zero-step CI are NOT_EXECUTED for guest qualification. No backend support is asserted here.
+Use the applicable edition and profile for each example. A draft chapter or parser accepting a spelling does not ratify it. Record any missing syntax separately for owner review. Keep examples in prose when no source form has been agreed.
+
+[Java 280](https://github.com/atto-lang/atto-source.java/issues/280) covers related protocol types. [Conformance 172](https://github.com/atto-lang/atto-platform-conformance/issues/172) tracks real guest execution. [Formal verification 126](https://github.com/atto-lang/atto-formal-verification/issues/126) tracks separate proof obligations. These links identify related work only.
+
+Future comparisons should report java, rs, llvm, cranelift, net, js, wasm, wasmtime and forge independently. Include single-threaded and multithreaded results for runtime behavior. No implementation or execution is requested by this review.
