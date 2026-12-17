@@ -1,6 +1,6 @@
 # 27 — Stable source identity, structured logs and AOT/JIT tracing
 
-**Status: PROPOSED / TARGET ONLY — no backend implementation or five-backend parity is certified here.** This chapter is an additive source-identity and compiler-lowering contract. It complements the existing scoped-resource and dynamic instrumentation draft in [PR #44](https://github.com/ores-truffle-oreslang/attolang-language-spec.md/pull/44) and the [common-source native instrumentation v1 draft](https://github.com/ores-truffle-oreslang/oreslang-common-source/pull/279). It does not redefine `using` or authorize a JIT in sealed guest AOT.
+**Status: PROPOSED / TARGET ONLY — no backend implementation or cross-backend parity is certified here.** This chapter is an additive source-identity and compiler-lowering contract. It complements the existing scoped-resource and dynamic instrumentation draft in [PR #44](https://github.com/ores-truffle-oreslang/attolang-language-spec.md/pull/44) and the [common-source native instrumentation v1 draft](https://github.com/ores-truffle-oreslang/oreslang-common-source/pull/279). It does not redefine `using` or authorize a JIT in sealed guest AOT.
 
 ## The four IDs MUST be different
 
@@ -13,7 +13,7 @@
 
 A static `site_id` MUST NOT be put in the OpenTelemetry `trace_id` field. In OTLP log records, static source IDs are dedicated, namespaced attributes (proposed keys `atto.source.routine_id` and `atto.source.site_id`), whereas runtime `trace_id` and `span_id` occupy the standard trace-context fields. Static event identity is **not** a span instance, and is never randomly generated during request execution.
 
-Additional metadata: `code_generation_id` records hot-loaded/JIT generation (not a source ID), `build_id` names the exact compiled artifact, `code.file.path` / `code.function.name` / `code.line.number` provide source hints when policy permits. Line numbers are hints, not durable identities. Distinguish source routine identity from a single invocation (the same routine may run concurrently on different tasks/actors).
+Additional metadata: `code_generation_id` records the relevant dynamically instrumented or hot-loaded/JIT execution generation (not a source ID), `build_id` names the exact compiled artifact, `code.file.path` / `code.function.name` / `code.line.number` provide source hints when policy permits. Line numbers are hints, not durable identities. Distinguish source routine identity from a single invocation (the same routine may run concurrently on different tasks/actors).
 
 Stable IDs are opaque 128-bit values with human-searchable textual renderings such as `rid_d5f8e146ba97430dac6bf17430477e2a` and `sid_652e1632e7464fdb936fc40fe24f1c7b`. A release MAY compress them to bounded per-artifact unsigned descriptor indices, but the index MUST resolve through the exact build's immutable source table; it is not a global ID. Reject collisions, stale registrations and confusingly duplicated source-ID claims.
 
@@ -77,6 +77,20 @@ The sample omits the third site for brevity; strict validation requires all acti
 - A `grep -R 'sid_...' .` (or equivalent) should find the committed registry/explicit anchor; `atto telemetry locate sid_... --build <digest>` resolves the precise git revision, package-relative source path, function, nearest source span and macro expansion chain. Document an archived manifest lookup strategy for binaries built from older revisions.
 - Store the complete source table in a reproducible sidecar symbol bundle, optionally stripping private path data from production binaries. Bind the sidecar to immutable `build_id`, binary/module digest, canonical registry blob digest and compiler identity. Never accidentally export private source paths to an untrusted tenant.
 
+## Coexistence with compile-time and runtime-generated probes
+
+The VCS-tracked routine_id / site_id registry remains the durable identity lane for developer-authored logging, tracing and instrumentation source sites. It coexists with compiler-generated build-scoped descriptor indexes and optional runtime/JIT generation-scoped probe IDs; those transient IDs MUST NOT replace or masquerade as the stable source IDs defined above. The common event envelope and backend-specific capability rules are defined in [Lazy runtime error references and source provenance v1](../language/lazy-runtime-error-source-references-v1.md#7-coexisting-tracked-compile-time-and-runtime-instrumentation).
+
+## Three coexisting instrumentation mechanisms
+
+The portable Atto instrumentation model has three coexisting mechanisms, defined normatively in [Lazy runtime error references and source provenance v1](../language/lazy-runtime-error-source-references-v1.md#7-coexisting-tracked-compile-time-and-runtime-instrumentation):
+
+- **A. VCS-tracked instrumentation (persistent):** developer-authored logging/tracing calls, explicit annotations, and stable source IDs committed to Git.
+- **B. Compile-time generated instrumentation (build-scoped):** Atto compiler-generated probes for statements, calls, blocks, routine entry/exit, and error sites, identified by build_id + descriptor_index.
+- **C. Runtime/JIT-generated instrumentation (generation-scoped):** dynamically introduced/attached probes or instrumentation for runtime-generated code, identified by build_id + code_generation_id + dynamic_site_index.
+
+A, B and C MAY coexist in one execution. A is not disabled by turning off B or C. C is optional and must not be conflated with a host runtime's ordinary JIT activity. The backend supplies Atto source provenance and event semantics; JVM, CLR, V8, or native instrumentation facilities are optional mechanisms for realizing C.
+
 ## Compiler and logger lowering
 
 The typed frontend assigns `routine_id` to the resolved callable (including receiver method, overload signature, generic instantiation origin and qualified package/source identity) and `site_id` to each statically admitted instrumented expression. The compiler validates IDs before optimizing MIR; transformed/inlined/JIT-specialized code retains logical source identity and emits an additional distinct code-version identity for diagnostics.
@@ -99,6 +113,8 @@ The descriptor table maps index 17 to immutable `routine_id`, `site_id`, `event_
 **Evaluation contract:** do not silently skip side effects in argument expressions when tracing is off. Ordinary call argument evaluation remains governed by normal language rules. Compile-time-intrinsic or explicitly lazy log syntax MAY suppress attribute evaluation after an enabled check **only** with documented evaluation semantics; pure/effect-checked lazy field capture is preferred. Avoid exposing arbitrary closures to the exporter. Never do a blocking send, heap-allocating stringify, disk I/O or OTLP network send from a critical-read/write region or scheduler/CONTROL path.
 
 Errors may carry `routine_id` and `site_id` independently of recording policy. A diagnostic site is not necessarily a log emission; the contract must cover error construction, panic/raise/throw provenance and supervisor CONTROL events without mutating their semantics.
+
+The compact runtime-facing lookup key is separately specified by [Lazy runtime error references and source provenance v1](../language/lazy-runtime-error-source-references-v1.md). Its error_ref is artifact-scoped and may be materialized lazily; it does not replace the stable source-time routine_id/site_id defined here.
 
 ## AOT, JIT and governed runtime controls
 
@@ -145,8 +161,8 @@ A source-ID record MUST be interpreted against each backend's own semantic call 
 | Java/GraalVM (Truffle) | Own AST/bytecode source sections, Truffle tags/event nodes, JVM/Native Image compatible static descriptors and dormant probes | Explicitly authorized Truffle attach/deopt/recompile at safe points; codegen version map | Do not call a Native Image containing an interpreter full *guest* AOT; prove actual Atto compiled guest |
 | LLVM native | Own typed LLVM frontend/MIR, IR-inserted fixed probes, native descriptors, LLVM metadata/native debug map | Optional independently governed LLVM ORC-generated checked function variants; LLVM XRay only where supported | No runtime compiler in sealed AOT, no patching hard-RT executable pages |
 | .NET | Independent parser/CIL emitter, build-time generated static metadata, NativeAOT-safe recording probes | Published precompiled versions/hot-load only in supported mode; **no assumed CLR Reflection.Emit or dynamic CIL generation** | Host NativeAOT or host policy toggle alone does not prove guest AOT/probe parity |
-| Rust compiler (`oreslang-source.rs`) | Its own Logos frontend, validated Rust MIR and Cranelift object emission with source descriptor sidecar | Optional separately implemented Cranelift JIT where admitted by *that* compiler | No implicit use of `oreslang-source.cranelift` or LLVM IR |
-| Independent Cranelift backend (`oreslang-source.cranelift`) | Own Rust frontend + own Cranelift IR/probe lowering | Cranelift JIT recompile/publish with verified provenance | Current scalar JIT does not prove AOT or actor/async tracing |
+| Rust compiler (`atto-source.rs`) | Its own Logos frontend, validated Rust MIR and Cranelift object emission with source descriptor sidecar | Optional separately implemented Cranelift JIT where admitted by *that* compiler | No implicit use of `atto-source.cranelift` or LLVM IR |
+| Independent Cranelift backend (`atto-source.cranelift`) | Own Rust frontend + own Cranelift IR/probe lowering | Cranelift JIT recompile/publish with verified provenance | Current scalar JIT does not prove AOT or actor/async tracing |
 | Forge | Its own C++20 frontend/IR/native assembly descriptor table | Its own opt-in tiered JIT, verified versioned dispatch, safe retirement | No dependency on Graal, LLVM or Cranelift; no self-hosting/JIT claim from dispatch alone |
 | Wasm | Backend-owned source/descriptor mapping and explicit Wasm module/runtime event ABI | Reinstantiate a verified precompiled Wasm module if deployment profile admits it | **Current repository uses an LLVM compiler bridge for its initial source lowering**; do not mislabel it an independent source compiler or assume browser/Node JIT is controllable Atto JIT |
 

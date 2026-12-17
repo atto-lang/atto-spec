@@ -4,6 +4,8 @@
 
 ## Error values
 
+Runtime source provenance and compact, lazy error-site references are specified in [Lazy runtime error references and source provenance v1](../language/lazy-runtime-error-source-references-v1.md). That proposal supplements the error contract; it does not alter error types, payloads, or throw/raise/panic/trap semantics.
+
 `Error` is the built-in nominal base for typed exceptional values and implements the operation-specific `Throwable`, `Raisable` and `Panicable` traits. Under the November 23 target, `throw!`, `raise!` and `panic!` require their respective verified trait; an explicitly conforming non-Error type must preserve nominal identity and payload in an admitted guest error envelope. Until that representation is verified, the existing Error-derived subset is the only supported profile; unsupported cases reject before emission. Bare keywords remain migration aliases. Constructing an error need not eagerly capture a stack trace. Explicit `capture_trace` or equivalent can attach bounded diagnostic context; serialized errors require a versioned JSON/MessagePack/Protobuf surface rather than raw host exception transport.
 
 `Option<T>` and `Result<T,E>` are **ordinary data**, not automatically exceptions. A failed `Result` is not a panic. The [checked unwrap amendment](../language/trap-result-v1.md#checked-unwrap-failures-proposed-november-25-amendment) targets ordinary guest Throw on failed unwrap; historical panic behavior is not the current target.
