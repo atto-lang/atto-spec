@@ -119,7 +119,7 @@ Define normative syntax and semantics; document actor isolation, effects, owners
 - [Named-generic collection layouts](spec/27-collection-layout-named-generics.md): target layout and nominal struct field initialization; host reference only.
 
 - [Telemetry source identity and tracing](spec/27-telemetry-source-identity-and-tracing.md): target contract; host reference checks do not establish guest execution.
-- [Lazy runtime error references and source provenance v1](language/lazy-runtime-error-source-references-v1.md): coexists with VCS-tracked explicit logging/tracing IDs, compile-time-generated statement/call/block descriptors, and generation-scoped runtime/JIT instrumentation; preserves source provenance through AOT/JIT and lazily materializes compact Base62 error-site references; TARGET, cross-backend parity NOT_VERIFIED.
+- [Lazy runtime error references and source provenance v1](language/lazy-runtime-error-source-references-v1.md): defines three coexisting mechanisms — VCS-tracked, compile-time generated, and runtime/JIT-generated instrumentation — plus build-bound source maps, lazy Base62 error references, JVM/CLR/V8 capability boundaries, and a per-backend [conformance matrix](conformance/lazy-runtime-error-source-references-v1.json); TARGET, all backend rows NOT_EXECUTED.
 
 - [Virtual actor identity and directory](spec/20-virtual-actors-directory-inspection.md): target contract; host reference checks do not establish guest execution.
 
