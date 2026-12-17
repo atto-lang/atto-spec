@@ -100,6 +100,8 @@ The descriptor table maps index 17 to immutable `routine_id`, `site_id`, `event_
 
 Errors may carry `routine_id` and `site_id` independently of recording policy. A diagnostic site is not necessarily a log emission; the contract must cover error construction, panic/raise/throw provenance and supervisor CONTROL events without mutating their semantics.
 
+The compact runtime-facing lookup key is separately specified by [Lazy runtime error references and source provenance v1](../language/lazy-runtime-error-source-references-v1.md). Its error_ref is artifact-scoped and may be materialized lazily; it does not replace the stable source-time routine_id/site_id defined here.
+
 ## AOT, JIT and governed runtime controls
 
 **Identity is created at compile/source time, not by JIT compilation.** A Truffle/Forge JIT tier or LLVM ORC-generated specialization must carry the same logical `site_id` as its verified source expression. Code versions, native PC ranges and inlining stacks are separately mapped under `build_id` + `code_generation_id`. Recompilation cannot invent new public source IDs.
