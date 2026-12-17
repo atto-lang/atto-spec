@@ -81,6 +81,16 @@ The sample omits the third site for brevity; strict validation requires all acti
 
 The VCS-tracked routine_id / site_id registry remains the durable identity lane for developer-authored logging, tracing and instrumentation source sites. It coexists with compiler-generated build-scoped descriptor indexes and optional runtime/JIT generation-scoped probe IDs; those transient IDs MUST NOT replace or masquerade as the stable source IDs defined above. The common event envelope and backend-specific capability rules are defined in [Lazy runtime error references and source provenance v1](../language/lazy-runtime-error-source-references-v1.md#7-coexisting-tracked-compile-time-and-runtime-instrumentation).
 
+## Three coexisting instrumentation mechanisms
+
+The portable Atto instrumentation model has three coexisting mechanisms, defined normatively in [Lazy runtime error references and source provenance v1](../language/lazy-runtime-error-source-references-v1.md#7-coexisting-tracked-compile-time-and-runtime-instrumentation):
+
+- **A. VCS-tracked instrumentation (persistent):** developer-authored logging/tracing calls, explicit annotations, and stable source IDs committed to Git.
+- **B. Compile-time generated instrumentation (build-scoped):** Atto compiler-generated probes for statements, calls, blocks, routine entry/exit, and error sites, identified by build_id + descriptor_index.
+- **C. Runtime/JIT-generated instrumentation (generation-scoped):** dynamically introduced/attached probes or instrumentation for runtime-generated code, identified by build_id + code_generation_id + dynamic_site_index.
+
+A, B and C MAY coexist in one execution. A is not disabled by turning off B or C. C is optional and must not be conflated with a host runtime's ordinary JIT activity. The backend supplies Atto source provenance and event semantics; JVM, CLR, V8, or native instrumentation facilities are optional mechanisms for realizing C.
+
 ## Compiler and logger lowering
 
 The typed frontend assigns `routine_id` to the resolved callable (including receiver method, overload signature, generic instantiation origin and qualified package/source identity) and `site_id` to each statically admitted instrumented expression. The compiler validates IDs before optimizing MIR; transformed/inlined/JIT-specialized code retains logical source identity and emits an additional distinct code-version identity for diagnostics.
