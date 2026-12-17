@@ -102,7 +102,7 @@ Native debug information (for example, DWARF, LLVM debug metadata, IL sequence p
 
 ## 5. AOT artifact and source-map bundle
 
-An AOT artifact MUST bind its source metadata to an immutable build_id and exact artifact/source revision. In v1, build_id is the SHA-256 digest of a canonical build-manifest document (JCS canonical JSON) containing, at minimum, the final artifact digest, source-map bundle digest, source revision or source-tree digest, compiler identity and commit, target/ABI, and instrumentation profile. The manifest MUST NOT hash itself: compute the artifact and source-map digests first, construct the canonical manifest, then compute build_id from the manifest bytes. The metadata bundle contains logical file identities, routine identities, source spans, error-site descriptors, source-site registry references, and any backend code-range mappings needed for runtime/JIT diagnostics.
+An AOT artifact MUST bind its source metadata to an immutable build_id and exact artifact/source revision. In v1, build_id is the SHA-256 digest of a canonical build-manifest document (JCS canonical JSON) containing, at minimum, the final artifact digest, source-map bundle digest, source revision or source-tree digest, compiler identity and commit, target/ABI, and instrumentation profile. The manifest MUST NOT hash itself: compute artifact and source-map digests first, construct the canonical manifest, then compute build_id from the manifest bytes. Do not embed the resulting build_id into any artifact or sidecar bytes that were themselves hashed to produce that build_id. The loader/runtime binds the external build manifest to the loaded artifact by verifying its digests; if the artifact needs an embedded reference, use a non-self-referential manifest locator or artifact token. The metadata bundle contains logical file identities, routine identities, source spans, error-site descriptors, source-site registry references, and any backend code-range mappings needed for runtime/JIT diagnostics.
 
 A simplified conceptual entry is:
 
@@ -121,7 +121,7 @@ A simplified conceptual entry is:
 
 This is a metadata model, not a mandated physical file layout. A backend may emit the table in the artifact, a custom section, a sidecar, or a combination. If source paths are stripped from a production binary, the sidecar must be immutable, independently addressable, and bound to the exact build/artifact digest. A stale or mismatched sidecar MUST be rejected rather than used to report a plausible but incorrect line.
 
-The build/source-map bundle should include a line-start index or equivalent so line and column can be derived without embedding repeated path and line strings in every instruction record.
+The build/source-map bundle should include a line-start index or equivalent so line and column can be derived without embedding repeated path and line strings in every instruction record. It MUST also contain an error-site table: error_site_index → semantic operation → source_span_index → source routine/site identity. This table is distinct from the span table because several failing operations can share one source span. Runtime-created sites extend a separate generation-scoped table rather than mutating an immutable AOT source map.
 
 ## 6. Lazy compact error references
 
@@ -143,7 +143,7 @@ The default v1 reference is artifact-scoped: the runtime renders the build-assig
 
 A 64-bit index needs at most 11 Base62 characters (plus any textual prefix). Base62 is reversible integer encoding, not hashing, compression, or encryption. The token is a lookup key; it does not contain the JSON payload. Decoders MUST reject invalid characters, overflow, and noncanonical encodings.
 
-Resolution uses the pair (build_id, error_ref) to find the immutable error-site record and reconstruct fields such as file, line, column, routine name, routine_id, site_id, and source_span_index. The build_id is mandatory because the same index or stable site_id can resolve to different source metadata in different source revisions. The short error_ref alone is not globally unique and MUST NOT be exported as a standalone identifier.
+Resolution uses (build_id, error_ref) for compile-time/AOT error sites. A dynamically generated error site additionally requires code_generation_id; its metadata is held in the generation-scoped source table. The resolver reconstructs fields such as file, line, column, routine name, routine_id, site_id, and source_span_index when those fields exist. For genuinely runtime-created source, it returns the declared virtual source URI/name and must not fabricate a repository file, line, or routine. The build_id is mandatory because the same index or stable site_id can resolve to different source metadata in different source revisions. The short error_ref alone is not globally unique and MUST NOT be exported as a standalone identifier.
 
 If a transport cannot carry build_id alongside error_ref, it MUST use an explicitly provisioned global registry alias. Such an alias is a lookup key, not a secret or capability; sequential aliases MUST NOT be treated as authorization.
 
@@ -235,6 +235,7 @@ Tracked calls, compile-time generated probes and runtime/JIT-generated probes SH
     {
       "schema": "atto.instrumentation-event.v1",
       "kind": "statement",
+      "instrumentation_mechanism": "compile_time",
       "event_name": "statement.executed",
       "build_id": "build-digest",
       "code_generation_id": null,
@@ -249,7 +250,7 @@ Tracked calls, compile-time generated probes and runtime/JIT-generated probes SH
       "span_id": "…"
     }
 
-Fields that do not apply are absent or null according to the versioned transport schema. The example is illustrative, not an already implemented wire format.
+Fields that do not apply are absent or null according to the versioned transport schema. instrumentation_mechanism is one of tracked, compile_time, or runtime_jit and identifies A, B, or C respectively. The example is illustrative, not an already implemented wire format.
 
 The identity fields serve different purposes:
 
@@ -303,10 +304,10 @@ A restricted transpiler/interpreter subset may not expose all statement, call, b
 | Backend | Suitable implementation path | Dynamic instrumentation boundary |
 | --- | --- | --- |
 | LLVM native | Attach Atto origins to frontend/IR operations; synthesize guarded probes and descriptor tables during IR lowering; use debug metadata only as supplementary host data | Optional LLVM ORC/JIT or supported patch-point profile; sealed AOT remains statically instrumented |
-| Cranelift | Carry Atto SourceLoc plus canonical Atto source-origin handles through its own IR and code emission | Optional Cranelift JIT generation-scoped probes; a SourceLoc alone is not the full portable source map |
+| atto-source.cranelift | Carry Atto SourceLoc plus canonical Atto source-origin handles through its own IR and code emission | Optional Cranelift JIT generation-scoped probes; a SourceLoc alone is not the full portable source map |
 | Forge | Attach origins to Forge IR and emitted code; synthesize probes at its own statements/calls/blocks | Only where Forge's own JIT/dispatch mechanism and retirement model are implemented and verified |
 | Wasm | Emit source maps/custom sections and explicit host-call or in-module guarded probes | Browser/Node engine JIT is not controllable Atto JIT; dynamic hooks require an explicit Atto/Wasm runtime ABI |
-| Rust source compiler | Preserve Atto spans through its independent frontend/IR and emitted descriptors | Optional separately implemented JIT or runtime hooks; Rust host debug locations are not guest identity |
+| atto-source.rs | Preserve Atto spans through its independent frontend/IR and emitted descriptors | Optional separately implemented JIT or runtime hooks; Rust host debug locations are not guest identity |
 | HDL | Use elaboration/source-location metadata for supported simulation/diagnostic events | Runtime tracing depends on simulator/target capabilities; do not imply native software JIT support |
 | Realtime profile | Preallocate bounded descriptor/event storage and use statically admitted probes | Dynamic instrumentation is prohibited unless separately proven bounded, allocation-free, nonblocking and within latency budgets |
 | Self-hosted Atto | Preserve the same source-origin and identity model through Atto-owned frontend/runtime metadata | Must declare which interpreter/compiler tiers can dynamically instrument themselves |
@@ -367,7 +368,7 @@ No backend is required to use the same internal IR or debug format. Each backend
 
 ## 11. Cross-backend conformance requirements
 
-The feature remains NOT VERIFIED until each applicable backend has independently executed positive and negative guest tests against the same source fixtures and semantic expectations. Use the same fixtures and versioned manifest in every applicable atto-source.* repository: atto-source.java, atto-source.llvm, atto-source.wasm, atto-source.forge, atto-source.net, atto-source.cranelift, atto-source.rs, atto-source.js, atto-source.hdl, atto-source.realtime, and atto-source.atto. Each repository MUST declare A, B, and C support separately for each actual execution profile. A category marked NOT_APPLICABLE or UNSUPPORTED needs a concrete reason; an untested category is NOT_EXECUTED, not a pass.
+The feature remains NOT VERIFIED until each applicable backend has independently executed positive and negative guest tests against the same source fixtures and semantic expectations. The machine-readable target matrix is [conformance/lazy-runtime-error-source-references-v1.json](../conformance/lazy-runtime-error-source-references-v1.json). Use the same fixtures and versioned manifest in every applicable atto-source.* repository: atto-source.java, atto-source.llvm, atto-source.wasm, atto-source.forge, atto-source.net, atto-source.cranelift, atto-source.rs, atto-source.js, atto-source.hdl, atto-source.realtime, and atto-source.atto. Each repository MUST declare A, B, and C support separately for each actual execution profile. A category marked NOT_APPLICABLE or UNSUPPORTED needs a concrete reason; an untested category is NOT_EXECUTED, not a pass.
 
 | Case | Required observation |
 | --- | --- |
