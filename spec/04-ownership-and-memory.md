@@ -10,7 +10,7 @@ Under [chapter 27](27-implicit-const-and-const-mut.md), `const mut` means an unr
 
 | Intent | Canonical spelling | Legacy compatibility spelling | Intended meaning |
 | --- | --- | --- | --- |
-| Transfer unique ownership | `take! value` | `rt take value` | Move exclusive ownership; subsequent use of the old place is invalid |
+| Transfer unique ownership | `take! value` / `move! value` | `rt take value` | Move exclusive ownership; subsequent use of the old place is invalid |
 | Shallow/value copy | `copy! value` | `rt copy value` | Fresh root/value; aliasing children requires proved sharing or immutable storage |
 | Deep graph copy | `copy!! value` | none | Distinct maximal-munch operation; preserve internal alias/cycle topology and reject unproved ownership |
 | Shared read loan | `borrow! value` | `rt borrow value` | Acquire a bounded immutable loan |
@@ -31,7 +31,7 @@ val owned = take! packet
 
 Borrow checking is not optional for a native backend. Aliased writes, use-after-take, escaping stack borrows, double-drops, stale actor references, and mutable aliases crossing isolation domains MUST be rejected or safely represented with explicit runtime guards, never silently trusted.
 
-Compact operands (`copy!value`, `borrow!mut value`) normalize to one ASCII space after the bang. The historical `mut borrow! value` is a migration alias for `borrow! mut value`. Prefix precedence is unary with postfix member/index expressions binding tighter; evaluate each operand once. Duplicate `mut` qualifiers reject. The [checked-handle call-loan profile](../language/checked-handle-call-loans-v1.md) defines all-path retirement, explicit lexical `block` scopes and versioned borrow-default call proof boundaries.
+Require at least one ASCII whitespace character after the complete bang suffix; reject compact operands (`copy!value`, `borrow!mut value`), consistently with the ownership vocabulary. `copy!!` is a distinct token; reject undefined `share!!` pending an explicit sharing contract. The historical `mut borrow! value` is a migration alias for `borrow! mut value`. Prefix precedence is unary with postfix member/index expressions binding tighter; evaluate each operand once. Duplicate `mut` qualifiers reject. The [checked-handle call-loan profile](../language/checked-handle-call-loans-v1.md) defines all-path retirement, explicit lexical `block` scopes and versioned borrow-default call proof boundaries.
 
 
 ## Implicit read-only local object binding (target)
@@ -40,7 +40,7 @@ The [versioned implicit local loan profile](../language/implicit-local-borrow-v1
 
 ## Implicit argument borrowing (target)
 
-The [versioned borrow-default profile](../language/implicit-argument-borrow-v1.md) makes ordinary nonprimitive object formals temporary loans. `inspect(foo)` and `inspect(borrow! foo)` have identical read-loan facts for a proven read-only parameter. `update(mut foo)` requires writable owner authority, a nonconflicting exclusive loan and a sealed callee write effect. Frozen data, sealed foreign actor state and ambiguous provenance never gain write rights. Borrow checks include subsequent arguments, exceptional edges, cleanup and all-path returned-loan provenance. Primitive scalars retain value passing. Explicit consuming `take! T` formals and explicit `take! owner` arguments are separate; `copy!!`, `share!` and `rebind` retain their own contracts. Legacy owned-formal behavior requires an explicit migration profile; do not silently switch it. No general compiler or ABI certification is implied.
+The [versioned borrow-default profile](../language/implicit-argument-borrow-v1.md) makes ordinary nonprimitive object formals temporary loans. `inspect(foo)` and `inspect(borrow! foo)` have identical read-loan facts for a proven read-only parameter. `update(mut foo)` requires writable owner authority, a nonconflicting exclusive loan and an explicitly mutable callee formal (`mut Foo f` or `borrow! mut Foo f`). Plain `Foo f` and `borrow! Foo f` are identical readonly formals, including rejection of body writes; effect inference validates rather than widens authority. Historical inferred-writer profiles remain migration-only. Frozen data, sealed foreign actor state and ambiguous provenance never gain write rights. Borrow checks include subsequent arguments, exceptional edges, cleanup and all-path returned-loan provenance. Primitive scalars retain value passing. Explicit consuming `take! T` formals and explicit `take! owner` arguments are separate; `copy!!`, `share!` and `rebind` retain their own contracts. Legacy owned-formal behavior requires an explicit migration profile; do not silently switch it. No general compiler or ABI certification is implied.
 
 ## Explicit capability extensions: `freeze!`, `weak!`, and `pin!` (TARGET)
 
