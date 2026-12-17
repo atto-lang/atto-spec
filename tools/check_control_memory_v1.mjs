@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const c=JSON.parse(readFileSync(path.join(root,'conformance/control-and-actor-unmanaged-memory-v1.json'),'utf8'));
-const required=["atto-source.atto","atto-source.net","atto-source.hdl","atto-source.java","atto-source.realtime","atto-source.rs","atto-source.llvm","atto-source.js","atto-source.forge","atto-source.wasm","atto-source.cranelift"];
+const required=["atto-source.atto","atto-source.net","atto-source.hdl","atto-source.java","atto-source.realtime","atto-source.rs","atto-source.llvm","atto-source.js","atto-source.forge","atto-runtime.wasm","atto-source.cranelift"];
 assert.equal(c.schemaVersion,1);
 assert.equal(c.feature,'control-and-actor-unmanaged-memory-v1');
 assert.equal(c.status,'TARGET_ONLY_NOT_EXECUTED');

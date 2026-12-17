@@ -14,7 +14,7 @@ The historical five-family lane and additive six-target semantic-floor lane belo
 | `atto-source.forge` | Independent engine | JIT, interpreter and AOT receipts are distinct |
 | `atto-source.cranelift` | Native code-generation compiler | Cranelift execution is not LLVM evidence |
 | `atto-source.rs` | Rust-authored compiler | Identify emitted artifact and execution host |
-| `atto-source.wasm` | Wasm runtime/integration | When consuming Rust/LLVM output, do not count as another independent compiler |
+| `atto-runtime.wasm` | Wasm runtime/integration | When consuming Rust/LLVM output, do not count as another independent compiler |
 | `atto-source.js` | JavaScript lowering/runtime | Exact integer, failure and async semantics require guest checks |
 | `atto-source.hdl` | Synthesizable subset | RTL simulation, synthesis, board and silicon evidence differ |
 | `atto-source.realtime` | Planned real-time compiler | Bootstrap scope is not timing or compiler support |

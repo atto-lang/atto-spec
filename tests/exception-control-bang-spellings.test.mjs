@@ -11,7 +11,7 @@ const bangNames=new Set([...names].map(x=>x+'!'));
 const expectedBackends=[
   'atto-source.atto','atto-source.cranelift','atto-source.forge',
   'atto-source.hdl','atto-source.java','atto-source.js','atto-source.llvm',
-  'atto-source.net','atto-source.realtime','atto-source.rs','atto-source.wasm'
+  'atto-source.net','atto-source.realtime','atto-source.rs','atto-runtime.wasm'
 ].sort();
 
 // A deliberately limited lexical *oracle*. It reports only which of the four

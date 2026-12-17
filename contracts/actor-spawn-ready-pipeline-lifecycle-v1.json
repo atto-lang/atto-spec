@@ -46,7 +46,7 @@
       "guest_execution": "NOT_EXECUTED"
     },
     {
-      "repo": "atto-lang/atto-source.wasm",
+      "repo": "atto-lang/atto-runtime.wasm",
       "guest_execution": "NOT_EXECUTED"
     },
     {
