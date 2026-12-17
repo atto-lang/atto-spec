@@ -30,7 +30,7 @@ The following identifiers are not interchangeable:
 | source_span_index | One immutable build/source-map bundle | Compact index into that build's source-span table; not an OpenTelemetry span ID |
 | build_id | One exact compiled artifact/source mapping | Binds source metadata to the artifact and its source revision |
 | code_generation_id | One runtime/JIT or dynamically instrumented execution generation | Identifies the version of generated/activated execution instrumentation; it is not a source identity |
-| error_ref | One source site within one build | Compact lookup key lazily materialized when that site first produces a runtime error |
+| error_ref | One static or dynamic error site | Compact Base62 lookup key lazily rendered from error_site_index (AOT) or dynamic_site_index (runtime-generated code) |
 | error_event_id | One individual failure occurrence, if needed | Distinguishes repeated occurrences; it is not an error-site or source identity |
 | trace_id / span_id | Runtime tracing context | Standard distributed trace and span identities; never substitute them for source IDs |
 
@@ -108,7 +108,6 @@ A simplified conceptual entry is:
 
     {
       "schema": "atto.runtime.source-map.v1",
-      "build_id": "build-digest",
       "source_span_index": 42,
       "error_site_index": 19,
       "file": "src/foo/bar.atto",
@@ -129,9 +128,9 @@ The build/source-map bundle should include a line-start index or equivalent so l
 
 The compiler preserves compact source-origin metadata, but it does not need to pre-generate a printable UUID or serialize JSON for every possible error site.
 
-Each error-capable guest operation that needs source attribution receives a compact error_site_index in the build's immutable metadata. The index is assigned before optimization from the original semantic source operation and is carried through optimization, inlining, and code generation. Distinct error-capable operations MUST have distinct indexes even when they share a source_span_index.
+Each error-capable guest operation known at build time receives a compact error_site_index in the build's immutable metadata. The index is assigned before optimization from the original semantic source operation and is carried through optimization, inlining, and code generation. Distinct error-capable operations MUST have distinct indexes even when they share a source_span_index. Genuinely runtime-generated code does not mutate this AOT table; its error-capable dynamic operations receive a dynamic_site_index in the code-generation-scoped metadata described in mechanism C.
 
-When an error is actually created, the runtime obtains the embedded error_site_index from the failing operation and lazily renders error_ref as Base62(error_site_index). It does not hash or serialize JSON, generate a random UUID, walk the host stack, query a database, or rediscover the source line. The source descriptor and source map were emitted by the compiler; only the compact textual representation is materialized when an error reference must be exposed. The same error site in the same build produces the same error_ref.
+When an error is actually created, the runtime obtains the embedded error_site_index (AOT code) or dynamic_site_index (runtime-generated code) from the failing operation and lazily renders error_ref as Base62 of that index. It does not hash or serialize JSON, generate a random UUID, walk the host stack, query a database, or rediscover the source line. The source descriptor and source map were emitted by the compiler for AOT code, or registered in the generation-scoped table for dynamic code; only the compact textual representation is materialized when an error reference must be exposed. The same static error site in the same build produces the same error_ref; a dynamic site additionally requires code_generation_id.
 
 The reference identifies an error site, not an individual event. If per-occurrence identity is required, attach a separate error_event_id. An implementation MAY cache the rendered bytes/string, but that cache is an optimization, not a semantic requirement. Ordinary successful execution MUST NOT pay for Base62 formatting, JSON construction, registry lookup, or error-event allocation merely to preserve source provenance.
 
@@ -139,11 +138,11 @@ The error origin is the first guest operation that actually raises or creates th
 
 ### 6.2 Artifact-scoped Base62 reference
 
-The default v1 reference is artifact-scoped: the runtime renders the build-assigned unsigned 64-bit error_site_index in Base62 only when an error reference needs to be exposed. Index zero is reserved for no source attribution and MUST NOT be allocated to a valid error site. The canonical alphabet is 0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ; encoding is case-sensitive, shortest-form, and has no leading zeroes except for the reserved integer zero. A recommended textual form is er_<base62-index>.
+The default v1 reference for AOT/build-known code is artifact-scoped: the runtime renders the build-assigned unsigned 64-bit error_site_index in Base62 only when an error reference needs to be exposed. For genuinely runtime-generated code, it renders the generation-assigned dynamic_site_index instead. Index zero is reserved for no source attribution and MUST NOT be allocated to a valid error site. The canonical alphabet is 0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ; encoding is case-sensitive, shortest-form, and has no leading zeroes except for the reserved integer zero. A recommended textual form is er_<base62-index>.
 
 A 64-bit index needs at most 11 Base62 characters (plus any textual prefix). Base62 is reversible integer encoding, not hashing, compression, or encryption. The token is a lookup key; it does not contain the JSON payload. Decoders MUST reject invalid characters, overflow, and noncanonical encodings.
 
-Resolution uses (build_id, error_ref) for compile-time/AOT error sites. A dynamically generated error site additionally requires code_generation_id; its metadata is held in the generation-scoped source table. The resolver reconstructs fields such as file, line, column, routine name, routine_id, site_id, and source_span_index when those fields exist. For genuinely runtime-created source, it returns the declared virtual source URI/name and must not fabricate a repository file, line, or routine. The build_id is mandatory because the same index or stable site_id can resolve to different source metadata in different source revisions. The short error_ref alone is not globally unique and MUST NOT be exported as a standalone identifier.
+Resolution uses (build_id, error_ref) for compile-time/AOT error sites. A dynamically generated error site additionally requires code_generation_id; its metadata is held in the generation-scoped source table and the key is (build_id, code_generation_id, error_ref). The resolver reconstructs fields such as file, line, column, routine name, routine_id, site_id, and source_span_index when those fields exist. For genuinely runtime-created source, it returns the declared virtual source URI/name and must not fabricate a repository file, line, or routine. The build_id is mandatory because the same index or stable site_id can resolve to different source metadata in different source revisions. The short error_ref alone is not globally unique and MUST NOT be exported as a standalone identifier.
 
 If a transport cannot carry build_id alongside error_ref, it MUST use an explicitly provisioned global registry alias. Such an alias is a lookup key, not a secret or capability; sequential aliases MUST NOT be treated as authorization.
 
@@ -259,7 +258,8 @@ The identity fields serve different purposes:
 | Explicit VCS-tracked log/trace/source site | Stable routine_id and/or site_id |
 | Compile-time synthesized probe | build_id + descriptor_index + source origin |
 | Runtime/JIT-generated or runtime-attached probe | build_id + code_generation_id + dynamic_site_index + source origin when known |
-| Lazy error-site reference | Artifact-scoped error_ref + build_id |
+| Lazy AOT error-site reference | error_ref + build_id |
+| Lazy dynamic error-site reference | error_ref + build_id + code_generation_id |
 | Individual occurrence, when needed | Separate error_event_id |
 | Distributed trace context | W3C trace_id / span_id |
 
@@ -277,7 +277,7 @@ The portable requirement is the event/identity contract above, not dependence on
 
 For an Atto implementation built on Truffle, the preferred integration is Atto-owned InstrumentableNode implementations with correct SourceSection values and semantic tags. Truffle's Instrumenter can attach and dispose execution listeners/event nodes for supported source sections; the language must expose instrumentable nodes and tags for the requested event categories. This instruments Atto guest execution and does not depend on the Graal JIT inventing source identities. Whether a particular event category remains available after compilation or in Native Image MUST be verified for that exact Truffle/GraalVM profile.
 
-For a non-Truffle JVM execution path, Atto can emit probes into its own generated bytecode for mechanism B. Mechanism C MAY use the Java Instrumentation API or JVMTI agent to transform or retransform eligible loaded classes when the JVM and deployment configuration permit it. Retransformation is optional, requires the relevant agent capability, and active frames continue running their prior bytecode; newly invoked methods use the transformed definition. Any host-Java transformation MUST retain a separate map to Atto build/source identities. JVM JIT compilation alone does not infer Atto statement/call/block semantics or create Atto source IDs.
+For a non-Truffle JVM execution path, Atto can emit probes into its own generated bytecode for mechanism B. Mechanism C MAY use the Java Instrumentation API or JVMTI agent to transform or retransform eligible loaded classes when the JVM and deployment configuration permit it. Retransformation is optional, requires the relevant agent capability, and active frames continue running their prior bytecode; newly invoked methods use the transformed definition. Attach/retransform operations MUST run on a trusted management/control path, never synchronously inside a guest error handler, real-time section, or supervisor CONTROL path. Any host-Java transformation MUST retain a separate map to Atto build/source identities. JVM JIT compilation alone does not infer Atto statement/call/block semantics or create Atto source IDs.
 
 For GraalVM Native Image or another sealed AOT profile, do not assume a JVM JIT, Java-agent attach, JVMTI retransformation, or runtime code generation is available. Mechanisms A and B remain possible through tracked calls and statically emitted probes/precompiled variants. Mechanism C is unsupported unless a separate Native Image-specific implementation and executed proof establish otherwise.
 
