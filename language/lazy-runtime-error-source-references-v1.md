@@ -29,14 +29,16 @@ The following identifiers are not interchangeable:
 | site_id | Stable source identity | Exact source site, maintained by the checked-in source identity registry described in chapter 27 |
 | source_span_index | One immutable build/source-map bundle | Compact index into that build's source-span table; not an OpenTelemetry span ID |
 | build_id | One exact compiled artifact/source mapping | Binds source metadata to the artifact and its source revision |
-| code_generation_id | One runtime/JIT or hot-loaded code generation | Identifies generated code version; it is not a source identity |
+| code_generation_id | One runtime/JIT or dynamically instrumented execution generation | Identifies the version of generated/activated execution instrumentation; it is not a source identity |
 | error_ref | One source site within one build | Compact lookup key lazily materialized when that site first produces a runtime error |
 | error_event_id | One individual failure occurrence, if needed | Distinguishes repeated occurrences; it is not an error-site or source identity |
 | trace_id / span_id | Runtime tracing context | Standard distributed trace and span identities; never substitute them for source IDs |
 
 Chapter 27's stable routine_id and site_id remain source-time identities. They MUST NOT be generated randomly by JIT compilation or regenerated for each execution. This proposal adds error_ref as a separate, compact runtime-facing reference.
 
-A line number is useful diagnostic metadata but is not a durable identity: inserting lines changes it. The stable site_id identifies the logical source site; the build-specific source map resolves that site to the exact file and line for a particular build.
+For mechanism C, code_generation_id is a logical generation fence for a dynamically instrumented execution target. A runtime MAY advance it when probes are attached or replaced even if the host engine does not emit new native machine code. Conversely, a host JIT may recompile code without changing the Atto source identity; the new executable generation must still map to the same logical Atto origins. The ID names the code/instrumentation generation relevant to dynamic_site_index; it is not an assertion that machine code was necessarily emitted.
+
+A line number is useful diagnostic metadata but is not a durable identity: inserting lines changes it. The stable site_id identifies the logical source site; the build-specific source map resolves that site to the exact file and line for a particular build. A source_span_index identifies a source byte range. An error_site_index identifies one semantic operation that can produce an error. Distinct error-capable operations MAY share a source span but MUST have distinct error_site_index values.
 
 ## 3. Source provenance contract
 
@@ -50,7 +52,7 @@ Absolute workstation paths, symlink aliases, drive letters, host working directo
 
 Each compiler MUST preserve source spans against the exact original UTF-8 source bytes. The canonical source range is a zero-based, half-open byte interval: start_byte inclusive and end_byte exclusive. This aligns with the portable compiler-diagnostics contract.
 
-Line and column are one-based display coordinates derived from the exact source snapshot and its line-start table. They MUST NOT be reconstructed from generated native-code offsets, backend stack-trace text, or normalized text. CRLF bytes and Unicode boundaries must be handled consistently with the compiler-diagnostics contract.
+Line is one-based. Column uses one-based Unicode-scalar positions in v1; it is not terminal display-cell width or grapheme-cluster count. The canonical machine location remains the UTF-8 byte range, so consumers can recompute other display encodings. CRLF bytes and Unicode boundaries must be handled consistently with the compiler-diagnostics contract. Line and column MUST NOT be reconstructed from generated native-code offsets, backend stack-trace text, or normalized text.
 
 A source-span record must identify at least:
 
@@ -100,7 +102,7 @@ Native debug information (for example, DWARF, LLVM debug metadata, IL sequence p
 
 ## 5. AOT artifact and source-map bundle
 
-An AOT artifact MUST bind its source metadata to an immutable build_id and exact artifact/source revision. The metadata bundle contains logical file identities, routine identities, source spans, source-site registry references, and any backend code-range mappings needed for runtime/JIT diagnostics.
+An AOT artifact MUST bind its source metadata to an immutable build_id and exact artifact/source revision. In v1, build_id is the SHA-256 digest of a canonical build-manifest document (JCS canonical JSON) containing, at minimum, the final artifact digest, source-map bundle digest, source revision or source-tree digest, compiler identity and commit, target/ABI, and instrumentation profile. The manifest MUST NOT hash itself: compute the artifact and source-map digests first, construct the canonical manifest, then compute build_id from the manifest bytes. The metadata bundle contains logical file identities, routine identities, source spans, error-site descriptors, source-site registry references, and any backend code-range mappings needed for runtime/JIT diagnostics.
 
 A simplified conceptual entry is:
 
@@ -108,6 +110,7 @@ A simplified conceptual entry is:
       "schema": "atto.runtime.source-map.v1",
       "build_id": "build-digest",
       "source_span_index": 42,
+      "error_site_index": 19,
       "file": "src/foo/bar.atto",
       "start_byte": 818,
       "end_byte": 842,
@@ -126,25 +129,27 @@ The build/source-map bundle should include a line-start index or equivalent so l
 
 The compiler preserves compact source-origin metadata, but it does not need to pre-generate a printable UUID or serialize JSON for every possible error site.
 
-When an error is actually created, the runtime obtains the source-origin handle from the failing operation and resolves it against the current build's immutable source table. It then materializes a compact error_ref. Formatting and allocation occur only on the error path, never on ordinary successful execution.
+Each error-capable guest operation that needs source attribution receives a compact error_site_index in the build's immutable metadata. The index is assigned before optimization from the original semantic source operation and is carried through optimization, inlining, and code generation. Distinct error-capable operations MUST have distinct indexes even when they share a source_span_index.
 
-The first occurrence at a source site may populate a bounded in-process intern/cache entry. Later occurrences reuse the same error_ref. The reference identifies the source site, not an individual event. If per-occurrence identity is required, attach a separate error_event_id.
+When an error is actually created, the runtime obtains the embedded error_site_index from the failing operation and lazily renders error_ref as Base62(error_site_index). It does not hash or serialize JSON, generate a random UUID, walk the host stack, query a database, or rediscover the source line. The source descriptor and source map were emitted by the compiler; only the compact textual representation is materialized when an error reference must be exposed. The same error site in the same build produces the same error_ref.
+
+The reference identifies an error site, not an individual event. If per-occurrence identity is required, attach a separate error_event_id. An implementation MAY cache the rendered bytes/string, but that cache is an optimization, not a semantic requirement. Ordinary successful execution MUST NOT pay for Base62 formatting, JSON construction, registry lookup, or error-event allocation merely to preserve source provenance.
 
 The error origin is the first guest operation that actually raises or creates the failure (explicit throw, checked arithmetic/bounds failure, runtime intrinsic, or equivalent). Propagation, catch, rethrow, actor supervision, and task boundaries may add related frames or escalation records but MUST preserve the primary origin.
 
 ### 6.2 Artifact-scoped Base62 reference
 
-The default v1 reference is artifact-scoped: a compact unsigned descriptor/index from the build's source metadata is rendered in Base62 only when an error needs to be exposed. A recommended textual form is er_<base62-index>.
+The default v1 reference is artifact-scoped: the runtime renders the build-assigned unsigned 64-bit error_site_index in Base62 only when an error reference needs to be exposed. Index zero is reserved for no source attribution and MUST NOT be allocated to a valid error site. The canonical alphabet is 0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ; encoding is case-sensitive, shortest-form, and has no leading zeroes except for the reserved integer zero. A recommended textual form is er_<base62-index>.
 
-A 64-bit index needs at most 11 Base62 characters (plus any textual prefix). Smaller per-artifact indexes produce shorter references. Base62 is reversible integer encoding, not hashing or encryption. The token is a lookup key; it does not contain the JSON payload.
+A 64-bit index needs at most 11 Base62 characters (plus any textual prefix). Base62 is reversible integer encoding, not hashing, compression, or encryption. The token is a lookup key; it does not contain the JSON payload. Decoders MUST reject invalid characters, overflow, and noncanonical encodings.
 
-Resolution uses the pair (build_id, error_ref) to find the immutable source record and reconstruct fields such as file, line, column, routine name, routine_id and site_id. A build_id is required because the same stable site_id can resolve to different line numbers in different source revisions.
+Resolution uses the pair (build_id, error_ref) to find the immutable error-site record and reconstruct fields such as file, line, column, routine name, routine_id, site_id, and source_span_index. The build_id is mandatory because the same index or stable site_id can resolve to different source metadata in different source revisions. The short error_ref alone is not globally unique and MUST NOT be exported as a standalone identifier.
 
-The runtime MUST NOT claim that an artifact-scoped token is globally unique when the build_id is omitted. If a transport needs a globally addressable token, it may add a registry-assigned global primary-key alias.
+If a transport cannot carry build_id alongside error_ref, it MUST use an explicitly provisioned global registry alias. Such an alias is a lookup key, not a secret or capability; sequential aliases MUST NOT be treated as authorization.
 
 ### 6.3 Optional database or Redis registry
 
-A persistent registry may mirror artifact-scoped references into a database or Redis so that external services can resolve them without downloading the source-map sidecar. A relational implementation may use a 64-bit primary key rendered as Base62, with a unique constraint over the registry namespace, build_id and source_span_index (or its equivalent).
+A persistent registry MAY mirror build manifests and error-site mappings into a database or Redis so external services can resolve references without fetching the sidecar. It is optional: resolution through the immutable build/source-map bundle is the baseline and MUST work without a database. A relational implementation may allocate a global 64-bit primary-key alias and render it in Base62, with a unique constraint over registry namespace, build_id, source-map generation, and error_site_index. Do not use source_span_index as the unique key when multiple error sites can share one source span.
 
 The persistent row maps the compact key to a versioned structured record, for example:
 
@@ -160,15 +165,23 @@ The persistent row maps the compact key to a versioned structured record, for ex
       "site_id": "sid_..."
     }
 
-Concurrent first failures at the same site MUST converge on one mapping through an atomic get-or-create/unique-key operation. A truncated hash MUST NOT be treated as reversibly decodable; if hashes are used as secondary fingerprints, collision detection and exact-key verification are mandatory.
+Concurrent registry writers for the same artifact-scoped error site MUST converge on one alias through an atomic get-or-create/unique-key operation. If content fingerprints are used for deduplication, the registry MUST compare the complete canonical key after a fingerprint match. A truncated hash MUST NOT be treated as reversibly decodable or collision-free.
 
-The guest error path MUST NOT perform unbounded network I/O, blocking database calls, disk writes, or remote Redis operations. The preferred design is to emit the artifact-scoped reference immediately and persist/replicate its mapping through a bounded asynchronous registry/export path. A hard-real-time or CONTROL path must use preallocated/bounded metadata and must not wait for registry availability.
+The guest error path MUST NOT perform unbounded network I/O, blocking database calls, disk writes, remote Redis operations, or unbounded stack walking. The preferred design is to carry integer error_site_index in the error envelope and persist/replicate its mapping through a bounded asynchronous registry/export path. A hard-real-time or supervisor CONTROL path MUST use preallocated/bounded metadata; it MUST NOT allocate a string, wait for Base62 formatting, acquire an unbounded lock, or wait for registry availability. Text formatting can be deferred until after the critical/real-time path. If a fixed-size representation is required, use bounded integer/build/generation fields.
 
 The persistent registry is an index/cache over the authoritative build/source metadata, not permission to guess missing source locations. Registry outage MUST NOT change the guest failure's kind, payload, or propagation semantics. The artifact-scoped reference remains resolvable from the build-bound source map.
 
 ## 7. Coexisting tracked, compile-time and runtime instrumentation
 
-AttoLang MUST support three complementary sources of logging/tracing/instrumentation metadata. They share one event model and source-provenance contract, but their identities have different lifetimes. One source must not overwrite, impersonate or silently replace another.
+AttoLang supports the following **three coexisting instrumentation mechanisms**. This three-part model is canonical across the atto-source.* compiler family. All three can be active in one execution, but their identities and lifetimes remain distinct. None may overwrite, impersonate, or silently replace another.
+
+| Mechanism | Lifetime | Responsibility | Identity |
+| --- | --- | --- | --- |
+| **A. VCS-tracked instrumentation** | Persistent | Developer-authored logging/tracing calls, explicit annotations and stable IDs committed to Git | Stable routine_id / site_id |
+| **B. Compile-time generated instrumentation** | Build-scoped | The Atto compiler automatically inserts probes for statements, calls, blocks, routine entry/exit, and error sites | build_id + descriptor_index |
+| **C. Runtime/JIT-generated instrumentation** | Generation-scoped | Dynamically introduce probes, activate/attach instrumentation, or instrument runtime-generated code | build_id + code_generation_id + dynamic_site_index |
+
+A remains stable across executions and builds, subject to governed source-identity migration. B does not require developers to maintain every probe in Git. C is optional and backend/profile-dependent; it is not a prerequisite for A or B.
 
 ### 7.1 VCS-tracked source instrumentation
 
@@ -177,14 +190,14 @@ Developers may explicitly author logging, tracing and instrumentation calls or d
 - A tracked routine/site uses the stable routine_id / site_id contract from chapter 27.
 - The ID is stable across builds and executions, subject to the governed source identity and explicit move/rename migration rules.
 - Prefer the checked-in .atto.telemetry.ids.toml registry (or its future versioned equivalent); an explicit inline identifier/annotation may be used only where its grammar and profile are admitted.
-- The author-controlled event name and semantic payload remain the developer's contract. Compiler-generated instrumentation MUST NOT duplicate a tracked event by silently emitting another event with the same semantic meaning.
+- The author-controlled event name and semantic payload remain the developer's contract. Explicit application log/trace events and generated execution probes are distinct event categories. A statement probe around an explicit log call MAY coexist with the application log event; the compiler MUST NOT synthesize a second application-log event or infer duplicate user events by matching message text.
 - Tracked logging/tracing calls remain valid when automatic statement/call/block instrumentation is disabled. They are an independent, source-authored lane.
 
 These records are the durable, reviewable audit trail. They are not generated anew by a JIT and are not per-invocation IDs.
 
 ### 7.2 Compile-time generated instrumentation
 
-A compiler MAY synthesize instrumentation descriptors for source operations selected by a build or instrumentation profile, without requiring developers to add a logging call at every statement, call, or block.
+A compiler MAY synthesize instrumentation descriptors for source operations selected by a build or instrumentation profile, without requiring developers to add a logging call at every statement, call, or block. This is mechanism B and MUST work without enabling a runtime JIT. The descriptor_index is meaningful only with its build_id and is not a globally stable source ID.
 
 Candidate instrumentable categories include:
 
@@ -203,16 +216,17 @@ Compile-time instrumentation can be emitted as static calls, guarded branches, p
 
 ### 7.3 Runtime/JIT-generated instrumentation
 
-A runtime MAY add instrumentation dynamically for runtime-generated code or for probes enabled after program startup, where that execution profile supports it.
+A runtime MAY dynamically introduce, attach, activate, or retire probes after program startup, or instrument runtime-generated code. This is mechanism C and is optional per backend and execution profile.
 
-- A dynamic instrumentation point receives an identity scoped to (build_id, code_generation_id, dynamic_site_index) or an equivalent collision-safe generation-scoped key.
-- The runtime allocates/materializes the identity once per dynamic site/code generation, not once per event occurrence.
-- When the generated operation has a known Atto source origin, the dynamic descriptor MUST retain its original routine_id, site_id where present, and source_span_index. The dynamic ID identifies the generated probe/code version; it does not replace the original source identity.
-- When code is genuinely runtime-created and has no checked source origin, the runtime may assign a generation-scoped dynamic source identity and a declared virtual source URI/name. It MUST NOT fabricate a repository file, line or routine.
-- Retired code generations and their dynamic IDs MUST remain distinguishable from later generations. Reusing an integer index in a new generation is permitted only because the generation key changes.
-- Dynamic enable/disable, code replacement, deoptimization and safe retirement must not change guest return values, error types, ownership, actor ordering or other language semantics.
+- A dynamic site receives an identity scoped to (build_id, code_generation_id, dynamic_site_index). The dynamic_site_index is allocated once within that generation and MUST NOT be reused until the generation is retired and every event/reference that can name it has been safely fenced.
+- code_generation_id identifies the generation of the dynamically instrumented execution target. A runtime MAY advance this logical generation when probes are attached/replaced even if the host engine does not emit new native machine code. Host JIT recompilation, code replacement, and instrumentation attachment must preserve an unambiguous mapping to the relevant generation.
+- When an instrumented operation has a known Atto origin, its dynamic descriptor MUST retain build_id, routine_id, site_id where present, source_span_index, and error_site_index where applicable. The dynamic ID identifies the runtime-generated probe; it does not replace the original source identity.
+- When code is genuinely created at runtime and has no checked source origin, the runtime MAY assign a generation-scoped dynamic identity and a declared virtual source URI/name. It MUST NOT fabricate a repository file, line, or routine.
+- Retired code/instrumentation generations MUST remain distinguishable from later generations. Stale events from retired generations MUST be rejected or explicitly marked stale; they MUST NOT resolve through a newer source map.
+- Dynamic attach/detach, recompilation, deoptimization, and safe retirement MUST NOT change guest return values, error types, ownership, actor ordering, or other language semantics.
+- Activating a probe already emitted by mechanism B does not create a new source identity; it activates the existing (build_id, descriptor_index). If the runtime injects a new probe or instruments newly generated code, it uses mechanism C and the dynamic identity above.
 
-A JIT is one possible producer of generation-scoped instrumentation descriptors; it is not the only way. A runtime can also instrument an interpreter dispatch loop, AST node, bytecode VM, or emitted host-language code. No backend is required to implement arbitrary dynamic instrumentation if its target profile does not provide it; it must report the unsupported boundary accurately.
+A host JIT is one possible mechanism for C, not a prerequisite. A runtime may also dynamically instrument an interpreter dispatch loop, eligible AST nodes, a bytecode VM, or emitted host-language code. A debugger/inspector API may provide useful dynamic hooks, but pause/stop semantics and overhead must be considered. A backend that cannot support a category in a particular profile MUST report that category as UNSUPPORTED or NOT_APPLICABLE rather than claim it from host-runtime feature availability alone.
 
 ### 7.4 Unified event envelope
 
@@ -223,10 +237,11 @@ Tracked calls, compile-time generated probes and runtime/JIT-generated probes SH
       "kind": "statement",
       "event_name": "statement.executed",
       "build_id": "build-digest",
-      "code_generation_id": "generation-7",
+      "code_generation_id": null,
       "routine_id": "rid_...",
       "site_id": null,
       "source_span_index": 42,
+      "error_site_index": 19,
       "descriptor_index": 17,
       "dynamic_site_index": null,
       "error_ref": null,
@@ -242,14 +257,14 @@ The identity fields serve different purposes:
 | --- | --- |
 | Explicit VCS-tracked log/trace/source site | Stable routine_id and/or site_id |
 | Compile-time synthesized probe | build_id + descriptor_index + source origin |
-| Runtime/JIT synthesized probe | build_id + code_generation_id + dynamic_site_index + source origin when known |
+| Runtime/JIT-generated or runtime-attached probe | build_id + code_generation_id + dynamic_site_index + source origin when known |
 | Lazy error-site reference | Artifact-scoped error_ref + build_id |
 | Individual occurrence, when needed | Separate error_event_id |
 | Distributed trace context | W3C trace_id / span_id |
 
-An implementation may expose compact Base62 renderings for descriptor/index references at an external boundary. Base62 is an encoding of an integer, not a hash, encryption, or replacement for the source-map lookup.
+An implementation may expose compact Base62 renderings for descriptor/index references at an external boundary. For lazy error references, Base62 encodes error_site_index, not source_span_index or an arbitrary event descriptor. The short error_ref MUST travel with build_id; runtime-created source also requires its source/code generation identity. Base62 is an encoding of an integer, not a hash, encryption, or replacement for source-map lookup.
 
-Instrumentation profiles SHOULD be able to select tracked-only, compile-time synthesized, and dynamic/JIT-enabled lanes independently. Their exact CLI/config syntax is backend/profile-specific until separately standardized. Disabling generated probes MUST NOT disable explicit source-authored logging/tracing calls unless the developer explicitly disables those calls through the ordinary logging API policy.
+Instrumentation profiles SHOULD be able to select A, B, and C independently. Their exact CLI/config syntax is backend/profile-specific until separately standardized. Disabling generated probes MUST NOT disable explicit source-authored logging/tracing calls unless the developer explicitly disables those calls through the ordinary logging API policy. The same execution MAY emit an explicit application event and a separately typed statement/call/block probe at the same source location. The runtime MUST NOT deduplicate them by message text, line number, or coincidental payload equality.
 
 Instrumentation must preserve normal expression evaluation. Turning off a recorder must not silently skip side effects in ordinary call arguments. Any lazy field capture or conditional evaluation needs an explicit language/API contract. Event queues, field sizes, sampling, formatting and export remain bounded; exporters must never execute on critical guest or supervisor CONTROL paths.
 
@@ -259,27 +274,29 @@ The portable requirement is the event/identity contract above, not dependence on
 
 ### 8.1 Java / GraalVM
 
-For an Atto implementation built on Truffle, the preferred integration is Atto-owned instrumentable nodes with source sections and semantic tags. Truffle instruments can select source sections/tags and dynamically enable supported instrumentations; Truffle bytecode instrumentation also provides an explicit mechanism for runtime-enabled instrumentation operations. The Atto frontend must still attach the correct Atto source origin and stable Atto IDs.
+For an Atto implementation built on Truffle, the preferred integration is Atto-owned InstrumentableNode implementations with correct SourceSection values and semantic tags. Truffle's Instrumenter can attach and dispose execution listeners/event nodes for supported source sections; the language must expose instrumentable nodes and tags for the requested event categories. This instruments Atto guest execution and does not depend on the Graal JIT inventing source identities. Whether a particular event category remains available after compilation or in Native Image MUST be verified for that exact Truffle/GraalVM profile.
 
-For a non-Truffle JVM execution path, Atto may emit probes into its own generated bytecode or use an optional Java agent/JVMTI class-file transformation/retransformation mechanism where the JVM and deployment policy permit it. That is host-bytecode instrumentation and must be distinguished from an Atto-language guarantee. JVM JIT compilation does not automatically invent Atto source identities or infer the correct guest statement/call/block semantics.
+For a non-Truffle JVM execution path, Atto can emit probes into its own generated bytecode for mechanism B. Mechanism C MAY use the Java Instrumentation API or JVMTI agent to transform or retransform eligible loaded classes when the JVM and deployment configuration permit it. Retransformation is optional, requires the relevant agent capability, and active frames continue running their prior bytecode; newly invoked methods use the transformed definition. Any host-Java transformation MUST retain a separate map to Atto build/source identities. JVM JIT compilation alone does not infer Atto statement/call/block semantics or create Atto source IDs.
 
-For GraalVM Native Image or another sealed AOT profile, do not assume a running JVM JIT, JVMTI retransformation, or runtime code generation is available. Use tracked calls and statically emitted/guarded probes or explicitly precompiled instrumented variants. Dynamic instrumentation is an optional profile capability, not a universal Java-backend requirement.
+For GraalVM Native Image or another sealed AOT profile, do not assume a JVM JIT, Java-agent attach, JVMTI retransformation, or runtime code generation is available. Mechanisms A and B remain possible through tracked calls and statically emitted probes/precompiled variants. Mechanism C is unsupported unless a separate Native Image-specific implementation and executed proof establish otherwise.
 
 ### 8.2 .NET / CLR
 
 The Atto .NET compiler/runtime may insert probes into its own emitted CIL and map them back to Atto source spans. This is the portable baseline for CIL execution and does not require the CLR to invent Atto instrumentation.
 
-For an ordinary JIT-enabled CLR deployment, an optional unmanaged CLR profiler can instrument method IL before JIT compilation and, where supported, request ReJIT of already loaded methods. Such a profiler can be used as a dynamic mechanism, but it is an opt-in host integration with runtime/version/platform constraints. It is not automatic behavior of the CLR JIT, and the profiler must preserve the Atto build/source-map and code-generation metadata itself.
+For a JIT-enabled CLR deployment, mechanism B can be implemented by inserting probes into Atto-emitted CIL and preserving the Atto source map. Mechanism C MAY use the unmanaged CLR Profiling API to provide replacement IL before JIT compilation or request ReJIT for already loaded methods, where the selected runtime supports it and ReJIT is enabled. ReJIT is an explicit profiler request, not automatic CLR behavior. It affects future invocations, not frames already executing, and a request may suspend the runtime and trigger garbage collection. It MUST be requested from a dedicated profiler/controller thread, never synchronously from a guest error path, real-time section, or supervisor CONTROL path. The profiler MUST preserve Atto build/source identities and fence stale code generations.
 
-For .NET Native AOT, the runtime has no JIT and does not support runtime code generation such as System.Reflection.Emit. Native AOT therefore requires statically emitted probes, tracked calls, or separately precompiled instrumented variants; it MUST NOT depend on CLR ReJIT or dynamic IL generation. Dynamic instrumentation support must be reported as unsupported in that profile unless another independently verified mechanism exists.
+For .NET Native AOT, the application has no runtime JIT and does not support runtime code generation such as System.Reflection.Emit. Mechanisms A and B remain possible through tracked calls and statically emitted probes/precompiled variants. Mechanism C via CLR ReJIT is unsupported in Native AOT and MUST NOT be assumed; any alternative dynamic mechanism needs a separate profile specification and executed proof.
 
 ### 8.3 JavaScript
 
-The JavaScript backend does not need to depend on the JavaScript engine's JIT. If Atto executes through an AST/interpreter/dispatch loop, it can emit events at Atto-owned node or dispatch boundaries. If Atto transpiles to JavaScript, its own code generator can insert guarded calls and emit a canonical Atto source-map/descriptor bundle.
+The JavaScript backend does not need to depend on the JavaScript engine's JIT for mechanisms A or B. If Atto executes through an AST/interpreter/dispatch loop, its own nodes can retain source origins and emit Atto events. If Atto transpiles to JavaScript, its own code generator can insert guarded calls and emit the canonical Atto source-map/descriptor bundle.
 
-The JavaScript engine's stack traces and optimization/JIT behavior are host details; they are not a substitute for Atto source provenance. Runtime-created JS or Atto code may use generation-scoped IDs only where its source origin and lifecycle can be tracked.
+Mechanism C may be practical in V8-backed profiles, but the exact capability must be chosen carefully. The V8 Inspector/Chrome DevTools Protocol exposes debugger breakpoints, exception pause controls, instrumentation breakpoints, and precise coverage. V8 precise coverage can collect function or block-level execution counts; this is coverage/counter data, not a generic per-statement streaming event callback, and enabling it can prevent optimized execution and introduce material overhead. Debugger breakpoints pause guest execution and are suitable for interactive debugging or bounded diagnostic sessions, not as an assumed low-overhead always-on event pipeline. An embedded V8 host may investigate supported embedder/debugger hooks, but must prove the precise V8 version, embedder API, execution mode, overhead, and safe attach/detach behavior.
 
-A restricted transpiler/interpreter subset may not expose all statement, call, block, async or error hooks. The backend MUST mark unsupported categories as UNSUPPORTED/NOT_APPLICABLE for that exact mode rather than guessing from JS line numbers or claiming full instrumentation from emitted source maps alone. Explicit VCS-tracked Atto log/trace calls can still be supported independently of automatic probes.
+A JavaScript source map by itself is only a mapping; it does not instrument execution. Host JS stack traces and V8 optimization behavior are supplementary and cannot replace Atto source provenance. Runtime-created JS or Atto code may use generation-scoped IDs only where its source origin and lifecycle can be tracked.
+
+A restricted transpiler/interpreter subset may not expose all statement, call, block, async, actor-turn, or error hooks. The backend MUST mark unsupported categories as UNSUPPORTED/NOT_APPLICABLE for that exact mode rather than guessing from JS line numbers or claiming full instrumentation from source maps alone. Explicit VCS-tracked Atto log/trace calls remain independently supportable.
 
 ### 8.4 Other backends
 
@@ -301,9 +318,10 @@ These are implementation options, not declarations of present support. Each back
 The mechanisms above are grounded in these platform contracts; they do not transfer platform capabilities to Atto automatically:
 
 - [GraalVM Truffle instrumentation](https://www.graalvm.org/latest/graalvm-as-a-platform/implement-instrument/) documents source-section filters and tags; [Truffle Instrumentation API](https://www.graalvm.org/truffle/javadoc/com/oracle/truffle/api/bytecode/Instrumentation.html) documents runtime-enabled instrumentation operations.
-- [JVM Tool Interface — bytecode instrumentation](https://docs.oracle.com/en/java/javase/21/docs/specs/jvmti.html) documents class-load and optional retransformation hooks for already loaded JVM classes.
-- [CLR profiling overview](https://learn.microsoft.com/en-us/dotnet/framework/unmanaged-api/profiling/profiling-overview) documents modifying managed IL before JIT and using JIT recompilation methods.
+- [Java Instrumentation API (JDK 26)](https://docs.oracle.com/en/java/javase/26/docs/api/java.instrument/java/lang/instrument/Instrumentation.html) documents class-file transformers and optional retransformation; active frames continue executing the original method body.
+- [CLR profiling overview](https://learn.microsoft.com/en-us/dotnet/framework/unmanaged-api/profiling/profiling-overview) documents managed IL instrumentation; [RequestReJIT](https://learn.microsoft.com/en-us/dotnet/framework/unmanaged-api/profiling/icorprofilerinfo4-requestrejit-method) documents that ReJIT affects future invocations and may suspend the runtime/trigger GC.
 - [.NET Native AOT limitations](https://learn.microsoft.com/en-us/dotnet/core/deploying/native-aot/) document that Native AOT does not use a runtime JIT and does not support runtime code generation such as System.Reflection.Emit.
+- [V8 JavaScript code coverage](https://v8.dev/blog/javascript-code-coverage) documents best-effort and precise function/block coverage, including performance tradeoffs; [V8 Inspector protocol](https://chromedevtools.github.io/devtools-protocol/tot/Debugger/) documents breakpoint and instrumentation-breakpoint APIs.
 
 ## 9. Error payload and presentation
 
@@ -349,12 +367,12 @@ No backend is required to use the same internal IR or debug format. Each backend
 
 ## 11. Cross-backend conformance requirements
 
-The feature remains NOT VERIFIED until each applicable backend has independently executed positive and negative guest tests against the same source fixtures and semantic expectations.
+The feature remains NOT VERIFIED until each applicable backend has independently executed positive and negative guest tests against the same source fixtures and semantic expectations. Use the same fixtures and versioned manifest in every applicable atto-source.* repository: atto-source.java, atto-source.llvm, atto-source.wasm, atto-source.forge, atto-source.net, atto-source.cranelift, atto-source.rs, atto-source.js, atto-source.hdl, atto-source.realtime, and atto-source.atto. Each repository MUST declare A, B, and C support separately for each actual execution profile. A category marked NOT_APPLICABLE or UNSUPPORTED needs a concrete reason; an untested category is NOT_EXECUTED, not a pass.
 
 | Case | Required observation |
 | --- | --- |
 | Basic source location | An error in a named routine resolves to the exact package-relative file, line, column and qualified routine name |
-| Distinct sites | Two failing expressions in one routine resolve to distinct source sites and references |
+| Distinct error sites | Two error-capable operations in one routine resolve to distinct error_site_index/error_ref values even if they share one source_span_index |
 | Repeated occurrence | Repeated failures at one site reuse the same error_ref within the same build |
 | Callee origin | A failure raised by a helper retains the helper's origin; caller frames remain supplementary |
 | Line movement | Editing lines changes build-specific line resolution without corrupting stable routine_id/site_id |
@@ -369,7 +387,15 @@ The feature remains NOT VERIFIED until each applicable backend has independently
 | Registry outage | The guest error still propagates unchanged and retains an artifact-scoped reference |
 | Realtime/CONTROL | Error reporting does not perform blocking I/O, unbounded allocation, or delay a critical CONTROL path |
 
-Every evidence record must bind the exact compiler repository and commit, source fixture bytes, build/source-map digest, target artifact digest, backend/target, runtime version, and executed test steps. Statuses must distinguish PASSED, FAILED, UNSUPPORTED, NOT_APPLICABLE and NOT_EXECUTED. A failed/cancelled Actions job with zero executed steps is NOT_EXECUTED, not a compiler failure or a pass.
+Additional mechanism-specific tests:
+
+- **A — VCS-tracked:** tracked routine/site IDs remain stable across rebuilds and line movement; explicit log/trace calls still work with B and C disabled; moving/copying a source site follows chapter 27 registry rules and duplicate identities fail closed.
+- **B — compile-time generated:** routine/statement/call/block/error probes are emitted in an AOT build with runtime JIT disabled; descriptor indexes resolve only with the matching build_id; the compiler does not need to commit every generated probe to Git; disabling B does not suppress A.
+- **C — runtime/JIT-generated:** dynamic attach/detach or runtime-generated code creates generation-scoped identities; stale-generation events cannot resolve through a newer code map; no guest semantics change; attach/recompile is never synchronously initiated from an error, real-time, or CONTROL path. V8 Inspector coverage and breakpoints are tested as separate diagnostic modes, not as proof of a low-overhead event stream.
+- **Coexistence:** A, B, and C can be enabled together without identity collision or accidental duplicate application-log events; the event category records which mechanism produced each record.
+- **No-JIT baseline:** A and B pass in an AOT-only/NativeAOT profile with C explicitly disabled or unsupported. C is not a universal cross-backend release gate.
+
+Every evidence record must bind the exact compiler repository and commit, source fixture bytes, build/source-map digest, target artifact digest, backend/target, runtime version, instrumentation profile, and executed test steps. Statuses must distinguish PASSED, FAILED, UNSUPPORTED, NOT_APPLICABLE and NOT_EXECUTED. A failed/cancelled Actions job with zero executed steps is NOT_EXECUTED, not a compiler failure or a pass.
 
 ## 12. Implementation sequence
 
