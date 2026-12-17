@@ -182,3 +182,41 @@ reject or return a typed failure rather than wait:
 
 These rules bind any future shared, pooled or actor-arena-backed collection.
 They are evidence targets, not runtime guarantees.
+
+## 8. Reference implementation receipts (non-promoting)
+
+The native `Array<int>` substrate is the first place these rules are being
+exercised. Implementation PR
+[atto-source.llvm#2316](https://github.com/atto-lang/atto-source.llvm/pull/2316)
+records the following at its own head:
+
+- `try_new` acquires a logical handle and **no** element buffer, so an empty
+  owner has length 0 and capacity 0 (CS01 shape).
+- `try_clear`/`clear` scrub live elements and set length to 0 without freeing,
+  shrinking or re-admitting the buffer; `capacity` is readable through the
+  host ABI (CS07 shape).
+- Region diagnostics (`buffer_admissions`, `growth_events`,
+  `peak_reserved_elements`) make admissions observable to host fixtures. They
+  are not guest-visible and do not affect quota.
+- The restricted source subset admits `Array<int>.clear()` and
+  `Array<int>.reserve(capacity)` and lowers each to its checked ABI entry;
+  `.size` remains the only readable guest field, and capacity is still not
+  guest-visible.
+- `reserve(n)` is failure-atomic: a failed reservation leaves handle, length,
+  capacity and elements unchanged. In the executable source gate,
+  `reserve(8)` plus four appends lowers to exactly one `try_reserve` and four
+  `try_add` calls and executes; the runtime counter tests prove the reserve is
+  one admission and the appends add none. This is a lowering receipt for the
+  CS18 *shape*, not an `@noalloc` admission: the realtime effect lattice still
+  classifies every array call as allocating.
+- Hosted and provider-backed freestanding runtimes make identical storage
+  decisions, with the freestanding provider unmoved by clear or
+  append-after-clear.
+
+These are receipts for one reference runtime and its source lowering, not
+backend conformance. No case in
+`conformance/collection-storage-contract-v1.json` changes status: the
+`Array<T,N>`/`SmallVector<T,N>` layouts, descriptor placement in registers or
+frame slots, growth/spill/relocation lowering, frame promotion, AOT artifacts
+and per-backend runs remain `TARGET_ONLY_NOT_EXECUTED` until exact-SHA,
+stepful evidence exists in `atto-platform-conformance`.
