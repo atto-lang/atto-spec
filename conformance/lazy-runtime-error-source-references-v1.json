@@ -42,7 +42,14 @@
     "aot_native_aot_and_realtime_profiles_do_not_require_runtime_jit",
     "async_actor_and_scheduler_migration_preserve_atto_source_origin",
     "stale_or_mismatched_source_map_is_rejected",
-    "runtime_registry_is_optional_and_never_blocks_guest_error_or_control_paths"
+    "runtime_registry_is_optional_and_never_blocks_guest_error_or_control_paths",
+    "runtime_generated_error_site_resolves_by_build_and_code_generation",
+    "two_error_operations_on_one_source_span_have_distinct_error_site_references",
+    "jvm_retransform_does_not_rewrite_active_frames_and_future_invocations_use_new_definition",
+    "clr_rejit_is_out_of_band_and_only_affects_future_invocations",
+    "native_aot_runs_A_and_B_without_requiring_C",
+    "v8_debugger_pause_events_are_not_misrepresented_as_low_overhead_streaming_telemetry",
+    "v8_precise_function_block_coverage_overhead_and_optimization_effects_are_reported"
   ],
   "backends": [
     {
