@@ -8,7 +8,16 @@ This RFC combines two inspirations and one constraint:
 - **[Par](https://par.run/)** shows that concurrency can be *communication*, that communication can be a linear type, and that a tree-shaped topology rules out whole classes of deadlock by construction.
 - **AttoLang's existing contracts** already provide actors, checked ownership and borrowing, typed effects, contracts (`requires`/`ensures`/`invariant`), protocol typestate, AOT totality and GPU evidence gates. The proposal is to connect those contracts, not to add a second runtime or a second semantics.
 
-Companion registry: [atto-platform-conformance `contracts/pia-par-verified-parallel-protocol-v1.json`](https://github.com/atto-lang/atto-platform-conformance/blob/main/contracts/pia-par-verified-parallel-protocol-v1.json) ([draft PR #2025](https://github.com/atto-lang/atto-platform-conformance/pull/2025), 16 pinned source candidates plus host-only integrity and reference-model checks). That registry does not execute a compiler, a verifier, a solver, a certificate check or a GPU.
+Companion registry: [atto-platform-conformance #2023](https://github.com/atto-lang/atto-platform-conformance/pull/2023) (the canonical heterogeneous Pia/Par conformance draft; it now also carries the 16 pinned source candidates, the host-only integrity/reference-model test and the checked-reduction SMT obligations previously filed separately). That registry does not execute a compiler, a verifier, a solver, a certificate check or a GPU.
+
+### Companion drafts and scope split
+
+This RFC is the umbrella direction. Detailed surfaces are reviewed in their own drafts, not duplicated here:
+
+- [Pia-inspired proof-guided parallel regions and CUDA/GPU safety](https://github.com/atto-lang/atto-spec/pull/757) — Pia-side proposal for footprint proofs, collectives, CUDA memory scopes, DMA retirement and quotas.
+- [Par-inspired linear session types and safe actor/task protocols](https://github.com/atto-lang/atto-spec/pull/758) — Par-side proposal for dual endpoints, typed transitions, linear settlement, credits and conditional progress.
+- [Conformance #2023](https://github.com/atto-lang/atto-platform-conformance/pull/2023) — the 40-target heterogeneous registry, formal obligations and pinned source fixtures for the two proposals above and this RFC.
+- [Model #761](https://github.com/atto-lang/atto-spec/pull/761) — host-only AOT admission, manifest and progress oracle for the earlier [Bend-direction RFC](bend-inspired-implicit-parallel-v1.md) (#676 / conformance #1855).
 
 ## 1. Motivation
 
@@ -98,7 +107,7 @@ end
 
 For a candidate tree reassociation the compiler must establish that all intermediate sums in both the reference order and the proposed tree are representable, or establish a stronger verified domain invariant (for example, nonnegative i64 leaves with a proved total at most MAX). If the proof is absent, retain the reference ordered fold where supported, or reject a parallel transformation that requires reassociation. Preserve typed failure and its ordering; do not silently switch to wrapping or saturating arithmetic. The identity law with zero is separate and does not establish associativity.
 
-Reference SMT obligations and counterexamples: [conformance #2023](https://github.com/atto-lang/atto-platform-conformance/pull/2023), `formal/pia-par-checked-reduction-v1.smt2`. This is a model-level obligation, not compiler execution evidence.
+Reference SMT obligations and counterexamples: [conformance #2023](https://github.com/atto-lang/atto-platform-conformance/pull/2023), `formal/pia-par-checked-reduction-v1.smt2` on the conformance draft branch (not in this repository). This is a model-level obligation, not compiler execution evidence.
 
 ### 4.2 Ordered discharge tiers
 
