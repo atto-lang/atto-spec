@@ -94,6 +94,7 @@ Examples show alternative forms, not a single conflict-free file. Typed selector
 import_decl = "import", ( package_import | namespace_import |
               typed_import | mixed_import | direct_import | compatibility_import ), ";" ;
 package_import = "pkg", string, [ "as", qualified_name ] ;
+compatibility_import = "*", "as", qualified_name, "from", source ;
 namespace_import = [ namespace_kind ], namespace_spec,
                    { ",", namespace_spec }, "from", source
                  | namespace_kind, builtin_name ;
@@ -113,6 +114,19 @@ builtin_name = ("core" | "alloc" | "std"), ".", identifier ;
 `project_path` is a nonempty project-relative path using only ASCII letters, digits, `_`, `-`, `.` and `/`, with no empty, `.` or `..` segments, no leading or trailing slash, no whitespace, control characters, backslash, query or fragment. Its quoted string form carries the same path text after `+`. A legacy `+/` spelling is admitted only where separately compatibility-gated. A string starting with `https://` is a direct URL dependency source; other URL schemes and credential-bearing authorities reject (section 4).
 
 Disambiguation: in v2 an unkinded namespace-import form defaults to namespace, including a homogeneous comma-separated selector list; `namespace` and `ns` are equivalent explicit spellings. Legacy v1 untyped comma lists that selected other kinds are compatibility-only under migration gating. A bare single namespace selector can be dotted. Non-namespace kinds must be explicit; `module` is never a namespace synonym. Compatibility star-as always binds a source's public export view. Strings are static literals, no interpolation or computed imports. Semicolons follow existing source grammar. Built-in units remain flat in this amendment; nested exported namespaces inside a unit are not new library units. The [namespace modes v2 amendment](namespace-modes-v2.md) governs the five source-header spellings: named (including explicit numeric default(N)), default (package root, per [v3](package-manifests-and-namespace-scopes-v3.md)), file/omitted (file-local), and folder; `using` is a resource scope, not import.
+
+### String sources and whole-view aliases
+
+Atto keeps Go-style static string import paths while retaining Atto's `from` clause and explicit namespace binding: quoted relative paths (`./`, `../`), project-root paths (`"+src/common"` or `+src/common`), quoted built-in selectors (`"std.io"`), `pkg` package identities and absolute `https://` URLs are all resolved as static sources. Atto does not infer a binding name from the URL, package path or filesystem path; the selector or alias states the local binding.
+
+`compatibility_import` (`import * as x from source;`) binds the entire public export view/tree of the resolved source under `x`. It does not flatten exports into the lexical scope, allocate a runtime namespace object or cross visibility boundaries. Both of these make sense under the same rule:
+
+```atto
+import * as io from std.io;                    // io = one unit's public export view
+import * as p from pkg '@org/project/package'; // p = package-root public export tree
+```
+
+For `std.io`, `io` (or any other alias) denotes that single library unit's public exports (`io.member`). For a package root that exposes several public namespaces, `p` denotes the package-root tree (`p.namespace.member`, with root declarations at `p.member` if exported); nested namespaces are preserved, never flattened. A package subpath or selected namespace binds only that namespace's view. Star-as is compatibility syntax; canonical equivalents are aliasing a single unit or namespace (`import namespace io as x from std.io;`) and the package-root postfix alias (`import pkg '@org/project/package' as x;`).
 
 ### 2.1 Mixed-kind selectors with explicit delimited groups
 
