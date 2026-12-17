@@ -1,27 +1,38 @@
-# OCaml-inspired semantic contracts and evidence gates
+# Reviewing semantic claims and evidence
 
-Non-normative companion to #903 and #904. No grammar changes. All requirements below are candidate acceptance criteria, not claims of adopted syntax or implementation.
+Companion to atto-lang/atto-spec#903 and #904. This document proposes review criteria only. All guest results for this document remain NOT_EXECUTED.
 
-## Types and matching
+## Keep the claims separate
 
-Constructor equations refine types only in the matching branch. Existential witnesses cannot escape their scope except through an explicitly specified abstraction. Exhaustiveness must account for impossible constructor combinations; guards do not establish coverage unless proven total. Pattern consumption must agree at control-flow joins; reject use after move and inconsistent linear obligations. Local inference must not silently change public signatures.
+| Claim | What a reviewer would need | Insufficient on its own |
+| --- | --- | --- |
+| Exhaustive match | Every inhabited case covered by unguarded arms under [chapter 02](../spec/02-types-and-patterns.md) | A guard that always returns true |
+| Sound constructor refinement | Equations scoped to each arm, with hidden types prevented from escaping | Correct dispatch over ordinary enums |
+| Safe local storage | A lifetime covering every reachable use and cleanup | A fixed binding or a single owner |
+| Guest zero tracing-GC | Governed reclamation for guest-owned allocations without guest tracing | A quiet collector during one run |
+| Allocation-free operation | A defined accounting boundary including transitive calls, failures and cleanup | Guest zero tracing-GC |
+| Process zero-GC | Coverage of host runtime, dependencies and foreign calls | Guest arena measurements |
+| Sealed guest AOT | All reachable guest code compiled before execution without interpreter or JIT fallback | A native host binary |
+| Bounded recursive stack | Bound covering each edge on the declared cycle | One successful deep call |
+| One-shot continuation | At most one entry and exactly one disposition of captures, including cancellation | A single successful resume |
 
-## Ownership and locality
+[Chapter 24](../spec/24-aot-zero-gc-controlled-dynamism.md) distinguishes AOT and reclamation profiles. A guest can allocate owned buffers and reclaim them deterministically. Allocation volume, peak live memory and release latency remain independent questions.
 
-Track escape, aliasing, consumption, mutability, actor confinement and pinning independently. OxCaml's mode system is inspiration, not imported syntax: https://oxcaml.org/documentation/modes/intro/ . In particular, its once-use closure mode is not identical to Atto's proposed exactly-once resource obligation. A local reference must not survive its region, including through closures, messages, suspension or FFI. Uniqueness permits reuse only when aliases, outstanding loans and observable identity cannot invalidate the transformation. Linear resources require exactly one discharge on every applicable exit; affine resources allow at most one consumption, with cleanup defined by their contract. Stack allocation is an optimization, not a consequence guaranteed by locality alone.
+## Classify one claim at a time
 
-## Representation and optimization
+Record the feature, specification revision, edition, backend, compiler revision, architecture, profile and threading mode. Identify the expected outcome before comparing results. Attach the fixture revision, toolchain, command, diagnostic or output, artifact identity where relevant and evidence of actual executed steps. For negative cases distinguish the expected rejection from a crash, unrelated parse error or missing toolchain.
 
-Record size, alignment, field offsets, tags, ABI, pointer provenance and drop behavior for each target. Compare optimized and unoptimized execution. Tail-call guarantees require bounded stack and preservation of cleanup; tail-modulo-constructor additionally requires correct partial initialization and failure cleanup. No hidden allocation or tracing collection in the zero-GC profile. Do not infer that a managed backend satisfies this profile merely because source code is allocation-free.
+| Status | Use when |
+| --- | --- |
+| VERIFIED | Execution establishes the stated claim for that exact scope. |
+| FAILED | A qualifying run contradicts the expected outcome. Keep its counterexample visible. |
+| PARTIAL | Only a named subset is supported. Split out the remaining cases and retain their individual statuses. |
+| NOT_EXECUTED | No qualifying execution is available, including zero-step CI or host-only results for a guest claim. |
+| UNSUPPORTED | The chosen profile deliberately excludes the capability. Cite its exclusion. |
+| NOT_IMPLEMENTED | The capability is required and its absence has been established independently of missing runs. |
 
-## Modules and effects
+For example, if the ordinary enum case runs but an indexed constructor has no agreed syntax, report the first outcome separately and keep the second as an open design question. A pending design decision is outside the execution matrix until its contract is defined.
 
-Abstract representation cannot leak through generic specialization or ABI metadata. Module composition must be statically resolvable for AOT; distinguish module functors from data functors. One-shot continuations require a unique resume-or-retire transition, cancellation cleanup and explicit suspension contracts. No implicit currying, effect masking or continuation cloning.
+## Proof scope
 
-## Evidence matrix
-
-For each capability and each backend record: adopted spec revision, compiler SHA, profile, architecture, fixture, expected diagnostic or output, actual result, command, CI run and proof scope. VERIFIED requires actual execution against the canonical contract; PARTIAL, FAILED, NOT_EXECUTED, UNSUPPORTED and NOT_IMPLEMENTED are distinct. Negative controls include escaping references, double consumption, invalid constructor equations, missing match arms, stale continuation resume, alias-observable reuse and unbounded recursion. Model proofs do not substitute for guest execution. Test both threading modes for runtime contracts.
-
-## Review gate
-
-Audit existing implementations and legacy PRs; use existing syntax only. Missing grammar or normative semantics require separate owner-reviewed proposals. No new keywords are proposed here. No tests have been executed for this document.
+Record assumptions, bounds, a positive case and a counterexample that would expose a weakened rule. A model of token retirement may establish exclusivity under its assumptions. Connecting that result to a particular compiler requires evidence that lowering and runtime transitions preserve the model.
