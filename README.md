@@ -69,6 +69,8 @@ Define normative syntax and semantics; document actor isolation, effects, owners
 
 - [Runtime authentication gates v1](proposals/runtime-authentication-gates-v1.md): plan for a third, runtime gate behind the two existing unsafe admission gates — CFI-style indirect-target and continuation checks (after Microsoft's CFI) and PAC-style authenticate-at-use pointer/handle checks (after Apple's pointer authentication). Target design only; no grammar, no backend certification.
 
+- [Continuation and runtime requirements register v1](proposals/continuation-runtime-requirements-v1.md): deduplicated CONT/FV/HUNGRY/ASYNC requirements register (98 rows: 53 P0 / 41 P1 / 4 P2) consolidating the goroutines-and-threads design thread and superseding the requirements content of merged docs #922/#923. Prices the no-Tokio maintenance commitment across the eleven conformance-matrix backends and allows JVM/.NET/JS backends to delegate to host-native continuations behind the conformance contract. Register only; no backend certification.
+
 - [Hosted permission policy](language/host-permissions-v1.md): independent ceilings, explicit deny, runtime revocation and fail-closed native admission target.
 
 - [Hosted asynchronous HTTP and filesystem](language/hosted-async-http-fs-v1.md): target APIs with typed errors, scoped host capabilities, lifetime and backpressure; host-only evidence is not linked guest support.
