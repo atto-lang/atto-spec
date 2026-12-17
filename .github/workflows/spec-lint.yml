@@ -76,3 +76,22 @@ jobs:
         run: cargo run --locked --offline --quiet --manifest-path tools/spec-lint/Cargo.toml -- .
       - name: Run all source-free reference models (not guest execution)
         run: node --test tests/*.test.mjs
+      - name: Verify bounded invocation terminator model (not guest execution)
+        run: node formal/unparenthesized-invocation-terminators-v1.mjs
+      - name: Prove abstract marker-free receiver resolution (not parser proof)
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends z3
+          z3 -T:30 formal/marker-free-receiver-resolution-v1.smt2 > /tmp/marker-free-receiver-result
+          printf '%s\n' unsat unsat unsat unsat unsat sat sat sat > /tmp/marker-free-receiver-expected
+          diff -u /tmp/marker-free-receiver-expected /tmp/marker-free-receiver-result
+      - name: Verify bounded exactly-once call evaluation (not guest execution)
+        run: node formal/marker-free-call-evaluation-v1.mjs
+      - name: Prove abstract named-binding slot projection and failure prefix
+        run: |
+          set -euo pipefail
+          z3 -T:30 formal/marker-free-named-binding-order-v1.smt2 > /tmp/named-binding-actual
+          printf '%s\n' unsat unsat unsat unsat sat sat sat > /tmp/named-binding-expected
+          diff -u /tmp/named-binding-expected /tmp/named-binding-actual
