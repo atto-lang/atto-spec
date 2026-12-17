@@ -16,7 +16,7 @@ end
 import namespace math from "+/lib/math";
 ```
 
-The namespace-first spelling follows the latest static-imports v2 target (#227). Both `import * as math from "+/lib/math";` and the older `import module math from "+lib/math"` are migration spellings; no source resolver or linker support is implied. Preserve explicit typed module selection where admitted.
+The namespace-first spelling follows the latest static-imports v2 target (#227). Under that target `namespace` is the default import kind and `ns` is its exact synonym: `import namespace math from "+/lib/math";`, `import math from "+/lib/math";`, and `import ns math from "+/lib/math";` are equivalent namespace forms. `import module math` is distinct and selects an actual public module declaration, never a synthesized namespace view. `import * as math from "+/lib/math";` remains migration-only compatibility; no source resolver or linker support is implied. Preserve explicit typed module selection where admitted. Quoted absolute HTTPS URL sources (for example `import namespace demo from "https://github.com/demo/demo";`) are URL dependency syntax under static imports v2 §4 and require explicit authenticated acquisition; no fetching or network capability is implied.
 
 ## Compiler-owned libraries
 
