@@ -49,7 +49,10 @@
     "clr_rejit_is_out_of_band_and_only_affects_future_invocations",
     "native_aot_runs_A_and_B_without_requiring_C",
     "v8_debugger_pause_events_are_not_misrepresented_as_low_overhead_streaming_telemetry",
-    "v8_precise_function_block_coverage_overhead_and_optimization_effects_are_reported"
+    "v8_precise_function_block_coverage_overhead_and_optimization_effects_are_reported",
+    "rethrow_preserves_original_error_origin_and_adds_only_related_frame",
+    "ordinary_error_value_construction_is_not_mistaken_for_a_failure_event",
+    "dynamic_code_generation_ids_do_not_collide_across_runtime_instances"
   ],
   "backends": [
     {
