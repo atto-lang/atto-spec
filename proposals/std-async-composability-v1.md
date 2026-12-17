@@ -13,10 +13,43 @@ Queues distinguish pending capacity from active concurrency; admission is bounde
 ## Acceptance
 Canonical positive/negative guests, exact-head execution across Tier-1, race/cancellation stress, allocation accounting, formal terminal-state and queue bounds proofs. Related #905 #906; atto-platform-conformance#2327; atto-formal-verification#125.
 
-## Callable suspension color (owner direction)
+## Static callable requirements
 
-Suspension is part of the static callable contract. The keyword is `suspends`, not `async`. Ordinary collection map/filter/reduce/each require non-suspending callbacks; passing a suspends callable is a compile-time error even when its body never actually suspends, or generic inference could otherwise infer a future-valued result. Do not silently lift, await, erase color, or choose an async overload. Conversely, require explicit adaptation of non-suspending callables to suspending callback slots pending canonical effect-subtyping decisions. Preserve color through fnc/mtd references, lambdas, generic instantiation, interfaces, aliases, higher-order returns and indirect calls. Transitive calls to suspending operations require the declared suspension effect. Distinguish a non-suspending callable returning an existing Future from a suspends callable; future-valued ordinary map policy is a separate decision, not blanket rejection of Future values. Rust Fn versus future-producing callables and TypeScript Promise inference are research references, not imported syntax. Use actual canonical callable grammar; no new syntax ratified here. Diagnostics should name expected/actual effect and suggest std.async.map/map_limit where appropriate. Test both positive and negative cases, including declared suspends with no await, hidden indirect suspension, generic effect erasure, and callback adapters. Completion callbacks default to non-suspending unless an explicitly suspending variant is specified; no user code under internal locks.
+A compiler MUST reject a suspending callable in a non-suspending slot during type checking, before emitting an executable. This applies to user-defined APIs and standard library APIs alike. A warning or a runtime trap fails this requirement.
 
-## Mandatory language acceptance gate (owner requirement, 2026-12-16)
+The [suspension spelling contract](../language/susp-effect-shorthand-v1.md) assigns the same effect to `suspends`, `susp`, `⧖` and `∂`. Examples here use `suspends`. The package name `std.async` introduces no effect keyword.
 
-EFFECT-001: suspension MUST be part of the static callable contract. EFFECT-002: a suspends callable MUST NOT satisfy a non-suspending slot. EFFECT-003: reject even if its body never suspends. EFFECT-004: generic inference MUST NOT erase effects. EFFECT-005: enforce transitive suspension. EFFECT-006: apply to fnc, mtd, lambdas, closures and references. EFFECT-007: overrides MUST NOT introduce undeclared suspension. EFFECT-008: no implicit lifting, awaiting or effect erasure. EFFECT-009: ordinary collection operators MUST require non-suspending callbacks. EFFECT-010: suspending operators MUST expose explicit compatible contracts. EFFECT-011: distinguish Future return from suspension. EFFECT-012: every supported backend MUST enforce these rules before code generation; warning-only or runtime-only enforcement is nonconforming. A negative guest accepted by any backend is FAILED, not PARTIAL or VERIFIED. Require positive controls and exact-head executable compiler rejection evidence in the parity matrix. This is an owner-directed mandatory target, not a claim of merged specification or implementation. Reverse effect adaptation remains separately unresolved.
+| ID | Required behavior |
+| --- | --- |
+| EFFECT-001 | Preserve the declared may-suspend effect as part of the callable type. |
+| EFFECT-002 | Reject a suspending value wherever the required callable excludes suspension. |
+| EFFECT-003 | Keep the effect even if a body has no await or optimization proves immediate completion. |
+| EFFECT-004 | Preserve effects through aliases, inferred type arguments, higher-order returns and indirect dispatch. |
+| EFFECT-005 | Check transitive effects at invocation. Propagate summaries through recursive groups until stable. |
+| EFFECT-006 | Apply the rule to fnc and mtd references, lambdas and closures. |
+| EFFECT-007 | Reject overrides that add suspension beyond an interface contract. |
+| EFFECT-008 | Forbid implicit await, effect erasure and silent redirection to a suspending operator. |
+| EFFECT-009 | Ordinary map, filter, reduce and each require non-suspending callbacks. |
+| EFFECT-010 | Declare suspending worker slots explicitly. Check optional completion callbacks separately. They default to non-suspending. |
+| EFFECT-011 | Check the result type independently. Returning an existing Future does not itself imply suspension. Retain its latent effects. |
+| EFFECT-012 | Require the same pre-emission rejection on every supported backend. |
+
+### Minimal pair
+
+```atto
+pub fnc main(): int {
+  const inc: fnc(int) -> int =
+    suspends |int x| : int -> x + 1;
+  return inc(41);
+}
+```
+
+Reject at the initializer because the declared slot excludes suspension. Removing only the marker yields an ordinary callable and result 42. The same mismatch must be diagnosed when an ordinary map accepts a generic result type. Inferring a different result cannot change the permitted invocation effects.
+
+For the reverse direction, [effect rows](../spec/23-effects-and-lifetimes.md) use upper bounds. An ordinary callable satisfies the suspension bound alone. Calling convention compatibility and any explicit adapter requirement remain separate decisions. This document grants no implicit conversion.
+
+### Acceptance evidence
+
+Report expected and supplied effects and the source position. An accepted negative case is FAILED. A syntax error, generic unsupported-feature rejection or compiler crash cannot establish effect checking. Require a matching positive control and record the compiler revision, diagnostic and absence of emitted artifacts on rejection.
+
+[Typed local fixtures](https://github.com/atto-lang/atto-platform-conformance/pull/2328) isolate the effect. [JS scalar draft](https://github.com/atto-lang/atto-source.js/pull/1347) covers this narrow case. Collection calls, generic inference and interface dispatch require independent evidence. Track work in [#908](https://github.com/atto-lang/atto-spec/issues/908).
