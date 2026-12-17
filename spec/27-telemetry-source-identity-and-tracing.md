@@ -77,6 +77,10 @@ The sample omits the third site for brevity; strict validation requires all acti
 - A `grep -R 'sid_...' .` (or equivalent) should find the committed registry/explicit anchor; `atto telemetry locate sid_... --build <digest>` resolves the precise git revision, package-relative source path, function, nearest source span and macro expansion chain. Document an archived manifest lookup strategy for binaries built from older revisions.
 - Store the complete source table in a reproducible sidecar symbol bundle, optionally stripping private path data from production binaries. Bind the sidecar to immutable `build_id`, binary/module digest, canonical registry blob digest and compiler identity. Never accidentally export private source paths to an untrusted tenant.
 
+## Coexistence with compile-time and runtime-generated probes
+
+The VCS-tracked routine_id / site_id registry remains the durable identity lane for developer-authored logging, tracing and instrumentation source sites. It coexists with compiler-generated build-scoped descriptor indexes and optional runtime/JIT generation-scoped probe IDs; those transient IDs MUST NOT replace or masquerade as the stable source IDs defined above. The common event envelope and backend-specific capability rules are defined in [Lazy runtime error references and source provenance v1](../language/lazy-runtime-error-source-references-v1.md#7-coexisting-tracked-compile-time-and-runtime-instrumentation).
+
 ## Compiler and logger lowering
 
 The typed frontend assigns `routine_id` to the resolved callable (including receiver method, overload signature, generic instantiation origin and qualified package/source identity) and `site_id` to each statically admitted instrumented expression. The compiler validates IDs before optimizing MIR; transformed/inlined/JIT-specialized code retains logical source identity and emits an additional distinct code-version identity for diagnostics.
