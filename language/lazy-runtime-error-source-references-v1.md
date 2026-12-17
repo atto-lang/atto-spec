@@ -102,7 +102,7 @@ Native debug information (for example, DWARF, LLVM debug metadata, IL sequence p
 
 ## 5. AOT artifact and source-map bundle
 
-An AOT artifact MUST bind its source metadata to an immutable build_id and exact artifact/source revision. In v1, build_id is the SHA-256 digest of a canonical build-manifest document (JCS canonical JSON) containing, at minimum, the final artifact digest, source-map bundle digest, source revision or source-tree digest, compiler identity and commit, target/ABI, and instrumentation profile. The manifest MUST NOT hash itself: compute artifact and source-map digests first, construct the canonical manifest, then compute build_id from the manifest bytes. Do not embed the resulting build_id into any artifact or sidecar bytes that were themselves hashed to produce that build_id. The loader/runtime binds the external build manifest to the loaded artifact by verifying its digests; if the artifact needs an embedded reference, use a non-self-referential manifest locator or artifact token. The metadata bundle contains logical file identities, routine identities, source spans, error-site descriptors, source-site registry references, and any backend code-range mappings needed for runtime/JIT diagnostics.
+An AOT artifact MUST bind its source metadata to an immutable build_id and exact artifact/source revision. In v1, build_id is the SHA-256 digest of a canonical build-manifest document using JCS (RFC 8785) canonical JSON containing, at minimum, the final artifact digest, source-map bundle digest, source revision or source-tree digest, compiler identity and commit, target/ABI, and instrumentation profile. The manifest MUST NOT hash itself: compute artifact and source-map digests first, construct the canonical manifest, then compute build_id from the manifest bytes. Do not embed the resulting build_id into any artifact or sidecar bytes that were themselves hashed to produce that build_id. The loader/runtime binds the external build manifest to the loaded artifact by verifying its digests; if the artifact needs an embedded reference, use a non-self-referential manifest locator or artifact token. The metadata bundle contains logical file identities, routine identities, source spans, error-site descriptors, source-site registry references, and any backend code-range mappings needed for runtime/JIT diagnostics.
 
 A simplified conceptual entry is:
 
@@ -148,13 +148,14 @@ If a transport cannot carry build_id alongside error_ref, it MUST use an explici
 
 ### 6.3 Optional database or Redis registry
 
-A persistent registry MAY mirror build manifests and error-site mappings into a database or Redis so external services can resolve references without fetching the sidecar. It is optional: resolution through the immutable build/source-map bundle is the baseline and MUST work without a database. A relational implementation may allocate a global 64-bit primary-key alias and render it in Base62, with a unique constraint over registry namespace, build_id, source-map generation, and error_site_index. Do not use source_span_index as the unique key when multiple error sites can share one source span.
+A persistent registry MAY mirror build manifests and error-site mappings into a database or Redis so external services can resolve references without fetching the sidecar. It is optional: resolution through the immutable build/source-map bundle is the baseline and MUST work without a database. A relational implementation may allocate a global 64-bit primary-key alias and render it in Base62. Static-site uniqueness is (registry_namespace, build_id, source_map_generation, error_site_index); dynamic-site uniqueness is (registry_namespace, build_id, code_generation_id, dynamic_site_index). Do not use source_span_index as the unique key when multiple error sites can share one source span.
 
 The persistent row maps the compact key to a versioned structured record, for example:
 
     {
       "schema": "atto.runtime.error-site.v1",
       "build_id": "build-digest",
+      "code_generation_id": null,
       "error_ref": "er_1Z",
       "file": "foo/bar",
       "line": 55,
@@ -164,7 +165,7 @@ The persistent row maps the compact key to a versioned structured record, for ex
       "site_id": "sid_..."
     }
 
-Concurrent registry writers for the same artifact-scoped error site MUST converge on one alias through an atomic get-or-create/unique-key operation. If content fingerprints are used for deduplication, the registry MUST compare the complete canonical key after a fingerprint match. A truncated hash MUST NOT be treated as reversibly decodable or collision-free.
+Concurrent registry writers for the same static or dynamic error site MUST converge on one alias through an atomic get-or-create/unique-key operation using the appropriate uniqueness key above. If content fingerprints are used for deduplication, the registry MUST compare the complete canonical key after a fingerprint match. A truncated hash MUST NOT be treated as reversibly decodable or collision-free.
 
 The guest error path MUST NOT perform unbounded network I/O, blocking database calls, disk writes, remote Redis operations, or unbounded stack walking. The preferred design is to carry integer error_site_index in the error envelope and persist/replicate its mapping through a bounded asynchronous registry/export path. A hard-real-time or supervisor CONTROL path MUST use preallocated/bounded metadata; it MUST NOT allocate a string, wait for Base62 formatting, acquire an unbounded lock, or wait for registry availability. Text formatting can be deferred until after the critical/real-time path. If a fixed-size representation is required, use bounded integer/build/generation fields.
 
