@@ -39,6 +39,8 @@ Define normative syntax and semantics; document actor isolation, effects, owners
 
 ## Language contracts
 
+- [Actor language host and language-neutral API/ABI v1](language/actor-language-host-abi-v1.md): candidate contract for embedded language-host runtimes (Truffle `Context`, CLR, Wasm instance, JS realm) inside the chapter-27 actor heap — charge, turn scope, fail-closed confinement, no authority, upgrade semantics — plus the per-frontend guest-language matrix and the rules a foreign-language actor must meet to compile against the Atto API/ABI; no backend certification.
+
 - [Unified annotations and attributes v1](language/unified-annotations-attributes-v1.md): owner-approved design direction; shared `@`, `#[...]`, `#![...]` semantics, typed retention, conditional compilation, build-only macros, proof and actor policy; [55 target scenarios](conformance/unified-annotations-attributes-v1.json), NOT_EXECUTED.
 
 - [Stateful select arm policies and event combinations v1](language/select-arm-policies-v1.md): owner-directed TARGET for contextual ready/once/case/when, bounded rolling rate limits and atomic all/any/quorum; bounded host oracle only, guest/compiler parity NOT_EXECUTED.
