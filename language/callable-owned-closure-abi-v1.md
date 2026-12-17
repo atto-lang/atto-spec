@@ -193,6 +193,6 @@ last two establish language execution. Java/GraalVM, LLVM and any independent
 Wasm backend must prove equivalent source semantics separately; inspecting
 a type algebra, syntax parser or reference model is not parity evidence.
 
-Related tracking: atto-source.rs PR #134; atto-source.wasm issue #12;
+Related tracking: atto-source.rs PR #134; atto-runtime.wasm issue #12;
 atto-lang.github.io PR #125. Keep the playground preview gated until
 compiler and release approvals are complete.
