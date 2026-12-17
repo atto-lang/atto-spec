@@ -401,13 +401,13 @@ The optional `try writech` spelling in R4 and the existing `using await ... as` 
 
 ## 11. Cross-backend conformance plan
 
-The companion [runtime deadlock obligations manifest](../conformance/runtime-deadlock-obligations-v1.json) lists all 23 obligations with positive and negative probes and initializes every backend row to `NOT_EXECUTED`. The public runtime contract in the platform conformance repository is `contracts/runtime-deadlock-obligations-v1.json`, linked from the tracking issue on atto-lang/atto-spec.
+The companion [runtime deadlock obligations manifest](../conformance/runtime-deadlock-obligations-v1.json) lists all 23 obligations with positive and negative probes and initializes every backend row to `NOT_EXECUTED`. The public runtime contract in the platform conformance repository is [`contracts/runtime-deadlock-obligations-v1.json`](https://github.com/atto-lang/atto-platform-conformance/blob/main/contracts/runtime-deadlock-obligations-v1.json), with backend evidence tracked in [atto-platform-conformance#2331](https://github.com/atto-lang/atto-platform-conformance/issues/2331). Implementation is tracked in [atto-spec#920](https://github.com/atto-lang/atto-spec/issues/920).
 
 Backends tracked: Java/GraalVM, LLVM, Forge, Cranelift, .NET/NativeAOT, Wasm/browser, Rust, JavaScript. Each backend reports separately for each obligation with exact source revision, compiler/artifact hash, toolchain identity and executed fixture receipts. A host-only reference model, parser acceptance, API mock or zero-step CI run never promotes a backend row. Detection-obligation probes (R1, R2, R14, R15) require two controlled carriers for multithread runs and the deterministic scheduler for R16 and R17.
 
 ## 12. Decisions requiring a row
 
-The following are tracked in [chapter 12](../spec/12-open-questions.md):
+The following are tracked in [chapter 12](../spec/12-open-questions.md) and [atto-spec#919](https://github.com/atto-lang/atto-spec/issues/919):
 
 - **S-58** — Colored-wait origin set: whether bare `readch`/`writech` may suspend or only `await`/`receive` and explicitly awaited intrinsics originate `suspends`.
 - **S-59** — Protocol endpoint binding spelling for checked client duality.
