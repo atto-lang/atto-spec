@@ -275,6 +275,7 @@ The trap modifier for a callable indicates it cannot **throw** (although raise/p
 - New AttoLang sources, examples, and fixtures use `.atto`; `.ores` is a legacy source extension admitted only by an explicitly declared compatibility profile. An extension change alone MUST NOT change parsing or semantics, and compiler conformance requires the same exact source bytes for each backend within a case.
 - define module is private by default; define pub module exports a module.
 - A project-root import uses + to refer to the root found by .ores.pkg.toml discovery.
+- Namespace is the default import kind: omitting the kind is equivalent to `namespace`, and `ns` is an exact synonym for `namespace`. `module` is the explicit non-namespace kind and selects an actual declared public module, never a synthesized namespace. Quoted absolute `https://` URL sources are URL dependency imports under [static imports v2](../language/static-imports-v2.md).
 - ORES_PATHS supplies additional colon-delimited resolution roots where applicable.
 - Symlink targets must be checked against package boundaries; an import cannot escape isolation simply by traversing a symlink.
 - CLI overrides may be expressed via .cli-flags.toml; configuration precedence and reproducibility must be documented.

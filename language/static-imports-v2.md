@@ -2,6 +2,8 @@
 
 **Status:** owner-directed v2 design target, 2026-11-24. Merging this specification records the target, not implementation or guest evidence. Existing v1 admission remains versioned; no silent migration.
 
+**Amendment (2026-12-17):** `namespace` is the default import kind; `ns` is an exact synonym for `namespace`; `module` is the explicit non-namespace kind. Absolute `https://` URLs are admitted directly as URL dependency sources without `pkg`. These refinements are target syntax, NOT_EXECUTED.
+
 This amendment supersedes conflicting import grammar, selector, binding and collision rules in [unified static imports v1](unified-static-imports-v1.md), [core/alloc/std v1](core-alloc-std-libraries-v1.md) and [file/module constants v1](file-module-const-v1.md). Unchanged: public visibility, package isolation, library layering, target admission, initialization, source-file header rules and capability checks. Rationale: standard recognizable names for humans, documentation and AI training; aliases only when useful; no JavaScript-style star alias required.
 
 ## 1. Resolver domains
@@ -31,13 +33,45 @@ import namespace core.math from pkg '@core/math/math';
 import namespace alloc.collections from pkg '@alloc/data/collections';
 ```
 
-The external names and dotted lexical bindings are allowed even if they resemble built-ins. Trust is attached only to authenticated resolved identity, never lexical spelling. Earlier two-component examples such as `@std/http` are legacy compatibility candidates, not canonical new publication names. `pkg 'std.http'` is external if admitted by the legacy registry; it must never resolve to the builtin. Quoted relative paths (`./utils.atto`, `../utils.atto`) select local files; existing explicit project-root `+/` compatibility remains confined to its project. No fallback among domains; no filesystem search for an unknown built-in, registry fallback for missing local file or reinterpretation of failed URL imports.
+The external names and dotted lexical bindings are allowed even if they resemble built-ins. Trust is attached only to authenticated resolved identity, never lexical spelling. Earlier two-component examples such as `@std/http` are legacy compatibility candidates, not canonical new publication names. `pkg 'std.http'` is external if admitted by the legacy registry; it must never resolve to the builtin. Quoted relative paths (`./utils.atto`, `../utils.atto`) select local files. Project-root sources begin with `+` and may be written as a quoted string (`"+src/common"`) or the equivalent unquoted form (`+src/common`); they resolve only within the governed project/package root, and a legacy `+/` spelling is admitted only where separately compatibility-gated. An absolute `https://...` string directly after `from` selects the URL dependency domain and is equivalent to the same URL written after `pkg`. No fallback among domains; no filesystem search for an unknown built-in, registry fallback for missing local file or reinterpretation of failed URL imports.
 
 ## 2. Syntax and binding
 
+### Import kind default and keyword synonyms
+
+`namespace` is the default import kind. In the namespace from-import form, omitting the kind is exactly equivalent to writing `namespace`, and `ns` is an exact synonym for `namespace` everywhere a namespace kind keyword is accepted (namespace imports, mixed lists, direct qualified imports and built-in selectors). `module` is not a namespace synonym: `import module name from source;` explicitly selects a declared public `module` of that name and must fail if no such module is exported; it is never synthesized from a namespace.
+
+| Import | Effective kind | Static binding |
+| --- | --- | --- |
+| `import demo from "+src/common";` | namespace (default) | namespace `demo` |
+| `import namespace demo from "+src/common";` | namespace | namespace `demo` |
+| `import ns demo from "+src/common";` | namespace | namespace `demo` |
+| `import module demo from "+src/common";` | module | declared public module `demo` only |
+
+The same equivalences hold for every source domain. The following are independent examples, not one conflict-free source file; the unquoted project-root form and its quoted string form denote the same project source:
+
 ```atto
-import namespace http from std.http; // preferred
-import http from std.http;           // namespace shorthand, not a function
+import namespace demo from +src/common;
+import demo from +src/common;
+import ns demo from +src/common;
+
+import namespace services from +src/services;
+import services from +src/services;
+import ns services from +src/services;
+
+import namespace stdio from std.io;
+import stdio from std.io;
+import ns stdio from std.io;
+
+import module demo from +src/common;
+import module services from +src/services;
+import module stdio from std.io;
+```
+
+```atto
+import namespace http from std.http; // explicit namespace
+import http from std.http;           // default namespace kind, not a function
+import ns http from std.http;         // exact namespace synonym
 import std.http from std.http;       // explicit qualified namespace
 import namespace std.http;          // same qualified built-in binding
 
@@ -54,27 +88,45 @@ import namespace utils from './utils.atto';
 import * as legacy from "std.http";  // compatibility only
 ```
 
-Examples show alternative forms, not a single conflict-free file. Typed selectors must match public declarations of the indicated kind; named modules must exist, and must not be synthesized from a namespace. No braces or trailing commas in unbracketed from-lists; sections 2.1–2.2 define separate delimited mixed-list and import-tree forms. A bare single dotted selector followed by `from` is namespace shorthand in v2, not a selective value import. Existing untyped comma-separated selectors remain compatibility forms; migration of older single/dotted selectors requires semantic proof.
+Examples show alternative forms, not a single conflict-free file. Typed selectors must match public declarations of the indicated kind; named modules must exist, and must not be synthesized from a namespace. No braces or trailing commas in unbracketed from-lists; sections 2.1–2.2 define separate delimited mixed-list and import-tree forms. In v2, an unkinded namespace from-import (single selector or homogeneous comma-separated list) defaults to namespace, not a selective value import; `namespace` and `ns` are interchangeable explicit spellings. Older v1 untyped comma-separated selectors that selected non-namespace declarations remain compatibility forms only under explicit migration gating and are never silently reinterpreted. Migration of older single/dotted selectors requires semantic proof.
 
 ```ebnf
 import_decl = "import", ( package_import | namespace_import |
               typed_import | mixed_import | direct_import | compatibility_import ), ";" ;
 package_import = "pkg", string, [ "as", qualified_name ] ;
-namespace_import = [ "namespace" ], namespace_spec,
+compatibility_import = "*", "as", qualified_name, "from", source ;
+namespace_import = [ namespace_kind ], namespace_spec,
                    { ",", namespace_spec }, "from", source
-                 | "namespace", builtin_name ;
+                 | namespace_kind, builtin_name ;
+namespace_kind = "namespace" | "ns" ;
 namespace_spec = qualified_name, [ "as", qualified_name ] ;
 typed_import = import_kind, export_spec, { ",", export_spec },
                "from", source ;
 import_kind = "fnc" | "module" | "const" | "class" | "actor" |
               "enum" | "type" | "trait" | "interface" ;
 export_spec = qualified_name, [ "as", identifier ] ;
-source = builtin_name | string | "pkg", string ;
+source = builtin_name | string | "pkg", string | project_root_source ;
+project_root_source = "+", project_path ;
 qualified_name = identifier, { ".", identifier } ;
 builtin_name = ("core" | "alloc" | "std"), ".", identifier ;
 ```
 
-Disambiguation: a comma-separated namespace list requires the explicit `namespace` keyword; untyped comma lists are legacy selective imports. A bare single namespace selector can be dotted. Compatibility star-as always binds a source's public export view. Strings are static literals, no interpolation or computed imports. Semicolons follow existing source grammar. Built-in units remain flat in this amendment; nested exported namespaces inside a unit are not new library units. The [namespace modes v2 amendment](namespace-modes-v2.md) governs the five source-header spellings: named (including explicit numeric default(N)), default (package root, per [v3](package-manifests-and-namespace-scopes-v3.md)), file/omitted (file-local), and folder; `using` is a resource scope, not import.
+`project_path` is a nonempty project-relative path using only ASCII letters, digits, `_`, `-`, `.` and `/`, with no empty, `.` or `..` segments, no leading or trailing slash, no whitespace, control characters, backslash, query or fragment. Its quoted string form carries the same path text after `+`. A legacy `+/` spelling is admitted only where separately compatibility-gated. A string starting with `https://` is a direct URL dependency source; other URL schemes and credential-bearing authorities reject (section 4).
+
+Disambiguation: in v2 an unkinded namespace-import form defaults to namespace, including a homogeneous comma-separated selector list; `namespace` and `ns` are equivalent explicit spellings. Legacy v1 untyped comma lists that selected other kinds are compatibility-only under migration gating. A bare single namespace selector can be dotted. Non-namespace kinds must be explicit; `module` is never a namespace synonym. Compatibility star-as always binds a source's public export view. Strings are static literals, no interpolation or computed imports. Semicolons follow existing source grammar. Built-in units remain flat in this amendment; nested exported namespaces inside a unit are not new library units. The [namespace modes v2 amendment](namespace-modes-v2.md) governs the five source-header spellings: named (including explicit numeric default(N)), default (package root, per [v3](package-manifests-and-namespace-scopes-v3.md)), file/omitted (file-local), and folder; `using` is a resource scope, not import.
+
+### String sources and whole-view aliases
+
+Atto keeps Go-style static string import paths while retaining Atto's `from` clause and explicit namespace binding: quoted relative paths (`./`, `../`), project-root paths (`"+src/common"` or `+src/common`), quoted built-in selectors (`"std.io"`), `pkg` package identities and absolute `https://` URLs are all resolved as static sources. Atto does not infer a binding name from the URL, package path or filesystem path; the selector or alias states the local binding.
+
+`compatibility_import` (`import * as x from source;`) binds the entire public export view/tree of the resolved source under `x`. It does not flatten exports into the lexical scope, allocate a runtime namespace object or cross visibility boundaries. Both of these make sense under the same rule:
+
+```atto
+import * as io from std.io;                    // io = one unit's public export view
+import * as p from pkg '@org/project/package'; // p = package-root public export tree
+```
+
+For `std.io`, `io` (or any other alias) denotes that single library unit's public exports (`io.member`). For a package root that exposes several public namespaces, `p` denotes the package-root tree (`p.namespace.member`, with root declarations at `p.member` if exported); nested namespaces are preserved, never flattened. A package subpath or selected namespace binds only that namespace's view. Star-as is compatibility syntax; canonical equivalents are aliasing a single unit or namespace (`import namespace io as x from std.io;`) and the package-root postfix alias (`import pkg '@org/project/package' as x;`).
 
 ### 2.1 Mixed-kind selectors with explicit delimited groups
 
@@ -106,7 +158,7 @@ import namespace z from pkg '@a/b/c';
 
 Every mixed-list item is either a kind-qualified single selector or an explicitly delimited same-kind group. Kind inheritance is confined to the group and never crosses a top-level comma. All group spellings permit a single selector: `namespace (z)`, `namespace [z]`, `(namespace z)` and `[namespace z]` introduce exactly the same binding as `namespace z`. Empty groups, kind changes within a group, further inner nesting, missing kinds, mismatched delimiters and leading/double commas are errors. A single trailing comma is allowed in an outer delimited list only; no trailing comma inside a same-kind group or an undelimited list.
 
-The pre-existing unbracketed homogeneous shorthand `import class C, D from source;` remains valid. If an undelimited list contains a new kind or an explicit group, it is a mixed list and every item must satisfy the mixed-item grammar. In particular `import class C, fnc f, module x, y, z from source;` is invalid; use `module (x, y, z)`, `module [x, y, z]`, `(module x, y, z)`, `[module x, y, z]` or repeat the kind. Namespace selections use namespace_spec and section 3; other kinds select actual public declarations of that kind. Aliases apply individually. Resolve the source once, check all selections and introduce bindings atomically. All source domains follow section 1.
+The pre-existing unbracketed homogeneous shorthand `import class C, D from source;` remains valid. If an undelimited list contains a new kind or an explicit group, it is a mixed list and every item must satisfy the mixed-item grammar. In particular `import class C, fnc f, module x, y, z from source;` is invalid; use `module (x, y, z)`, `module [x, y, z]`, `(module x, y, z)`, `[module x, y, z]` or repeat the kind. Namespace selections use namespace_spec and section 3; `namespace` and `ns` are interchangeable in every kind-first, kind-inside and group position. Other kinds select actual public declarations of that kind. Aliases apply individually. Resolve the source once, check all selections and introduce bindings atomically. All source domains follow section 1.
 
 ```ebnf
 mixed_import = ( "(", mixed_items, [ "," ], ")"
@@ -114,18 +166,18 @@ mixed_import = ( "(", mixed_items, [ "," ], ")"
                | mixed_items ), "from", source ;
 mixed_items = mixed_item, { ",", mixed_item } ;
 mixed_item = import_kind, export_spec
-           | "namespace", namespace_spec
+           | namespace_kind, namespace_spec
            | import_kind, "(", export_list, ")"
-           | "namespace", "(", namespace_list, ")"
+           | namespace_kind, "(", namespace_list, ")"
            | "(", import_kind, export_list, ")"
-           | "(", "namespace", namespace_list, ")"
+           | "(", namespace_kind, namespace_list, ")"
            | import_kind, "[", export_list, "]"
-           | "namespace", "[", namespace_list, "]"
+           | namespace_kind, "[", namespace_list, "]"
            | "[", import_kind, export_list, "]"
-           | "[", "namespace", namespace_list, "]" ;
+           | "[", namespace_kind, namespace_list, "]" ;
 export_list = export_spec, { ",", export_spec } ;
 namespace_list = namespace_spec, { ",", namespace_spec } ;
-mixed_kind = import_kind | "namespace" ;
+mixed_kind = import_kind | namespace_kind ;
 ```
 
 Disambiguate an initial parenthesis or bracket containing a kind followed by an unmarked comma-separated name list as a single kind-inside group when the complete clause matches that form; otherwise parse as an outer mixed list. Thus `import (class C, D) from source;` is a single class group, whereas `import (class C, fnc f) from source;` is an outer mixed list; the square-bracket counterparts have identical semantics. Existing homogeneous lists and direct-path imports keep their semantics. Formatter preserves delimiter and group placement, including singleton parentheses or brackets, and aliases; any semantic rewrite requires proven equivalent bindings.
@@ -141,6 +193,7 @@ import class std.collections.HashMap;
 import fnc std.time.sleep;
 import const core.math.PI;
 import namespace std.collections;
+import ns std.collections;
 
 import std.{
     collections.{HashMap, HashSet},
@@ -156,7 +209,7 @@ import std.{
 import std.collections.{self as col, HashMap, HashSet};
 ```
 
-Examples are alternatives, not one scope. An untyped direct leaf selects a unique static public declaration, inferring its kind from the authenticated export table, not the runtime type of an expression. A typed leaf asserts its declaration kind. Ordinary leaves bind the final component or an explicit alias; the previously specified special form import namespace std.collections; preserves its exact qualified binding. A direct unaliased builtin namespace leaf may expose its natural and full name as in section 5. The self leaf binds the current group prefix itself (natural final name or explicit alias), not a runtime receiver. A group expands recursively into explicit leaves, with no implicit import of every other member or automatic runtime initialization. Each leaf kind is independent in a brace tree (as with top-level mixed-list items; only explicitly delimited same-kind groups inherit a kind). Nonempty nested brace groups permit one trailing comma. Braces are only import-tree syntax after a dotted prefix, never destructuring in a from-list. No new flattened wildcard import (import std.collections.*;) in this draft; retain legacy star-as namespace compatibility only.
+Examples are alternatives, not one scope. An untyped direct leaf selects a unique static public declaration, inferring its kind from the authenticated export table, not the runtime type of an expression. A typed leaf asserts its declaration kind; `namespace` and `ns` are synonymous assertions of namespace kind, and `module` asserts a declared public module. Ordinary leaves bind the final component or an explicit alias; the previously specified special form import namespace std.collections; preserves its exact qualified binding (the `ns` spelling is identical). A direct unaliased builtin namespace leaf may expose its natural and full name as in section 5. The self leaf binds the current group prefix itself (natural final name or explicit alias), not a runtime receiver. A group expands recursively into explicit leaves, with no implicit import of every other member or automatic runtime initialization. Each leaf kind is independent in a brace tree (as with top-level mixed-list items; only explicitly delimited same-kind groups inherit a kind). Nonempty nested brace groups permit one trailing comma. Braces are only import-tree syntax after a dotted prefix, never destructuring in a from-list. No new flattened wildcard import (import std.collections.*;) in this draft; retain legacy star-as namespace compatibility only.
 
 ```atto
 use namespace network.http;
@@ -200,13 +253,14 @@ The following are independent alternatives, not a single source file:
 | Declaration | Static namespace bindings |
 | --- | --- |
 | `import namespace num from core.num;` | `num`, `core.num` |
+| `import ns num from core.num;` | `num`, `core.num` |
 | `import num from core.num;` | `num`, `core.num` |
 | `import core.num from core.num;` | `core.num` only |
 | `import core.num as num;` | `num` only |
 | `import core.num as core.num;` | `core.num` only |
 | `import core.num;` | `num`, `core.num` |
 
-All resolve the same registered compiler-owned identity; aliases do not change identity or acquire new privileges. Explicit `as` replaces automatic candidate names even when the alias equals a natural or canonical name. `import namespace core.num;` is the explicit qualified-only namespace form. The natural/full binding pair is automatic for unaliased short-from and direct namespace imports. Quoting the builtin source after from does not change semantics. The full static export graph determines collision and shadowing behavior under sections 5–6. No first-class namespace values, runtime reflection or implicit alias leakage from lowering are permitted. Legacy module syntax retains its distinct module-kind semantics.
+All resolve the same registered compiler-owned identity; aliases do not change identity or acquire new privileges. Explicit `as` replaces automatic candidate names even when the alias equals a natural or canonical name. `import namespace core.num;` and `import ns core.num;` are the explicit qualified-only namespace forms. The natural/full binding pair is automatic for unaliased short-from and direct namespace imports. Quoting the builtin source after from does not change semantics. `namespace` and `ns` and an omitted namespace kind are equivalent; `module` remains a distinct declaration kind and is never an alias for namespace. The full static export graph determines collision and shadowing behavior under sections 5–6. No first-class namespace values, runtime reflection or implicit alias leakage from lowering are permitted. Legacy module syntax retains its distinct module-kind semantics.
 
 Acceptance tests must prove both allowed and denied binding paths for every form, plus duplicate/ambiguous imports, alias conflicts with lexical declarations, private/missing members, wrong kinds and identical nominal identities across equivalent spellings. For executable direct calls, compile real guests and check results, not only token acceptance. Bounded backend subsets must reject unresolved cases without generating artifacts.
 
@@ -255,7 +309,7 @@ http3 = "src/network/protocols/http3/namespace.atto"
 - `[exports]` maps a quoted public slash subpath to a declared namespace key, not a filesystem path. Multiple subpaths may intentionally refer to the same namespace identity. Dangling targets, duplicate keys/tables, invalid/reserved identifiers, traversal, symlink escapes, hidden/internal paths and undeclared subpaths fail closed. A manifest is metadata, not authority to access private members or compiler-owned capabilities.
 - Manifest resolution is independent of working directory, import order, and incidental layout. The package identity and version, manifest bytes, and every reachable original source file must be pinned by the authenticated lock for frozen dependency compilation. A transformed source edge never substitutes for checking the original source digest.
 - Resolve public namespace by exact selector first; for a dotted requested binding, a final-component match is permitted only if unique in the manifest. If no selector exists, allow a matching natural package basename to bind the root public tree if declared. An explicitly exported subpath or direct source supplies one static namespace view and may be bound under any valid requested name. Other renaming uses `as`. Never silently select another namespace or invent exports.
-- Shorthand namespace selection: `import http from pkg '@org/project/package/network/http';` and `import namespace http from pkg '@org/project/package/network/http';` must select the identical namespace when authenticated manifest metadata unambiguously declares that export as a namespace. The same rule applies to a package-root namespace selector and homogeneous lists (e.g. `import http, http3, c from pkg '@org/project/package';`). Never infer kind from a filename, directory name or member usage. In the full typed resolver, ambiguity across kinds requires an explicit kind. A namespace-only backend must not guess the kind of any unrepresented export.
+- Shorthand namespace selection: `import http from pkg '@org/project/package/network/http';`, `import namespace http from pkg '@org/project/package/network/http';` and `import ns http from pkg '@org/project/package/network/http';` must select the identical namespace when authenticated manifest metadata unambiguously declares that export as a namespace. The same rule applies to a package-root namespace selector and homogeneous lists (e.g. `import http, http3, c from pkg '@org/project/package';`, where omitted kind defaults to namespace). Never infer a non-namespace kind from a filename, directory name or member usage. Because namespace is the default kind, an unkinded selection always means namespace; selecting any other kind requires an explicit kind such as `module`. A namespace-only backend must not guess the kind of any unrepresented export.
 - Candidate Rust host resolver profile (backend verification tracked separately): bounded strict TOML subset (8 KiB, up to 64 namespace and 64 subpath entries, ASCII strings, no escapes/arrays/inline tables); natural or qualified namespace selections, explicit or shorthand, including homogeneous comma lists within the selected local package and its explicit subpaths. Scoped names require three components; existing unscoped manifests remain supported. A root selector first matches the exact manifest key, then (only for dotted selectors) a unique final component; a subpath selects its declared canonical namespace independently of the local binding. An explicit `as` alias replaces the requested binding. Examples:
 
 ```atto
@@ -270,14 +324,24 @@ The candidate guest linker lowers direct namespace calls to canonical source-own
 
 ## 4. URL dependencies
 
+A static literal URL source begins with `https://` and may appear directly after `from` or after `pkg`. The two spellings denote the same URL dependency identity; `pkg` is optional only for an absolute HTTPS URL, and non-URL external package identities still require `pkg`. `http://`, other schemes, credential-bearing authorities and malformed URLs fail closed. Namespace is the default kind for URL imports too, and `namespace`/`ns` are synonyms; `module` selects only an actual exported module.
+
 ```atto
+import namespace demo from "https://github.com/demo/demo";
+import namespace services from "https://github.com/services1/services";
+import namespace myio from "https://github.com/my/io";
+
+import demo from "https://github.com/demo/demo";          // default namespace kind
+import ns demo from "https://github.com/demo/demo";       // namespace synonym
+import module demo from "https://github.com/demo/demo";   // actual exported module only
+
 import namespace c from pkg 'https://foo.com';
 import namespace http from pkg 'https://foo.com/network/http';
 import namespace utils from pkg 'https://foo.com/utils.atto';
 import namespace remote.http from pkg 'https://foo.com/v1.2.0/http.atto';
 ```
 
-Remote package roots use authenticated manifest metadata; remote subpaths obey its export map; direct .atto URLs supply an individual checked source unit. A remote root URL without a suffix is not guessed to be an arbitrary file. Require HTTPS, explicit dependency acquisition/update, lockfile content hashes including transitive dependencies, pinned redirect provenance, bounded fetches, offline/frozen compilation from verified cache and no build or runtime script execution to discover exports. Reject unsupported schemes, insecure redirects, local/private-network access unless separately authorized by dependency acquisition policy, hash drift and unresolved dependencies. Never send credentials across origins automatically. Relative imports in remote sources are resolved in the pinned remote package/source graph, never against the consumer's local filesystem. URL origin is not a capability grant or a trusted compiler identity. Bare URL package import needs an explicit alias or a pinned manifest package identity with a valid natural name; do not invent a name from the host.
+These are syntax examples, not fetch permissions or evidence that a host serves a valid package. Selectors resolve by the manifest and export rules in section 3; the host, repository name or URL path never invents a namespace name or infers a kind. Remote package roots use authenticated manifest metadata; remote subpaths obey its export map; direct .atto URLs supply an individual checked source unit. A remote root URL without a suffix is not guessed to be an arbitrary file. Require HTTPS, explicit dependency acquisition/update, lockfile content hashes including transitive dependencies, pinned redirect provenance, bounded fetches, offline/frozen compilation from verified cache and no build or runtime script execution to discover exports. Reject unsupported schemes, insecure redirects, local/private-network access unless separately authorized by dependency acquisition policy, hash drift and unresolved dependencies. Never send credentials across origins automatically. Relative imports in remote sources are resolved in the pinned remote package/source graph, never against the consumer's local filesystem. URL origin is not a capability grant or a trusted compiler identity. A bare URL package import needs an explicit selector/alias or a pinned manifest package identity with a valid natural name; do not invent a name from the host.
 
 ## 5. Automatic suffix qualification
 
@@ -363,8 +427,8 @@ The canonical `define alias name = qualified_name;` declaration may bind a stati
 
 ## 8. AOT, tooling and evidence
 
-One static export graph after authenticated source resolution. Nominal identity includes resolved package instance/version/source identity plus declaration identity; normalized spelling and aliases do not merge separate types. Preserve overload sets, effects, ownership/borrow constraints, actor capabilities, initialization/SCC and side-effect-safe reachability. Selective compilation by file/namespace/package; no runtime downloads, dynamic module lookup or namespace object. Target unsupported import kinds fail before artifact emission. Formatter prefers explicit `import namespace` without stars or manufactured aliases, preserves author quote choice and meaningful qualification; no identity-changing migration without resolved proof. LSP should report ambiguous candidate identities and offer shortest unambiguous or explicit qualified alternatives, never silently rewrite. Diagnostics must be deterministic across import order and backends.
+One static export graph after authenticated source resolution. Nominal identity includes resolved package instance/version/source identity plus declaration identity; normalized spelling and aliases do not merge separate types. Preserve overload sets, effects, ownership/borrow constraints, actor capabilities, initialization/SCC and side-effect-safe reachability. Selective compilation by file/namespace/package; no runtime downloads, dynamic module lookup or namespace object. Target unsupported import kinds fail before artifact emission. Formatter treats omitted namespace kind, `namespace` and `ns` as the same namespace semantics, preserves explicit `module` kind, and prefers explicit `import namespace` without stars or manufactured aliases; it preserves author quote choice and meaningful qualification, with no identity-changing migration without resolved proof. LSP should report ambiguous candidate identities and offer shortest unambiguous or explicit qualified alternatives, never silently rewrite. Diagnostics must be deterministic across import order and backends.
 
-Required acceptance matrix (all NOT_EXECUTED): quoted/bare builtin identity equivalence for all three layers; actual registered exports and denied unknown names; local vs package vs URL domains; namespace vs fnc/const/module kind checks; public manifest lookup and exported subpath; hidden/traversal/symlink rejection; alias and suffix equivalence; two-package and three-way explicit builtin collisions; different project suffixes; normalization collisions; implicit vs explicit priority; no fallback on ambiguity/missing members; qualified external builtin-like name and authenticated intrinsic denial; namespace aliases, chains, cycles, runtime misuse; URL lock/hash/redirect/offline negatives; file namespace header rules; same resolved nominal type across aliases and distinct type across dependencies; identical AOT results and no runtime networking. Test import permutations, prefix conflicts, target layering and side effects.
+Required acceptance matrix (all NOT_EXECUTED): quoted/bare builtin identity equivalence for all three layers; namespace default and `ns` synonym across builtin, local, project-root, package and URL sources; `module` versus namespace separation; direct HTTPS URL acquisition and lock/hash/redirect/offline negatives; actual registered exports and denied unknown names; local vs package vs URL domains; namespace vs fnc/const/module kind checks; public manifest lookup and exported subpath; hidden/traversal/symlink rejection; alias and suffix equivalence; two-package and three-way explicit builtin collisions; different project suffixes; normalization collisions; implicit vs explicit priority; no fallback on ambiguity/missing members; qualified external builtin-like name and authenticated intrinsic denial; namespace aliases, chains, cycles, runtime misuse; file namespace header rules; same resolved nominal type across aliases and distinct type across dependencies; identical AOT results and no runtime networking. Test import permutations, prefix conflicts, target layering and side effects.
 
 Implementation follow-up: reconcile spec #217 (const imports) and #114 (assert module), package/common-source export contracts, formatter, LSP, all compiler backends and conformance. Add executable positive/negative .atto guests with exact head/tree receipts, independent review and stepful CI. Parser acceptance, source checks and zero-step runner runs do not establish linker or guest parity. Source-level reference checks are not compiler/linker or guest conformance; backend readiness still requires these independent gates.
