@@ -40,6 +40,10 @@ and what happens to that memory when the actor's code is replaced.
    outstanding loan blocks retirement, the incarnation is quarantined; pinned memory is
    never freed.
 
+### 1.1 Elastic process memory (owner-directed target, 2026-12-17)
+
+The 4 GiB limit is strictly a private actor heap boundary, not a process or logical actor-state ceiling. Preserve unsigned 32-bit private offsets. Explicitly authorized external regions outside the heap may exceed 4 GiB and use checked 64-bit logical addressing or equivalent segmentation. The aggregate process guest-memory target is at least 108 GiB of simultaneously live, accessed state on a provisioned host, not a maximum. Shared external backing is charged once, with separate capability and quota enforcement. See [stateful actors and elastic process memory v1](../architecture/stateful-large-heaps-v1.md) for ownership, reclamation, backend strategies and qualification requirements. This target is NOT_EXECUTED.
+
 ## 2. Stacks
 
 Chapter 25 governs:
