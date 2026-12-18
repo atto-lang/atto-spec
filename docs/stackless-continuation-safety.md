@@ -21,3 +21,5 @@ Actor-local pooling, liveness-based packing, frame fusion/inlining, tail continu
 
 ## Repository-specific direction
 Normative proposal: define observable semantics independently of frame layout; reconcile existing representation-parity contract before adoption.
+
+The authoritative requirement register (deduplicated CONT/FV/HUNGRY/ASYNC rows with priorities) is [proposals/continuation-runtime-requirements-v1.md](../proposals/continuation-runtime-requirements-v1.md); this document is a summary.

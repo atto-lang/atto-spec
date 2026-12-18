@@ -13,6 +13,7 @@ Canonical AttoLang language specification, including syntax, semantics, types, o
 The adopted platform names are **Atto Theater** (OTP-style application platform), **Atto Director** (supervision), **Atto Ensemble** (actor groups, typed topics and subscriptions), and **Atto Runtime** (execution engine). These are architectural names, not new language keywords or claims of completed guest support.
 
 - [Atto Theater v1 — canonical naming, layering, safety boundaries and conformance plan](architecture/atto-theater-v1.md)
+- [Polyglot actor guest contract v1](architecture/polyglot-actor-guest-contract-v1.md): language-neutral Actor API/ABI/runtime boundary, artifact admission, lifecycle, frames, capabilities, suspension, hibernation, ownership, restart/upgrade, binding profiles and conformance gates; DESIGN TARGET / NOT EXECUTED.
 - [Distributed Theater ingress, routing and admission v1](architecture/distributed-theatre-routing-admission-v1.md): owner-directed target; [42 conformance obligations](conformance/distributed-theatre-routing-admission-v1.json), host-only bounded model, no guest execution.
 - [Event-sourced actors v1 — append-only domain events, deterministic replay, commit/ACK semantics and conformance targets](architecture/event-sourced-actors-v1.md): **draft proposal**; explicitly distinct from durable snapshots/changefeeds and not a claim of implementation or backend support.
 
@@ -40,6 +41,8 @@ Define normative syntax and semantics; document actor isolation, effects, owners
 ## Language contracts
 
 - [Stateful actors and elastic process memory v1](architecture/stateful-large-heaps-v1.md): owner-directed TARGET; preserves 4 GiB private actor heaps, enables large capability-checked external regions and 108 GiB aggregate guest-memory qualification; NOT_EXECUTED.
+- [Actor language host and language-neutral API/ABI v1](language/actor-language-host-abi-v1.md): candidate contract for embedded language-host runtimes (Truffle `Context`, CLR, Wasm instance, JS realm) inside the chapter-27 actor heap — charge, turn scope, fail-closed confinement, no authority, upgrade semantics — plus the per-frontend guest-language matrix and the rules a foreign-language actor must meet to compile against the Atto API/ABI; no backend certification.
+- [Actor language host and language-neutral API/ABI v1](language/actor-language-host-abi-v1.md): candidate contract for embedded language-host runtimes (Truffle `Context`, CLR, Wasm instance, JS realm) inside the chapter-27 actor heap — charge, turn scope, fail-closed confinement, no authority, upgrade semantics — plus the per-frontend guest-language matrix and the rules a foreign-language actor must meet to compile against the Atto API/ABI; no backend certification.
 
 - [Unified annotations and attributes v1](language/unified-annotations-attributes-v1.md): owner-approved design direction; shared `@`, `#[...]`, `#![...]` semantics, typed retention, conditional compilation, build-only macros, proof and actor policy; [55 target scenarios](conformance/unified-annotations-attributes-v1.json), NOT_EXECUTED.
 
@@ -70,6 +73,8 @@ Define normative syntax and semantics; document actor isolation, effects, owners
 - [Unsafe lexical proof boundary](language/unsafe-blocks-v1.md): fail-closed target for independently authorized trusted host operations, not guest-native admission or a permission grant.
 
 - [Runtime authentication gates v1](proposals/runtime-authentication-gates-v1.md): plan for a third, runtime gate behind the two existing unsafe admission gates — CFI-style indirect-target and continuation checks (after Microsoft's CFI) and PAC-style authenticate-at-use pointer/handle checks (after Apple's pointer authentication). Target design only; no grammar, no backend certification.
+
+- [Continuation and runtime requirements register v1](proposals/continuation-runtime-requirements-v1.md): deduplicated CONT/FV/HUNGRY/ASYNC requirements register (98 rows: 53 P0 / 41 P1 / 4 P2) consolidating the goroutines-and-threads design thread and superseding the requirements content of merged docs #922/#923. Prices the no-Tokio maintenance commitment across the eleven conformance-matrix backends and allows JVM/.NET/JS backends to delegate to host-native continuations behind the conformance contract. Register only; no backend certification.
 
 - [Hosted permission policy](language/host-permissions-v1.md): independent ceilings, explicit deny, runtime revocation and fail-closed native admission target.
 
