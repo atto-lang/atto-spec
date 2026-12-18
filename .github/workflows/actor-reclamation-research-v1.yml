@@ -3,6 +3,16 @@ on:
   pull_request:
     paths:
       - 'research/actor-reclamation-*.cpp'
+      - 'research/actor-pool-*.cpp'
+      - 'research/ActorCycleDecisionReference.java'
+      - 'research/actor-cycle-decision-oracle-v1.mjs'
+      - 'research/actor-cycle-*.cpp'
+      - 'research/actor-cycle-wasm-*.c'
+      - 'research/actor-cycle-wasm-*.mjs'
+      - 'research/actor-allocation-microbenchmark-v1.cpp'
+      - 'research/actor-checked-allocation-v1.cpp'
+      - 'research/actor-graph-reclamation-v*.cpp'
+      - 'research/actor-cycle-native-v1.cpp'
       - 'research/actor-reclamation-*.mjs'
       - 'research/actor-*-model-v1.mjs'
       - 'proposals/actor-local-reclamation-research-v1.md'
@@ -30,9 +40,22 @@ jobs:
           test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
           git log -1 --format='SOURCE_HEAD_TREE %H %T'
           node --version
-          for model in actor-reclamation-oracle actor-incremental-mark-model actor-slot-reuse-model actor-mark-allocation-model actor-sweep-ticket-model actor-reclamation-pressure-model actor-pool-accounting-model; do
+          for model in actor-reclamation-oracle actor-incremental-mark-model actor-slot-reuse-model actor-mark-allocation-model actor-sweep-ticket-model actor-reclamation-pressure-model actor-pool-accounting-model actor-pool-lifetime-model actor-pool-receipt-model actor-pool-backing-model actor-dag-reclamation-model actor-dag-mutation-model actor-cycle-trial-model actor-cycle-weak-model actor-cycle-ticket-model actor-cycle-weak-ticket-model actor-cycle-budget-model actor-cycle-sparse-budget-model actor-retirement-scrub-model; do
             git hash-object "research/$model-v1.mjs"
             node "research/$model-v1.mjs"
+          done
+          git hash-object research/ActorCycleDecisionReference.java research/actor-cycle-decision-oracle-v1.mjs
+          java -version
+          javac --release 17 -Xlint:all -Werror -d "$RUNNER_TEMP" research/ActorCycleDecisionReference.java
+          java -cp "$RUNNER_TEMP" ActorCycleDecisionReference > "$RUNNER_TEMP/cycle-java.txt"
+          node research/actor-cycle-decision-oracle-v1.mjs > "$RUNNER_TEMP/cycle-js.txt"
+          diff -u "$RUNNER_TEMP/cycle-js.txt" "$RUNNER_TEMP/cycle-java.txt"
+          grep -Fx 'HOST_REFERENCE_ONLY cases=262144 sha256=9678f7b54474809eead0e253cf7481176cea2349ec92453b42a3f8aa42f66be6' "$RUNNER_TEMP/cycle-java.txt"
+          git hash-object research/actor-cycle-wasm-reference-v1.c research/actor-cycle-wasm-driver-v1.mjs
+          clang --version
+          for opt in 1 2; do
+            clang --target=wasm32 -std=c17 "-O$opt" -Wall -Wextra -Werror -nostdlib -Wl,--no-entry -Wl,--export=cycle_dead research/actor-cycle-wasm-reference-v1.c -o "$RUNNER_TEMP/actor-cycle-reference-O$opt.wasm"
+            node research/actor-cycle-wasm-driver-v1.mjs "$RUNNER_TEMP/actor-cycle-reference-O$opt.wasm"
           done
           echo 'HOST_MODEL_ONLY: no guest or runtime certification'
   native:
@@ -60,9 +83,38 @@ jobs:
           test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
           git log -1 --format='SOURCE_HEAD_TREE %H %T'
           "$CXX" --version
-          for model in actor-reclamation-comparison actor-reclamation-churn actor-reclamation-pool; do
+          for model in actor-reclamation-comparison actor-reclamation-churn actor-reclamation-pool actor-pool-incarnation actor-cycle-native actor-cycle-sliced; do
             git hash-object "research/$model-v1.cpp"
             "$CXX" -std=c++20 "-O$OPT" -Wall -Wextra -Werror -fsanitize=address,undefined -fno-omit-frame-pointer -no-pie "research/$model-v1.cpp" -o "$RUNNER_TEMP/$model"
             "$RUNNER_TEMP/$model"
           done
+          git hash-object research/actor-allocation-microbenchmark-v1.cpp
+          "$CXX" -std=c++20 "-O$OPT" -Wall -Wextra -Werror -fsanitize=address,undefined -fno-omit-frame-pointer -no-pie research/actor-allocation-microbenchmark-v1.cpp -o "$RUNNER_TEMP/actor-allocation-check"
+          "$RUNNER_TEMP/actor-allocation-check" --check
+          git hash-object research/actor-checked-allocation-v1.cpp
+          "$CXX" -std=c++20 "-O$OPT" -Wall -Wextra -Werror -fsanitize=address,undefined -fno-omit-frame-pointer -no-pie research/actor-checked-allocation-v1.cpp -o "$RUNNER_TEMP/actor-checked-allocation"
+          "$RUNNER_TEMP/actor-checked-allocation" --check
+          git hash-object research/actor-graph-reclamation-v1.cpp
+          "$CXX" -std=c++20 "-O$OPT" -Wall -Wextra -Werror -fsanitize=address,undefined -fno-omit-frame-pointer -no-pie research/actor-graph-reclamation-v1.cpp -o "$RUNNER_TEMP/actor-graph-reclamation"
+          "$RUNNER_TEMP/actor-graph-reclamation" --check
+          git hash-object research/actor-graph-reclamation-v2.cpp
+          "$CXX" -std=c++20 "-O$OPT" -Wall -Wextra -Werror -fsanitize=address,undefined -fno-omit-frame-pointer -no-pie research/actor-graph-reclamation-v2.cpp -o "$RUNNER_TEMP/actor-graph-reclamation-v2"
+          "$RUNNER_TEMP/actor-graph-reclamation-v2" --check
+          git hash-object research/actor-graph-reclamation-v3.cpp
+          for keep in 8 64; do
+            "$CXX" -std=c++20 "-O$OPT" "-DKEEP=$keep" -Wall -Wextra -Werror -fsanitize=address,undefined -fno-omit-frame-pointer -no-pie research/actor-graph-reclamation-v3.cpp -o "$RUNNER_TEMP/actor-graph-reclamation-v3-$keep"
+            "$RUNNER_TEMP/actor-graph-reclamation-v3-$keep" --check
+          done
+          git hash-object research/actor-cycle-decision-v1.cpp
+          "$CXX" -std=c++20 "-O$OPT" -Wall -Wextra -Werror -fsanitize=address,undefined -fno-omit-frame-pointer -no-pie research/actor-cycle-decision-v1.cpp -o "$RUNNER_TEMP/actor-cycle-decision"
+          "$RUNNER_TEMP/actor-cycle-decision" --check
+          git hash-object research/actor-cycle-reference-v1.cpp
+          "$CXX" -std=c++20 "-O$OPT" -Wall -Wextra -Werror -fsanitize=address,undefined -fno-omit-frame-pointer -no-pie research/actor-cycle-reference-v1.cpp -o "$RUNNER_TEMP/actor-cycle-reference"
+          "$RUNNER_TEMP/actor-cycle-reference" > "$RUNNER_TEMP/actor-cycle-reference.bin"
+          test "$(wc -c < "$RUNNER_TEMP/actor-cycle-reference.bin")" -eq 262144
+          printf '%s  %s\n' '9678f7b54474809eead0e253cf7481176cea2349ec92453b42a3f8aa42f66be6' "$RUNNER_TEMP/actor-cycle-reference.bin" | sha256sum -c -
+          git hash-object research/actor-cycle-sparse-native-v1.cpp
+          "$CXX" -std=c++20 "-O$OPT" -Wall -Wextra -Werror -fsanitize=address,undefined -fno-omit-frame-pointer -no-pie research/actor-cycle-sparse-native-v1.cpp -o "$RUNNER_TEMP/actor-cycle-sparse-native"
+          "$RUNNER_TEMP/actor-cycle-sparse-native" > "$RUNNER_TEMP/sparse-native.txt"
+          grep -Fx 'HOST_SPARSE_ONLY cases=786432 work=19840896 slices=11738180 max=45 stale_abort=2' "$RUNNER_TEMP/sparse-native.txt"
           echo 'NATIVE_HOST_MODEL_ONLY: no timings, guest or runtime certification'
