@@ -83,35 +83,34 @@ with an eligible signature.
 
 Parse qualified paths before resolving their meaning. Preserve namespace
 lookup for `pkg::` and `imports::`. Do not retry a failed qualified lookup
-as virtual dispatch. At a partial slot boundary, only a whole standalone
-`::` is a hole. In `sub::partial::do ::, 5` the first two separators belong
-to the designator and only the third is a hole.
+as virtual dispatch. In `sub::partial::do $, 5` both `::` separators belong to the
+designator. Only `$` marks an unbound parameter. Neither `_` nor `::` is a placeholder.
 
 ## Partial application
 
 ```atto
-const minus_five = sub.partial do! ::, 5;
-const from_nineteen = sub.partial(19, ::);
-const pick = digits.partial.! ::, 2, ::, 4;
+const minus_five = sub::partial do! $, 5;
+const from_nineteen = sub::partial(19, $);
+const pick = digits::partial::do $, 2, $, 4;
 return pick.do 1, 3;
 ```
 
-Only an immediate positional argument of the compiler-defined partial operation
-can be a hole. The contiguous token `::` must be the entire slot after removing
+Only an immediate positional argument of the compiler-defined partial or curry operation
+can be a hole. The token `$` must be the entire slot after removing
 trivia. Keep its span in a dedicated syntax node. Give it no value, type or
 runtime encoding. Confirm the virtual operation in resolution before lowering.
-Reject holes in ordinary or user-defined partial methods. Never rewrite source text.
+Reject holes in ordinary or user-defined methods. Never rewrite source text.
 
 | Input slot | Interpretation |
 | --- | --- |
-| `::` | One unbound parameter |
+| `$` | One unbound parameter |
 | `pkg::value`, `imports::helper()` | Ordinary qualified expression, subject to normal lookup and typing |
 | `:name` | Named argument pun, excluded from positional partial v1 |
-| `: :`, `::x`, `:::`, `(::)`, `:: + 1` | Malformed slot, reject |
-| `other(::)` | Illegal nested hole in an ordinary call |
-| `"::"` | String literal, where type-correct |
+| `$$`, `$1`, `$x`, `($)`, `$ + 1` | Malformed slot, reject |
+| `other($)` | Illegal nested hole in an ordinary call |
+| `"$"` | String literal, where type-correct |
 
-Do not change `::` in declarations, qualified paths, strings or comments.
+Do not change `$` or `::` in declarations, qualified paths, strings or comments.
 A nested independently valid partial owns only its own immediate slots.
 Never join spaced colons or split qualified paths in the formatter.
 
@@ -127,15 +126,22 @@ the fields of one tuple parameter.
 ## Currying, capture and AOT
 
 ```atto
-const curried = sub::curry::do!;
+const curried = sub::curry($, $);
 const stage = curried do! 19;
 return stage.! 5;
 ```
 
-Curry takes zero operands. For a resolved signature (A,B,C) -> R generate
+Use `sub::curry::do!;` or `sub::curry()` to infer the stages. An optional
+explicit list such as `sub::curry::do $, $` asserts exactly one stage per
+formal in declaration order. Each slot must be a standalone `$`. Both forms
+generate identical calls. Reject missing or excess slots and mixed lists
+such as `sub::curry($, 5)`. Use `sub::partial($, 5)` to bind a value.
+Unlike partial application, explicit currying leaves every input open.
+
+For a resolved signature (A,B,C) -> R generate
 A -> (B -> (C -> R)). Each stage accepts exactly one argument. Invoke the
 target only at the last stage. Do not flatten an already callable return type.
-Initially require at least two fixed parameters. No placeholders in curry.
+Initially require at least two fixed parameters.
 
 Evaluate the callable and bound arguments at construction, once in source order.
 Evaluate each curry operand at its own stage. Preserve exceptions, cancellation,
