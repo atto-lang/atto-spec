@@ -6,6 +6,8 @@ on:
       - 'research/actor-reclamation-*.mjs'
       - 'research/actor-*-model-v1.mjs'
       - 'proposals/actor-local-reclamation-research-v1.md'
+      - 'proposals/actor-incarnation-retirement-v1.md'
+      - 'conformance/actor-incarnation-retirement-v1.json'
       - '.github/workflows/actor-reclamation-research-v1.yml'
   workflow_dispatch:
 permissions:
@@ -34,6 +36,8 @@ jobs:
             git hash-object "research/$model-v1.mjs"
             node "research/$model-v1.mjs"
           done
+          git hash-object research/actor-retirement-model-v1.mjs conformance/actor-incarnation-retirement-v1.json
+          node research/actor-retirement-model-v1.mjs --check-vector
           echo 'HOST_MODEL_ONLY: no guest or runtime certification'
   native:
     runs-on: ubuntu-24.04
