@@ -54,3 +54,31 @@ Guest accounting alone cannot bound resident memory. A strict process claim addi
 [Cloudflare WebSocket hibernation](https://developers.cloudflare.com/durable-objects/best-practices/websockets/) motivates a separate host connection owner. Budget connection buffers even while the actor sleeps. Store only bounded non-authoritative attachment data, fence old callbacks, and require reconnect when the host cannot preserve the connection. Like [retried alarms](https://developers.cloudflare.com/durable-objects/api/alarms/), a wake can repeat. Deduplicate logical work independently of delivery attempts.
 
 [Orleans idle collection](https://learn.microsoft.com/en-us/dotnet/orleans/host/configuration-guide/activation-collection) motivates separate inactivity and pressure policies. Neither may bypass quiescence. [Erlang binary sharing](https://www.erlang.org/docs/26/efficiency_guide/binaryhandling.html) motivates backing-size accounting. [Rust reference cycles](https://doc.rust-lang.org/stable/book/ch15-06-reference-cycles.html) motivate weak back edges. These are design inputs. No comparative performance result is claimed.
+
+## Select memory guarantees at build and deployment
+
+Treat the following names as proposed bundles of independent guarantees under chapter 24. No new source syntax or automatic upgrade of existing binaries follows from this proposal.
+
+| Bundle | Required evidence | Explicit limit |
+| --- | --- | --- |
+| Standard | Normal type, ownership, lifetime and capability checks | No additional aggregate memory ceiling |
+| Bounded | Standard plus complete allocation coverage and finite hierarchical budgets, including recovery capacity | Host GC allowed. Guest budget alone cannot bound host RSS |
+| Zero-GC | Standard plus verified guest reclamation without tracing, including transitive library paths | No inferred fixed working set or host GC guarantee |
+| Critical | Bounded and Zero-GC plus sealed guest AOT, bounded native stack, finite cleanup work per step, reserved cleanup service and a target-enforced process envelope | No hard real-time guarantee from a byte bound |
+
+Bounded and Zero-GC can be requested together without requiring Critical. Record requested and effective guarantees separately. A missing property must produce an explicit unsupported result. Never choose a weaker bundle implicitly.
+
+### Make a successful admission carry the proof
+
+1. The compiler derives a closed summary for each entry point. Include reachable library and FFI versions, stack and frame sizes, maximum concurrent instances or a reservation gate, peak scratch and expansion bounds, retained backing, cleanup record size and maximum drop step. Reject missing coverage for a required property. A manifest declaration alone is insufficient.
+2. Verify after lowering that every dynamic growth path is dominated by successful reservation and that exactly one transfer, abort or retirement path consumes each owned token on every exit. Include panic, timeout, cancellation and task abandonment. Require independent accounting for simultaneously live branches. Recheck after optimization.
+3. At load time bind the summary to the exact executable, runtime, target, allocator and adapter versions. Reject incompatible limits before accepting work. Deployment may narrow budgets only if fixed costs, recovery space and minimum progress still fit. Validate again on hot upgrade, restore and migration. A new epoch cannot reset outstanding charges.
+4. At runtime use opaque, single-use tokens with scope, slot, generation and phase. Assign a fresh pin identity on every borrow, even within one allocation generation. Atomically check and update all ledgers. Failed requests cannot allocate a growing error object or wait list. Generation exhaustion retires the identifier instead of wrapping.
+
+### Worked admission boundary
+
+A 64 MiB pool reserves 8 MiB for recovery, 12 MiB for fixed costs and 20 MiB for resident data. Three overlapping operations with all-in peaks of 8 MiB fit. A fourth fails. If replacing a buffer needs 5 MiB of old storage alongside 4 MiB of new storage per operation, only two fit. Reusing an allocation reduces the peak only after exclusive reuse has been established. Idle cached pages remain charged.
+
+For Critical, if each retirement needs at most K scheduler steps, at most N records can be queued and a fair worker reserves Q steps per cleanup round, a closed batch needs at most ceil(N × K / Q) rounds for positive Q. This bound assumes nonblocking steps, no re-enqueue beyond K and no interference consuming the reserved service. A foreign pin with unbounded completion invalidates a finite release guarantee. Reject that path in Critical unless isolation supplies a bounded replacement. In Bounded, retain the charge and report stalled progress.
+
+Review against the [threaded accounting reference](https://github.com/atto-lang/atto-formal-verification/pull/131) and [qualification gates](https://github.com/atto-lang/atto-platform-conformance/pull/2342).
