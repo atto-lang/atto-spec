@@ -43,3 +43,13 @@ A typed key carries workspace identity, stable object ID and schema identity. A 
 4. Validate required edge targets and their types against the full candidate manifest, including changes in the same transaction. Publish only if the base revision and current permissions still match.
 
 For example, a Note key for object 42 remains valid after rename. A Task key for the same bytes fails with a type mismatch. Importing object 42 from another workspace requires explicit identity mapping. Replacing a Note with a Task requires a fresh ID and explicit edge updates. A restored snapshot cannot revive a revoked permission or transfer an actor lease.
+
+## Require a finite resource profile
+
+Adopt the [actor reservation contract](https://github.com/atto-lang/atto-spec/pull/940) for workspace services. Every unit declares its maximum resident bytes, item count, staging space, retention policy, cleanup owner and overload result. Missing limits disable admission in the strict profile. Per-request caps need a concurrency cap and a parent budget. Include suspended callers, delayed retries, subscriptions, reader pins, decoder expansion and telemetry cardinality.
+
+For example, a 64 MiB tenant pool with 8 MiB reserved for recovery and 32 MiB committed to live state can grant three 8 MiB rebuild chunks. A fourth request must wait within a bounded queue or fail. Cancelling one chunk does not free its credit until retirement finishes.
+
+Memory, disk and replay time have separate limits. When durable storage fills, reject new writes before acknowledgement while preserving committed history. Never evict a durable record solely to satisfy a memory budget. Bounded memory cannot guarantee both unlimited intake and unlimited retention. Explicitly declare archival, expiration and lagging-peer resynchronization policies.
+
+Maintain a fixed-size account per admitted scope and a bounded global directory. Dormant actors retain durable addresses and cursors. Page them through a bounded cache so the number of historical actors does not determine resident memory.
