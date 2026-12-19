@@ -108,6 +108,8 @@ Define normative syntax and semantics; document actor isolation, effects, owners
 
 - [Type tests, conversion and scoped using](language/type-tests-casts-and-using-v1.md): candidate explicit type predicates, branch-local capture and checked conversion; no universal execution claim.
 
+- [Runtime deadlock obligations v1](language/runtime-deadlock-obligations-v1.md): 29 runtime contracts every AttoLang runtime must implement — epoch-fenced wait tickets, cycle rejection, one lease-suspension diagnostic, non-suspending send with effect-system proof, mandatory supervision intensity and ordered shutdown, bounded blocked-dump, deterministic single-thread explorer, model-checked stdlib protocols, verified real-time profile, plus blocking-call carrier-exhaustion admission, lifecycle waits as wait-graph nodes, wakeup integrity and lane separation, resource/quota waits with fail-closed graph budgets, livelock classification and bounded teardown; TARGET, all [conformance rows](conformance/runtime-deadlock-obligations-v1.json) NOT_EXECUTED.
+
 - [Adversarial sequence conformance](language/seq-adversarial-conformance-v1.md) and [void return vectors](conformance/void-early-return-v1.json): target tests, not portable execution certification.
 
 - [Field-sensitive borrowing and projected actor-state receivers v1](language/field-sensitive-borrow-effects-v1.md): target typed disjoint places/NLL, authenticated method effects, and projected receiver write ceilings; not guest-certified.
