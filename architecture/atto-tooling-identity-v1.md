@@ -4,7 +4,7 @@ Status: proposed, owner-directed architecture work; implementation and guest qua
 
 ## Responsibilities and profiles
 
-Every source compiler owns checked semantic facts, source provenance, logical site inventory, and target-specific lowering maps. Execution hosts own actual lifecycle/scheduler/allocator events and transport; they must consume the producer's identity rather than regenerate it. In particular atto-source.rs produces Wasm and atto-source.wasm / atto-source.wasmtime consume compatible artifacts. Each independently implemented source compiler and each distinct execution profile is separately qualified. Java JVM and Native Image, .NET managed and NativeAOT, and Rust native/Wasm must not be conflated. Forge is qualified per actual target. Tool consumers remain Rust-first.
+Every source compiler owns checked semantic facts, source provenance, logical site inventory, and target-specific lowering maps. Execution hosts own actual lifecycle/scheduler/allocator events and transport; they must consume the producer's identity rather than regenerate it. In particular atto-source.rs produces Wasm and atto-runtime.wasm / atto-source.wasmtime consume compatible artifacts. Each independently implemented source compiler and each distinct execution profile is separately qualified. Java JVM and Native Image, .NET managed and NativeAOT, and Rust native/Wasm must not be conflated. Forge is qualified per actual target. Tool consumers remain Rust-first.
 
 | Mode | Producer responsibility |
 |---|---|
