@@ -19,7 +19,7 @@ A workspace must remain readable offline after a crash, even if every search ind
 
 ## One edit, two readers
 
-At revision 7 a note links to object B. The writer stages new bytes and an edge to C, then compares the manifest head with 7. Only a successful durable publication exposes revision 8. An interrupted publication leaves a complete old or new view. A lost reply requires looking up the operation ID before retry. Unreferenced staged data can be reclaimed after outstanding pins expire.
+At revision 7 a note links to object B. The writer stages new bytes and an edge to C, then compares the manifest head with 7. Only a successful durable publication exposes revision 8. An interrupted publication leaves a complete old or new view. A lost reply requires looking up the operation ID before retry. Unreferenced staged data can be reclaimed only after writer fencing, confirmed reader retirement and a final reachability check.
 
 A reader pinned to 7 continues to see B, subject to current permissions. A search for revision 8 against an index at 7 returns an explicit lag result. A caller that permits stale reads receives the actual revision. Rebuild from 8 must yield C. No query may use a historical grant to disclose a revoked target.
 
