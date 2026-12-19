@@ -66,6 +66,8 @@ Define normative syntax and semantics; document actor isolation, effects, owners
 
 - [Runtime control loop v1](language/runtime-control-loop-v1.md): **TARGET** (owner decisions D1–D7 accepted 2026-11-29) consolidated `run()`/`tick()` loop contract: phases, event routing (actor-to-supervisor traffic is CONTROL/DATA/WAKE, not NIO), per-domain keeper PARK with carrier-integrated timers and readiness, wake-ticket sources, single-threaded mode, and serial versus ordinary actor scheduling. The resolved conflicts are in [control-loop owner decisions v1](proposals/control-loop-owner-decisions-v1.md). No backend parity claimed.
 
+- [Actor incarnation retirement v1](proposals/actor-incarnation-retirement-v1.md): proposed draft for reclaiming dead actors without tracing. A runtime reaper in the scheduler's CONTROL/RECLAMATION phases handles clean and unclean terminations through one path; supervisors only set policy; a per-incarnation resource ledger lives outside the actor heap; quiescence counters wake reclamation when they reach zero; logical and physical retirement are separate. A [bounded host model](research/actor-retirement-model-v1.mjs) catches all 8 mutants and generates a [14-trace vector shared by every backend](conformance/actor-incarnation-retirement-v1.json); no backend has executed it.
+
 - [Authenticated incremental build cache](proposals/incremental-compilation-unit-boundaries-v1.md): proposed unit identity and provenance, never an authorization to reuse an untrusted artifact.
 
 - [Recursive layouts and typed identity graphs](language/recursive-layout-graph-wire-v1.md): target independent alias, layout and inhabitation proofs, candidate graph profile distinct from existing tree codecs. No wire or guest admission.
