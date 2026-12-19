@@ -159,3 +159,36 @@ ordinary and explicit calls, verify negative cases and run its emitted artifacts
 Test noncommutative targets, all proper masks through arity six, repeated calls,
 dynamic captures, stage order, destructor order, overload ambiguity, failed
 construction, escaping loans and single-use violations before claiming full parity.
+
+## Mixed function and method chains
+
+Given unary integer functions `inc` and `twice`, a fieldless class `Ops` with
+public methods `diff(a,b)` and `reflect(x)`, and an integer input `x`:
+
+```atto
+const ops = new Ops();
+const minus_three = ops.diff::partial($, 3);
+const first = inc::and_then(minus_three);
+const final_step = first::compose(twice)::and_then(ops.reflect);
+return final_step::do x;
+```
+
+The result must match `ops.reflect(ops.diff(inc(twice(x)), 3))`. Each step
+consumes its predecessor's result once. A checked overflow in any step stops
+the chain even when a later step would have reversed the arithmetic.
+A second partial application binds only the remaining slots. Currying a
+partial uses the remaining arity. A curry stage with one parameter left
+can participate in unary composition.
+
+For method operands, require a statically selected accessible method with
+a legal receiver. Reject unresolved overload sets and value escapes outside
+the supported profile. A bare method operand such as `ops.reflect` binds
+the receiver. `ops.reflect()` requests a zero-argument invocation.
+
+The JS program-v2 draft tests unique public integer methods of fieldless
+classes with empty constructors, where receiver identity cannot be observed.
+It emits ordinary checked calls and may reconstruct these inert receivers at
+use sites. This optimization does not extend to stateful objects, constructors
+with effects, actor endpoints or lifetime-sensitive captures. The JS profile
+bounds expanded chains at 64 stages and also enforces expression budgets.
+These bounds are implementation limits.
