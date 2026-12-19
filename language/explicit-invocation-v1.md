@@ -7,16 +7,17 @@ Read with [qualified lookup](implicit-receiver-qualified-calls-v1.md),
 ## Invocation
 
 ```atto
-server.start.do;
+server.start::do!;
 server.start do!;
 client.connect do! config;
 return sub.! 19, 5;
 ```
 
 Keep ordinary parentheses. At an expression root, a callable designator followed by
-`.!` or `.do` (both attached directly to the designator), or by whitespace and
+an attached `.!`, `.do`, `.do!`, `::do` or `::do!`, or by whitespace and
 contiguous `do!`, starts an explicit call. Preserve the chosen spelling in formatting.
-A marker alone at a terminator supplies zero arguments. Require whitespace before
+A marker alone at a terminator requires a bang and supplies zero arguments.
+Reject bare `f.do;` and `f::do;`. Ordinary `f()` remains valid. Require whitespace before
 the first supplied argument. Separate positional or permitted named arguments by commas.
 Never decide comma ownership by looking up arity. In v1 keep ungrouped arguments
 on the marker line. Use parentheses for multiline calls.
@@ -36,6 +37,55 @@ on the marker line. Use parentheses for multiline calls.
   Evaluate the receiver once and arguments once in source order.
 * Missing required arguments are errors. Never infer partial application, tuple
   spreading or currying from a comma, pipeline or arity mismatch.
+
+## Virtual selection and composition
+
+```atto
+const composed = increment.compose::do double_value;
+const transform = increment.and_then::do! double_value;
+return (composed::do 5) + (transform.do 5);
+```
+
+For increment(x) = x + 1 and double_value(x) = 2 * x, these produce 11
+and 12 respectively. The sum is 23. For a unary pair f and g, compose computes
+f(g(x)) while and_then computes g(f(x)). Check the intermediate type and preserve
+the invocation order and effects. Capture the two callable values once at
+construction. Do not run either function until the resulting callable is invoked.
+
+Use `::` for explicit compiler-defined callable member selection. Retain dot
+access as shorthand on eligible callables. The following forms are equivalent
+when increment resolves to the same function.
+
+```atto
+increment.compose.do double_value;
+increment.compose.do! double_value;
+increment.compose::do double_value;
+increment.compose::do! double_value;
+increment::compose::do double_value;
+increment::compose::call double_value;
+increment::compose::call(double_value);
+```
+
+Read a chain left to right. Each selection requires an applicable member on the
+current value. Selecting a bound transformation does not implicitly invoke it.
+A terminal `::call` with arguments invokes the selected operation. For example
+`increment::and_then::call double_value` constructs a callable. The operation
+`do` always invokes and cannot be selected as a function value. Group an
+invocation before selecting members of its returned value.
+
+A bang permits an empty argument list. It never supplies a missing operand.
+Reject `increment.compose::do!;` and `increment.and_then::do!;` because both
+transformations need one callable. A zero-argument transformation such as
+`sub::curry::do!;` is valid on a binary target. The bound operation
+`increment::compose` itself has one input. Reject `increment::compose::curry`
+under the v1 two-input minimum. To curry a result, first construct a callable
+with an eligible signature.
+
+Parse qualified paths before resolving their meaning. Preserve namespace
+lookup for `pkg::` and `imports::`. Do not retry a failed qualified lookup
+as virtual dispatch. At a partial slot boundary, only a whole standalone
+`::` is a hole. In `sub::partial::do ::, 5` the first two separators belong
+to the designator and only the third is a hole.
 
 ## Partial application
 
@@ -77,7 +127,7 @@ the fields of one tuple parameter.
 ## Currying, capture and AOT
 
 ```atto
-const curried = sub.curry.do;
+const curried = sub::curry::do!;
 const stage = curried do! 19;
 return stage.! 5;
 ```
