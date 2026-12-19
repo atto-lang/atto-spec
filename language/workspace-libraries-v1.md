@@ -32,3 +32,14 @@ Use bounded, cancellable I/O and owned results across suspension. Require sealed
 ## Review decision
 
 Should strict reads return lag immediately or wait up to a supplied deadline? Start with an immediate typed result so an actor can decide when to retry.
+
+## Typed vault semantics
+
+A typed key carries workspace identity, stable object ID and schema identity. A stored envelope adds schema version, object revision, payload length and immutable payload reference. The type parameter selects a sealed codec. The store checks the envelope even for a statically typed key because an imported workspace may be malformed.
+
+1. Check current workspace and operation permissions before exposing existence or metadata. A copied key conveys no authority.
+2. Resolve the object at the requested manifest revision. A tombstone is absent there. Reject a schema mismatch even if two types have identical binary layouts.
+3. Check encoded and decoded size limits before allocating. An unsupported version requires a registered migration. Preserve the original on failure. A read never publishes a migration.
+4. Validate required edge targets and their types against the full candidate manifest, including changes in the same transaction. Publish only if the base revision and current permissions still match.
+
+For example, a Note key for object 42 remains valid after rename. A Task key for the same bytes fails with a type mismatch. Importing object 42 from another workspace requires explicit identity mapping. Replacing a Note with a Task requires a fresh ID and explicit edge updates. A restored snapshot cannot revive a revoked permission or transfer an actor lease.
