@@ -30,7 +30,7 @@ on the marker line. Use parentheses for multiline calls.
 * Virtual `.do` invokes on access and has no extractable member value. Reject
   `f.do()`, `f.do.!` and `f do!()` for this virtual operation. Preserve an actual
   nominal method named `do` on an unrelated receiver, including `new C().do()`.
-  Keep existing .call and .apply compatibility rules independent.
+  Preserve ordinary method lookup before applying virtual-member rules.
 * Keep contiguous ownership and other keyword bangs intact. No new `f! x` form.
   Preserve existing qualified, implicit receiver, actor, permission, visibility,
   generic and effect checks. Resolve the same operation as the parenthesized call.
@@ -61,6 +61,7 @@ increment.compose.do double_value;
 increment.compose.do! double_value;
 increment.compose::do double_value;
 increment.compose::do! double_value;
+increment::compose double_value;
 increment::compose::do double_value;
 increment::compose::call double_value;
 increment::compose::call(double_value);
@@ -73,7 +74,25 @@ A terminal `::call` with arguments invokes the selected operation. For example
 `do` always invokes and cannot be selected as a function value. Group an
 invocation before selecting members of its returned value.
 
-A bang permits an empty argument list. It never supplies a missing operand.
+A scoped virtual operation with arguments can omit both the invocation
+marker and parentheses at an expression root. Require whitespace before
+the first argument and use the same comma and grouping rules as `::do`.
+These pairs describe identical calls.
+
+```atto
+const add_five = add::partial $, 5;
+const also_add_five = add::partial::do $, 5;
+const curried = add::curry $, $;
+const also_curried = add::curry::do $, $;
+```
+
+For a virtual operation with zero arguments, require an attached bang.
+Accept `add::curry!`, `add::curry::do!` and `clock::call!`. Reject
+`add::curry`, `add::curry()` and `clock::call()`. The same rule applies to
+virtual dot aliases. Ordinary `clock()` and real methods such as
+`new C().curry()` keep their usual behavior. A short member bang such as
+`::curry!` terminates an empty argument list. Use `::do!` if a bang is
+desired with explicit operands. A bang never supplies a missing operand.
 Reject `increment.compose::do!;` and `increment.and_then::do!;` because both
 transformations need one callable. A zero-argument transformation such as
 `sub::curry::do!;` is valid on a binary target. The bound operation
@@ -131,7 +150,7 @@ const stage = curried do! 19;
 return stage.! 5;
 ```
 
-Use `sub::curry::do!;` or `sub::curry()` to infer the stages. An optional
+Use `sub::curry::do!;` or `sub::curry!` to infer the stages. An optional
 explicit list such as `sub::curry::do $, $` asserts exactly one stage per
 formal in declaration order. Each slot must be a standalone `$`. Both forms
 generate identical calls. Reject missing or excess slots and mixed lists
