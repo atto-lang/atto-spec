@@ -27,6 +27,19 @@ An order with a receipt is representable as data. That alone cannot establish th
 | Capability | Require the owner and any edge-specific authority. The application binds payment, cancellation and dispatch to separate scoped grants. | A dispatch grant cannot authorize payment. An expired grant or grant for another order fails at commit. |
 | Verification | Require evidence of the preceding rules at each admission point. Preserve runtime checks for changing facts. | A declaration, solver timeout or stale certificate cannot establish payment. |
 
+## Consuming an order
+
+Use `take!` for the consuming formal and at the call site. These example signatures omit application-specific grants. The transition names are illustrative.
+
+```atto
+fnc pay(take! Order<Pending> pending, PaymentReceipt receipt)
+    -> Result<Order<Paid>, PaymentFailure>;
+
+const result = pay(take! pending, receipt);
+```
+
+The caller loses access to `pending` at the call on both outcomes. Success returns the paid owner. A recoverable `PaymentFailure` must carry the pending owner and error. Retry uses the returned owner. Propagating the failure with `?` requires a compatible ownership transfer.
+
 ## Declaration and lowering
 
 1. Resolve one initial state, unique state and field names per scope, known endpoints and a unique edge per ordered pair in v1. Reject outgoing terminal edges, unreachable states and nonterminal dead ends. Cycles are legal. No inference of progress from reachability. Treat the new words contextually.
