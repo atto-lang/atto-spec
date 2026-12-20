@@ -13,9 +13,18 @@ const vocabulary = read("language/ownership-vocabulary-v1.md");
 const sharing = read("language/shared-ownership-and-guards-v1.md");
 const tick = String.fromCharCode(96);
 
+test("take! transfers ownership and the retired prefix has no compatibility slot", () => {
+  for (const text of [chapter04, chapter16, chapter23, vocabulary]) {
+    assert.ok(text.includes("Reject `rt take`"));
+    assert.ok(!text.includes("`rt take value`"));
+  }
+  assert.ok(chapter04.includes("consume(take! T value)"));
+  assert.ok(chapter04.includes("consume(take! value)"));
+  assert.ok(chapter16.includes("| Transfer unique owner | `take! value` | None |"));
+});
+
 test("bang forms are canonical and rt ownership forms are compatibility-only", () => {
   for (const [canonical, legacy] of [
-    ["take! value", "rt take value"],
     ["copy! value", "rt copy value"],
     ["borrow! value", "rt borrow value"],
     ["borrow! mut value", "rt borrow mut value"],
