@@ -50,3 +50,6 @@ Model adapters report structured/constrained output support, tokenization, cance
 ### Rollout
 Shared portable contracts, fake providers and 60 target scenarios precede implementation parity. Formal obligations concern the boundary, not factual accuracy. Require authenticated exact compiler+guest receipts per backend/profile and independent review. Host JS uses its own GC and promises: it is a behavioral reference only, and does not certify guest AOT, zero-GC or scheduler semantics.
 
+## Related work and disposition
+
+[Hibernation #940](https://github.com/atto-lang/atto-spec/pull/940) defines between-turn hibernation, dispatch draining, durable ingress quotas and fenced reactivation. WP14 specializes that lifecycle for AI state. In v1, do not hibernate or migrate an in-flight inference continuation; drain or cancel and settle it first. Record uncertain effects separately, and resume only from a committed turn boundary. This document adds data and evidence contracts without changing the hibernation protocol. [Schema contracts](schema-contracts-migrations-v1.md) remain the source of canonical schema IR; no duplicate grammar.
