@@ -16,6 +16,12 @@ Here virtual means the compiler supplies the entry for the resolved nominal type
 3. Lower to the same checked construction operation as the equivalent form. Evaluate arguments once in source order. For a class, obtain storage under the active allocation policy, bootstrap the instance and run its initializer chain once. For a struct, initialize the value in a legal destination, including registers or inline storage where possible. The spelling imposes no heap allocation on structs.
 4. Publish the result only after required fields are initialized and final fields assigned exactly once. On failure, unwind initialized resources and release any reserved storage under the existing ownership rules. Propagate the original failure. No partially initialized result may escape.
 
+## Rejection and compatibility
+
+The qualified form takes one construction operation per call. Reject `new C::new()`, `make S::make()`, a split `: :` token and a bare entry used as a callable. Whitespace between whole tokens remains legal. Resolve the type before selecting an initializer. An unknown or wrong-kind owner must never fall through to a user function, a same-shaped type, a module member or a dynamic property. These restrictions apply only to construction syntax. Preserve unrelated identifiers named `make` and existing named factories.
+
 ## Conformance
+
+The [shared executable cases](https://github.com/atto-lang/atto-platform-conformance/pull/2350) include independent prefix controls and rejection cases. Rejection requires a compiler diagnostic and no artifact. A timeout, compiler crash or guest trap fails the case.
 
 For each supported profile compare checked IR or emitted code and execute both spellings. Include zero and nonzero arities where available, wrong kind, unresolved owner, invalid arity, incomplete initialization and invalid argument types. Check fresh identity across repeated class construction, value independence across struct construction, and cleanup on failed initialization where the runtime supports those observations. Unsupported profiles must report coverage separately.
