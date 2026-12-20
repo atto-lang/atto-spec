@@ -10,7 +10,7 @@ Under [chapter 27](27-implicit-const-and-const-mut.md), `const mut` means an unr
 
 | Intent | Canonical spelling | Legacy compatibility spelling | Intended meaning |
 | --- | --- | --- | --- |
-| Transfer unique ownership | `take! value` / `move! value` | `rt take value` | Move exclusive ownership; subsequent use of the old place is invalid |
+| Transfer unique ownership | `take! value` / `move! value` | None | Move exclusive ownership; subsequent use of the old place is invalid |
 | Shallow/value copy | `copy! value` | `rt copy value` | Fresh root/value; aliasing children requires proved sharing or immutable storage |
 | Deep graph copy | `copy!! value` | none | Distinct maximal-munch operation; preserve internal alias/cycle topology and reject unproved ownership |
 | Shared read loan | `borrow! value` | `rt borrow value` | Acquire a bounded immutable loan |
@@ -27,7 +27,9 @@ val owned = take! packet
 // using packet here is a compile-time use-after-move error
 ```
 
-**Migration and conformance:** New code and formatter output use `take!`, `copy!`, `borrow!`, `borrow! mut` and `share!`. Existing `rt take/copy/borrow/share` source remains accepted only as a compatibility spelling while a versioned migration profile exists. A compiler may warn on legacy source, but MUST NOT silently reinterpret it or allow it to bypass ownership checks. Positive and negative fixtures must exercise both spellings and prove identical typed ownership events.
+**Transfer syntax:** Reject `rt take` in expressions and formal parameters, including migration profiles. Diagnose the obsolete prefix before lowering and suggest `take!` followed by a space. Use `fnc consume(take! T value)` at the declaration and `consume(take! value)` at the call. Keep the existing `move!` expression synonym. This spelling change preserves move, loan and use-after-move checks.
+
+**Migration and conformance:** New code and formatter output use `take!`, `copy!`, `borrow!`, `borrow! mut` and `share!`. Existing `rt copy/borrow/share` source remains accepted only as a compatibility spelling while a versioned migration profile exists. A compiler may warn on legacy source, but MUST NOT silently reinterpret it or allow it to bypass ownership checks. For operations with a legacy alias, positive and negative fixtures must exercise both spellings and prove identical typed ownership events.
 
 Borrow checking is not optional for a native backend. Aliased writes, use-after-take, escaping stack borrows, double-drops, stale actor references, and mutable aliases crossing isolation domains MUST be rejected or safely represented with explicit runtime guards, never silently trusted.
 
@@ -46,7 +48,7 @@ The [versioned borrow-default profile](../language/implicit-argument-borrow-v1.m
 
 These are **contextual prefix operations** (the word followed immediately by `!`), not
 permissions that bypass ordinary ownership. They require the same checked
-provenance as `borrow!`, `take!`, and `share!`. Existing `rt` forms remain
+provenance as `borrow!`, `take!`, and `share!`. The remaining listed `rt` forms remain
 historical compatibility spellings; this section does not silently ratify
 `rt freeze` / `rt weak` / `rt pin` as additional aliases.
 
@@ -200,7 +202,7 @@ The [lifetime design](27-inferred-lifetimes.md) describes named `lt! a` binders 
 
 A `Task<T>` result has an owner and exactly-once completion/drop semantics. Move-only arguments move into the Task at launch; merely capturing a pointer to a caller stack slot is forbidden.
 
-`await task` **consumes** the Task handle, as `rt take` does: a second `await`, or any later use of the same handle, is a compile-time use-after-move error. `Task<T>` is never Copy. A `Future<T>` whose `T` is not Copy also yields its value by move to exactly one awaiter. Observing a settled value from several places requires an explicit `rt share` to a shared/frozen `T` (or a Future type whose contract says it broadcasts), never an implicit duplicate of an owned value.
+`await task` **consumes** the Task handle, as `take!` does: a second `await`, or any later use of the same handle, is a compile-time use-after-move error. `Task<T>` is never Copy. A `Future<T>` whose `T` is not Copy also yields its value by move to exactly one awaiter. Observing a settled value from several places requires an explicit `rt share` to a shared/frozen `T` (or a Future type whose contract says it broadcasts), never an implicit duplicate of an owned value.
 
 ## Memory regions
 
