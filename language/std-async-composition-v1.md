@@ -2,7 +2,7 @@
 
 **Status: normative TARGET.** One backend executes it: Java reference,
 [atto-source.java#3912](https://github.com/atto-lang/atto-source.java/pull/3912),
-local guest evidence only. Every other backend is NOT_EXECUTED. A backend that
+local guest evidence only. The rs and llvm backends fail closed: every fixture is rejected with no artifact. Every other backend is NOT_EXECUTED. A backend that
 cannot lower an operation MUST reject it before emitting an artifact. It MUST
 NOT emulate the operation with blocking, unbounded buffering or host threads.
 
@@ -72,9 +72,19 @@ not a plan.
 ## map_limit and parallel_limit
 
 ```atto
-val pages = await Future.map_limit(urls, 4, fetch);
-val ready = await Future.parallel_limit([load_a, load_b], 2);
+susp fnc fetch(string url): int { ... }   // direct-style: a call yields int
+
+pub susp fnc main(): void {
+  let Future<int> a = task { return fetch("a"); };   // Futures come from task { }
+  let Future<int> b = task { return fetch("b"); };
+  val outcomes = await Future.all_settled([a, b]);
+  val pages = await Future.map_limit(urls, 4, fetch);
+  val ready = await Future.parallel_limit([load_a, load_b], 2);
+}
 ```
+
+A `susp fnc` call is direct-style: it evaluates to the declared result, not to
+a Future. Only `task { }` produces a Future to pass to an observing operation.
 
 `parallel_limit(steps, limit)` is `map_limit(steps, limit, step -> step())`.
 
@@ -119,12 +129,19 @@ retirement rule.
 operations. Until a backend proves that admission, it MUST reject them inside
 actor turns.
 
-**Known gap.** An `async fnc` worker's callee is an untracked task. Cancelling
-the child stops awaiting it, but does not stop it. The same is true of
-`await f()` in a cancelled task today; see
-[#935](https://github.com/atto-lang/atto-spec/issues/935). Bounds still hold,
-because nothing is admitted after a failure. Workers that must be cancellable
-SHOULD return `task { }` handles.
+**Owned callees.**
+
+- When a worker is invoked, any source callee task that the invocation starts
+  is owned by the child. Cancelling the child cancels that callee, and the
+  child finishes only after the callee has physically retired.
+- The same rule covers `await f(args)` in any task when the arguments are
+  ready. The callee that this call starts is owned by the awaiting task: it is
+  cancelled with that task and must retire before the `await` completes or the
+  task finishes unwinding ([#935](https://github.com/atto-lang/atto-spec/issues/935)).
+- A Future reached any other way is observed, never cancelled.
+- Open question: whether a Future that a task created and then stored before
+  awaiting is also owned. Futures are affine, so its holder is unique. Until
+  this is decided, such a Future is observed only.
 
 ## Effects
 
