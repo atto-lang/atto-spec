@@ -178,3 +178,83 @@ recorded for the exact compiler head:
 - Each negative fixture is rejected with the stated diagnostic.
 
 Zero-step or host-only runs are not evidence.
+
+## Same-task join and initialization amendment (normative target for review)
+
+This section defines obligations for an admitted implementation. It grants
+no compiler support. Names describe operations, without adding grammar.
+Preserve existing susp effects, checked ownership, and one-layer await.
+Fixed-arity join is separate from Future.all over already started inputs.
+
+### Join and try_join
+
+* Accept an ordered tuple of two or more distinct owned lazy branches.
+  Check every capture and transitive effect before admission. Reject reused
+  affine inputs, critical loans across a suspension, eager task handles
+  masquerading as branches, and suspending callables in synchronous positions.
+* Evaluate descriptors once in source order. Multiplex branch frames within
+  the caller TaskId. No child admission, independent dispatch, blocking,
+  native stack per branch, or mandatory per-await allocation. Inline storage
+  must be possible for fixed arities. Rotate the starting branch per round,
+  poll each runnable branch at most once per round, and preserve wakes racing
+  registration. No polling of retired branches. Pending branches release the
+  carrier. Apply the parent reduction budget even on the ready path.
+* join returns the ordered heterogeneous tuple once. Ordinary Result errors
+  are values. try_join accepts compatible Result errors and selects the first
+  observed Err in poll order. Stop starting work, request cancellation of
+  unfinished owned branches and dispose of unused captures and completed
+  payloads exactly once. External producers retain their authority. Parent
+  cancellation and escaping faults stop both forms. Never convert panic to
+  an ordinary error. Follow chapter 07 for cleanup and failure precedence.
+* Public completion requires retirement of every branch, including cleanup,
+  waiter revocation and callback fencing. Charge retained storage until
+  retirement. An unresponsive branch requires escalation with storage fenced.
+  A second result take is invalid. TaskScope children remain separate tasks.
+  Inline sync task executes one body sequentially.
+
+### OnceCell, OnceLock and AsyncOnceCell
+
+A lifetime is bound to an owning domain and generation. No public reset.
+A read returns empty or a checked immutable loan of the complete published
+value. Reads never transfer unrestricted actor-heap aliases. OnceCell requires
+exclusive local access, including in ordinary concurrent actors. OnceLock
+requires share-safe T and a synchronous initializer. A concurrent try_init
+reports busy without parking or spinning. Neither synchronous form accepts
+a suspending initializer. AsyncOnceCell allows a suspending initializer and
+independent cancellable wait receipts. These operations require no user executor.
+
+| Transition | Required behavior |
+| --- | --- |
+| Empty to Initializing | Atomically acquire unique attempt identity and logical owner. Reject detectable recursion. |
+| Initializing to Initializing | Register only after reserving waiter capacity. Linearize with publication. On quota failure leave no registration. Withdrawal affects only that waiter. |
+| Initializing to Ready | After successful initializer retirement publish T with release ordering, detach registrations and resume each live waiter once on its authorized lane. Readers use acquire ordering. |
+| Initializing to Empty | On failure or cancellation revoke commit authority, finish cleanup, then allow a fresh attempt. Report the original failure or authenticated cancellation to outstanding waiters. Retry is explicit. |
+| Any to Closed | Invalidate on stop or restart. Revoke waiters and reject stale attempts. Retain physical resources until callbacks and loans retire. |
+
+Attempt identities cannot wrap into reuse. Publication and cancellation
+compete at one linearization point. A losing withdrawal cannot undo committed
+publication. Cancellation before retirement cannot let a stale success win.
+No initialization under a live synchronous guard across await. Cross-task
+dependency cycles need detection or a bounded deadline with cancellation.
+External side effects of retried initializers require separate idempotency.
+
+### Dynamic work, memory and execution gates
+
+TaskGroup.start reserves capacity before dispatch and rolls back failed
+admission. Seal forbids new work. Close requests cancellation. A retirement
+receipt waits for all admitted descendants and reports unsafe cleanup.
+OneShot has one affine sender and receiver. Send or close wins once, the
+receiver consumes one outcome, and losing sends retain or dispose of their
+payload under checked ownership. No implicit clones.
+
+Bound waiter count, retained bytes, frames and in-flight cleanup separately
+per actor and TenantVM. Enforce across await, with, actor and task adapters,
+and stream or Rx subscriptions. Preserve credits, deadline and cancellation
+authority without creating unbounded queues. No dedicated collector thread
+is required. Test single and multiple workers, no-collection execution,
+allocation counters, stale generation, overload, and cleanup races before
+promotion. Host evidence alone cannot establish backend support.
+
+Run the bounded state exploration with the existing reference tests.
+The companion formal/async-retirement-v1.smt2 checks single-step invariants
+and deliberately broken controls. Expected answers alternate unsat and sat.

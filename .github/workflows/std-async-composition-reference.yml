@@ -4,12 +4,16 @@ on:
     paths:
       - 'language/std-async-composition-v1.md'
       - 'formal/check-std-async-composition-v1.mjs'
+      - 'formal/check-async-retirement-v1.mjs'
+      - 'formal/async-retirement-v1.smt2'
       - 'tests/std-async-composition-reference.test.mjs'
       - '.github/workflows/std-async-composition-reference.yml'
   push:
     paths:
       - 'language/std-async-composition-v1.md'
       - 'formal/check-std-async-composition-v1.mjs'
+      - 'formal/check-async-retirement-v1.mjs'
+      - 'formal/async-retirement-v1.smt2'
       - 'tests/std-async-composition-reference.test.mjs'
       - '.github/workflows/std-async-composition-reference.yml'
 permissions:
