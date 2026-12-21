@@ -16,4 +16,4 @@ In the Node oracle, use `checkpoint(scenario,k,{seed,maxSteps,predicate})`, `ima
 
 ## Evidence boundaries
 
-Run `node --test tests/deterministic-actor-model.test.mjs tests/deterministic-checkpoint.test.mjs`. This verifies the bounded model. Runtime qualification must separately identify the compiler revision, workload, restoration mechanism and any host-controlled state. Comparing guest output cannot independently demonstrate that no input was redelivered. Require a delivery counter or equivalent negative control. Report unexecuted and unsupported capabilities explicitly.
+Run `node --test tests/deterministic-actor-model.test.mjs`. This verifies the bounded model. Runtime qualification must separately identify the compiler revision, workload, restoration mechanism and any host-controlled state. Comparing guest output cannot independently demonstrate that no input was redelivered. Require a delivery counter or equivalent negative control. Report unexecuted and unsupported capabilities explicitly.

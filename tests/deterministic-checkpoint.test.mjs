@@ -46,3 +46,25 @@ test('a checkpoint cannot replenish step budget or accept missing work',()=>{
   assert.throws(()=>checkpoint(scenario,n-2,{maxSteps:n-1}).resume(),/budget/);
   assert.throws(()=>checkpoint(scenario,n).resume(['step:left']),/unused/);
 });
+
+test('restart fences timers and releases ownership across restored cuts',()=>{
+  const input = {
+    actors:[{id:'a',handlers:{inc:[{op:'sleep',after:2},{op:'add',key:'count'}]}}],
+    tasks:[
+      {id:'work',steps:[{op:'timer_send',after:2,to:'a',tag:'inc'},{op:'send',to:'a',tag:'inc'}]},
+      {id:'recovery',steps:[{op:'sleep',after:1},{op:'restart',target:'a'}]}
+    ],
+    shared:{count:0},owners:{resource:'a'}
+  };
+  for(let seed=0;seed<128;seed++){
+    const direct=schedule(input,{seed});
+    assert.equal(direct.status,'completed');
+    assert.equal(direct.final_state.actors.a.generation,2);
+    assert.equal(direct.final_state.owners.resource,undefined);
+    assert.equal(direct.final_state.shared.count,0);
+    assert.ok(direct.final_state.fenced>0);
+    for(let k=0;k<=direct.events.length;k++){
+      assert.deepEqual(checkpoint(input,k,{seed}).resume(),direct);
+    }
+  }
+});
