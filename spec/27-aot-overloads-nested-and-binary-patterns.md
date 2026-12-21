@@ -53,6 +53,70 @@ let p = new Point(2, 3);
 
 Actors are special classes **without constructors**. Both constructor declarations in an actor body and ordinary expressions such as new Worker(...) MUST fail static admission. spawn Worker(...) is an actor-creation operation, not an invocation of a class constructor; spawn arguments, initialization and supervision have their own distinct lifecycle contract. Method overload resolution for actors does not bypass mailbox admission, sealed state, critical-read/critical-write, serial actor scheduling or concurrency safety.
 
+## 1.1 Static selection and runtime implementation
+
+Follow [lexical receiver lookup](../language/implicit-receiver-qualified-calls-v1.md)
+and [receiver conformance](../language/implements-receiver-conformance-v1.md).
+After lexical shadows and reserved forms, the lexical instance family owns
+an unqualified call. A family mismatch must fail even when a free function
+or a subclass-only overload would fit. With no family, continue ordinary
+outer lookup. An explicit receiver never falls back to a free function.
+
+Select the overload once under §1. Preserve its declaring slot identity
+through HIR, MIR, linking and execution. For a virtual call the runtime
+receiver may select only a checked override of that slot. Otherwise use
+the inherited implementation if concrete. Never repeat overload resolution
+on runtime arguments. A static homonym cannot implement an instance slot.
+Reject final overrides, missing abstract implementations and incompatible
+visibility, ownership, lifetime, effect or signature contracts before codegen.
+This rule does not introduce a virtual-by-default rule or new syntax.
+
+Use the existing four conformance categories. DIRECT covers a proven target,
+STATIC_WITNESS a compile-time witness with finite specialization closure,
+CLOSED_INDIRECT an admitted finite set of precompiled implementations,
+and ACTOR_MESSAGE a generation-checked mailbox boundary. Preserve the
+semantic slot even when lowered to a direct call. Devirtualize only if
+every reachable receiver selects the same implementation and all checks,
+evaluation order, failure behavior, interception and code lifetime remain
+equivalent. Invalidate or guard generation-dependent assumptions across
+hot replacement. Never turn a message send into direct actor state access.
+
+### Dispatch agreement v1
+
+The first two fields below pin the shared source corpus categories and
+expectations. Positive guests must return 42 at O0 and O2 with the indicated
+direct targets. Rejections require the specified diagnostic and no executable
+IR or artifact. Use ValueCell to avoid the reserved ownership type Box.
+
+The last field is a bounded reference for unqualified calls with receiver
+authority, a concrete base, one name and one arity. Each row gives the
+lexical family, requested key, derived declarations, mode and expected
+selection. A and B denote distinct nominal enum identities. In direct
+mode the target is fixed independently of derived declarations. In
+static-only mode derived declarations are static homonyms. These rows
+test resolution, not the legality of declaring an override of a final method.
+Reference checks never certify a backend.
+
+<!-- dispatch-agreement-v1 -->
+```json
+{"kinds":["DIRECT","STATIC_WITNESS","CLOSED_INDIRECT","ACTOR_MESSAGE"],
+"cases":[{"id":"direct-counter","file":"fixtures/static-dispatch-aot-v1/direct-counter.atto","expect":"exit42","targets":["Counter.add","Counter.read"]},
+{"id":"direct-overload","file":"fixtures/static-dispatch-aot-v1/direct-overload.atto","expect":"exit42","targets":["ValueCell.read$arity0","ValueCell.read$arity1"]},
+{"id":"reject-wrong-arity","file":"fixtures/static-dispatch-aot-v1/reject-wrong-arity.atto","expect":"reject","diagnostic":"wrong-arity"},
+{"id":"reject-missing-method","file":"fixtures/static-dispatch-aot-v1/reject-missing-method.atto","expect":"reject","diagnostic":"unknown-method"},
+{"id":"reject-duplicate-slot","file":"fixtures/static-dispatch-aot-v1/reject-duplicate-slot.atto","expect":"reject","diagnostic":"duplicate-slot"},
+{"id":"reject-private-access","file":"fixtures/static-dispatch-aot-v1/reject-private-access.atto","expect":"reject","diagnostic":"private-access"}],
+"slots":[["A","A","A","virtual","override"],
+["A","A","B","virtual","base"],
+["AB","B","A","virtual","base"],
+["AB","B","AB","virtual","override"],
+["A","B","B","virtual","reject"],
+["","A","A","virtual","outer"],
+["A","A","A","direct","base"],
+["AB","A","","virtual","base"],
+["B","B","B","static-only","base"]]}
+```
+
 ## 2. Nested patterns and head/tail
 
 Nested destructuring works in let/val bindings, match arms, fnc/mtd parameters where admitted, and receiving/message patterns. Patterns may nest tuple, array/list, enum, record, nominal and explicit structural (~) patterns. An as binding names the value matched by a structural/typed subpattern; repeated variable bindings in one pattern are rejected rather than treated as implicit equality.
