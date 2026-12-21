@@ -258,3 +258,13 @@ promotion. Host evidence alone cannot establish backend support.
 Run the bounded state exploration with the existing reference tests.
 The companion formal/async-retirement-v1.smt2 checks single-step invariants
 and deliberately broken controls. Expected answers alternate unsat and sat.
+
+The reference tests also explore retirement for two through four branches
+and reject early publication, missing disposal and double disposal. Each
+disposition represents a transfer or release of the branch's owned slot.
+The model abstracts scheduling and payloads. It does not establish fairness,
+result ordering or compiler correctness. From formal/, run
+`java -cp "$TLA2TOOLS" tlc2.TLC -config JoinRetirement.cfg JoinRetirement`
+to check the coarser partition and publication invariants for four branches.
+The SMT file includes a serialized OneShot receive check and a mutant
+that leaves a consumed receipt available.

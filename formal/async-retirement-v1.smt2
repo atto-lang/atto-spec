@@ -39,3 +39,18 @@
 (assert (and (= active 0) (> retiring ack)))
 (check-sat)
 (pop)
+; OneShot: two serialized receive attempts against a single terminal outcome.
+(declare-const terminal Bool)
+(declare-const take1 Bool)
+(declare-const take2 Bool)
+(define-fun delivered1 () Bool (and terminal take1))
+(define-fun delivered2 () Bool (and terminal take2 (not delivered1)))
+(push)
+(assert (and delivered1 delivered2))
+(check-sat)
+(pop)
+; Mutant omits consumption of the first receipt.
+(push)
+(assert (and delivered1 terminal take2))
+(check-sat)
+(pop)

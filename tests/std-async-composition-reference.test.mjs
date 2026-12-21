@@ -5,3 +5,6 @@ test("std.async composition bounded reference (source-free)", async () => {
 test("once retirement, withdrawal and attempt fencing", async () => {
   await import("../formal/check-async-retirement-v1.mjs");
 });
+test("join retirement and three negative controls", async () => {
+  await import("../formal/check-join-retirement-v1.mjs");
+});
