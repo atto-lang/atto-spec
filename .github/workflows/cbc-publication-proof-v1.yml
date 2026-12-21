@@ -1,0 +1,35 @@
+name: Progressive correctness proofs
+on:
+  pull_request:
+    paths:
+      - 'tests/cbc-ownership-cfg-v1*.mjs'
+      - 'tests/cbc-progressive-*.test.mjs'
+      - 'tests/cbc-publication-*.smt2'
+      - '.github/workflows/cbc-publication-proof-v1.yml'
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          ref: ${{ github.event.pull_request.head.sha }}
+      - name: Verify ownership, construction and authority models
+        run: node --test tests/cbc-ownership-cfg-v1.test.mjs tests/cbc-progressive-*.test.mjs
+      - name: Check induction and finite counter obligations
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y z3
+          z3 -version
+          check_proof() {
+            local name="$1"
+            shift
+            timeout 45s z3 "tests/cbc-publication-$name-v1.smt2" > "$RUNNER_TEMP/$name.out"
+            printf '%s\n' "$@" | diff -u - "$RUNNER_TEMP/$name.out"
+          }
+          check_proof induction unsat unsat sat sat sat sat sat
+          check_proof width unsat unsat unsat unsat sat sat sat sat
