@@ -81,7 +81,7 @@ Ranges are efficient first-class values with fixed-size bounds and an inclusive 
 2. Parser: add `RangeExpr` and `BlockExpr` without rewriting braces in statement, record, struct, match-arm or function-declaration contexts. An expression position after `?` or `:` admits a block. Maintain a nesting-aware parser rather than splitting on the first `:` (which may occur in a nested call/record expression).
 3. Typed AST/MIR: a block has a lexical scope and a final-value result slot; each ternary arm lowers to its own basic block with a phi/join or equivalent result temporary. Blocks are not closures, do not escape and do not require heap allocation. `RangeExpr` lowers to a typed iterator with checked finite exhaustion.
 4. Typechecker: check bool, both arm result types, contextual empty-collection inference, ownership joins, effects, and definite assignment. Enforce semicolon-vs-tail distinction.
-5. Backend: Java interpreter + guest/AOT, LLVM, .NET, WASM, Forge must produce identical observable results. Rejected unsupported syntax is not a pass.
+5. Backend: Java compiled guest AOT, LLVM, .NET, WASM, Forge must produce identical observable results. Rejected unsupported syntax is not a pass.
 
 ## Acceptance and conformance
 

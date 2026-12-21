@@ -11,7 +11,7 @@ The historical five-family lane and additive six-target semantic-floor lane belo
 | `atto-source.java` | JVM/GraalVM compiler/runtime | JVM execution is not Native Image or full guest AOT evidence |
 | `atto-source.llvm` | Native LLVM compiler/runtime | Native code is not hard-real-time certification |
 | `atto-source.net` | CIL/Native AOT compiler | CIL execution is not native AOT; distinguish OS and ABI |
-| `atto-source.forge` | Independent engine | JIT, interpreter and AOT receipts are distinct |
+| `atto-source.forge` | Independent engine | Require a JIT-off AOT baseline. Optional tiers need paired evidence |
 | `atto-source.cranelift` | Native code-generation compiler | Cranelift execution is not LLVM evidence |
 | `atto-source.rs` | Rust-authored compiler | Identify emitted artifact and execution host |
 | `atto-source.wasm` | Wasm runtime/integration | When consuming Rust/LLVM output, do not count as another independent compiler |
@@ -71,7 +71,7 @@ Every normative feature should have:
 4. **Concurrency**: mailbox admission/closure linearizability, actor isolation, cancellation races, control-notice delivery, channel ordering and fairness.
 5. **Memory/resource safety**: move/drop/lifetime tests, sanitizer runs on native paths, bounded arena and native I/O retirement.
 6. **Security**: permissions, symlink/DNS attacks, isolate capability forgery, untrusted transfer and hot-generation fencing.
-7. **AOT and platform**: no interpreter fallback when full AOT is claimed; checked static metadata, precise target capability matrix, embedded restrictions.
+7. **AOT and platform**: full guest AOT in every profile, no interpreter or compulsory JIT; checked static metadata, precise target capability matrix, embedded restrictions.
 8. **Performance/profile**: measurement where latency, GC-free or real-time is specifically advertised, not as a surrogate for correctness.
 
 ## Evidence manifest
