@@ -77,11 +77,13 @@ A **GraalVM Native Image of a guest-language interpreter is not itself full gues
 
 Tree shaking preserves reachable code, types, effect metadata, static reflection registries, actor messages and dynamic dispatch edges. An AOT build must not discard functionality merely because it is reached via a compiler-known registration rather than a literal call.
 
+**Dependency linkage and call dispatch are independent.** Static linkage includes a dependency in the image. Dynamic linkage binds an authenticated, ABI-compatible precompiled module before its initializers run. Either can use a fixed call target or select among admitted compiled targets at runtime. For example, a shared library can export one fixed function, and a static executable can use a vtable. Mixed linkage chooses per dependency. Sealed builds require static guest linkage but still permit closed dynamic dispatch. Neither choice authorizes runtime compilation or live rebinding. Only actors may upgrade under the separate generation protocol. See [package linkage](../language/package-linkage-profiles-v1.md).
+
 ## Introspection and hot loading
 
 Runtime reflection is not a mandatory prerequisite for language features. Reflection/introspection APIs must remain full-AOT-compatible through compiler-generated static metadata and explicit capability-gated registries. Closed-world full-AOT artifacts must not silently use runtime host reflection or emit arbitrary executable code.
 
-Compile replacements outside the running guest. Authenticate the precompiled image, verify its ABI, capabilities and generation, quiesce affected entries and fence stale handles. Keep the old compiled generation available for rollback. Sealed deployments may select only prelinked versions.
+Only actor implementations qualify for live replacement. Compile replacements outside the running guest. Authenticate the precompiled image, verify its ABI, capabilities and generation, quiesce affected entries and fence stale handles. Keep the old compiled generation available for rollback. Sealed deployments may select only prelinked versions.
 
 ## Version stability
 
@@ -111,10 +113,9 @@ required.
   transfers to Forge, LLVM, Wasm or Native AOT.
 - **Sealed guest full AOT:** no JIT or runtime generation of new
   guest code. Only previously compiled probes can be activated in place.
-  A separately authorized **precompiled and validated** module generation
-  might be hot-loaded where the program's explicit deployment profile
-  permits it; this is a new artifact, not magic reinstrumentation of an
-  opaque existing native binary. Old call frames remain generation-fenced.
+  Sealed builds may switch only among prelinked versions. Separately
+  governed non-sealed profiles may stage a validated AOT actor image.
+  Old call frames remain generation-fenced.
 - **Wasm and .NET Native AOT:** statically admitted probes and, where
   explicitly supported, separately validated new module instances; no
   browser JS monkey patching, unrestricted managed JIT or imported
