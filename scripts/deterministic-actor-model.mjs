@@ -178,19 +178,48 @@ function enqueue(s,to,tag) {
   demand(s.mailbox.length < MAX_MESSAGES, 'mailbox budget exceeded');
   s.mailbox.push({id:'m'+s.nextId++,to,tag,generation:s.actors[to].generation});
 }
-function rng(seed) {let x=(seed>>>0)||0x9e3779b9;return ()=>{x^=x<<13;x^=x>>>17;x^=x<<5;return x>>>0;};}
+function rng(seed) {let x=(seed>>>0)||0x9e3779b9;return {next(){x^=x<<13;x^=x>>>17;x^=x<<5;return x>>>0;}, cursor(){return x>>>0;}};}
 /** Returns a source-free oracle trace. Replays are exact and fail closed on divergence. */
-export function schedule(scenarioInput,{seed=1,replay=null,prefix=[],maxSteps=MAX_STEPS}={}) {
+export function schedule(scenarioInput,options={}) {
+  return run(scenarioInput,options,null,null);
+}
+
+// Keep images private and preserve dictionary semantics after structuredClone.
+function copyState(state) {
+  const copy=structuredClone(state);
+  Object.setPrototypeOf(copy.actors,null);
+  Object.setPrototypeOf(copy.tasks,null);
+  for (const t of Object.values(copy.tasks)) Object.setPrototypeOf(t.locals,null);
+  return copy;
+}
+
+/** Capture after exactly k successful decisions, before the next clock advance. */
+export function checkpoint(scenario,k,{seed=1,maxSteps=MAX_STEPS,predicate=()=>true}={}) {
+  demand(safeInteger(k) && k<=maxSteps && typeof predicate==='function','invalid checkpoint');
+  const image=run(scenario,{seed,maxSteps},k,null);
+  demand(image.count===k && predicate(copyState(image.state))===true,'unreached checkpoint');
+  return Object.freeze({
+    inspect:()=>copyState(image.state),
+    resume:(suffix=[])=>run(null,{seed,maxSteps,prefix:suffix},null,image),
+  });
+}
+
+function run(scenarioInput,{seed=1,replay=null,prefix=[],maxSteps=MAX_STEPS},stop,image) {
   demand(safeInteger(seed) && seed<=0xffffffff, 'invalid seed');
   demand(Array.isArray(prefix) && prefix.length <= MAX_STEPS && prefix.every(x=>typeof x==='string'), 'invalid forced choices');
   demand(!(replay && prefix.length), 'replay and forced choices cannot be combined');
   demand(safeInteger(maxSteps,1)&&maxSteps<=MAX_STEPS,'invalid step budget');
-  const scenario = jsonCopy(scenarioInput), scenarioHash=hash(scenario);
-  const state = build(scenario), choices = [], random = rng(seed);
+  const scenario = image ? null : jsonCopy(scenarioInput);
+  const scenarioHash=image ? image.scenarioHash : hash(scenario);
+  const state=image ? copyState(image.state) : build(scenario);
+  const choices=image ? structuredClone(image.choices) : [];
+  const start=choices.length;
+  const random=rng(image ? image.cursor : seed);
   let failure = null;
   if (replay) demand(replay.schema === SCHEMA && replay.evidence === 'REFERENCE_MODEL_ONLY_NOT_GUEST_EXECUTION' && replay.seed === seed &&
     replay.scenario_hash === scenarioHash && Array.isArray(replay.events), 'replay header mismatch');
-  for(let count=0; ; count++) {
+  for(let count=start; ; count++) {
+    if (count===stop) return {count,state,scenarioHash,choices,cursor:random.cursor()};
     demand(count <= maxSteps,'schedule step budget exhausted');
     let enabled=ready(state);
     if (!enabled.length && advance(state)) enabled=ready(state);
@@ -198,7 +227,7 @@ export function schedule(scenarioInput,{seed=1,replay=null,prefix=[],maxSteps=MA
     demand(count < maxSteps,'schedule step budget exhausted');
     const before=hash(state);
     const expected = replay?.events[count];
-    const selected = replay ? expected?.choice : count < prefix.length ? prefix[count] : enabled[random()%enabled.length];
+    const selected = replay ? expected?.choice : count-start < prefix.length ? prefix[count-start] : enabled[random.next()%enabled.length];
     demand(enabled.includes(selected), 'replay choice not enabled');
     const event={seq:count,time:state.clock,enabled,choice:selected,before};
     if (replay) demand(expected?.seq===event.seq && expected.time===event.time &&
@@ -212,7 +241,7 @@ export function schedule(scenarioInput,{seed=1,replay=null,prefix=[],maxSteps=MA
     choices.push(event);
     if (failure) break;
   }
-  demand(prefix.length <= choices.length, 'unused forced choices');
+  demand(prefix.length <= choices.length-start, 'unused forced choices');
   const result={schema:SCHEMA,evidence:'REFERENCE_MODEL_ONLY_NOT_GUEST_EXECUTION',seed,scenario_hash:scenarioHash,status:failure?'failed':'completed',failure,events:choices,final_hash:hash(state),final_state:state};
   if (replay) demand(replay.events.length===choices.length && replay.final_hash===result.final_hash &&
     JSON.stringify(replay.final_state)===JSON.stringify(result.final_state) &&
