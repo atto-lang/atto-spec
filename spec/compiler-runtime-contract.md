@@ -14,11 +14,11 @@ Target implementers:
 
 | Backend | Lowering model | Intended execution |
 | --- | --- | --- |
-| Java/GraalVM | Language nodes or Truffle bytecode, specialized through Graal | JVM JIT and GraalVM Native Image |
+| Java/GraalVM | Closed guest graph lowered before launch | Precompiled guest methods, independently verified inside the host |
 | LLVM | Verified MIR to LLVM IR, linking against native runtime | Native AOT and optional LLVM JIT |
-| Wasm | Verified MIR to Wasm and host runtime imports | Browser/Node workers and appropriate Wasm hosts |
-| Forge | Independent Forge compiler/runtime and its reviewed native lowering | Native interpreter/JIT/AOT profiles only when evidenced |
-| Cranelift | Independent Cranelift compiler and runtime, with its own verifiable lowering | Native JIT and/or AOT profiles only when evidenced |
+| Wasm | Verified MIR to Wasm and host runtime imports | Offline-precompiled host execution. Browser or Node emission alone cannot qualify |
+| Forge | Independent Forge compiler/runtime and its reviewed native lowering | Linked native AOT with optional optimization or effect probes |
+| Cranelift | Independent Cranelift compiler and runtime, with its own verifiable lowering | Linked native AOT. Scalar JIT experiments remain outside qualification |
 | .NET | Verified MIR to CIL and portable runtime | Native AOT on supported targets |
 
 These describe **six separate required backend identities**, not verification results. Forge and Cranelift MUST NOT borrow one another's compile, runtime, or source-coverage evidence. JavaScript transpilation is optional and cannot substitute for a required backend. See [spec-to-corpus traceability](parity-traceability.md).
@@ -123,7 +123,7 @@ Truffle is a guest-language execution and specialization framework. Graal partia
 - Preserve exact exceptions/errors when crossing @TruffleBoundary and other runtime boundaries.
 - Do not hide effectful operations in ostensibly pure cached nodes.
 - Audit node sharing, source sections, materialized frames, escape and ownership metadata.
-- Test interpreted execution, warmed JIT execution and Native Image independently.
+- Require cold JIT-disabled compiled execution. Compare any optimized or instrumented run with that baseline. Deoptimization must resume compiled code.
 - Avoid using JVM GC reachability as proof that exclusive mutable borrows or actor handoff are safe.
 
 A warmup/deoptimization event is not an Oreslang-visible state transition except to the extent the language explicitly exposes profiling APIs. Backend-internal bailout must not change user-visible errors or actor message admission.

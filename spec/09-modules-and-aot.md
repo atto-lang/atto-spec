@@ -109,7 +109,7 @@ required.
   retained IR/tags, safe deoptimization, backend-verified lifecycle and
   authorized instrumentation control. Do not assume Java's implementation
   transfers to Forge, LLVM, Wasm or Native AOT.
-- **Sealed guest full AOT:** no arbitrary JIT or runtime generation of new
+- **Sealed guest full AOT:** no JIT or runtime generation of new
   guest code. Only previously compiled probes can be activated in place.
   A separately authorized **precompiled and validated** module generation
   might be hot-loaded where the program's explicit deployment profile
