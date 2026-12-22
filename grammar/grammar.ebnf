@@ -1,0 +1,221 @@
+(* =====================================================================
+   AttoLang — canonical grammar (EBNF)
+   =====================================================================
+   Status: CANONICAL from 2026-12-22. This is the single grammar for
+   AttoLang. Backends must generate or conform to this file; no backend
+   defines its own syntax. Where a production is marked TARGET, the
+   spelling is the ratified target and backends that accept a different
+   spelling must reject the target form with a diagnostic until they
+   conform — never silently accept both. Where marked OBSERVED, the
+   form is what current backends accept (see spec/19-observed-status).
+
+   Sources: spec/01-source-and-syntax.md, spec/16-lexical-and-grammar-
+   reference.md, spec/17-primitives-and-core-types.md, spec/29-guard.md,
+   decisions/ (2026-12-22). Lexical rules: UTF-8 source, .atto files
+   (legacy .ores accepted only under an explicit migration profile),
+   case-sensitive identifiers, // line comments, nested /* */ block
+   comments (max depth 128, decided 2026-11-14).
+
+   This file is a grammar, not a conformance claim. Guest execution
+   evidence is tracked in conformance/ and atto-platform-conformance.
+   ===================================================================== *)
+
+(* ------------------------------------------------------------------ *)
+(* Lexical                                                             *)
+(* ------------------------------------------------------------------ *)
+
+source_file      = { top_level } ;
+top_level        = import_decl | declaration | statement ;
+
+identifier       = letter { letter | digit | "_" } ;
+letter           = "A".."Z" | "a".."z" | "_" | greek_letter | han_letter ;
+digit            = "0".."9" ;
+(* TARGET (2026-11-26): basic Greek and Han-script letters are ordinary
+   identifier characters. See spec/16. *)
+
+integer_literal  = digit { digit } ;
+float_literal    = digit { digit } "." digit { digit } [ exponent ] ;
+exponent         = ("e" | "E") [ "+" | "-" ] digit { digit } ;
+string_literal   = '"' { string_char } '"' ;
+symbol_literal   = "#" identifier | "#\"" { string_char } "\"" ;
+bool_literal     = "true" | "false" ;
+
+keyword          = "define" | "fnc" | "routine" | "pub" | "let" | "val"
+                 | "const" | "mut" | "return" | "if" | "then" | "else" | "fi"
+                 | "match" | "guard" | "await" | "do" | "nb" | "spawn"
+                 | "send" | "receive" | "actor" | "serial" | "persistent"
+                 | "state" | "class" | "record" | "enum" | "trait"
+                 | "import" | "as" | "end" | "defer" | "drop!" | "try"
+                 | "catch" | "trap!" | "throw" | "raise" | "recover"
+                 | "while" | "for" | "in" | "break" | "continue"
+                 | "true" | "false" | "null" | "and" | "or" | "not"
+                 | "is" | "Some" | "None" | "handle_state" | "critical-read"
+                 | "critical-write" | "using" | "pipe" | "connect"
+                 | "start" | "self" | "this" | "super" | "new" | "fn"
+                 | "type" | "alias" | "module" | "package" | "impl"
+                 | "where" | "extends" | "implements" | "override"
+                 | "abstract" | "final" | "static" | "async" | "sync"
+                 | "unsafe" | "extern" | "macro" | "eval" ;
+
+(* ------------------------------------------------------------------ *)
+(* Types                                                              *)
+(* ------------------------------------------------------------------ *)
+
+type             = primitive_type | named_type | generic_type
+                 | array_type | option_type | result_type | function_type
+                 | tuple_type | union_type | ref_type ;
+
+primitive_type   = "int" | "i8" | "i16" | "i32" | "i64"
+                 | "u8" | "u16" | "u32" | "u64"
+                 | "float" | "double" | "decimal" | "bool"
+                 | "String" | "char" | "byte" | "void" | "unit" ;
+
+named_type       = identifier { "." identifier } ;
+generic_type     = named_type "<" type_list ">" ;
+array_type       = type "[" "]" | type "[" integer_literal "]" ;
+option_type      = "Option" "<" type ">" | type "?" ;
+result_type      = "Result" "<" type "," type ">" ;
+function_type    = "(" [ type_list ] ")" "->" type ;
+tuple_type       = "(" type_list ")" ;
+union_type       = type "|" type { "|" type } ;
+ref_type         = "borrow!" type | "take!" type | "share!" type
+                 | "copy!" type | "copy!!" type | "mut" type ;
+
+type_list        = type { "," type } ;
+generic_params   = "<" identifier { "," identifier } ">" ;
+
+(* ------------------------------------------------------------------ *)
+(* Declarations                                                       *)
+(* ------------------------------------------------------------------ *)
+
+declaration      = function_decl | actor_decl | class_decl | record_decl
+                 | enum_decl | trait_decl | type_alias | const_decl
+                 | state_container_decl | virtual_actor_decl ;
+
+function_decl    = [ "pub" ] ( "fnc" | "routine" ) identifier
+                   [ generic_params ] "(" [ param_list ] ")"
+                   ( ":" type | "->" type ) body ;
+(* OBSERVED: both ": T" and "-> T" are valid; "::" is optional. *)
+
+param_list       = param { "," param } ;
+param            = [ "mut" ] type identifier
+                 | identifier ":" type
+                 | [ "mut" ] ref_type identifier ;
+
+body             = "{" { statement } "}" | statement_list "end" ;
+
+actor_decl       = "define" [ "pub" ] [ "serial" | "persistent" ]
+                   "actor" identifier [ generic_params ]
+                   [ "implements" type_list ] "as" actor_members "end" ;
+
+actor_members    = { state_decl | actor_method | actor_handler } ;
+state_decl       = "state" "{" { field_decl } "}" ;
+field_decl       = [ "mut" ] type identifier [ "=" expression ] ;
+actor_method     = [ "pub" ] ( "fnc" | "routine" ) identifier
+                   "(" [ param_list ] ")" ( ":" type | "->" type ) body ;
+actor_handler    = "receive" "(" [ param_list ] ")" body
+                 | "on_start" body | "on_stop" body ;
+
+class_decl       = "define" [ "pub" ] "class" identifier
+                   [ generic_params ] [ "extends" named_type ]
+                   [ "implements" type_list ] "as" { member } "end" ;
+record_decl      = "define" [ "pub" ] "record" identifier
+                   [ generic_params ] "as" "{" { field_decl } "}" ;
+enum_decl        = "define" [ "pub" ] "enum" identifier
+                   [ generic_params ] "as" "{" { enum_variant } "}" ;
+enum_variant     = identifier [ "(" type_list ")" ] ;
+trait_decl       = "define" [ "pub" ] "trait" identifier
+                   [ generic_params ] "as" { member } "end" ;
+member           = field_decl | actor_method ;
+type_alias       = "define" [ "pub" ] "type" identifier [ generic_params ]
+                   "=" type ;
+const_decl       = "define" [ "pub" ] "const" identifier [ ":" type ]
+                   "=" expression ;
+state_container_decl = "define" [ "pub" ] "state" "container" identifier
+                   [ generic_params ] [ "implements" type_list ]
+                   "as" { member } "end" ;
+virtual_actor_decl   = "define" [ "pub" ] "virtual" "actor" identifier
+                   [ generic_params ] [ "implements" type_list ]
+                   "as" { member } "end" ;
+
+import_decl      = "import" string_literal [ "as" identifier ] ;
+
+(* ------------------------------------------------------------------ *)
+(* Statements                                                         *)
+(* ------------------------------------------------------------------ *)
+
+statement        = let_decl | val_decl | const_local | return_stmt
+                 | expression_stmt | if_stmt | match_stmt | guard_stmt
+                 | while_stmt | for_stmt | defer_stmt | drop_stmt
+                 | try_stmt | await_stmt | spawn_stmt | send_stmt
+                 | receive_stmt | block_stmt ;
+
+let_decl         = "let" [ "mut" ] type identifier [ "=" expression ] ;
+val_decl         = "val" type identifier "=" expression ;
+const_local      = "const" [ "mut" ] type identifier "=" expression ;
+return_stmt      = "return" [ expression ] ;
+expression_stmt  = expression ;
+if_stmt          = "if" expression "then" statement_list
+                   [ "else" statement_list ] "fi" ;
+match_stmt       = "match" expression "{" { match_arm } "}" ;
+match_arm        = pattern "->" statement_list ;
+guard_stmt       = "guard" guard_test { "," guard_test } "{" { statement } "}" ;
+(* spec/29: dual-form guard; the brace form above is canonical. *)
+guard_test       = boolean_expression | identifier "is" "Some" ;
+while_stmt       = "while" expression "{" { statement } "}" ;
+for_stmt         = "for" identifier "in" expression "{" { statement } "}" ;
+defer_stmt       = "defer" "{" { statement } "}" ;
+drop_stmt        = "drop!" identifier ;
+try_stmt         = "try" "{" { statement } "}" "catch" identifier "{" { statement } "}" ;
+await_stmt       = "await" expression ;
+spawn_stmt       = "spawn" expression ;
+send_stmt        = "send" expression "to" expression ;
+receive_stmt     = "receive" "(" [ param_list ] ")" body ;
+block_stmt       = "{" { statement } "}" ;
+
+(* ------------------------------------------------------------------ *)
+(* Expressions                                                        *)
+(* ------------------------------------------------------------------ *)
+
+expression       = assignment ;
+assignment       = logical_or [ "=" assignment ] ;
+logical_or       = logical_and { "or" logical_and } ;
+logical_and      = equality { "and" equality } ;
+equality         = comparison { ( "==" | "!=" | "eq" | "ne" ) comparison } ;
+comparison       = additive { ( "<" | ">" | "<=" | ">=" ) additive } ;
+additive         = multiplicative { ( "+" | "-" ) multiplicative } ;
+multiplicative   = unary { ( "*" | "/" | "%" ) unary } ;
+unary            = ( "!" | "not" | "¬" | "-" | "~" ) unary | postfix ;
+postfix          = primary { postfix_op } ;
+postfix_op       = "." identifier | "(" [ arg_list ] ")" | "[" expression "]"
+                 | "!" | "?" ;
+primary          = literal | identifier | "(" expression ")"
+                 | call_expr | record_literal | list_literal
+                 | lambda_expr | await_expr | spawn_expr | pipe_expr ;
+
+literal          = integer_literal | float_literal | string_literal
+                 | symbol_literal | bool_literal | "null" ;
+call_expr        = identifier "(" [ arg_list ] ")" ;
+arg_list         = expression { "," expression } ;
+record_literal   = identifier "{" { field_init } "}" ;
+field_init       = identifier ":" expression ;
+list_literal     = "[" [ expression { "," expression } ] "]" ;
+lambda_expr      = "|" [ param_list ] "|" "->" body ;
+await_expr       = "await" expression ;
+spawn_expr       = "spawn" expression ;
+pipe_expr        = expression "pipe" expression ;
+
+(* ------------------------------------------------------------------ *)
+(* Operators (precedence, high to low)                                *)
+(* ------------------------------------------------------------------ *)
+(* 1. postfix: .  ()  []  !  ?                                        *)
+(* 2. unary: ! not ¬ - ~                                              *)
+(* 3. multiplicative: * / %                                           *)
+(* 4. additive: + -                                                   *)
+(* 5. comparison: < > <= >=                                           *)
+(* 6. equality: == != eq ne                                           *)
+(* 7. logical_and: and                                                *)
+(* 8. logical_or: or                                                  *)
+(* 9. assignment: =                                                   *)
+(* Bitwise & | ^^ <<< >>> ashr: see spec/16; << >> are typed I/O,     *)
+(* not shifts. Single ^ is return in statement position.              *)
