@@ -65,6 +65,20 @@ for (const file of files) {
 }
 
 if (checked === 0) errors.push("no obligation-format files found in conformance/");
+
+// Per-chapter coverage: every numbered spec/*.md chapter must be the
+// `source` of at least one obligation-format file.
+const coveredSources = new Set();
+for (const file of files) {
+  try {
+    const doc = JSON.parse(readFileSync(join(dir, file), "utf8"));
+    if (isObligationFormat(doc) && typeof doc.source === "string") coveredSources.add(doc.source);
+  } catch { /* reported above */ }
+}
+for (const file of readdirSync(join(root, "spec")).filter((f) => /^\d\d-.*\.md$/.test(f)).sort()) {
+  if (!coveredSources.has(`spec/${file}`)) errors.push(`spec/${file}: no obligation file references this chapter`);
+}
+
 if (errors.length) {
   console.error(errors.join("\n"));
   process.exit(1);
