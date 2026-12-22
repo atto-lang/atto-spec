@@ -29,6 +29,8 @@ top_level        = import_decl | declaration | statement ;
 
 identifier       = letter { letter | digit | "_" } ;
 letter           = "A".."Z" | "a".."z" | "_" | greek_letter | han_letter ;
+greek_letter     = "Α".."Ω" | "α".."ω" | "Ά".."Ώ" | "ά".."ώ" ;
+han_letter       = "一".."鿿" ;
 digit            = "0".."9" ;
 (* TARGET (2026-11-26): basic Greek and Han-script letters are ordinary
    identifier characters. See spec/16. *)
@@ -37,6 +39,7 @@ integer_literal  = digit { digit } ;
 float_literal    = digit { digit } "." digit { digit } [ exponent ] ;
 exponent         = ("e" | "E") [ "+" | "-" ] digit { digit } ;
 string_literal   = '"' { string_char } '"' ;
+string_char      = ? any character except '"' or a newline ? ;
 symbol_literal   = "#" identifier | "#\"" { string_char } "\"" ;
 bool_literal     = "true" | "false" ;
 
@@ -103,6 +106,7 @@ param            = [ "mut" ] type identifier
                  | [ "mut" ] ref_type identifier ;
 
 body             = "{" { statement } "}" | statement_list "end" ;
+statement_list   = statement { statement } ;
 
 actor_decl       = "define" [ "pub" ] [ "serial" | "persistent" ]
                    "actor" identifier [ generic_params ]
@@ -159,9 +163,13 @@ if_stmt          = "if" expression "then" statement_list
                    [ "else" statement_list ] "fi" ;
 match_stmt       = "match" expression "{" { match_arm } "}" ;
 match_arm        = pattern "->" statement_list ;
+pattern          = identifier | integer_literal | string_literal
+                 | bool_literal | "_" | "(" pattern { "," pattern } ")"
+                 | identifier "(" [ pattern { "," pattern } ] ")" ;
 guard_stmt       = "guard" guard_test { "," guard_test } "{" { statement } "}" ;
 (* spec/29: dual-form guard; the brace form above is canonical. *)
 guard_test       = boolean_expression | identifier "is" "Some" ;
+boolean_expression = logical_or ;
 while_stmt       = "while" expression "{" { statement } "}" ;
 for_stmt         = "for" identifier "in" expression "{" { statement } "}" ;
 defer_stmt       = "defer" "{" { statement } "}" ;
