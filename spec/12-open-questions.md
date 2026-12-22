@@ -52,7 +52,7 @@ This ledger keeps conflicting historic contracts visible until backed by reviewe
 | S-54 | Infix `spawn A() pipe spawn B()`: staged-descriptor versus immediate-spawn interpretation | **UNRESOLVED** — Preserve existing chapter 14–15 deferred `Actor.pipe(...).start()` semantics; reject ambiguous infix forms pending separate ratification and executed compiler fixtures |
 | S-55 | Dropping an unstopped `ActorGraph` | **PROPOSED** — drop requests graceful stop and the owning scope awaits completion; must-use diagnostic for a discarded admission `Result` |
 | S-56 | Equality operators `==` versus `eq` | **UNRESOLVED** — Chapter 16 records `eq` as canonical and `==` as an alias; confirm, and define numeric (`1` versus `1.0`) behaviour |
-| S-57 | Synchronous calls to actor methods through an `ActorRef` | **Decided 2026-12-22:** rejected; only `send`/request messages cross the actor boundary. See [decisions/2026-12-22-actor-hop-fences.md](../decisions/2026-12-22-actor-hop-fences.md) |
+| S-57 | Synchronous calls to actor methods through an `ActorRef` | **DECIDED** 2026-12-22: rejected; only `send`/request messages cross the actor boundary. See [decisions/2026-12-22-actor-hop-fences.md](../decisions/2026-12-22-actor-hop-fences.md). Reviewed-by: https://github.com/atto-lang/atto-spec/pull/957 |
 
 **Observed on 2026-11-03** ([chapter 19](19-observed-status-2026-11-03.md)): for S-01, both Java and LLVM accept only `: T { }` and `-> T { }` on free functions. For S-14, the Java launcher refuses `.atto` files.
 
