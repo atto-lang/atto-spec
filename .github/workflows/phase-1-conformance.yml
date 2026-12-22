@@ -1,0 +1,49 @@
+name: Phase 1 conformance (obligations, negative, subsets)
+
+on:
+  pull_request:
+    paths:
+      - 'conformance/**'
+      - 'decisions/**'
+      - 'grammar/**'
+      - 'docs/backend-supported-subsets.md'
+      - 'tools/validate-obligations.mjs'
+      - 'tools/naming-lint.mjs'
+      - 'tests/obligation-format.test.mjs'
+      - 'tests/negative-conformance.test.mjs'
+      - 'tests/backend-subsets.test.mjs'
+      - 'tests/naming-lint.test.mjs'
+      - '.github/workflows/phase-1-conformance.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'conformance/**'
+      - 'decisions/**'
+      - 'grammar/**'
+      - 'docs/backend-supported-subsets.md'
+      - 'tools/validate-obligations.mjs'
+      - 'tools/naming-lint.mjs'
+      - 'tests/obligation-format.test.mjs'
+      - 'tests/negative-conformance.test.mjs'
+      - 'tests/backend-subsets.test.mjs'
+      - 'tests/naming-lint.test.mjs'
+      - '.github/workflows/phase-1-conformance.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  conformance:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate obligation files
+        run: node tools/validate-obligations.mjs
+      - name: Run Phase 1 conformance tests
+        run: >-
+          node --test
+          tests/obligation-format.test.mjs
+          tests/negative-conformance.test.mjs
+          tests/backend-subsets.test.mjs
+          tests/naming-lint.test.mjs
