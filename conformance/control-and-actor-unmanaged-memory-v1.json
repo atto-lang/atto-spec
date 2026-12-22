@@ -24,7 +24,7 @@
     "atto-source.llvm": "NOT_EXECUTED",
     "atto-source.js": "NOT_EXECUTED",
     "atto-source.forge": "NOT_EXECUTED",
-    "atto-source.wasm": "NOT_EXECUTED",
+    "atto-runtime.wasm": "NOT_EXECUTED",
     "atto-source.cranelift": "NOT_EXECUTED"
   },
   "cases": [
@@ -45,7 +45,7 @@
         "atto-source.llvm": "NOT_EXECUTED",
         "atto-source.js": "NOT_EXECUTED",
         "atto-source.forge": "NOT_EXECUTED",
-        "atto-source.wasm": "NOT_EXECUTED",
+        "atto-runtime.wasm": "NOT_EXECUTED",
         "atto-source.cranelift": "NOT_EXECUTED"
       }
     },
@@ -66,7 +66,7 @@
         "atto-source.llvm": "NOT_EXECUTED",
         "atto-source.js": "NOT_EXECUTED",
         "atto-source.forge": "NOT_EXECUTED",
-        "atto-source.wasm": "NOT_EXECUTED",
+        "atto-runtime.wasm": "NOT_EXECUTED",
         "atto-source.cranelift": "NOT_EXECUTED"
       }
     },
@@ -87,7 +87,7 @@
         "atto-source.llvm": "NOT_EXECUTED",
         "atto-source.js": "NOT_EXECUTED",
         "atto-source.forge": "NOT_EXECUTED",
-        "atto-source.wasm": "NOT_EXECUTED",
+        "atto-runtime.wasm": "NOT_EXECUTED",
         "atto-source.cranelift": "NOT_EXECUTED"
       }
     },
@@ -108,7 +108,7 @@
         "atto-source.llvm": "NOT_EXECUTED",
         "atto-source.js": "NOT_EXECUTED",
         "atto-source.forge": "NOT_EXECUTED",
-        "atto-source.wasm": "NOT_EXECUTED",
+        "atto-runtime.wasm": "NOT_EXECUTED",
         "atto-source.cranelift": "NOT_EXECUTED"
       }
     },
@@ -129,7 +129,7 @@
         "atto-source.llvm": "NOT_EXECUTED",
         "atto-source.js": "NOT_EXECUTED",
         "atto-source.forge": "NOT_EXECUTED",
-        "atto-source.wasm": "NOT_EXECUTED",
+        "atto-runtime.wasm": "NOT_EXECUTED",
         "atto-source.cranelift": "NOT_EXECUTED"
       }
     },
@@ -150,7 +150,7 @@
         "atto-source.llvm": "NOT_EXECUTED",
         "atto-source.js": "NOT_EXECUTED",
         "atto-source.forge": "NOT_EXECUTED",
-        "atto-source.wasm": "NOT_EXECUTED",
+        "atto-runtime.wasm": "NOT_EXECUTED",
         "atto-source.cranelift": "NOT_EXECUTED"
       }
     },
@@ -171,7 +171,7 @@
         "atto-source.llvm": "NOT_EXECUTED",
         "atto-source.js": "NOT_EXECUTED",
         "atto-source.forge": "NOT_EXECUTED",
-        "atto-source.wasm": "NOT_EXECUTED",
+        "atto-runtime.wasm": "NOT_EXECUTED",
         "atto-source.cranelift": "NOT_EXECUTED"
       }
     },
@@ -192,7 +192,7 @@
         "atto-source.llvm": "NOT_EXECUTED",
         "atto-source.js": "NOT_EXECUTED",
         "atto-source.forge": "NOT_EXECUTED",
-        "atto-source.wasm": "NOT_EXECUTED",
+        "atto-runtime.wasm": "NOT_EXECUTED",
         "atto-source.cranelift": "NOT_EXECUTED"
       }
     },
@@ -213,7 +213,7 @@
         "atto-source.llvm": "NOT_EXECUTED",
         "atto-source.js": "NOT_EXECUTED",
         "atto-source.forge": "NOT_EXECUTED",
-        "atto-source.wasm": "NOT_EXECUTED",
+        "atto-runtime.wasm": "NOT_EXECUTED",
         "atto-source.cranelift": "NOT_EXECUTED"
       }
     },
@@ -234,7 +234,7 @@
         "atto-source.llvm": "NOT_EXECUTED",
         "atto-source.js": "NOT_EXECUTED",
         "atto-source.forge": "NOT_EXECUTED",
-        "atto-source.wasm": "NOT_EXECUTED",
+        "atto-runtime.wasm": "NOT_EXECUTED",
         "atto-source.cranelift": "NOT_EXECUTED"
       }
     },
@@ -255,7 +255,7 @@
         "atto-source.llvm": "NOT_EXECUTED",
         "atto-source.js": "NOT_EXECUTED",
         "atto-source.forge": "NOT_EXECUTED",
-        "atto-source.wasm": "NOT_EXECUTED",
+        "atto-runtime.wasm": "NOT_EXECUTED",
         "atto-source.cranelift": "NOT_EXECUTED"
       }
     },
@@ -276,7 +276,7 @@
         "atto-source.llvm": "NOT_EXECUTED",
         "atto-source.js": "NOT_EXECUTED",
         "atto-source.forge": "NOT_EXECUTED",
-        "atto-source.wasm": "NOT_EXECUTED",
+        "atto-runtime.wasm": "NOT_EXECUTED",
         "atto-source.cranelift": "NOT_EXECUTED"
       }
     },
@@ -297,7 +297,7 @@
         "atto-source.llvm": "NOT_EXECUTED",
         "atto-source.js": "NOT_EXECUTED",
         "atto-source.forge": "NOT_EXECUTED",
-        "atto-source.wasm": "NOT_EXECUTED",
+        "atto-runtime.wasm": "NOT_EXECUTED",
         "atto-source.cranelift": "NOT_EXECUTED"
       }
     },
@@ -318,7 +318,7 @@
         "atto-source.llvm": "NOT_EXECUTED",
         "atto-source.js": "NOT_EXECUTED",
         "atto-source.forge": "NOT_EXECUTED",
-        "atto-source.wasm": "NOT_EXECUTED",
+        "atto-runtime.wasm": "NOT_EXECUTED",
         "atto-source.cranelift": "NOT_EXECUTED"
       }
     },
@@ -339,7 +339,7 @@
         "atto-source.llvm": "NOT_EXECUTED",
         "atto-source.js": "NOT_EXECUTED",
         "atto-source.forge": "NOT_EXECUTED",
-        "atto-source.wasm": "NOT_EXECUTED",
+        "atto-runtime.wasm": "NOT_EXECUTED",
         "atto-source.cranelift": "NOT_EXECUTED"
       }
     },
@@ -360,7 +360,7 @@
         "atto-source.llvm": "NOT_EXECUTED",
         "atto-source.js": "NOT_EXECUTED",
         "atto-source.forge": "NOT_EXECUTED",
-        "atto-source.wasm": "NOT_EXECUTED",
+        "atto-runtime.wasm": "NOT_EXECUTED",
         "atto-source.cranelift": "NOT_EXECUTED"
       }
     },
@@ -381,7 +381,7 @@
         "atto-source.llvm": "NOT_EXECUTED",
         "atto-source.js": "NOT_EXECUTED",
         "atto-source.forge": "NOT_EXECUTED",
-        "atto-source.wasm": "NOT_EXECUTED",
+        "atto-runtime.wasm": "NOT_EXECUTED",
         "atto-source.cranelift": "NOT_EXECUTED"
       }
     },
@@ -402,7 +402,7 @@
         "atto-source.llvm": "NOT_EXECUTED",
         "atto-source.js": "NOT_EXECUTED",
         "atto-source.forge": "NOT_EXECUTED",
-        "atto-source.wasm": "NOT_EXECUTED",
+        "atto-runtime.wasm": "NOT_EXECUTED",
         "atto-source.cranelift": "NOT_EXECUTED"
       }
     }

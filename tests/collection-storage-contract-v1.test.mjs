@@ -16,7 +16,7 @@ const readme = readFileSync(path.join(root, 'README.md'), 'utf8');
 const knownBackends = new Set([
   'atto-source.java',
   'atto-source.llvm',
-  'atto-source.wasm',
+  'atto-runtime.wasm',
   'atto-source.net',
 ]);
 const knownPhases = new Set(['compile-and-run', 'instrumented-run', 'ir-inspect', 'compile-reject']);
