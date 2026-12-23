@@ -1,8 +1,44 @@
 # Identity, temporal validity, progress and generic resource constraints
 
-Draft reconciliation proposal tracking #990. Existing normative contracts remain authoritative.
+Status: proposed; syntax and implementation not ratified.
 
-Distinguish logical/value/reference/incarnation identity; validate epochs, leases and revocation at use. Specify termination and progress under explicit scheduler assumptions; generic constraints preserve copy/move/share/serialization/actor-transfer capabilities. Test stale epochs, resource duplication and starvation. Reconcile #730/#918/#978/#981/#983.
+Tracks #990. Existing normative contracts remain authoritative.
+
+## Normative contract
+
+1. **Identity kinds.** Value identity, reference identity, durable
+   identity, and incarnation identity are distinct. Equality on one kind
+   never implies equality on another. Incarnation identity changes on
+   restart even when durable identity is preserved.
+2. **Temporal validity.** Leases and epochs are validated at every use.
+   A stale epoch or expired lease is rejected at the use site; there is
+   no grace period unless the lease explicitly declares one.
+3. **Progress.** Termination, wait-free, lock-free, and blocking progress
+   are stated under explicit scheduler assumptions. A progress claim
+   without stated assumptions is not a claim. Starvation counterexamples
+   must be exhibited for any blocking claim that cannot be bounded.
+4. **Generic constraints.** Generic resource constraints preserve
+   copy/move/share/serialize/actor-transfer capabilities. A generic
+   instantiation may only narrow capabilities, never widen them.
+   Resource duplication through a generic bound is rejected.
+5. **Revocation.** Capability revocation takes effect at the next use
+   check; in-flight uses complete under the pre-revocation epoch, and
+   no new use is admitted after revocation.
+
+## Fixtures (sketches, NOT_EXECUTED)
+
+Positive: incarnation identity changing across restart while durable
+identity is preserved; lease validated at use; generic instantiation
+narrowing capabilities.
+
+Negative: stale epoch accepted at use; value equality used as reference
+identity; generic bound widening copy capability; progress claim without
+scheduler assumptions.
 
 ## Qualification
-Reconcile exact competing diffs; add positive/negative fixtures and formal safety/liveness obligations; qualify exact heads across Tier-1 backends and both scheduling modes. Full AOT, automatic zero-GC reclamation, stackless continuations and actor isolation mandatory. NOT_EXECUTED. AI attribution: OpenAI GPT-6.2 Sol.
+
+Reconcile exact competing diffs; add positive/negative fixtures and formal
+safety/liveness obligations; qualify exact heads across Tier-1 backends
+and both scheduling modes. Full AOT, automatic zero-GC reclamation,
+stackless continuations and actor isolation mandatory. NOT_EXECUTED.
+AI attribution: OpenAI GPT-6.2 Sol.
