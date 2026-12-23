@@ -31,6 +31,17 @@ test("int-min division is compile-time rejected, not a guest run", () => {
   assert.equal(guest.cases["arith-int-min-div-neg-one"].guest_run, "NOT_APPLICABLE");
 });
 
+test("java guest attempts are recorded honestly (blocked env is not a rejection)", () => {
+  for (const id of ["arith-overflow-int", "arith-div-zero", "arith-shift-count"]) {
+    const j = guest.cases[id].java;
+    assert.ok(j, `${id}: java attempt must be recorded`);
+    assert.match(j.commit, /^[0-9a-f]{40}$/, `${id}: java commit must be a full SHA`);
+    // Triggering argument must never be ACCEPTED; BLOCKED_ENVIRONMENT
+    // (GraalVM/polyglot mismatch) and REJECTED are the honest outcomes.
+    assert.ok(["BLOCKED_ENVIRONMENT", "REJECTED"].includes(j.status), `${id}: java status ${j.status}`);
+  }
+});
+
 test("single-backend guest evidence does not promote arithmetic cases", () => {
   for (const id of ["arith-overflow-int", "arith-div-zero", "arith-int-min-div-neg-one", "arith-shift-count"]) {
     const c = manifest.cases.find((x) => x.id === id);
