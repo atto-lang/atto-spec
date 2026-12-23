@@ -4,8 +4,9 @@ Status: **Draft proposal; NOT_EXECUTED.** Decision record only. No new
 grammar, keyword, type constructor, or formal mode is introduced.
 Grounds: `language/implicit-argument-borrow-v1.md`,
 `spec/04-ownership-and-memory.md`, `spec/16-lexical-and-grammar-reference.md`,
-`spec/23-keyword-taxonomy-and-highlighting.md`, and
-`proposals/copy-call-site-only-v1.md` (call-site-only `copy!`).
+`spec/23-keyword-taxonomy-and-highlighting.md`, and companion draft PR
+#1012 (call-site-only `copy!`). No grammar, formatter, or typing change
+is proposed; this record only names the existing distinction.
 
 ## Question
 
@@ -18,19 +19,22 @@ notation — to pass an actual value instead of a pointer to a value?
 | Other languages' term | Atto equivalent | Where it is decided |
 | --- | --- | --- |
 | Pass by value (Go, C) | Primitive / proven inline value-copy scalars (`int`, `bool`, `float`, …) | Implicit; physical ABI passing is not ownership |
-| Pass by reference (Go, C) | Default nonprimitive formal: a scoped, non-owning **loan**, not a pointer | Callee declares `Foo f`; caller may omit `borrow!` |
-| Mutable by-reference / `inout` | `mut Foo f` / `borrow! mut Foo f` — exclusive mutable loan | Callee declares `mut`; caller requests with `mut` / `borrow! mut` |
-| Move / transfer | `take! Foo f` formal + `take! owner` at the call site | Both sides, explicitly |
+| Borrowed reference (closest analogue; **not** Go/C pass-by-reference) | Default nonprimitive formal: a scoped, non-owning **loan**, not a pointer | Callee declares `Foo f`; caller may omit `borrow!` |
+| Mutable by-reference / `inout` | `mut Foo f` / `mut! Foo f` / `borrow! mut Foo f` — exclusive mutable loan | Callee declares `mut`; caller requests with `mut` / `borrow! mut` |
+| Move / transfer | `take! Foo f` formal + `take! owner` at the call site (`move!` is a synonym of `take!`) | Both sides, explicitly |
 | Independent shallow copy | `copy! owner` at the call site | Caller only; callee formal stays a loan |
 | Independent deep copy | `copy!! owner` at the call site | Caller only; callee formal stays a loan |
 | Shared ownership | `share! owner` | Caller only, with a sharing proof |
+| Consuming conversion | `freeze! take! owner`, `pin! take! owner` | Caller only; separate consuming contracts |
 | Reassign the parameter | `rebind` + `set f <- e;` | Callee-local binding only; never caller write-back |
 
 Key points:
 
 - The default nonprimitive formal is **not a pointer**. It is a
   scoped loan with provenance, exclusivity, and NLL lifetime checks.
-  There is no address-of, no dereference, and no retained reference.
+  There is no address-of and no dereference; the loan is retained
+  only for the call and may not escape, be returned as owned, or be
+  retained beyond the caller's loan scope.
 - The caller decides the *action* at the call site
   (`mut`, `borrow!`, `take!`, `copy!`, `copy!!`, `share!`); the callee
   declares the *authority* in the formal. A caller marker cannot
@@ -45,9 +49,12 @@ Key points:
 ## Rejected alternatives
 
 - **`ValueOf<T>`** — a type constructor duplicating `copy!` / `take!` /
-  `borrow!`. It would create a second ABI and overload identity for
-  what is already a call-site ownership action, and would invite
-  `ValueOf<T>` to owned-`T` erasure that grants drop/move authority.
+  `borrow!`. No evidence has been offered that it would not create a
+  second ABI and overload identity for what is already a call-site
+  ownership action, or invite `ValueOf<T>` to owned-`T` erasure that
+  grants drop/move authority (the same risk `Borrow<T>` is explicitly
+  barred from). The burden of proof is on the proposal, not on this
+  record.
 - **`nptr` / non-pointer keyword** — redundant. The default is already
   a non-pointer loan, and primitives are already by-value. A keyword
   would have to be redefined for every ownership mode (`nptr mut`?
@@ -56,7 +63,9 @@ Key points:
   `spec/23`. Pointer capabilities, where admitted, use the separate
   `Pointer<T>` profile with its own authority, lifetime, and
   retirement rules; they are not a by-reference spelling for ordinary
-  formals.
+  formals. Legacy `rt borrow` / `rt take` / `rt share` / `rt copy`
+  spellings are migration aliases with identical typed events, not
+  by-reference syntax.
 
 ## Qualification
 
