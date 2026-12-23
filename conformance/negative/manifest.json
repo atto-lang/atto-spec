@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "note": "Negative conformance: every program here MUST be rejected by every conforming backend with the expected diagnostic code. Host-shape validation only in tests/negative-conformance.test.mjs; guest rejection evidence is tracked per backend in atto-platform-conformance.",
+  "note": "Negative conformance: every program here MUST be rejected by every conforming backend with the expected diagnostic code. Host-shape validation in tests/negative-conformance.test.mjs; executed per-backend evidence in results.json (tools/run-negative-cases.mjs). A case earns PASS only with rule-level rejection on >=2 backends; arithmetic cases are runtime-checked, so compile acceptance is recorded as ACCEPTED pending guest execution evidence.",
   "cases": [
     { "id": "arith-overflow-int", "file": "arith-overflow-int.atto", "rule": "decisions/2026-12-22-arithmetic.md", "expected_diagnostic": "ARITHMETIC_OVERFLOW", "status": "NOT_EXECUTED" },
     { "id": "arith-div-zero", "file": "arith-div-zero.atto", "rule": "decisions/2026-12-22-arithmetic.md", "expected_diagnostic": "DIVISION_BY_ZERO", "status": "NOT_EXECUTED" },
