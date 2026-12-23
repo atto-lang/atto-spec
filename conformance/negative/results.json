@@ -14,6 +14,18 @@
         "exit_code": 0,
         "classification": "ACCEPTED",
         "diagnostic": "; ModuleID = 'oreslang-source'"
+      },
+      "atto-source.cranelift": {
+        "commit": "8e7acc4404799a48da2c5a6fc2b992eb543408bd",
+        "exit_code": 1,
+        "classification": "REJECTED-OTHER",
+        "diagnostic": "unexpected token at byte 165"
+      },
+      "atto-source.java": {
+        "commit": "215098a50790587eba0771c77dd24009e5d703e6",
+        "exit_code": 0,
+        "classification": "ACCEPTED",
+        "diagnostic": ""
       }
     },
     "arith-div-zero": {
@@ -28,6 +40,18 @@
         "exit_code": 0,
         "classification": "ACCEPTED",
         "diagnostic": "; ModuleID = 'oreslang-source'"
+      },
+      "atto-source.cranelift": {
+        "commit": "8e7acc4404799a48da2c5a6fc2b992eb543408bd",
+        "exit_code": 1,
+        "classification": "REJECTED-OTHER",
+        "diagnostic": "unexpected token at byte 81"
+      },
+      "atto-source.java": {
+        "commit": "215098a50790587eba0771c77dd24009e5d703e6",
+        "exit_code": 0,
+        "classification": "ACCEPTED",
+        "diagnostic": ""
       }
     },
     "arith-int-min-div-neg-one": {
@@ -42,6 +66,18 @@
         "exit_code": 1,
         "classification": "REJECTED-RULE",
         "diagnostic": "E_DIVISION_OVERFLOW: signed integer quotient exceeds i64 at byte 118"
+      },
+      "atto-source.cranelift": {
+        "commit": "8e7acc4404799a48da2c5a6fc2b992eb543408bd",
+        "exit_code": 1,
+        "classification": "REJECTED-OTHER",
+        "diagnostic": "unexpected token at byte 122"
+      },
+      "atto-source.java": {
+        "commit": "215098a50790587eba0771c77dd24009e5d703e6",
+        "exit_code": 0,
+        "classification": "ACCEPTED",
+        "diagnostic": ""
       }
     },
     "arith-shift-count": {
@@ -56,6 +92,18 @@
         "exit_code": 0,
         "classification": "ACCEPTED",
         "diagnostic": "; ModuleID = 'oreslang-source'"
+      },
+      "atto-source.cranelift": {
+        "commit": "8e7acc4404799a48da2c5a6fc2b992eb543408bd",
+        "exit_code": 1,
+        "classification": "REJECTED-OTHER",
+        "diagnostic": "unexpected token at byte 119"
+      },
+      "atto-source.java": {
+        "commit": "215098a50790587eba0771c77dd24009e5d703e6",
+        "exit_code": 0,
+        "classification": "ACCEPTED",
+        "diagnostic": ""
       }
     },
     "suspend-mutable-loan": {
@@ -70,6 +118,18 @@
         "exit_code": 1,
         "classification": "REJECTED-OTHER",
         "diagnostic": "expected non-keyword identifier at byte 93"
+      },
+      "atto-source.cranelift": {
+        "commit": "8e7acc4404799a48da2c5a6fc2b992eb543408bd",
+        "exit_code": 1,
+        "classification": "REJECTED-OTHER",
+        "diagnostic": "E_UNIT_NAME: unknown annotation"
+      },
+      "atto-source.java": {
+        "commit": "215098a50790587eba0771c77dd24009e5d703e6",
+        "exit_code": 1,
+        "classification": "REJECTED-OTHER",
+        "diagnostic": "error: [module: __root__] unknown name 'tick'"
       }
     },
     "blocking-helper": {
@@ -84,6 +144,18 @@
         "exit_code": 1,
         "classification": "REJECTED-RULE",
         "diagnostic": "unknown function or wrong call arity 'read_file_blocking': unknown function at byte 136"
+      },
+      "atto-source.cranelift": {
+        "commit": "8e7acc4404799a48da2c5a6fc2b992eb543408bd",
+        "exit_code": 1,
+        "classification": "REJECTED-OTHER",
+        "diagnostic": "E_UNIT_NAME: unknown annotation"
+      },
+      "atto-source.java": {
+        "commit": "215098a50790587eba0771c77dd24009e5d703e6",
+        "exit_code": 1,
+        "classification": "REJECTED-RULE",
+        "diagnostic": "error: [module: __root__] unknown name 'read_file_blocking'"
       }
     },
     "actor-direct-state-access": {
@@ -98,6 +170,18 @@
         "exit_code": 1,
         "classification": "REJECTED-RULE",
         "diagnostic": "native actor state { ... } requires sealed handle_state lowering; legacy scalar actor fields are not this contract at byte 107"
+      },
+      "atto-source.cranelift": {
+        "commit": "8e7acc4404799a48da2c5a6fc2b992eb543408bd",
+        "exit_code": 1,
+        "classification": "REJECTED-OTHER",
+        "diagnostic": "DECL_KIND_UNSUPPORTED: actor requires nominal/ownership lowering; Cranelift stage-0 supports only scalar fnc main"
+      },
+      "atto-source.java": {
+        "commit": "215098a50790587eba0771c77dd24009e5d703e6",
+        "exit_code": 1,
+        "classification": "REJECTED-RULE",
+        "diagnostic": "error: sealed actor state requires private 'let' or 'val' fields"
       }
     },
     "actor-loan-escape": {
@@ -112,6 +196,18 @@
         "exit_code": 1,
         "classification": "REJECTED-RULE",
         "diagnostic": "native actor state { ... } requires sealed handle_state lowering; legacy scalar actor fields are not this contract at byte 219"
+      },
+      "atto-source.cranelift": {
+        "commit": "8e7acc4404799a48da2c5a6fc2b992eb543408bd",
+        "exit_code": 1,
+        "classification": "REJECTED-OTHER",
+        "diagnostic": "DECL_KIND_UNSUPPORTED: actor requires nominal/ownership lowering; Cranelift stage-0 supports only scalar fnc main"
+      },
+      "atto-source.java": {
+        "commit": "215098a50790587eba0771c77dd24009e5d703e6",
+        "exit_code": 1,
+        "classification": "REJECTED-OTHER",
+        "diagnostic": "error: sealed actor state requires private 'let' or 'val' fields"
       }
     },
     "actor-sync-method-call": {
@@ -126,6 +222,18 @@
         "exit_code": 1,
         "classification": "REJECTED-RULE",
         "diagnostic": "unknown instance method class"
+      },
+      "atto-source.cranelift": {
+        "commit": "8e7acc4404799a48da2c5a6fc2b992eb543408bd",
+        "exit_code": 1,
+        "classification": "REJECTED-OTHER",
+        "diagnostic": "actor and supervisor capabilities are unsupported in Cranelift stage-0"
+      },
+      "atto-source.java": {
+        "commit": "215098a50790587eba0771c77dd24009e5d703e6",
+        "exit_code": 1,
+        "classification": "REJECTED-OTHER",
+        "diagnostic": "error: [module: __root__] ActorRef requires exactly one actor type argument"
       }
     },
     "drop-double": {
@@ -140,6 +248,18 @@
         "exit_code": 1,
         "classification": "REJECTED-OTHER",
         "diagnostic": "NATIVE_MACRO_EXPANDER_REQUIRED: undeclared macro invocation before LLVM IR; runtime fallback is forbidden at byte 67"
+      },
+      "atto-source.cranelift": {
+        "commit": "8e7acc4404799a48da2c5a6fc2b992eb543408bd",
+        "exit_code": 1,
+        "classification": "REJECTED-OTHER",
+        "diagnostic": "E_UNIT_NAME: unknown annotation"
+      },
+      "atto-source.java": {
+        "commit": "215098a50790587eba0771c77dd24009e5d703e6",
+        "exit_code": 1,
+        "classification": "REJECTED-OTHER",
+        "diagnostic": "error: expression statement should end with ';'"
       }
     },
     "drop-use-after": {
@@ -154,6 +274,18 @@
         "exit_code": 1,
         "classification": "REJECTED-OTHER",
         "diagnostic": "NATIVE_MACRO_EXPANDER_REQUIRED: undeclared macro invocation before LLVM IR; runtime fallback is forbidden at byte 72"
+      },
+      "atto-source.cranelift": {
+        "commit": "8e7acc4404799a48da2c5a6fc2b992eb543408bd",
+        "exit_code": 1,
+        "classification": "REJECTED-OTHER",
+        "diagnostic": "E_UNIT_NAME: unknown annotation"
+      },
+      "atto-source.java": {
+        "commit": "215098a50790587eba0771c77dd24009e5d703e6",
+        "exit_code": 1,
+        "classification": "REJECTED-OTHER",
+        "diagnostic": "error: expression statement should end with ';'"
       }
     },
     "aot-runtime-eval": {
@@ -168,6 +300,18 @@
         "exit_code": 1,
         "classification": "REJECTED-RULE",
         "diagnostic": "unknown function or wrong call arity 'eval': unknown function at byte 136"
+      },
+      "atto-source.cranelift": {
+        "commit": "8e7acc4404799a48da2c5a6fc2b992eb543408bd",
+        "exit_code": 1,
+        "classification": "REJECTED-OTHER",
+        "diagnostic": "E_UNIT_NAME: unknown annotation"
+      },
+      "atto-source.java": {
+        "commit": "215098a50790587eba0771c77dd24009e5d703e6",
+        "exit_code": 1,
+        "classification": "REJECTED-RULE",
+        "diagnostic": "error: [module: __root__] unknown name 'eval'"
       }
     },
     "aot-jit-fallback": {
@@ -182,6 +326,18 @@
         "exit_code": 1,
         "classification": "REJECTED-RULE",
         "diagnostic": "unknown function or wrong call arity 'jit_compile': unknown function at byte 115"
+      },
+      "atto-source.cranelift": {
+        "commit": "8e7acc4404799a48da2c5a6fc2b992eb543408bd",
+        "exit_code": 1,
+        "classification": "REJECTED-OTHER",
+        "diagnostic": "E_REFINEMENT_CALL: unknown or recursive helper"
+      },
+      "atto-source.java": {
+        "commit": "215098a50790587eba0771c77dd24009e5d703e6",
+        "exit_code": 1,
+        "classification": "REJECTED-RULE",
+        "diagnostic": "error: [module: __root__] unknown name 'jit_compile'"
       }
     },
     "guard-else": {
@@ -196,6 +352,18 @@
         "exit_code": 1,
         "classification": "REJECTED-RULE",
         "diagnostic": "AttoLang guard has no else or fi at byte 137"
+      },
+      "atto-source.cranelift": {
+        "commit": "8e7acc4404799a48da2c5a6fc2b992eb543408bd",
+        "exit_code": 1,
+        "classification": "REJECTED-OTHER",
+        "diagnostic": "unexpected token at byte 116"
+      },
+      "atto-source.java": {
+        "commit": "215098a50790587eba0771c77dd24009e5d703e6",
+        "exit_code": 1,
+        "classification": "REJECTED-RULE",
+        "diagnostic": "error: guard cannot mix braced and keyword failure blocks"
       }
     },
     "legacy-ores-extension": {
@@ -210,6 +378,18 @@
         "exit_code": 0,
         "classification": "ACCEPTED",
         "diagnostic": "; ModuleID = 'oreslang-source'"
+      },
+      "atto-source.cranelift": {
+        "commit": "8e7acc4404799a48da2c5a6fc2b992eb543408bd",
+        "exit_code": 1,
+        "classification": "REJECTED-OTHER",
+        "diagnostic": "unexpected token at byte 125"
+      },
+      "atto-source.java": {
+        "commit": "215098a50790587eba0771c77dd24009e5d703e6",
+        "exit_code": 0,
+        "classification": "ACCEPTED",
+        "diagnostic": ""
       }
     }
   }
