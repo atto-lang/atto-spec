@@ -101,10 +101,49 @@ cases["arith-int-min-div-neg-one"] = {
   note: "Compile-time REJECTED-RULE on LLVM (E_DIVISION_OVERFLOW); no guest IR is emitted.",
 };
 
+// Second guest backend: atto-source.java (GraalVM). The case files have no
+// main, so a harness appends one calling the case function with the
+// triggering argument. A GraalVM/polyglot version mismatch (e.g. JDK
+// 25.0.4 vs polyglot 25.3.4.1 libgraal UnsatisfiedLinkError) is recorded
+// as BLOCKED_ENVIRONMENT, never as a guest rejection. Prerequisites:
+// ATTO_JAVA_BIN, ATTO_JAVA_CLASSES, ATTO_JAVA_CP_FILE (see
+// tools/run-negative-cases.mjs). Missing prerequisites skip silently.
+const javaBin = process.env.ATTO_JAVA_BIN ?? "/Library/Java/JavaVirtualMachines/graalvm-25.jdk/Contents/Home/bin/java";
+const javaClasses = process.env.ATTO_JAVA_CLASSES ?? join(homedir(), "codes/atto-lang/atto-source.java/target/classes");
+const javaCpFile = process.env.ATTO_JAVA_CP_FILE ?? "/tmp/java-cp.txt";
+if (existsSync(javaBin) && existsSync(javaClasses) && existsSync(javaCpFile)) {
+  const javaCp = `${javaClasses}:${readFileSync(javaCpFile, "utf8").trim()}`;
+  let javaCommit = "unknown";
+  try {
+    javaCommit = execFileSync("git", ["-C", process.env.ATTO_JAVA_REPO ?? join(homedir(), "codes/atto-lang/atto-source.java"), "rev-parse", "HEAD"], {encoding: "utf8"}).trim();
+  } catch {}
+  const javaRun = (id, fn, arg) => {
+    const entry = manifest.cases.find((c) => c.id === id);
+    const body = readFileSync(join(dir, entry.file), "utf8");
+    const harness = join(work, `${id}-java.atto`);
+    writeFileSync(harness, `${body}\nfnc main() -> int {\n  return ${fn}(${arg});\n}\n`);
+    const r = spawnSync(javaBin, ["-cp", javaCp, "dev.atto.lang.launcher.AttoMain", harness], {encoding: "utf8", timeout: 120000});
+    const out = `${r.stdout ?? ""}\n${r.stderr ?? ""}`;
+    if (/UnsatisfiedLinkError|incompatible with polyglot|Version check failed/.test(out)) {
+      return {status: "BLOCKED_ENVIRONMENT", exit_code: r.status, reason: "GraalVM/polyglot version mismatch (libgraal)"};
+    }
+    if (r.status !== 0) return {status: "REJECTED", exit_code: r.status, diagnostic: out.split("\n").find((l) => l.trim())?.slice(0, 160) ?? ""};
+    return {status: "ACCEPTED", exit_code: 0};
+  };
+  for (const [id, spec] of Object.entries(GUEST_CASES)) {
+    const res = javaRun(id, spec.fn, spec.trigger);
+    cases[id].java = {commit: javaCommit, ...res};
+    console.log(`${id} (java): ${res.status} exit=${res.exit_code}${res.reason ? ` (${res.reason})` : ""}`);
+  }
+  cases["arith-int-min-div-neg-one"].java = {commit: javaCommit, status: "NOT_APPLICABLE", note: "Compile-time REJECTED-RULE on LLVM; Java --check accepts (runtime-checked)."};
+} else {
+  console.error("SKIP java guest backend: prerequisites missing");
+}
+
 writeFileSync(join(dir, "guest-results.json"), JSON.stringify({
   schema_version: 1,
   generated_by: "tools/run-arith-guest.mjs",
-  note: "Guest-execution evidence for runtime-checked arithmetic cases. A TRAPPED trigger with a normal control proves the compiled guest rejects the operation at runtime. Single-backend guest evidence does not promote a manifest case to PASS.",
+  note: "Guest-execution evidence for runtime-checked arithmetic cases. A TRAPPED trigger with a normal control proves the compiled guest rejects the operation at runtime. Single-backend guest evidence does not promote a manifest case to PASS. Surveyed 2026-12-23 for a second guest backend: java blocked by GraalVM 25.0.4/polyglot 25.3.4.1 libgraal mismatch (downgrade breaks IsolatePolicy); atto-source.net rejects the case syntax (structured main-only profile); atto-source.forge has no checked-division lowering; atto-source.cranelift is stage-0 scalar only; atto-source.rs rejects '/' (S-25 undecided) and '<<<' syntax.",
   cases,
 }, null, 2) + "\n");
 
