@@ -13,6 +13,9 @@ const ALLOWLIST = [
   // References the actual historical binary name oreslang-llvmc and the
   // atto-source.llvm checkout path; preserved per that repo's README.
   /^tools\/run-negative-cases\.mjs$/,
+  // Same historical binary name (oreslang-llvmc) for guest execution.
+  /^tools\/run-arith-guest\.mjs$/,
+  /^conformance\/negative\/guest-results\.json$/,
   /^tests\/naming-lint\.test\.mjs$/,
   /^\.github\/workflows\/naming-lint\.yml$/,
   /^grammar\/grammar\.ebnf$/,
