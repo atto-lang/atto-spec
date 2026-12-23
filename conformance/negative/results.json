@@ -1,0 +1,216 @@
+{
+  "schema_version": 1,
+  "generated_by": "tools/run-negative-cases.mjs",
+  "cases": {
+    "arith-overflow-int": {
+      "atto-source.rs": {
+        "commit": "865c835c7f343a2bb00b5b73a6010825f57be794",
+        "exit_code": 1,
+        "classification": "REJECTED-OTHER",
+        "diagnostic": "E_ENTRY: executable source requires a zero-argument main() entrypoint"
+      },
+      "atto-source.llvm": {
+        "commit": "c8340e6f4077995cf0a7e1933d84518c77d48c81",
+        "exit_code": 0,
+        "classification": "ACCEPTED",
+        "diagnostic": "; ModuleID = 'oreslang-source'"
+      }
+    },
+    "arith-div-zero": {
+      "atto-source.rs": {
+        "commit": "865c835c7f343a2bb00b5b73a6010825f57be794",
+        "exit_code": 1,
+        "classification": "REJECTED-OTHER",
+        "diagnostic": "E_ENTRY: executable source requires a zero-argument main() entrypoint"
+      },
+      "atto-source.llvm": {
+        "commit": "c8340e6f4077995cf0a7e1933d84518c77d48c81",
+        "exit_code": 0,
+        "classification": "ACCEPTED",
+        "diagnostic": "; ModuleID = 'oreslang-source'"
+      }
+    },
+    "arith-int-min-div-neg-one": {
+      "atto-source.rs": {
+        "commit": "865c835c7f343a2bb00b5b73a6010825f57be794",
+        "exit_code": 1,
+        "classification": "REJECTED-OTHER",
+        "diagnostic": "E_ENTRY: executable source requires a zero-argument main() entrypoint"
+      },
+      "atto-source.llvm": {
+        "commit": "c8340e6f4077995cf0a7e1933d84518c77d48c81",
+        "exit_code": 1,
+        "classification": "REJECTED-RULE",
+        "diagnostic": "E_DIVISION_OVERFLOW: signed integer quotient exceeds i64 at byte 118"
+      }
+    },
+    "arith-shift-count": {
+      "atto-source.rs": {
+        "commit": "865c835c7f343a2bb00b5b73a6010825f57be794",
+        "exit_code": 1,
+        "classification": "REJECTED-OTHER",
+        "diagnostic": "E_SYNTAX: expected an expression, found '<'"
+      },
+      "atto-source.llvm": {
+        "commit": "c8340e6f4077995cf0a7e1933d84518c77d48c81",
+        "exit_code": 0,
+        "classification": "ACCEPTED",
+        "diagnostic": "; ModuleID = 'oreslang-source'"
+      }
+    },
+    "suspend-mutable-loan": {
+      "atto-source.rs": {
+        "commit": "865c835c7f343a2bb00b5b73a6010825f57be794",
+        "exit_code": 1,
+        "classification": "REJECTED-OTHER",
+        "diagnostic": "E_UNKNOWN_TYPE: unknown type 'mut'"
+      },
+      "atto-source.llvm": {
+        "commit": "c8340e6f4077995cf0a7e1933d84518c77d48c81",
+        "exit_code": 1,
+        "classification": "REJECTED-OTHER",
+        "diagnostic": "expected non-keyword identifier at byte 93"
+      }
+    },
+    "blocking-helper": {
+      "atto-source.rs": {
+        "commit": "865c835c7f343a2bb00b5b73a6010825f57be794",
+        "exit_code": 1,
+        "classification": "REJECTED-OTHER",
+        "diagnostic": "E_UNSUPPORTED_TYPE: type 'String' is not supported by the browser compiler yet"
+      },
+      "atto-source.llvm": {
+        "commit": "c8340e6f4077995cf0a7e1933d84518c77d48c81",
+        "exit_code": 1,
+        "classification": "REJECTED-RULE",
+        "diagnostic": "unknown function or wrong call arity 'read_file_blocking': unknown function at byte 136"
+      }
+    },
+    "actor-direct-state-access": {
+      "atto-source.rs": {
+        "commit": "865c835c7f343a2bb00b5b73a6010825f57be794",
+        "exit_code": 1,
+        "classification": "REJECTED-OTHER",
+        "diagnostic": "E_SYNTAX: expected an actor member (field, method or receive), found 'state'"
+      },
+      "atto-source.llvm": {
+        "commit": "c8340e6f4077995cf0a7e1933d84518c77d48c81",
+        "exit_code": 1,
+        "classification": "REJECTED-RULE",
+        "diagnostic": "native actor state { ... } requires sealed handle_state lowering; legacy scalar actor fields are not this contract at byte 107"
+      }
+    },
+    "actor-loan-escape": {
+      "atto-source.rs": {
+        "commit": "865c835c7f343a2bb00b5b73a6010825f57be794",
+        "exit_code": 1,
+        "classification": "REJECTED-OTHER",
+        "diagnostic": "E_SYNTAX: expected an actor member (field, method or receive), found 'state'"
+      },
+      "atto-source.llvm": {
+        "commit": "c8340e6f4077995cf0a7e1933d84518c77d48c81",
+        "exit_code": 1,
+        "classification": "REJECTED-RULE",
+        "diagnostic": "native actor state { ... } requires sealed handle_state lowering; legacy scalar actor fields are not this contract at byte 219"
+      }
+    },
+    "actor-sync-method-call": {
+      "atto-source.rs": {
+        "commit": "865c835c7f343a2bb00b5b73a6010825f57be794",
+        "exit_code": 1,
+        "classification": "REJECTED-OTHER",
+        "diagnostic": "E_SYNTAX: expected '<' after ActorRef, found 'ref'"
+      },
+      "atto-source.llvm": {
+        "commit": "c8340e6f4077995cf0a7e1933d84518c77d48c81",
+        "exit_code": 1,
+        "classification": "REJECTED-RULE",
+        "diagnostic": "unknown instance method class"
+      }
+    },
+    "drop-double": {
+      "atto-source.rs": {
+        "commit": "865c835c7f343a2bb00b5b73a6010825f57be794",
+        "exit_code": 1,
+        "classification": "REJECTED-OTHER",
+        "diagnostic": "E_SEMICOLON: expected ';', found '!'"
+      },
+      "atto-source.llvm": {
+        "commit": "c8340e6f4077995cf0a7e1933d84518c77d48c81",
+        "exit_code": 1,
+        "classification": "REJECTED-OTHER",
+        "diagnostic": "NATIVE_MACRO_EXPANDER_REQUIRED: undeclared macro invocation before LLVM IR; runtime fallback is forbidden at byte 67"
+      }
+    },
+    "drop-use-after": {
+      "atto-source.rs": {
+        "commit": "865c835c7f343a2bb00b5b73a6010825f57be794",
+        "exit_code": 1,
+        "classification": "REJECTED-OTHER",
+        "diagnostic": "E_SEMICOLON: expected ';', found '!'"
+      },
+      "atto-source.llvm": {
+        "commit": "c8340e6f4077995cf0a7e1933d84518c77d48c81",
+        "exit_code": 1,
+        "classification": "REJECTED-OTHER",
+        "diagnostic": "NATIVE_MACRO_EXPANDER_REQUIRED: undeclared macro invocation before LLVM IR; runtime fallback is forbidden at byte 72"
+      }
+    },
+    "aot-runtime-eval": {
+      "atto-source.rs": {
+        "commit": "865c835c7f343a2bb00b5b73a6010825f57be794",
+        "exit_code": 1,
+        "classification": "REJECTED-OTHER",
+        "diagnostic": "E_UNSUPPORTED_TYPE: type 'String' is not supported by the browser compiler yet"
+      },
+      "atto-source.llvm": {
+        "commit": "c8340e6f4077995cf0a7e1933d84518c77d48c81",
+        "exit_code": 1,
+        "classification": "REJECTED-RULE",
+        "diagnostic": "unknown function or wrong call arity 'eval': unknown function at byte 136"
+      }
+    },
+    "aot-jit-fallback": {
+      "atto-source.rs": {
+        "commit": "865c835c7f343a2bb00b5b73a6010825f57be794",
+        "exit_code": 1,
+        "classification": "REJECTED-OTHER",
+        "diagnostic": "E_ENTRY: executable source requires a zero-argument main() entrypoint"
+      },
+      "atto-source.llvm": {
+        "commit": "c8340e6f4077995cf0a7e1933d84518c77d48c81",
+        "exit_code": 1,
+        "classification": "REJECTED-RULE",
+        "diagnostic": "unknown function or wrong call arity 'jit_compile': unknown function at byte 115"
+      }
+    },
+    "guard-else": {
+      "atto-source.rs": {
+        "commit": "865c835c7f343a2bb00b5b73a6010825f57be794",
+        "exit_code": 1,
+        "classification": "REJECTED-OTHER",
+        "diagnostic": "E_UNSUPPORTED: 'guard' is not supported by the browser compiler yet"
+      },
+      "atto-source.llvm": {
+        "commit": "c8340e6f4077995cf0a7e1933d84518c77d48c81",
+        "exit_code": 1,
+        "classification": "REJECTED-RULE",
+        "diagnostic": "AttoLang guard has no else or fi at byte 137"
+      }
+    },
+    "legacy-ores-extension": {
+      "atto-source.rs": {
+        "commit": "865c835c7f343a2bb00b5b73a6010825f57be794",
+        "exit_code": 1,
+        "classification": "REJECTED-OTHER",
+        "diagnostic": "E_ENTRY: executable source requires a zero-argument main() entrypoint"
+      },
+      "atto-source.llvm": {
+        "commit": "c8340e6f4077995cf0a7e1933d84518c77d48c81",
+        "exit_code": 0,
+        "classification": "ACCEPTED",
+        "diagnostic": "; ModuleID = 'oreslang-source'"
+      }
+    }
+  }
+}

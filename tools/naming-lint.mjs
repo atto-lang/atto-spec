@@ -10,11 +10,16 @@ const ALLOWLIST = [
   /^legacy\//,
   /^docs\/phase-1-migration-audit/,
   /^tools\/naming-lint\.mjs$/,
+  // References the actual historical binary name oreslang-llvmc and the
+  // atto-source.llvm checkout path; preserved per that repo's README.
+  /^tools\/run-negative-cases\.mjs$/,
   /^tests\/naming-lint\.test\.mjs$/,
   /^\.github\/workflows\/naming-lint\.yml$/,
   /^grammar\/grammar\.ebnf$/,
   /^grammar\/README\.md$/,
   /^conformance\/negative\/legacy-ores-extension\.atto$/,
+  // Generated evidence: diagnostics quote the real oreslang-llvmc binary.
+  /^conformance\/negative\/results\.json$/,
   /^spec\/19-observed-status/,
   /^spec\/16-lexical/,
   /^spec\/12-open-questions/,
