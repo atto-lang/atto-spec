@@ -1,8 +1,46 @@
 # Execution-contract correctness and optimization validation
 
-Draft reconciliation proposal tracking #991. Existing normative contracts remain authoritative.
+Status: proposed; syntax and implementation not ratified.
 
-Propose sixth pillar subject to reconciliation with #946/#964. Model callable lifecycle and interval analysis; preserve observable invocation counts, ordering, capture ownership, destruction, cancellation and isolation through optimization. Test inlining, DCE, vectorization and backend equivalence. Reconcile #951/#980/#982/#985.
+Tracks #991. Existing normative contracts remain authoritative.
+
+## Normative contract
+
+1. **Sixth pillar.** Execution-contract correctness is proposed as a
+   cross-cutting sixth pillar, subject to review against the existing
+   five pillars (#946/#964). Until ratified, it is a qualification
+   requirement, not a normative pillar.
+2. **Callable state machine.** Every callable instance is modeled by a
+   state machine over admission, start, completion, retirement, and
+   capture drop. Interval analysis bounds invocation counts per instance.
+   Optimizations must preserve the state machine's observable transitions.
+3. **Preservation obligations.** Optimization must preserve: invocation
+   cardinality, observable ordering, capture ownership, destruction
+   order, cancellation outcomes, effect multiplicity, and actor
+   isolation. Inlining, DCE, and vectorization are each subject to these
+   obligations; an optimization that cannot prove preservation is
+   disabled for that callable, not applied speculatively.
+4. **Backend equivalence.** Tier-1 backends must produce equivalent
+   observable behavior for the same execution-contract fixture. Divergence
+   is a qualification failure, not a backend-specific exception.
+5. **Fail closed.** When preservation cannot be established, the compiler
+   rejects or disables the optimization. It never emits a guest whose
+   contract behavior is unverified.
+
+## Fixtures (sketches, NOT_EXECUTED)
+
+Positive: inlined callable preserving invocation count; DCE retaining a
+callable with outstanding capture obligations; vectorized loop preserving
+observable ordering.
+
+Negative: DCE removing a zero-call retirement (capture leak); inlining
+merging two instances' counters; vectorization reordering observable
+effects.
 
 ## Qualification
-Reconcile exact competing diffs; add positive/negative fixtures and formal safety/liveness obligations; qualify exact heads across Tier-1 backends and both scheduling modes. Full AOT, automatic zero-GC reclamation, stackless continuations and actor isolation mandatory. NOT_EXECUTED. AI attribution: OpenAI GPT-6.2 Sol.
+
+Reconcile exact competing diffs; add positive/negative fixtures and formal
+safety/liveness obligations; qualify exact heads across Tier-1 backends
+and both scheduling modes. Full AOT, automatic zero-GC reclamation,
+stackless continuations and actor isolation mandatory. NOT_EXECUTED.
+AI attribution: OpenAI GPT-6.2 Sol.
