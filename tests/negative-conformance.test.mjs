@@ -18,7 +18,8 @@ test("manifest is well-formed and every case file exists", () => {
     assert.ok(existsSync(join(dir, c.file)), `${c.id}: missing ${c.file}`);
     assert.match(c.expected_diagnostic, /^[A-Z][A-Z0-9_]+$/, `${c.id}: bad diagnostic code`);
     assert.ok(c.rule, `${c.id}: missing rule reference`);
-    assert.equal(c.status, "NOT_EXECUTED", `${c.id}: guest rejection not yet executed`);
+    // PASS is only earned via results.json (see tests/negative-results.test.mjs).
+    assert.ok(["NOT_EXECUTED", "PASS"].includes(c.status), `${c.id}: bad status ${c.status}`);
   }
 });
 
