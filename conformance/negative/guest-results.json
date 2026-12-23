@@ -1,0 +1,49 @@
+{
+  "schema_version": 1,
+  "generated_by": "tools/run-arith-guest.mjs",
+  "note": "Guest-execution evidence for runtime-checked arithmetic cases. A TRAPPED trigger with a normal control proves the compiled guest rejects the operation at runtime. Single-backend guest evidence does not promote a manifest case to PASS.",
+  "cases": {
+    "arith-overflow-int": {
+      "backend": "atto-source.llvm",
+      "commit": "c8340e6f4077995cf0a7e1933d84518c77d48c81",
+      "function": "overflow",
+      "trigger_arg": "1",
+      "trigger": "TRAPPED",
+      "trigger_exit_code": null,
+      "trigger_signal": "SIGTRAP",
+      "control_arg": "0",
+      "control_exit_code": 255,
+      "control_ok": true
+    },
+    "arith-div-zero": {
+      "backend": "atto-source.llvm",
+      "commit": "c8340e6f4077995cf0a7e1933d84518c77d48c81",
+      "function": "div_zero",
+      "trigger_arg": "0",
+      "trigger": "TRAPPED",
+      "trigger_exit_code": null,
+      "trigger_signal": "SIGTRAP",
+      "control_arg": "2",
+      "control_exit_code": 5,
+      "control_ok": true
+    },
+    "arith-shift-count": {
+      "backend": "atto-source.llvm",
+      "commit": "c8340e6f4077995cf0a7e1933d84518c77d48c81",
+      "function": "bad_shift",
+      "trigger_arg": "64",
+      "trigger": "TRAPPED",
+      "trigger_exit_code": null,
+      "trigger_signal": "SIGTRAP",
+      "control_arg": "3",
+      "control_exit_code": 8,
+      "control_ok": true
+    },
+    "arith-int-min-div-neg-one": {
+      "backend": "atto-source.llvm",
+      "commit": "c8340e6f4077995cf0a7e1933d84518c77d48c81",
+      "guest_run": "NOT_APPLICABLE",
+      "note": "Compile-time REJECTED-RULE on LLVM (E_DIVISION_OVERFLOW); no guest IR is emitted."
+    }
+  }
+}
