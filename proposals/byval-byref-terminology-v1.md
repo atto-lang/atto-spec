@@ -43,8 +43,8 @@ Key points:
 - `mut` governs writes through the referent; `rebind` governs
   reassignment of the local binding. Neither implies the other, and
   neither writes back to the caller.
-- `copy!` / `copy!!` are call-site operators only — see
-  `proposals/copy-call-site-only-v1.md`. There is no `copy!` formal.
+- `copy!` / `copy!!` are call-site operators only — see companion
+  draft PR #1012. There is no `copy!` formal.
 
 ## Rejected alternatives
 
