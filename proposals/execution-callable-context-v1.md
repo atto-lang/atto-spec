@@ -45,3 +45,19 @@ guest fixtures and formal safety/liveness obligations; qualify exact heads
 across Tier-1 backends and both guest scheduling modes. Full AOT,
 automatic zero-GC reclamation, stackless continuations and actor isolation
 mandatory. NOT_EXECUTED. AI attribution: OpenAI GPT-6.2 Sol.
+
+## Batch 1 reconciliation addendum (2026-12-23)
+
+1. **Capture syntax is not pending.** Chapter 04 already ratifies the
+   canonical bang forms `copy!`, `copy!!`, `take!`, `borrow!`, `share!`
+   (legacy `rt` spellings are compatibility-only). This draft adopts
+   them; it does not propose new capture syntax.
+2. Inline syntax implies none of: nonescape, immediacy, or ownership
+   transfer. Escape is a separate, checked property.
+3. `borrow!` may not escape the lexical scope owning the borrowed value;
+   `take!` transfers ownership exactly once; `share!` permits concurrent
+   reads only. Foreign retention of a `borrow!` capture is rejected
+   unless a bounded retention contract applies (see #995).
+
+Executable reference: atto-common-source#482. Backend qualification:
+atto-platform-conformance#2359 — UNQUALIFIED.
