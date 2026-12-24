@@ -15,6 +15,9 @@ const ALLOWLIST = [
   /^tools\/run-negative-cases\.mjs$/,
   // Same historical binary name (oreslang-llvmc) for guest execution.
   /^tools\/run-arith-guest\.mjs$/,
+  // Same historical binary name (oreslang-llvmc) for litmus guest execution.
+  /^tools\/run-arith-litmus\.mjs$/,
+  /^conformance\/arithmetic-litmus-results\.json$/,
   /^conformance\/negative\/guest-results\.json$/,
   /^tests\/naming-lint\.test\.mjs$/,
   /^\.github\/workflows\/naming-lint\.yml$/,
