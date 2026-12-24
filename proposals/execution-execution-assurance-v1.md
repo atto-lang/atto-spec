@@ -44,3 +44,20 @@ safety/liveness obligations; qualify exact heads across Tier-1 backends
 and both scheduling modes. Full AOT, automatic zero-GC reclamation,
 stackless continuations and actor isolation mandatory. NOT_EXECUTED.
 AI attribution: OpenAI GPT-6.2 Sol.
+
+## Batch 1 reconciliation addendum (2026-12-23)
+
+1. The sixth pillar remains a **proposal**, not a ratified pillar.
+   Until ratified, execution-contract correctness is a qualification
+   requirement.
+2. Optimization must preserve invocation cardinality, observable
+   ordering, capture ownership, destruction order, cancellation
+   outcomes, effect multiplicity and actor isolation. An optimization
+   that cannot prove preservation is disabled for that callable.
+3. Fail closed: when preservation cannot be established, the compiler
+   rejects or disables the optimization; it never emits a guest whose
+   contract behaviour is unverified.
+
+Executable reference: atto-common-source#482. Formal safety:
+atto-formal-verification#138. Backend qualification:
+atto-platform-conformance#2359 — UNQUALIFIED.
