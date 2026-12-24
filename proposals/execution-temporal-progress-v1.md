@@ -42,3 +42,18 @@ safety/liveness obligations; qualify exact heads across Tier-1 backends
 and both scheduling modes. Full AOT, automatic zero-GC reclamation,
 stackless continuations and actor isolation mandatory. NOT_EXECUTED.
 AI attribution: OpenAI GPT-6.2 Sol.
+
+## Batch 1 reconciliation addendum (2026-12-23)
+
+1. Leases and epochs are validated at every use; there is no grace
+   period unless the lease explicitly declares one. Revocation takes
+   effect at the next use check; in-flight uses complete under the
+   pre-revocation epoch.
+2. Progress claims (termination, wait-free, lock-free, blocking) are
+   conditional on stated scheduler assumptions. A claim without
+   assumptions is not a claim.
+3. Generic resource constraints may only narrow copy/move/share/
+   serialize/actor-transfer capabilities, never widen them.
+
+Executable reference: atto-common-source#482. Backend qualification:
+atto-platform-conformance#2359 — UNQUALIFIED.
