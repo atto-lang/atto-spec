@@ -42,3 +42,19 @@ guest fixtures and formal safety/liveness obligations; qualify exact heads
 across Tier-1 backends and both guest scheduling modes. Full AOT,
 automatic zero-GC reclamation, stackless continuations and actor isolation
 mandatory. NOT_EXECUTED. AI attribution: OpenAI GPT-6.2 Sol.
+
+## Batch 1 reconciliation addendum (2026-12-23)
+
+1. A foreign callback arriving after retirement is dropped and counted
+   in diagnostics; it is never dispatched. Counting is observability,
+   not a second invocation.
+2. Ordinary drops may not block, allocate, fail or suspend; asynchronous
+   shutdown is a separate phase that may. Destructor effects must be
+   declared; undeclared effects are rejected at qualification.
+3. Every FFI callable contract must state retention, ownership,
+   cardinality, affinity and retirement acknowledgment; a missing field
+   is a rejection, not an assumption.
+
+Executable reference: atto-common-source#482. Formal safety:
+atto-formal-verification#138. Backend qualification:
+atto-platform-conformance#2359 — UNQUALIFIED.
