@@ -44,3 +44,18 @@ guest fixtures and formal safety/liveness obligations; qualify exact heads
 across Tier-1 backends and both guest scheduling modes. Full AOT,
 automatic zero-GC reclamation, stackless continuations and actor isolation
 mandatory. NOT_EXECUTED. AI attribution: OpenAI GPT-6.2 Sol.
+
+## Batch 1 reconciliation addendum (2026-12-23)
+
+1. Evaluation multiplicity is a permission/obligation pair like
+   invocation cardinality: a lazy argument may be evaluated at most
+   `max` times; macro expansion must not duplicate an effectful
+   expression. Duplication is a contract violation, not an optimization.
+2. Cancellation outcomes are exactly: before commit (discarded),
+   committed (must not be reported as cancelled), or unknown (reply
+   lost; never reported as success or failure).
+3. Invariants established before a suspension must be revalidated
+   before use after resumption.
+
+Executable reference: atto-common-source#482. Backend qualification:
+atto-platform-conformance#2359 — UNQUALIFIED.
