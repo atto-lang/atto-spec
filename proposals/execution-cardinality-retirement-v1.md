@@ -52,3 +52,29 @@ guest fixtures and formal safety/liveness obligations; qualify exact heads
 across Tier-1 backends and both guest scheduling modes. Full AOT,
 automatic zero-GC reclamation, stackless continuations and actor isolation
 mandatory. NOT_EXECUTED. AI attribution: OpenAI GPT-6.2 Sol.
+
+## Batch 1 reconciliation addendum (2026-12-23)
+
+Supersedes two statements above; the rest of this draft is preserved.
+
+1. **Intervals are general.** `min` is any non-negative integer and `max`
+   is any positive integer or `*`, with `min <= max`. The earlier
+   restriction `min in {0,1}` is withdrawn: `between<2,4>` and
+   `at_most<3>` are admitted. `exactly<N>` requires `N >= 1`.
+2. **Permission vs obligation.** `max` is a permission (may invoke up to
+   `max` times); `min` is an obligation checked **only on successful
+   exits**. A consuming callable (`max <= 1`) is a permission, not a
+   guarantee of execution. Exceptional and cancelled exits discharge the
+   obligation through cleanup, never by counting an invocation.
+3. **Retirement idempotence.** A second `retire()` request is a no-op;
+   the capture drop itself still happens **exactly once**, including on
+   the zero-call path. Admission is fenced before leases drain.
+4. **Exactly-once scope.** Exactly-once (`[1,1]`) is conditional on
+   declared exit paths. Power loss and process death are outside this
+   contract. Self-retirement from within an invocation is a deadlock
+   diagnostic, not a performed retirement.
+
+Executable reference: atto-common-source#482
+(`tools/callable-contract-v1.mjs`, 8 tests). Formal safety:
+atto-formal-verification#138 (Z3: 5 UNSAT / 2 legal SAT / 2 mutant SAT).
+Backend qualification: atto-platform-conformance#2359 — UNQUALIFIED.
