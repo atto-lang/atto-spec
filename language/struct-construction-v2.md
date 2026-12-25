@@ -1,5 +1,7 @@
 # Struct construction and attached behavior v2
 
+[Virtual construction](virtual-construction-v1.md) adds `Point::make(args)` to the parenthesized constructor forms below. It shares their checks and lowering. Static factories such as `diagonal` remain separate.
+
 Status: **PROPOSED / NOT_EXECUTED by guest compilers**. This amendment extends the owner-approved grouped/chained attachment target in [v1](out-of-line-receivers-constructors-and-state-v1.md). Adoption is edition/profile gated. It does not silently change the older [class arity-only profile](../spec/27-aot-overloads-nested-and-binary-patterns.md), the [no-default initialization contract](../spec/28-explicit-initialization-no-implicit-defaults.md), or the [fresh identity return qualifier](fresh-return-types-v1.md).
 
 ## SC2-01 — Surface grammar and normalization
