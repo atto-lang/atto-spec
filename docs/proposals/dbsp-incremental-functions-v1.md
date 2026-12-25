@@ -11,3 +11,6 @@ incremental fnc revenue(orders: ZSet<Order>) -> decimal {
     return orders.sum(|o| -> o.price);
 }
 ```
+
+## Dependency and publication refinement (integration of #1067)
+Explicit owned computation instances record exact-key, absent-key, range and upstream version dependencies. A change to a previously absent key invalidates its observers; unrelated changes need not invalidate independent nodes. Cache identity includes semantic function identity, generic instantiation, deterministic environment and dataset-scoped input versions. Publish output, dependency set and committed epoch atomically. Cancellation or failure before publication leaves prior state visible. Floating-point reordering requires an explicit numeric contract; decimal overflow and rounding match full evaluation. Persistent updates share immutable nodes only; copy! cannot grant mutable access while shared readers exist; copy!! yields independent ownership. Retire unreachable nodes deterministically without tracing GC, including abandoned branches and cancelled work. Ordinary calls remain full evaluation; no implicit global cache. Unsupported delta operators require explicit fallback or diagnostic. AI: OpenAI ChatGPT.
