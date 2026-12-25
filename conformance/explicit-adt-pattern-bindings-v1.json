@@ -1,0 +1,1104 @@
+{
+  "schema": "atto-target-pattern-vectors-v1",
+  "feature": "explicit-adt-pattern-bindings-v1",
+  "status": "NOT_EXECUTED",
+  "notes": "Semantic target cases, not complete compilable source files or executed proof. Implement real positive/negative guest fixtures, instrumented read/ownership oracles and formatter/migration checks independently.",
+  "cases": [
+    {
+      "id": "constant-hit",
+      "pattern": "Some.(line)",
+      "subject": "Some(42)",
+      "setup": "const line = 42",
+      "expected": "match",
+      "status": "NOT_EXECUTED"
+    },
+    {
+      "id": "constant-miss",
+      "pattern": "Some.(line)",
+      "subject": "Some(43)",
+      "setup": "const line = 42",
+      "expected": "no_match",
+      "status": "NOT_EXECUTED"
+    },
+    {
+      "id": "runtime-hit",
+      "pattern": "Some.(line)",
+      "subject": "Some(100)",
+      "setup": "let mut line = 42; set line <- 100",
+      "expected": "match",
+      "status": "NOT_EXECUTED"
+    },
+    {
+      "id": "runtime-miss",
+      "pattern": "Some.(line)",
+      "subject": "Some(42)",
+      "setup": "let mut line = 42; set line <- 100",
+      "expected": "no_match",
+      "status": "NOT_EXECUTED"
+    },
+    {
+      "id": "runtime-keyword",
+      "pattern": "Some of line",
+      "subject": "Some(100)",
+      "setup": "let mut line = 42; set line <- 100",
+      "expected": "match",
+      "status": "NOT_EXECUTED"
+    },
+    {
+      "id": "literal",
+      "pattern": "Some.(42)",
+      "subject": "Some(42)",
+      "setup": "",
+      "expected": "match",
+      "status": "NOT_EXECUTED"
+    },
+    {
+      "id": "immutable",
+      "pattern": "Some.(-> x)",
+      "subject": "Some(42)",
+      "setup": "",
+      "expected": "bind x=42 immutable",
+      "status": "NOT_EXECUTED"
+    },
+    {
+      "id": "mutable",
+      "pattern": "Some.(-> mut x)",
+      "subject": "Some(42)",
+      "setup": "",
+      "expected": "bind x=42 reassignable",
+      "status": "NOT_EXECUTED"
+    },
+    {
+      "id": "keyword-binding",
+      "pattern": "Some as x",
+      "subject": "Some(42)",
+      "setup": "",
+      "expected": "bind x=42 immutable",
+      "status": "NOT_EXECUTED"
+    },
+    {
+      "id": "keyword-mutable",
+      "pattern": "Some as mut x",
+      "subject": "Some(42)",
+      "setup": "",
+      "expected": "bind x=42 reassignable",
+      "status": "NOT_EXECUTED"
+    },
+    {
+      "id": "nested-literal",
+      "pattern": "Some.(Some.(42))",
+      "subject": "Some(Some(42))",
+      "setup": "",
+      "expected": "match",
+      "status": "NOT_EXECUTED"
+    },
+    {
+      "id": "nested-of",
+      "pattern": "Some of Some of 42",
+      "subject": "Some(Some(42))",
+      "setup": "",
+      "expected": "match",
+      "status": "NOT_EXECUTED"
+    },
+    {
+      "id": "nested-capture",
+      "pattern": "Some.(Some.(-> x))",
+      "subject": "Some(Some(42))",
+      "setup": "",
+      "expected": "bind x=42 immutable",
+      "status": "NOT_EXECUTED"
+    },
+    {
+      "id": "nested-as",
+      "pattern": "Some of Some as x",
+      "subject": "Some(Some(42))",
+      "setup": "",
+      "expected": "bind x=42 immutable",
+      "status": "NOT_EXECUTED"
+    },
+    {
+      "id": "nested-nullary",
+      "pattern": "Some of None",
+      "subject": "Some(None)",
+      "setup": "",
+      "expected": "match",
+      "status": "NOT_EXECUTED"
+    },
+    {
+      "id": "mixed-a",
+      "pattern": "Some of Some.(42)",
+      "subject": "Some(Some(42))",
+      "setup": "",
+      "expected": "match",
+      "status": "NOT_EXECUTED"
+    },
+    {
+      "id": "mixed-b",
+      "pattern": "Some.(Some of 42)",
+      "subject": "Some(Some(42))",
+      "setup": "",
+      "expected": "match",
+      "status": "NOT_EXECUTED"
+    },
+    {
+      "id": "wrong-tag",
+      "pattern": "Some.(line)",
+      "subject": "None",
+      "setup": "runtime line with instrumented read",
+      "expected": "no_match; zero reads of line",
+      "status": "NOT_EXECUTED"
+    },
+    {
+      "id": "wrong-inner-tag",
+      "pattern": "Some of Some of line",
+      "subject": "Some(None)",
+      "setup": "runtime line with instrumented read",
+      "expected": "no_match; zero reads of line",
+      "status": "NOT_EXECUTED"
+    },
+    {
+      "id": "read-once",
+      "pattern": "Some.(line)",
+      "subject": "Some(42)",
+      "setup": "runtime line=42 with instrumented read",
+      "expected": "match; exactly one reached read",
+      "status": "NOT_EXECUTED"
+    },
+    {
+      "id": "array",
+      "pattern": "Some.([expected, -> y])",
+      "subject": "Some([10,32])",
+      "setup": "const expected=10",
+      "expected": "bind y=32 immutable",
+      "status": "NOT_EXECUTED"
+    },
+    {
+      "id": "array-mismatch",
+      "pattern": "Some.([expected, -> y])",
+      "subject": "Some([11,32])",
+      "setup": "const expected=10",
+      "expected": "no_match; no published binding",
+      "status": "NOT_EXECUTED"
+    },
+    {
+      "id": "tuple",
+      "pattern": "Some.(.(-> x, -> mut y))",
+      "subject": "Some(.(10,32))",
+      "setup": "",
+      "expected": "bind x=10 immutable; y=32 reassignable",
+      "status": "NOT_EXECUTED"
+    },
+    {
+      "id": "record",
+      "pattern": "Some.(.{id: expected, name: -> name})",
+      "subject": "Some(.{id: 7, name: \"A\"})",
+      "setup": "const expected=7",
+      "expected": "bind name=A immutable",
+      "status": "NOT_EXECUTED"
+    },
+    {
+      "id": "multiple",
+      "pattern": "Pair.(-> x, -> mut y)",
+      "subject": "Pair(10,32)",
+      "setup": "",
+      "expected": "bind x=10 immutable; y=32 reassignable",
+      "status": "NOT_EXECUTED"
+    },
+    {
+      "id": "wildcard",
+      "pattern": "Some.(_)",
+      "subject": "Some(42)",
+      "setup": "",
+      "expected": "match; no binding",
+      "status": "NOT_EXECUTED"
+    },
+    {
+      "id": "unknown",
+      "pattern": "Some.(typo)",
+      "subject": "Some(42)",
+      "setup": "",
+      "expected": "reject unresolved name",
+      "status": "NOT_EXECUTED"
+    },
+    {
+      "id": "duplicate",
+      "pattern": "Pair.(-> x, -> x)",
+      "subject": "Pair(10,32)",
+      "setup": "",
+      "expected": "reject duplicate binding",
+      "status": "NOT_EXECUTED"
+    },
+    {
+      "id": "sibling",
+      "pattern": "Pair.(-> x, x)",
+      "subject": "Pair(10,10)",
+      "setup": "no outer x",
+      "expected": "reject unresolved comparison",
+      "status": "NOT_EXECUTED"
+    },
+    {
+      "id": "bad-arity",
+      "pattern": "Pair of 42",
+      "subject": "Pair(42,42)",
+      "setup": "",
+      "expected": "reject unary payload arity",
+      "status": "NOT_EXECUTED"
+    },
+    {
+      "id": "bad-type",
+      "pattern": "Some.(line)",
+      "subject": "Some(42)",
+      "setup": "const line=\"42\"",
+      "expected": "reject incompatible equality",
+      "status": "NOT_EXECUTED"
+    },
+    {
+      "id": "unsafe-equality",
+      "pattern": "Some.(line)",
+      "subject": "Some(object)",
+      "setup": "equality requires observable mutation or suspension",
+      "expected": "reject unsafe equality",
+      "status": "NOT_EXECUTED"
+    },
+    {
+      "id": "moved-value",
+      "pattern": "Some.(line)",
+      "subject": "Some(object)",
+      "setup": "line already moved",
+      "expected": "reject unavailable operand",
+      "status": "NOT_EXECUTED"
+    },
+    {
+      "id": "runtime-exhaustiveness",
+      "pattern": "Some.(line); None",
+      "subject": "Option<int>",
+      "setup": "runtime line=42",
+      "expected": "reject nonexhaustive",
+      "status": "NOT_EXECUTED"
+    },
+    {
+      "id": "constant-exhaustiveness",
+      "pattern": "Some.(42); None",
+      "subject": "Option<int>",
+      "setup": "",
+      "expected": "reject nonexhaustive",
+      "status": "NOT_EXECUTED"
+    },
+    {
+      "id": "full-exhaustiveness",
+      "pattern": "Some.(-> x); None",
+      "subject": "Option<int>",
+      "setup": "",
+      "expected": "exhaustive",
+      "status": "NOT_EXECUTED"
+    },
+    {
+      "id": "scope",
+      "pattern": "Some.(-> x); None",
+      "subject": "Option<int>",
+      "setup": "read x outside its arm",
+      "expected": "reject out-of-scope use",
+      "status": "NOT_EXECUTED"
+    },
+    {
+      "id": "immutable-mutation",
+      "pattern": "Some.(-> x)",
+      "subject": "Some(42)",
+      "setup": "set x++ in selected arm",
+      "expected": "reject immutable reassignment",
+      "status": "NOT_EXECUTED"
+    },
+    {
+      "id": "mutable-mutation",
+      "pattern": "Some.(-> mut x)",
+      "subject": "Some(42)",
+      "setup": "set x++ in selected arm",
+      "expected": "x=43",
+      "status": "NOT_EXECUTED"
+    },
+    {
+      "id": "guard-failure",
+      "pattern": "Some.(-> x) when false",
+      "subject": "Some(noncopy)",
+      "setup": "next arm requires original payload",
+      "expected": "no_match; subject available; no leaked binding",
+      "status": "NOT_EXECUTED"
+    },
+    {
+      "id": "nested-whole-value",
+      "pattern": "Some.(Ok(42))",
+      "subject": "Some(Ok(42))",
+      "setup": "",
+      "expected": "match via whole Result equality",
+      "status": "NOT_EXECUTED"
+    },
+    {
+      "id": "nested-whole-value-keyword",
+      "pattern": "Some of Ok(42)",
+      "subject": "Some(Ok(42))",
+      "setup": "",
+      "expected": "match via whole Result equality",
+      "status": "NOT_EXECUTED"
+    },
+    {
+      "id": "nested-whole-value-miss",
+      "pattern": "Some.(Ok(42))",
+      "subject": "Some(Ok(43))",
+      "setup": "",
+      "expected": "no_match",
+      "status": "NOT_EXECUTED"
+    },
+    {
+      "id": "nested-structural-no-whole-eq",
+      "pattern": "Some.(Ok.(42))",
+      "subject": "Some(Ok(42))",
+      "setup": "Result whole-value equality unavailable; int equality admitted",
+      "expected": "match",
+      "status": "NOT_EXECUTED"
+    },
+    {
+      "id": "nested-value-no-whole-eq",
+      "pattern": "Some.(Ok(42))",
+      "subject": "Some(Ok(42))",
+      "setup": "Result whole-value equality unavailable",
+      "expected": "reject unsupported equality",
+      "status": "NOT_EXECUTED"
+    },
+    {
+      "id": "nested-runtime-construction",
+      "pattern": "Some.(Ok(expected))",
+      "subject": "Some(Ok(100))",
+      "setup": "let mut expected=42; set expected <- 100",
+      "expected": "match via whole equality; one reached read",
+      "status": "NOT_EXECUTED"
+    },
+    {
+      "id": "nested-construction-wrong-outer",
+      "pattern": "Some.(Ok(expected))",
+      "subject": "None",
+      "setup": "instrumented runtime expected",
+      "expected": "no_match; zero reads and zero constructor evaluations",
+      "status": "NOT_EXECUTED"
+    },
+    {
+      "id": "nested-mut",
+      "pattern": "Some.(Ok.(-> mut v))",
+      "subject": "Some(Ok(42))",
+      "setup": "",
+      "expected": "bind v=42 reassignable",
+      "status": "NOT_EXECUTED"
+    },
+    {
+      "id": "nested-mut-keyword",
+      "pattern": "Some of Ok as mut v",
+      "subject": "Some(Ok(42))",
+      "setup": "",
+      "expected": "bind v=42 reassignable",
+      "status": "NOT_EXECUTED"
+    },
+    {
+      "id": "undotted-binder",
+      "pattern": "Some(-> x)",
+      "subject": "Some(42)",
+      "setup": "",
+      "expected": "reject undotted binding",
+      "status": "NOT_EXECUTED"
+    },
+    {
+      "id": "undotted-inner-binder",
+      "pattern": "Some.(Ok(-> x))",
+      "subject": "Some(Ok(42))",
+      "setup": "",
+      "expected": "reject undotted binding",
+      "status": "NOT_EXECUTED"
+    },
+    {
+      "id": "leading-dot",
+      "pattern": ".Some(-> x)",
+      "subject": "Some(42)",
+      "setup": "",
+      "expected": "reject leading-dot variant pattern",
+      "status": "NOT_EXECUTED"
+    },
+    {
+      "id": "qualified-dot",
+      "pattern": "Option.Some.(Result.Ok.(-> x))",
+      "subject": "Some(Ok(42))",
+      "setup": "",
+      "expected": "bind x=42 with resolved nominal identity",
+      "status": "NOT_EXECUTED"
+    },
+    {
+      "id": "effectful-construction",
+      "pattern": "Some.(Ok(effectful()))",
+      "subject": "Some(Ok(42))",
+      "setup": "",
+      "expected": "reject arbitrary effectful operand call",
+      "status": "NOT_EXECUTED"
+    },
+    {
+      "id": "whole-subject-eq",
+      "pattern": "Some(42)",
+      "subject": "Some(42)",
+      "setup": "",
+      "expected": "match whole Option value; no structural projection",
+      "status": "NOT_EXECUTED"
+    },
+    {
+      "id": "empty-unary-dot",
+      "pattern": "Some.()",
+      "subject": "Some(42)",
+      "setup": "",
+      "expected": "reject arity",
+      "status": "NOT_EXECUTED"
+    },
+    {
+      "id": "mixed-inner-as",
+      "pattern": "Some.(Ok as x)",
+      "subject": "Some(Ok(42))",
+      "setup": "",
+      "expected": "bind x=42 immutable",
+      "status": "NOT_EXECUTED"
+    },
+    {
+      "id": "constrained-hit",
+      "pattern": "Some.(Ok.(42 -> v))",
+      "subject": "Some(Ok(42))",
+      "setup": "",
+      "expected": "bind actual v=42 immutable",
+      "status": "NOT_EXECUTED"
+    },
+    {
+      "id": "constrained-miss",
+      "pattern": "Some.(Ok.(42 -> v))",
+      "subject": "Some(Ok(43))",
+      "setup": "",
+      "expected": "no_match; no published binding",
+      "status": "NOT_EXECUTED"
+    },
+    {
+      "id": "constrained-mut",
+      "pattern": "Some.(Ok.(42 -> mut v))",
+      "subject": "Some(Ok(42))",
+      "setup": "set v++ in selected arm",
+      "expected": "v=43",
+      "status": "NOT_EXECUTED"
+    },
+    {
+      "id": "constrained-runtime",
+      "pattern": "Some.(Ok.(expected -> v))",
+      "subject": "Some(Ok(42))",
+      "setup": "runtime expected=42",
+      "expected": "one reached read; bind actual payload",
+      "status": "NOT_EXECUTED"
+    },
+    {
+      "id": "constrained-runtime-miss",
+      "pattern": "Some.(Ok.(expected -> v))",
+      "subject": "Some(Ok(43))",
+      "setup": "runtime expected=42",
+      "expected": "no_match; no published binding",
+      "status": "NOT_EXECUTED"
+    },
+    {
+      "id": "constrained-actual-identity",
+      "pattern": "Some.(expected -> v)",
+      "subject": "Some(actual)",
+      "setup": "actual equals expected but distinct identity; admitted equality and safe capture",
+      "expected": "v denotes actual, not expected",
+      "status": "NOT_EXECUTED"
+    },
+    {
+      "id": "constrained-wildcard",
+      "pattern": "Some.(_ -> v)",
+      "subject": "Some(42)",
+      "setup": "",
+      "expected": "same match and capture as Some.(-> v)",
+      "status": "NOT_EXECUTED"
+    },
+    {
+      "id": "constrained-keyword-grouped",
+      "pattern": "Some of Ok of (42 -> v)",
+      "subject": "Some(Ok(42))",
+      "setup": "",
+      "expected": "bind v=42",
+      "status": "NOT_EXECUTED"
+    },
+    {
+      "id": "constrained-keyword-as",
+      "pattern": "Some of Ok of 42 as v",
+      "subject": "Some(Ok(42))",
+      "setup": "",
+      "expected": "bind integer v=42",
+      "status": "NOT_EXECUTED"
+    },
+    {
+      "id": "constrained-inner-adt",
+      "pattern": "Some.(Ok.(42) -> v)",
+      "subject": "Some(Ok(42))",
+      "setup": "",
+      "expected": "bind complete inner Result",
+      "status": "NOT_EXECUTED"
+    },
+    {
+      "id": "constrained-whole-value",
+      "pattern": "Some.(Ok(42) -> v)",
+      "subject": "Some(Ok(42))",
+      "setup": "",
+      "expected": "whole-value equality; bind complete actual inner Result",
+      "status": "NOT_EXECUTED"
+    },
+    {
+      "id": "constrained-array",
+      "pattern": "Some.([42 -> x, -> y])",
+      "subject": "Some([42,7])",
+      "setup": "",
+      "expected": "bind x=42,y=7",
+      "status": "NOT_EXECUTED"
+    },
+    {
+      "id": "constrained-record",
+      "pattern": "Some.(.{id: expected -> id})",
+      "subject": "Some(.{id:42})",
+      "setup": "const expected=42",
+      "expected": "bind id=42",
+      "status": "NOT_EXECUTED"
+    },
+    {
+      "id": "constrained-exhaustiveness",
+      "pattern": "Some.(42 -> v); None",
+      "subject": "Option<int>",
+      "setup": "",
+      "expected": "reject nonexhaustive",
+      "status": "NOT_EXECUTED"
+    },
+    {
+      "id": "constrained-guard",
+      "pattern": "Some.(42 -> v) when false",
+      "subject": "Some(42)",
+      "setup": "next arm needs subject",
+      "expected": "no_match; discard capture",
+      "status": "NOT_EXECUTED"
+    },
+    {
+      "id": "constrained-overlap",
+      "pattern": "Some.(Ok.(-> x) -> inner)",
+      "subject": "Some(Ok(noncopy))",
+      "setup": "capture plan moves both noncopy x and inner",
+      "expected": "reject double move",
+      "status": "NOT_EXECUTED"
+    },
+    {
+      "id": "constrained-root",
+      "pattern": "on (Some.(Ok.(42)) -> outer) -> body",
+      "subject": "Some(Ok(42))",
+      "setup": "",
+      "expected": "bind complete outer Option; parse separate arm arrow",
+      "status": "NOT_EXECUTED"
+    },
+    {
+      "id": "constrained-arm-separator",
+      "pattern": "on Some.(Ok.(42 -> v)) -> v",
+      "subject": "Some(Ok(42))",
+      "setup": "",
+      "expected": "one capture and one arm separator; result 42",
+      "status": "NOT_EXECUTED"
+    },
+    {
+      "id": "constrained-root-no-guess",
+      "pattern": "on Some.(42) -> v",
+      "subject": "Some(42)",
+      "setup": "outer v available",
+      "expected": "arm body expression v; no new binding",
+      "status": "NOT_EXECUTED"
+    },
+    {
+      "id": "lambda-empty-pipes",
+      "pattern": "|| -> x",
+      "subject": "expression",
+      "setup": "x is in scope",
+      "expected": "parse zero-parameter lambda; not a pattern binder",
+      "status": "NOT_EXECUTED"
+    },
+    {
+      "id": "lambda-nonempty-pipes",
+      "pattern": "|x| -> x",
+      "subject": "expression",
+      "setup": "",
+      "expected": "parse one-parameter lambda",
+      "status": "NOT_EXECUTED"
+    },
+    {
+      "id": "lambda-bare-arrow",
+      "pattern": "-> x",
+      "subject": "expression",
+      "setup": "",
+      "expected": "reject pipe-less lambda",
+      "status": "NOT_EXECUTED"
+    },
+    {
+      "id": "lambda-bare-parameter-arrow",
+      "pattern": "x -> x",
+      "subject": "expression",
+      "setup": "",
+      "expected": "reject pipe-less lambda",
+      "status": "NOT_EXECUTED"
+    },
+    {
+      "id": "lambda-pattern-operand",
+      "pattern": "Some.(Ok.((|| -> 42) -> v))",
+      "subject": "Some(Ok(42))",
+      "setup": "",
+      "expected": "reject unsupported lambda-valued operand; no implicit invocation",
+      "status": "NOT_EXECUTED"
+    },
+    {
+      "id": "lambda-pattern-call",
+      "pattern": "Some.(Ok.((|| -> 42)() -> v))",
+      "subject": "Some(Ok(42))",
+      "setup": "",
+      "expected": "reject arbitrary invocation in comparison",
+      "status": "NOT_EXECUTED"
+    },
+    {
+      "id": "constrained-shift-not-binding",
+      "pattern": "Some.(Ok.(42 >> let v))",
+      "subject": "Some(Ok(42))",
+      "setup": "",
+      "expected": "reject shift-based binding",
+      "status": "NOT_EXECUTED"
+    },
+    {
+      "id": "const-sigil-prefix",
+      "pattern": "Some.(-> @v)",
+      "subject": "Some(42)",
+      "setup": "",
+      "expected": "bind v=42 with const qualifier",
+      "status": "NOT_EXECUTED"
+    },
+    {
+      "id": "const-keyword-prefix",
+      "pattern": "Some.(-> const v)",
+      "subject": "Some(42)",
+      "setup": "",
+      "expected": "same checked binding as Some.(-> @v)",
+      "status": "NOT_EXECUTED"
+    },
+    {
+      "id": "const-sigil-runtime",
+      "pattern": "Some.(Ok.(-> @v))",
+      "subject": "Some(Ok(runtime_value))",
+      "setup": "runtime_value obtained at runtime",
+      "expected": "bind actual runtime value once; no constexpr requirement",
+      "status": "NOT_EXECUTED"
+    },
+    {
+      "id": "const-sigil-constrained",
+      "pattern": "Some.(42 -> @v)",
+      "subject": "Some(42)",
+      "setup": "",
+      "expected": "match and bind v=42 const",
+      "status": "NOT_EXECUTED"
+    },
+    {
+      "id": "const-sigil-constrained-miss",
+      "pattern": "Some.(42 -> @v)",
+      "subject": "Some(43)",
+      "setup": "",
+      "expected": "no match; no binding",
+      "status": "NOT_EXECUTED"
+    },
+    {
+      "id": "const-sigil-as",
+      "pattern": "Some of Err as @e",
+      "subject": "Some(Err(error))",
+      "setup": "",
+      "expected": "bind actual error with const qualifier",
+      "status": "NOT_EXECUTED"
+    },
+    {
+      "id": "const-sigil-constrained-as",
+      "pattern": "Some of Ok of 42 as @v",
+      "subject": "Some(Ok(42))",
+      "setup": "",
+      "expected": "bind v=42 const",
+      "status": "NOT_EXECUTED"
+    },
+    {
+      "id": "const-sigil-array",
+      "pattern": "Some.([-> @x, -> @y])",
+      "subject": "Some([42,7])",
+      "setup": "",
+      "expected": "bind x and y with const qualifier",
+      "status": "NOT_EXECUTED"
+    },
+    {
+      "id": "const-sigil-rebind",
+      "pattern": "Some.(-> @v)",
+      "subject": "Some(42)",
+      "setup": "set v++ in selected arm",
+      "expected": "reject const reassignment",
+      "status": "NOT_EXECUTED"
+    },
+    {
+      "id": "const-sigil-write-access",
+      "pattern": "Some.(-> @v)",
+      "subject": "Some(object)",
+      "setup": "write through const binding without independent write authority",
+      "expected": "reject unauthorized write; same as const keyword",
+      "status": "NOT_EXECUTED"
+    },
+    {
+      "id": "const-sigil-duplicate",
+      "pattern": "Pair.(-> @x, -> const x)",
+      "subject": "Pair(42,7)",
+      "setup": "",
+      "expected": "reject duplicate lexical name x",
+      "status": "NOT_EXECUTED"
+    },
+    {
+      "id": "const-sigil-reference",
+      "pattern": "Some.(-> @v)",
+      "subject": "Some(42)",
+      "setup": "print(@v) in selected arm",
+      "expected": "reject sigil outside declaration",
+      "status": "NOT_EXECUTED"
+    },
+    {
+      "id": "const-sigil-no-introducer",
+      "pattern": "Some.(@v)",
+      "subject": "Some(42)",
+      "setup": "",
+      "expected": "reject missing explicit binding introducer",
+      "status": "NOT_EXECUTED"
+    },
+    {
+      "id": "const-sigil-mixed",
+      "pattern": "Some.(-> mut @v)",
+      "subject": "Some(42)",
+      "setup": "",
+      "expected": "reject combined qualifier",
+      "status": "NOT_EXECUTED"
+    },
+    {
+      "id": "const-sigil-local-typed",
+      "pattern": "int @x = 5;",
+      "subject": "local declaration",
+      "setup": "",
+      "expected": "same checked binding as const int x = 5; name x",
+      "status": "NOT_EXECUTED"
+    },
+    {
+      "id": "const-sigil-local-runtime",
+      "pattern": "@x = get_value();",
+      "subject": "local declaration",
+      "setup": "initializer returns at runtime",
+      "expected": "same as const x; evaluate once",
+      "status": "NOT_EXECUTED"
+    },
+    {
+      "id": "const-sigil-local-duplicate",
+      "pattern": "@x = 5; const x = 6;",
+      "subject": "local declarations",
+      "setup": "",
+      "expected": "reject duplicate same-scope const name",
+      "status": "NOT_EXECUTED"
+    },
+    {
+      "id": "const-sigil-constexpr",
+      "pattern": "Some.(-> @v)",
+      "subject": "Some(runtime_value)",
+      "setup": "use v in compile-time-only context without proof",
+      "expected": "reject not proven constexpr",
+      "status": "NOT_EXECUTED"
+    },
+    {
+      "id": "const-sigil-guard",
+      "pattern": "Some.(42 -> @v) when false",
+      "subject": "Some(42)",
+      "setup": "later arm requires subject",
+      "expected": "discard temporary capture; subject preserved",
+      "status": "NOT_EXECUTED"
+    },
+    {
+      "id": "const-sigil-formatter",
+      "pattern": "Some of Ok of 42 as @v",
+      "subject": "Some(Ok(42))",
+      "setup": "format/parse/format",
+      "expected": "preserve explicit const and lexical name; equivalent checked IR",
+      "status": "NOT_EXECUTED"
+    },
+    {
+      "id": "core-some-pattern",
+      "pattern": "SomePattern",
+      "subject": "Some(42)",
+      "setup": "core constant = on Some",
+      "expected": "match without binding",
+      "status": "NOT_EXECUTED"
+    },
+    {
+      "id": "core-none-pattern",
+      "pattern": "NonePattern",
+      "subject": "None",
+      "setup": "core constant = on None",
+      "expected": "match without binding",
+      "status": "NOT_EXECUTED"
+    },
+    {
+      "id": "core-some-type",
+      "pattern": "SomeType",
+      "subject": "Some(42)",
+      "setup": "core constant = is Some; valid variant refinement",
+      "expected": "match with type-test semantics; no implicit binding",
+      "status": "NOT_EXECUTED"
+    },
+    {
+      "id": "core-none-type",
+      "pattern": "NoneType",
+      "subject": "None",
+      "setup": "core constant = is None; valid variant refinement",
+      "expected": "match with type-test semantics",
+      "status": "NOT_EXECUTED"
+    },
+    {
+      "id": "bare-stored-pattern-equivalence",
+      "pattern": "SomePattern",
+      "subject": "Some(42)",
+      "setup": "compare on SomePattern with bare arm",
+      "expected": "equivalent checked pattern and result",
+      "status": "NOT_EXECUTED"
+    },
+    {
+      "id": "bare-stored-pattern-unknown",
+      "pattern": "MissingPattern",
+      "subject": "Some(42)",
+      "setup": "unresolved name",
+      "expected": "reject; never implicit binder",
+      "status": "NOT_EXECUTED"
+    },
+    {
+      "id": "stored-variant-shadow",
+      "pattern": "SomeType -> 1; SomePattern -> 0",
+      "subject": "Some(42)",
+      "setup": "same canonical Option variant; no guards",
+      "expected": "reject unreachable second arm",
+      "status": "NOT_EXECUTED"
+    },
+    {
+      "id": "stored-variant-exhaustive",
+      "pattern": "SomePattern -> 1; NonePattern -> 0",
+      "subject": "Option<int>",
+      "setup": "both variants unguarded",
+      "expected": "exhaustive",
+      "status": "NOT_EXECUTED"
+    },
+    {
+      "id": "stored-variant-membership",
+      "pattern": "in [SomePattern, NonePattern]",
+      "subject": "Option<int>",
+      "setup": "ordered pattern disjunction",
+      "expected": "match entire Option domain",
+      "status": "NOT_EXECUTED"
+    },
+    {
+      "id": "stored-variant-type-membership",
+      "pattern": "is in [SomeType, NoneType]",
+      "subject": "Option<int>",
+      "setup": "only stored type-test nodes",
+      "expected": "match entire Option domain",
+      "status": "NOT_EXECUTED"
+    },
+    {
+      "id": "stored-variant-mixed-type-membership",
+      "pattern": "is in [SomeType, NonePattern]",
+      "subject": "Option<int>",
+      "setup": "mixed node categories",
+      "expected": "reject type-only collection",
+      "status": "NOT_EXECUTED"
+    },
+    {
+      "id": "stored-variant-nominal-isolation",
+      "pattern": "SomePattern",
+      "subject": "Unrelated.Some(42)",
+      "setup": "different nominal ADT family with same tag spelling",
+      "expected": "reject incompatible subject; no tag alias",
+      "status": "NOT_EXECUTED"
+    },
+    {
+      "id": "stored-pattern-sigil-module",
+      "pattern": "Pattern @SomePattern = on Some;",
+      "subject": "core declaration",
+      "setup": "proposed module Pattern-only sigil admission",
+      "expected": "same compile-time Pattern constant as explicit const; no ABI storage",
+      "status": "NOT_EXECUTED"
+    },
+    {
+      "id": "prelude-option-variant",
+      "pattern": "SomePattern -> 1; NonePattern -> 0",
+      "subject": "Option<int>",
+      "setup": "implicit core Pattern lookup",
+      "expected": "exhaustive without explicit declarations",
+      "status": "NOT_EXECUTED"
+    },
+    {
+      "id": "prelude-result-type",
+      "pattern": "OkType -> 1; ErrType -> 0",
+      "subject": "Result<int,int>",
+      "setup": "implicit core Pattern lookup",
+      "expected": "exhaustive without explicit declarations",
+      "status": "NOT_EXECUTED"
+    },
+    {
+      "id": "prelude-shadow-explicit",
+      "pattern": "SomePattern",
+      "subject": "None",
+      "setup": "file-scope Pattern @SomePattern = on None",
+      "expected": "explicit lexical declaration wins",
+      "status": "NOT_EXECUTED"
+    },
+    {
+      "id": "prelude-ordinary-name",
+      "pattern": "return SomePattern",
+      "subject": "int parameter SomePattern",
+      "setup": "no core Pattern application",
+      "expected": "ordinary name remains valid",
+      "status": "NOT_EXECUTED"
+    },
+    {
+      "id": "prelude-ambiguous-shadow",
+      "pattern": "SomePattern -> 1; NonePattern -> 0",
+      "subject": "Option<int>",
+      "setup": "same local parameter spelling",
+      "expected": "resolve lexical identity or fail closed; never silently reinterpret",
+      "status": "NOT_EXECUTED"
+    },
+    {
+      "id": "prelude-foreign-overlap",
+      "pattern": "in [SomePattern, OkPattern]; in [NonePattern, OkPattern]",
+      "subject": "Option<int>",
+      "setup": "repeat only foreign alternative",
+      "expected": "exhaustive disjoint coverage after specialization",
+      "status": "NOT_EXECUTED"
+    },
+    {
+      "id": "prelude-local-overlap",
+      "pattern": "in [SomePattern, OkPattern]; in [SomePattern, NonePattern]",
+      "subject": "Option<int>",
+      "setup": "repeat applicable alternative",
+      "expected": "reject duplicate coverage after specialization",
+      "status": "NOT_EXECUTED"
+    },
+    {
+      "id": "prelude-runtime-escape",
+      "pattern": "SomePattern -> SomePattern",
+      "subject": "Option<int>",
+      "setup": "return stored Pattern as runtime value",
+      "expected": "reject before artifact",
+      "status": "NOT_EXECUTED"
+    },
+    {
+      "id": "local-sigil-spaced",
+      "pattern": "@ x = get_value();",
+      "subject": "local declaration",
+      "setup": "initializer returns at runtime",
+      "expected": "same checked binding as const x; evaluate once",
+      "status": "NOT_EXECUTED"
+    },
+    {
+      "id": "local-sigil-colon",
+      "pattern": "@ voltage: Voltage = 12 V;",
+      "subject": "local declaration",
+      "setup": "quantity types available",
+      "expected": "same typed IR as const voltage: Voltage = 12 V;",
+      "status": "NOT_EXECUTED"
+    },
+    {
+      "id": "local-sigil-cast",
+      "pattern": "@ current = 2 A as Current;",
+      "subject": "local declaration",
+      "setup": "quantity types available",
+      "expected": "preserve checked cast; infer Current",
+      "status": "NOT_EXECUTED"
+    },
+    {
+      "id": "local-sigil-mut-spaced",
+      "pattern": "@ mut x = make_buffer();",
+      "subject": "local declaration",
+      "setup": "valid mutable owned result; instrument initializer",
+      "expected": "same as const mut x and val x; initializer once; no implicit clone",
+      "status": "NOT_EXECUTED"
+    },
+    {
+      "id": "local-sigil-mut-compact",
+      "pattern": "@mut x = make_buffer();",
+      "subject": "local declaration",
+      "setup": "valid mutable owned result",
+      "expected": "same checked IR as spaced sigil",
+      "status": "NOT_EXECUTED"
+    },
+    {
+      "id": "local-val-alias",
+      "pattern": "val x = make_buffer();",
+      "subject": "local declaration",
+      "setup": "valid mutable owned result; authorized interior write",
+      "expected": "same checked IR and mutation as const mut x",
+      "status": "NOT_EXECUTED"
+    },
+    {
+      "id": "local-val-mut-warning",
+      "pattern": "val mut x = make_buffer();",
+      "subject": "local declaration",
+      "setup": "ordinary warning settings; valid mutable owned result",
+      "expected": "accept; exactly one redundant_mut warning; same checked IR as val",
+      "status": "NOT_EXECUTED"
+    },
+    {
+      "id": "local-val-mut-scalar",
+      "pattern": "val mut x = 12;",
+      "subject": "local declaration",
+      "setup": "ordinary warning settings",
+      "expected": "accept fixed scalar; exactly one redundant_mut warning",
+      "status": "NOT_EXECUTED"
+    },
+    {
+      "id": "local-val-mut-rebind",
+      "pattern": "val mut x = 12; set x <- 24;",
+      "subject": "local declaration",
+      "setup": "ordinary warning settings",
+      "expected": "redundant_mut warning and immutable_reassignment error; no artifact",
+      "status": "NOT_EXECUTED"
+    },
+    {
+      "id": "local-sigil-mut-rebind",
+      "pattern": "@ mut x = make_buffer(); set x <- make_buffer();",
+      "subject": "local declaration",
+      "setup": "valid mutable owned result",
+      "expected": "reject fixed-root reassignment",
+      "status": "NOT_EXECUTED"
+    },
+    {
+      "id": "local-val-alias-duplicate",
+      "pattern": "val x = 12; @ mut x = 24;",
+      "subject": "local declaration",
+      "setup": "",
+      "expected": "reject duplicate lexical binding",
+      "status": "NOT_EXECUTED"
+    },
+    {
+      "id": "local-val-alias-borrow",
+      "pattern": "val mut x = make_buffer();",
+      "subject": "local declaration",
+      "setup": "live incompatible loan; attempt interior mutation",
+      "expected": "reject unauthorized write; redundant_mut warning does not confer permission",
+      "status": "NOT_EXECUTED"
+    },
+    {
+      "id": "local-sigil-spacing-format",
+      "pattern": "@x = 1; @mut y = make_buffer(); val mut z = make_buffer();",
+      "subject": "local declaration",
+      "setup": "format twice",
+      "expected": "canonical @ x and @ mut y; preserve val mut warning; idempotent; equivalent checked IR",
+      "status": "NOT_EXECUTED"
+    }
+  ]
+}

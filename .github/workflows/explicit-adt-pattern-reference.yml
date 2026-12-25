@@ -1,0 +1,104 @@
+name: Explicit ADT pattern abstract model (not compiler evidence)
+on:
+  pull_request:
+    paths:
+      - 'conformance/explicit-adt-pattern-reference.mjs'
+      - 'conformance/explicit-adt-pattern-transition.smt2'
+      - 'conformance/explicit-adt-capture-ownership-reference.mjs'
+      - 'conformance/explicit-adt-capture-ownership.smt2'
+      - 'conformance/explicit-adt-ordered-comparison-reference.mjs'
+      - 'conformance/variant-pattern-coverage-reference.mjs'
+      - 'conformance/mixed-variant-specialization-reference.mjs'
+      - 'conformance/core-pattern-resolution-reference.mjs'
+      - 'language/explicit-adt-pattern-bindings-v1.md'
+      - '.github/workflows/explicit-adt-pattern-reference.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'conformance/explicit-adt-pattern-reference.mjs'
+      - 'conformance/explicit-adt-pattern-transition.smt2'
+      - 'conformance/explicit-adt-capture-ownership-reference.mjs'
+      - 'conformance/explicit-adt-capture-ownership.smt2'
+      - 'conformance/explicit-adt-ordered-comparison-reference.mjs'
+      - 'conformance/variant-pattern-coverage-reference.mjs'
+      - 'conformance/mixed-variant-specialization-reference.mjs'
+      - 'conformance/core-pattern-resolution-reference.mjs'
+      - 'language/explicit-adt-pattern-bindings-v1.md'
+      - '.github/workflows/explicit-adt-pattern-reference.yml'
+permissions:
+  contents: read
+jobs:
+  reference:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - name: Verify checkout and exact proof blobs
+        env:
+          EXPECTED: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          set -eu
+          test "$(git rev-parse HEAD)" = "$EXPECTED"
+          test -z "$(git status --porcelain)"
+          test "$(git hash-object conformance/explicit-adt-pattern-reference.mjs)" = 4d5c3cceaa160f014425fd45effe0fddbffaad50
+          test "$(git hash-object conformance/explicit-adt-pattern-transition.smt2)" = fd47161bca4138c201b1e7c97899b48e464595bb
+          test "$(git hash-object conformance/explicit-adt-capture-ownership-reference.mjs)" = 8dea32d0d0e3d39e3bae0046d64e6b37fbf2ee37
+          test "$(git hash-object conformance/explicit-adt-capture-ownership.smt2)" = 4b3bd8e6461d5727f9f155af0f82ed1fb180897e
+          test "$(git hash-object conformance/explicit-adt-ordered-comparison-reference.mjs)" = af05caaa7c517f8e5d23cf9c39ad0294650931f9
+          test "$(git hash-object conformance/variant-pattern-coverage-reference.mjs)" = f42d8a82a7751c58eb567c8e10f6e0d1efb76575
+          test "$(git hash-object conformance/mixed-variant-specialization-reference.mjs)" = 2ce119fdd7c9b9e2d2042bce2b3b374d77080592
+          test "$(git hash-object conformance/core-pattern-resolution-reference.mjs)" = cf179544cfd0005501958b686ef23d0aff66dd40
+      - name: Execute finite reference and mutation controls
+        run: |
+          set -eu
+          node --version
+          node conformance/explicit-adt-pattern-reference.mjs > "$RUNNER_TEMP/pattern-model.json"
+          cat "$RUNNER_TEMP/pattern-model.json"
+          node --input-type=module -e 'import assert from "node:assert/strict"; import fs from "node:fs"; const r=JSON.parse(fs.readFileSync(process.argv[1],"utf8")); assert.equal(r.assertions,2316); assert.equal(r.subjects,14); assert.equal(r.operandValues,4); assert.equal(r.mutantsDetected,4)' "$RUNNER_TEMP/pattern-model.json"
+      - name: Execute symbolic transition obligations and defect witnesses
+        run: |
+          set -eu
+          sudo apt-get update
+          sudo apt-get install --no-install-recommends -y z3
+          z3 -version
+          z3 -smt2 conformance/explicit-adt-pattern-transition.smt2 > "$RUNNER_TEMP/pattern-z3.txt"
+          cat "$RUNNER_TEMP/pattern-z3.txt"
+          printf '%s\n' unsat unsat unsat unsat unsat unsat unsat sat sat sat sat > "$RUNNER_TEMP/pattern-expected.txt"
+          diff -u "$RUNNER_TEMP/pattern-expected.txt" "$RUNNER_TEMP/pattern-z3.txt"
+      - name: Execute ownership model and deliberate defect controls
+        run: |
+          set -eu
+          node conformance/explicit-adt-capture-ownership-reference.mjs > "$RUNNER_TEMP/capture-model.json"
+          cat "$RUNNER_TEMP/capture-model.json"
+          node --input-type=module -e 'import assert from "node:assert/strict"; import fs from "node:fs"; const r=JSON.parse(fs.readFileSync(process.argv[1],"utf8")); for(const [k,v] of Object.entries({assertions:1392420,plans:3616,availabilityPlans:28928,accepted:645,rejected:28283,scenarios:347136,defectControls:6})) assert.equal(r[k],v,k)' "$RUNNER_TEMP/capture-model.json"
+          z3 -smt2 conformance/explicit-adt-capture-ownership.smt2 > "$RUNNER_TEMP/capture-z3.txt"
+          cat "$RUNNER_TEMP/capture-z3.txt"
+          printf '%s\n' unsat unsat unsat unsat unsat unsat sat sat sat > "$RUNNER_TEMP/capture-expected.txt"
+          diff -u "$RUNNER_TEMP/capture-expected.txt" "$RUNNER_TEMP/capture-z3.txt"
+      - name: Execute ordered runtime comparison refinement model
+        run: |
+          set -eu
+          node conformance/explicit-adt-ordered-comparison-reference.mjs > "$RUNNER_TEMP/ordered-comparison.json"
+          cat "$RUNNER_TEMP/ordered-comparison.json"
+          node --input-type=module -e 'import assert from "node:assert/strict"; import fs from "node:fs"; const r=JSON.parse(fs.readFileSync(process.argv[1],"utf8")); for(const [k,v] of Object.entries({programs:740,scenarios:59200,checks:177603,detectedControls:3})) assert.equal(r[k],v,k)' "$RUNNER_TEMP/ordered-comparison.json"
+      - name: Execute finite nominal variant pattern coverage model
+        run: |
+          set -eu
+          node conformance/variant-pattern-coverage-reference.mjs > "$RUNNER_TEMP/variant-coverage.json"
+          cat "$RUNNER_TEMP/variant-coverage.json"
+          node --input-type=module -e 'import assert from "node:assert/strict"; import fs from "node:fs"; const r=JSON.parse(fs.readFileSync(process.argv[1],"utf8")); for(const [k,v] of Object.entries({checks:411,scenarios:288,descriptors:8})) assert.equal(r[k],v,k)' "$RUNNER_TEMP/variant-coverage.json"
+      - name: Execute finite mixed nominal variant specialization model
+        run: |
+          set -eu
+          node conformance/mixed-variant-specialization-reference.mjs > "$RUNNER_TEMP/mixed-variant.json"
+          cat "$RUNNER_TEMP/mixed-variant.json"
+          node --input-type=module -e 'import assert from "node:assert/strict"; import fs from "node:fs"; const r=JSON.parse(fs.readFileSync(process.argv[1],"utf8")); for(const [k,v] of Object.entries({checks:7955,scenarios:15360,programs:3840,controls:3})) assert.equal(r[k],v,k)' "$RUNNER_TEMP/mixed-variant.json"
+      - name: Execute finite core Pattern lexical resolution model
+        run: |
+          set -eu
+          node conformance/core-pattern-resolution-reference.mjs > "$RUNNER_TEMP/core-pattern.json"
+          cat "$RUNNER_TEMP/core-pattern.json"
+          node --input-type=module -e 'import assert from "node:assert/strict"; import fs from "node:fs"; const r=JSON.parse(fs.readFileSync(process.argv[1],"utf8")); for(const [k,v] of Object.entries({checks:111,cases:108,controls:3})) assert.equal(r[k],v,k)' "$RUNNER_TEMP/core-pattern.json"
