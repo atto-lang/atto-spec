@@ -1,6 +1,6 @@
 # 24 — AOT, Zero-GC and Controlled Dynamism
 
-**Status: TARGET / DRAFT; no backend is certified by this chapter.** This amendment refines [ownership and memory](04-ownership-and-memory.md), [modules and AOT](09-modules-and-aot.md), and [conformance](11-conformance.md). It does not retroactively change existing runtime modes or claim that any hosted backend has achieved strict full guest AOT or process-level zero GC.
+**Status: TARGET / DRAFT; no backend is certified by this chapter.** This amendment refines [ownership and memory](04-ownership-and-memory.md), [modules and AOT](09-modules-and-aot.md), and [conformance](11-conformance.md). Existing modes must be assessed against chapter 09. There is no claim that any hosted backend has achieved strict full guest AOT or process-level zero GC.
 
 ## Definitions and profiles
 
@@ -10,7 +10,11 @@
 - **Guest zero tracing-GC:** all **AttoLang guest-owned** allocations have compiler-checked ownership or an explicitly governed reclamation strategy; no guest tracing collector is required for admitted code. This is not zero heap allocation, constant-time deallocation, or guaranteed absence of leaks.
 - **Process zero-GC:** the complete runtime, including host wrappers, dependencies and FFI, performs no GC. This stronger claim needs separate proof; managed Java/.NET and JavaScript/browser hosts may have GC even when guest arenas are deterministically reclaimed.
 
-JIT/interpreter/hybrid profiles remain valid where explicitly selected; never advertise them as full guest AOT. A strict build MUST reject unsupported features *before executable output* rather than silently falling back. Arbitrary values, dynamic allocation sizes and runtime virtual dispatch do not by themselves violate AOT.
+Every supported Atto deployment requires **full guest AOT**, including development, tests and debugging. OresVM hosts compiled code and owns scheduling, isolation and lifecycle. It must never interpret Atto source, AST, IR or bytecode. Every reachable path must work with JIT disabled. Reject unsupported programs before executable output.
+
+Only optional optimization of existing AOT code and authorized instrumentation of side effects (such as logging and tracing) may use JIT. Never use it for initial compilation, missing targets or recovery. Sealed builds disable JIT entirely. Preserve application effects and cleanup when probes are disabled, refused or removed. Qualify zero guest tracing GC and process zero GC independently.
+
+See [the execution invariants](09-modules-and-aot.md#execution-invariants). Runtime data, dynamic allocation sizes and dispatch among precompiled targets remain permitted.
 
 ## Dynamic language feature admission
 

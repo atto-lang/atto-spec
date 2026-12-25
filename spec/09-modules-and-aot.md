@@ -52,22 +52,38 @@ Resolution, parsing, macro expansion and linked guest execution must each consum
 
 ## Compilation modes
 
-| Mode | Intended meaning |
+Every supported Atto deployment requires **full guest AOT**, including development, tests and debugging. OresVM hosts compiled code and owns scheduling, isolation and lifecycle. It must never interpret Atto source, AST, IR or bytecode. Every reachable path must work with JIT disabled. Reject unsupported programs before executable output.
+
+Only optional optimization of existing AOT code and authorized instrumentation of side effects (such as logging and tracing) may use JIT. Never use it for initial compilation, missing targets or recovery. Sealed builds disable JIT entirely. Preserve application effects and cleanup when probes are disabled, refused or removed. Qualify zero guest tracing GC and process zero GC independently.
+
+| Deployment | Admission rule |
 | --- | --- |
-| Interpreter/JIT | Guest may be interpreted/tier-compiled at runtime |
-| Hybrid | AOT runtime with explicitly governed guest tiering, if platform admits it |
-| Full AOT | All reachable guest application code precompiled with no interpreter/JIT fallback in production |
-| Embedded | Freestanding profile with explicitly bounded runtime/stdlib subset |
+| Sealed | Link every reachable path ahead of time. Use only precompiled probes. |
+| Governed module loading | Admit already compiled images under the ABI, generation and capability rules below. |
+| Optional optimization or instrumentation | An independent option on non-sealed targets. Every image must first satisfy the same JIT-off baseline. |
+| Embedded | Compile the entire admitted subset before deployment. Reject unsupported services. |
+
+### Execution invariants
+
+1. Build a finite closure over entry points, actor handlers, callbacks, virtual calls, generic instances, stackless resume entries, cancellation, exception and drop paths. A cold branch or first message cannot trigger compilation. Missing closure is a build error. Reject incomplete or incompatible images before activation.
+2. The root OresVM owns scheduler and runtime services. Its root guest context and the application's supervisor are distinct from the host. A scheduler dispatches compiled entries. It cannot evaluate instructions from a guest program representation. A compiler's static evaluation and independent test oracles cannot serve as guest execution.
+3. An optional tier may optimize a known entry or instrument an authorized effect site. A guard miss, cache eviction, failed allocation or probe removal returns to a valid compiled continuation at a safe point. Never restart an effectful turn, duplicate a send or fall back to a bytecode engine. Pin the code generation until suspended frames retire.
+4. Preserve results, errors, required application logs, message order where specified, cancellation, ownership, capabilities, tenant boundaries and exactly-once cleanup. Only explicitly authorized diagnostic events may differ. Instrumentation must obey quotas, redaction and backpressure. Required audit events must survive JIT removal.
+5. Test a cold launch with compiler services unavailable and JIT disabled. Bind source, toolchain, target, artifact, workload, inputs and scheduler mode. For each optional tier repeat on the same image, exercise invalidation and compare application effects separately from telemetry. Run applicable single- and multithreaded cases. A host that cannot demonstrate the baseline remains unqualified.
+
+References to interpreter, JIT-only or hybrid execution in older proposals and receipts describe historical implementations or experiments. They confer no deployment permission. This rule also covers browser, managed and Wasm hosts. Transpilation or module emission alone cannot prove the final execution engine meets it.
 
 A **GraalVM Native Image of a guest-language interpreter is not itself full guest AOT**. LLVM may compile an admitted subset to native code while still lacking general-language AOT coverage. .NET Native AOT, Wasm and Forge require their own proof of static code, linker reachability and supported dynamic features. Unimplemented full-AOT features must fail at build time rather than silently invoke a source evaluator at runtime.
 
 Tree shaking preserves reachable code, types, effect metadata, static reflection registries, actor messages and dynamic dispatch edges. An AOT build must not discard functionality merely because it is reached via a compiler-known registration rather than a literal call.
 
+**Dependency linkage and call dispatch are independent.** Static linkage includes a dependency in the image. Dynamic linkage binds an authenticated, ABI-compatible precompiled module before its initializers run. Either can use a fixed call target or select among admitted compiled targets at runtime. For example, a shared library can export one fixed function, and a static executable can use a vtable. Mixed linkage chooses per dependency. Sealed builds require static guest linkage but still permit closed dynamic dispatch. Neither choice authorizes runtime compilation or live rebinding. Only actors may upgrade under the separate generation protocol. See [package linkage](../language/package-linkage-profiles-v1.md).
+
 ## Introspection and hot loading
 
 Runtime reflection is not a mandatory prerequisite for language features. Reflection/introspection APIs must remain full-AOT-compatible through compiler-generated static metadata and explicit capability-gated registries. Closed-world full-AOT artifacts must not silently use runtime host reflection or emit arbitrary executable code.
 
-Hot loading can introduce validated source/IR into a new code generation in explicitly dynamic profiles, with new permissions checked and old handles generation-fenced. The existence of that mechanism does **not** mean a closed-world full-AOT artifact can JIT new arbitrary guest methods.
+Only actor implementations qualify for live replacement. Compile replacements outside the running guest. Authenticate the precompiled image, verify its ABI, capabilities and generation, quiesce affected entries and fence stale handles. Keep the old compiled generation available for rollback. Sealed deployments may select only prelinked versions.
 
 ## Version stability
 
@@ -88,23 +104,18 @@ required.
   sites through a flag. This does **not** preclude a separately admitted JIT
   dynamic-attach feature if the runtime retained tagged AST/bytecode metadata;
   strict stripped builds with no such metadata cannot add probes.
-- **Truffle guest JIT:** a registered trusted Atto Truffle instrument may
-  dynamically attach execution-event nodes/listeners to tagged Atto
-  functions or activate a predeclared Bytecode DSL instrumentation table
-  while execution continues. Existing optimized code is invalidated or
-  re-tiered at safe points and **future** function entries become observable.
-  This requires real instrumentable Atto nodes/bytecode, stable source
-  descriptors and runtime support; the mere use of GraalVM is not proof.
+- **Managed instrumentation:** attach probes only to precompiled guest
+  entries with stable source descriptors and approved effect metadata.
+  Retained tags are data. Executing an AST or bytecode loop is forbidden.
 - **Independent Forge/other JITs:** optional, conditioned on evidence of
   retained IR/tags, safe deoptimization, backend-verified lifecycle and
   authorized instrumentation control. Do not assume Java's implementation
   transfers to Forge, LLVM, Wasm or Native AOT.
-- **Sealed guest full AOT:** no arbitrary JIT or runtime generation of new
+- **Sealed guest full AOT:** no JIT or runtime generation of new
   guest code. Only previously compiled probes can be activated in place.
-  A separately authorized **precompiled and validated** module generation
-  might be hot-loaded where the program's explicit deployment profile
-  permits it; this is a new artifact, not magic reinstrumentation of an
-  opaque existing native binary. Old call frames remain generation-fenced.
+  Sealed builds may switch only among prelinked versions. Separately
+  governed non-sealed profiles may stage a validated AOT actor image.
+  Old call frames remain generation-fenced.
 - **Wasm and .NET Native AOT:** statically admitted probes and, where
   explicitly supported, separately validated new module instances; no
   browser JS monkey patching, unrestricted managed JIT or imported
@@ -127,7 +138,7 @@ spelling and cleanup rules are the same across execution profiles.
 | --- | --- |
 | Full AOT | Lower explicit and macro-generated `using` scopes before linking. The sealed artifact can record at the sites it includes when the host enables them. |
 | JIT instrumentation | A supported host can add automatic call probes to checked code with retained instrumentation metadata. Explicit `using` still has its ordinary lexical meaning. |
-| Hybrid | Keep an independently executable AOT baseline and permit governed JIT call probes. Both paths use the same logical trace context and the same identity for each lexical site. |
+| AOT with optional probes | Keep an independently executable AOT baseline and permit governed JIT call probes. Both paths use the same logical trace context and the same identity for each lexical site. |
 
 When a backend admits statement macros, a macro may emit a `using` span
 scope and its binding. Expression macros may supply operands accepted by
@@ -135,9 +146,9 @@ the backend's span scope, such as a compile-time name. Recheck expanded
 code for the same resource provenance, effects, ownership, and cleanup as
 handwritten code. Preserve expansion provenance when assigning lexical
 site identities. The macro expansion is complete before guest execution
-in AOT, JIT, and hybrid deployments.
+in every deployment.
 
-In a hybrid version, one entry into a lexical `using` site produces at
+With both probe sources active, one entry into a lexical `using` site produces at
 most one recorded span for that site. An automatic call probe may create a
 distinct parent or child span with its own site identity. A scope admitted
 for recording keeps its cleanup obligation through policy changes,
@@ -149,7 +160,7 @@ Verify AOT and live JIT independently for `atto-source.java`,
 `atto-source.cranelift`, and `atto-source.forge`. Each backend needs a real
 guest built and run with its runtime compiler disabled or absent for AOT
 credit. JIT credit requires execution of newly instrumented code, and
-hybrid credit requires both paths in the same workload with parentage and
+combined probe credit requires both paths in the same workload with parentage and
 exactly-once cleanup verified.
 
 Release evidence requires real exact-head .atto compiler and guest tests, separate
