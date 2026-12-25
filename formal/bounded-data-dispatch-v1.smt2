@@ -1,0 +1,41 @@
+; Candidate bounded DATA service model; no production policy or timing claim.
+(set-logic QF_LIA)
+(declare-const n Int)
+(declare-const b Int)
+(declare-const d Int)
+(declare-const s Int)
+(declare-const k Int)
+(define-fun valid () Bool (and (> n 0) (>= b 0) (<= 0 d) (< d n) (<= 0 s) (<= s b)))
+; Lexicographic rank: (distance to target, remaining optional CONTROL quota).
+(push)
+(assert (and valid (< s b)))
+(assert (not (< (- b (+ s 1)) (- b s))))
+(check-sat)
+(pop)
+; Round-robin chooses a non-target at offset k strictly before target.
+(push)
+(assert (and valid (<= 0 k) (< k d)))
+(assert (not (and (<= 0 (- d k 1)) (< (- d k 1) d))))
+(check-sat)
+(pop)
+; If at the target, a continuously eligible target cannot be bypassed.
+(push)
+(assert (and valid (= d 0) (<= 0 k) (< k d)))
+(check-sat)
+(pop)
+; At quota exhaustion optional CONTROL is not permitted.
+(push)
+(assert (and valid (= s b) (< s b)))
+(check-sat)
+(pop)
+; Strict optional CONTROL can leave rank unchanged forever at quota.
+(push)
+(assert (and valid (= s b)))
+(assert (= (- b s) 0))
+(check-sat)
+(pop)
+; A stagnant cursor can leave distance unchanged after non-target DATA.
+(push)
+(assert (and valid (> d 0) (= s 0) (<= 0 k) (< k d)))
+(check-sat)
+(pop)

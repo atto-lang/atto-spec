@@ -1,0 +1,194 @@
+{
+  "schema": "atto.forward-progress.targets.v1",
+  "status": "PROPOSED_NOT_RATIFIED",
+  "evidenceBoundary": "Host finite graphs and SMT obligations are not guest tests; expected rejection is semantic, not parser failure. Reconcile concrete diagnostics with shared checker and spec before admission. Unsupported profiles explicitly reject applicable unsupported features; no parity pass.",
+  "backends": {
+    "atto-source.java": "NOT_EXECUTED",
+    "atto-source.llvm": "NOT_EXECUTED",
+    "atto-source.wasm": "NOT_EXECUTED",
+    "atto-source.forge": "NOT_EXECUTED",
+    "atto-source.net": "NOT_EXECUTED",
+    "atto-source.cranelift": "NOT_EXECUTED",
+    "atto-source.rs": "NOT_EXECUTED",
+    "atto-source.js": "NOT_EXECUTED",
+    "atto-source.hdl": "NOT_EXECUTED",
+    "atto-source.realtime": "NOT_EXECUTED",
+    "atto-source.atto": "NOT_EXECUTED",
+    "atto-source.wasmtime": "NOT_EXECUTED"
+  },
+  "reference": {
+    "model": "formal/forward-progress-reference-v1.mjs",
+    "solver": "formal/forward-progress-rank-v1.smt2",
+    "solverExpected": [
+      "unsat",
+      "unsat",
+      "unsat",
+      "sat",
+      "unsat",
+      "sat"
+    ]
+  },
+  "fixtures": [
+    {
+      "id": "PROGRESS-LOCK-01",
+      "expected": "reject",
+      "scenario": "opposite acquisition order with both locks live",
+      "profile": "proposed strict progress target",
+      "guestEvidence": "NOT_EXECUTED"
+    },
+    {
+      "id": "PROGRESS-LOCK-02",
+      "expected": "execute",
+      "scenario": "strictly increasing order under contention",
+      "profile": "proposed strict progress target",
+      "guestEvidence": "NOT_EXECUTED"
+    },
+    {
+      "id": "PROGRESS-LOCK-03",
+      "expected": "reject",
+      "scenario": "three-resource circular wait",
+      "profile": "proposed strict progress target",
+      "guestEvidence": "NOT_EXECUTED"
+    },
+    {
+      "id": "PROGRESS-LOCK-04",
+      "expected": "reject",
+      "scenario": "alias-based re-acquisition or read-to-write upgrade without independent proof",
+      "profile": "proposed strict progress target",
+      "guestEvidence": "NOT_EXECUTED"
+    },
+    {
+      "id": "PROGRESS-LOCK-05",
+      "expected": "reject",
+      "scenario": "same-rank dynamic resources without verified tie-break",
+      "profile": "proposed strict progress target",
+      "guestEvidence": "NOT_EXECUTED"
+    },
+    {
+      "id": "PROGRESS-LOAN-01",
+      "expected": "reject",
+      "scenario": "live exclusive state guard across direct await",
+      "profile": "proposed strict progress target",
+      "guestEvidence": "NOT_EXECUTED"
+    },
+    {
+      "id": "PROGRESS-LOAN-02",
+      "expected": "reject",
+      "scenario": "live guard across transitively suspending callback or destructor",
+      "profile": "proposed strict progress target",
+      "guestEvidence": "NOT_EXECUTED"
+    },
+    {
+      "id": "PROGRESS-LOAN-03",
+      "expected": "execute",
+      "scenario": "release at last use before await, including cancellation",
+      "profile": "proposed strict progress target",
+      "guestEvidence": "NOT_EXECUTED"
+    },
+    {
+      "id": "PROGRESS-ACT-01",
+      "expected": "reject",
+      "scenario": "serial receive awaits reply requiring second serial receive",
+      "profile": "proposed strict progress target",
+      "guestEvidence": "NOT_EXECUTED"
+    },
+    {
+      "id": "PROGRESS-ACT-02",
+      "expected": "execute",
+      "scenario": "serial receive awaits independently admitted handler",
+      "profile": "proposed strict progress target",
+      "guestEvidence": "NOT_EXECUTED"
+    },
+    {
+      "id": "PROGRESS-ACT-03",
+      "expected": "execute",
+      "scenario": "verified timeout settles failure; independently check physical retirement",
+      "profile": "proposed strict progress target",
+      "guestEvidence": "NOT_EXECUTED"
+    },
+    {
+      "id": "PROGRESS-ACT-04",
+      "expected": "reject",
+      "scenario": "mutual actor or task joins with no enabled escape",
+      "profile": "proposed strict progress target",
+      "guestEvidence": "NOT_EXECUTED"
+    },
+    {
+      "id": "PROGRESS-ACT-05",
+      "expected": "reject",
+      "scenario": "bounded mailbox cycle with exhausted credits and no enabled drain",
+      "profile": "proposed strict progress target",
+      "guestEvidence": "NOT_EXECUTED"
+    },
+    {
+      "id": "PROGRESS-ACT-06",
+      "expected": "execute",
+      "scenario": "select alternative can complete independently",
+      "profile": "proposed strict progress target",
+      "guestEvidence": "NOT_EXECUTED"
+    },
+    {
+      "id": "PROGRESS-ACT-07",
+      "expected": "reject",
+      "scenario": "all-wait requires blocked participant even though another arm is ready",
+      "profile": "proposed strict progress target",
+      "guestEvidence": "NOT_EXECUTED"
+    },
+    {
+      "id": "PROGRESS-RET-01",
+      "expected": "execute",
+      "scenario": "finite retry count ends in success or typed exhaustion",
+      "profile": "proposed strict progress target",
+      "guestEvidence": "NOT_EXECUTED"
+    },
+    {
+      "id": "PROGRESS-RET-02",
+      "expected": "reject",
+      "scenario": "strict profile permits budget reset on redirect or restart",
+      "profile": "proposed strict progress target",
+      "guestEvidence": "NOT_EXECUTED"
+    },
+    {
+      "id": "PROGRESS-RET-03",
+      "expected": "reject",
+      "scenario": "strict deterministic claim based only on randomized backoff",
+      "profile": "proposed strict progress target",
+      "guestEvidence": "NOT_EXECUTED"
+    },
+    {
+      "id": "PROGRESS-RET-04",
+      "expected": "reject",
+      "scenario": "retry budget overflow or unproved recursive variant",
+      "profile": "proposed strict progress target",
+      "guestEvidence": "NOT_EXECUTED"
+    },
+    {
+      "id": "PROGRESS-ENV-01",
+      "expected": "reject",
+      "scenario": "unknown imported or remote wait effect in strict profile",
+      "profile": "proposed strict progress target",
+      "guestEvidence": "NOT_EXECUTED"
+    },
+    {
+      "id": "PROGRESS-SCHED-01",
+      "expected": "execute",
+      "scenario": "fair admission with saturated data lane and reserved CONTROL",
+      "profile": "proposed strict progress target",
+      "guestEvidence": "NOT_EXECUTED"
+    },
+    {
+      "id": "PROGRESS-SCHED-02",
+      "expected": "execute",
+      "scenario": "nonparking parent/child join at one physical carrier",
+      "profile": "proposed strict progress target",
+      "guestEvidence": "NOT_EXECUTED"
+    },
+    {
+      "id": "PROGRESS-SCHED-03",
+      "expected": "execute",
+      "scenario": "logical cancellation followed by exactly-once cleanup and physical retirement",
+      "profile": "proposed strict progress target",
+      "guestEvidence": "NOT_EXECUTED"
+    }
+  ]
+}
