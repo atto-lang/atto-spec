@@ -1,0 +1,9 @@
+# Shallow and deep copy graph semantics
+
+DRAFT work package for #962. Existing normative specification remains authoritative; this is a qualification register, not new grammar.
+
+## Scope and acceptance
+Define copy! shared read-only reachable storage and copy!! independent owned graph; reconcile legacy #67; test nested slices, identity, cycles and noncopyable handles.
+
+## Required evidence
+Map to existing canonical and legacy clauses and PR diffs before ratification; preserve unique work. Add accepted/rejected guest fixtures, formal obligations where applicable, and exact-head cross-backend evidence. Full AOT, automatic zero-GC reclamation, stackless continuations and actor isolation remain mandatory. Status: NOT_EXECUTED. AI attribution: OpenAI GPT-6.2 Sol.
