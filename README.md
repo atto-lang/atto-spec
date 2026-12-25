@@ -74,6 +74,8 @@ Define normative syntax and semantics; document actor isolation, effects, owners
 
 - [Unsafe lexical proof boundary](language/unsafe-blocks-v1.md): fail-closed target for independently authorized trusted host operations, not guest-native admission or a permission grant.
 
+- [Unsafe callables with declared obligations v1](language/unsafe-declared-obligations-v1.md): **draft** amendment in which an `unsafe fnc` states its caller obligations as design-by-contract `requires` clauses. Each call either proves them, runs the runtime check (executable clauses only, under `checked`/`report`), or is rejected. Host intrinsic contracts are listed as trusted assumptions. [18 target cases](conformance/unsafe-declared-obligations-v1.json), NOT_EXECUTED.
+
 - [Runtime authentication gates v1](proposals/runtime-authentication-gates-v1.md): plan for a third, runtime gate behind the two existing unsafe admission gates — CFI-style indirect-target and continuation checks (after Microsoft's CFI) and PAC-style authenticate-at-use pointer/handle checks (after Apple's pointer authentication). Target design only; no grammar, no backend certification.
 
 - [Continuation and runtime requirements register v1](proposals/continuation-runtime-requirements-v1.md): deduplicated CONT/FV/HUNGRY/ASYNC requirements register (98 rows: 53 P0 / 41 P1 / 4 P2) consolidating the goroutines-and-threads design thread and superseding the requirements content of merged docs #922/#923. Prices the no-Tokio maintenance commitment across the eleven conformance-matrix backends and allows JVM/.NET/JS backends to delegate to host-native continuations behind the conformance contract. Register only; no backend certification.
