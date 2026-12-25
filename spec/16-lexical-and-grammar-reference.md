@@ -88,11 +88,13 @@ not a claim that historical lexers already admit the spelling. See
 
 | Operation | Canonical spelling | Legacy compatibility spelling |
 | --- | --- | --- |
-| Transfer unique owner | `take! value` | `rt take value` |
+| Transfer unique owner | `take! value` | None |
 | Shallow/value copy | `copy! value` | `rt copy value` |
 | Shared read loan | `borrow! value` | `rt borrow value` |
 | Exclusive mutable loan | `borrow! mut value` | `rt borrow mut value`, `rt mut borrow value` |
 | Share/freeze admission | `share! value` | `rt share value` |
+
+Reject `rt take` in expressions and formal parameters. Use `take! value` and `take! T value` respectively. Match tokens in ownership context only, ignoring occurrences inside comments and strings.
 
 These are parser-contextual **operator forms**, not new reserved words. The parser recognizes adjacent word and `!` only in a valid prefix-expression or parameter-ownership context. No whitespace or comment between verb and `!`; never consume `!=` or `!eq` as a suffix. The operand must be separated from the complete bang suffix by whitespace; formatters emit one separating space. `copy!!` is one deep-copy operator, not shallow copy followed by logical NOT. Legacy aliases have identical typed ownership checks, diagnostics and lowering. Do not add `ref!`, `deref!` or `unref!` as unconditional aliases in this generic ownership grammar. The separate [Pointer<T> v1 profile](../language/pointer-aot-safety-v1.md) admits these contextual operators only with a proven borrowed-local Pointer<T> authority; they then use the same typed effects as `rt ref`, `rt deref` and `rt unref`. Unsupported or ambiguous contexts reject. Keep unary address-of and dereference forbidden; binary arithmetic and bitwise operators remain unchanged.
 

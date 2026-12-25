@@ -49,7 +49,7 @@ threads. Their semantic and runtime admission requirements are in
 [chapter 04](04-ownership-and-memory.md). Simple lexical highlighting does
 not prove any ownership invariant.
 
-The older `rt take/copy/borrow/share` spellings are migration aliases with identical proof obligations, events, diagnostics and lowering. `rt ref/deref/unref` remain separate checked-handle operations, not newly admitted bang aliases.
+Reject `rt take` as an ownership operator. Suggest `take!`. The older `rt copy/borrow/share` spellings are migration aliases with identical proof obligations, events, diagnostics and lowering. `rt ref/deref/unref` remain separate checked-handle operations, not newly admitted bang aliases.
 
 ### Full ownership prefix classification
 
