@@ -7,7 +7,7 @@ It amends [unsafe blocks and unsafe callable boundaries v1](unsafe-blocks-v1.md)
 - the checked / report / require / certify policy vocabulary and evidence states of [gradual verification v1](../proposals/gradual-verification-v1.md);
 - the callable contract record `C=(P,Q,E,R,B)` of the [unified contract IR](unified-contract-ir-v1.md) and its [refinement plan](contract-refinement-v1.md).
 
-It implements direction D2 of the [Rattle-inspired research RFC](../research/rattle-inspired-direction-v1.md), and advances CBC02 and CBC06 of the [correct-by-construction RFC](../proposals/correct-by-construction-agent-native-v1.md). No new keyword is proposed. The one new surface element, the obligation predicate (§2), has its spelling left as an owner decision (O1).
+It implements direction D2 of the [Rattle-inspired research RFC](../research/rattle-inspired-direction-v1.md), and advances CBC02 and CBC06 of the [correct-by-construction RFC](../proposals/correct-by-construction-agent-native-v1.md). No new keyword is proposed. The one new surface element, the obligation predicate (§2), uses the existing `requires` spelling (owner decision O1, 2026-12-25), and its initial registry is fixed at five predicates (owner decision O2, 2026-12-25).
 
 ## 1. Problem
 
@@ -32,14 +32,21 @@ An obligation on an `unsafe fnc` is a `requires` clause, placed exactly where de
 
 Examples are index and length relations, nonnegative counts, nonzero divisors, and alignment of an integer offset.
 
-**Non-executable obligation.** A `requires` clause whose predicate is an **obligation predicate**: a typed, pure, specification-only relation drawn from a closed, versioned registry (§6). Its type is `Obligation`, not `bool`, so it cannot be evaluated at runtime, stored, compared or passed as a value. Obligation predicates cover facts that no runtime check can establish soundly, for example:
-- `valid_read(p, n)`: `n` elements from raw pointer `p` lie in a live allocation with valid provenance and are readable;
-- `valid_write(p, n)`;
-- `initialized(p, n)`;
-- `exclusive(p, n)`: no other live alias for the duration of the call;
-- `outlives_call(p)`: the backing grant is not revoked or retired before the call returns.
+**Non-executable obligation.** A `requires` clause whose predicate is an **obligation predicate**: a typed, pure, specification-only relation drawn from a closed, versioned registry (§6). Its type is `Obligation`, not `bool`, so it cannot be evaluated at runtime, stored, compared or passed as a value. Obligation predicates cover facts that no runtime check can establish soundly.
 
-These names are illustrative; the registry content is open decision O2.
+**Spelling (decided, O1).** A non-executable obligation uses the same clause as an executable one: `requires name(args);`. There is no namespace qualifier and no separate keyword. The clause's kind follows from the type its predicate resolves to: `bool` makes it executable, `Obligation` makes it non-executable. Registry predicate names resolve only in contract-clause position. They do not shadow or reserve ordinary identifiers elsewhere, and a guest declaration cannot add to or rebind them.
+
+**Registry `atto.unsafe.obligations.v1` (decided, O2).** The initial registry holds exactly five predicates. `T` is the element type of the `RawPointer<T>` argument. `n` counts **elements of `T`, not bytes**. A predicate whose byte extent `n * size_of(T)` overflows the target's address width is unsatisfiable, so it can never be proven. `n = 0` is permitted, but `p` must still carry valid provenance.
+
+| Predicate | Holds at the call point when |
+|---|---|
+| `valid_read(RawPointer<T> p, int n)` | `n >= 0`, and the `n` consecutive `T` elements starting at `p` lie inside one live allocation reached through `p`'s provenance, and the current grant permits reading them. |
+| `valid_write(RawPointer<T> p, int n)` | The same, with permission to write. `valid_write` does **not** imply `valid_read`, because write-only regions (such as some MMIO) exist. |
+| `initialized(RawPointer<T> p, int n)` | Each of those `n` elements holds an initialized value of type `T`. Says nothing about access permission, so it is normally paired with `valid_read`. |
+| `exclusive(RawPointer<T> p, int n)` | From call entry until return, no other live raw alias, loan, actor, task or host thread can read or write any of those `n` elements. |
+| `outlives_call(RawPointer<T> p)` | The allocation and grant behind `p` are not freed, revoked, retired or moved from call entry until return, including across any suspension inside the call. |
+
+Each predicate is evaluated against the provenance carried by the `RawPointer<T>` value itself. An integer address cast to a pointer has no provenance, so no predicate can be proven for it (unsafe blocks v1). Adding, removing or changing a predicate requires a new registry version, which invalidates every proof that cited the old one (§3). Executable conditions such as alignment of an integer offset stay ordinary `bool` clauses and are not registry predicates.
 
 A predicate of type `Obligation` in an ordinary `bool` position, or in a clause on a safe callable, is rejected with `E_UNSAFE_OBLIGATION_KIND`. A safe `fnc` cannot declare or relay a non-executable obligation. It must discharge every obligation of the unsafe callables it calls inside its own `unsafe { }` blocks. This preserves the unsafe-blocks v1 rule that a safe public wrapper establishes the preconditions for **every** allowed call.
 
@@ -127,8 +134,8 @@ A recorded route is not a certificate. `certify` needs separately admissible evi
 
 ```atto
 // TARGET SYNTAX — NOT YET EXECUTED AS AN ATTO GUEST.
-// Clause spelling is design-by-contract v1; `valid_read` is a candidate
-// obligation predicate (open decision O1/O2); `raw_load` is an illustrative
+// Clause spelling is design-by-contract v1; `valid_read` is a registry v1
+// obligation predicate (§2); `raw_load` is an illustrative
 // host intrinsic declared `requires valid_read(base, n); requires i >= 0; requires i < n;`.
 pub unsafe fnc read_at(RawPointer<int> base, int index, int length): int
     requires index >= 0;
@@ -159,10 +166,11 @@ A dominating `length > 0` guard around the block makes `0 < length` provable fro
 
 ## 9. Conformance targets
 
-The [target registry](../conformance/unsafe-declared-obligations-v1.json) lists 18 cases. Every case is `not_executed`, and every backend is `not_executed`. Acceptance cases RA04–RA07 of the Rattle RFC are rows `udo_proven_accepted`, `udo_unprovable_strict_rejected`, `udo_checked_guard_traps` and `udo_intrinsic_without_contract_rejected`. The rest cover:
+The [target registry](../conformance/unsafe-declared-obligations-v1.json) lists 20 cases. Every case is `not_executed`, and every backend is `not_executed`. Acceptance cases RA04–RA07 of the Rattle RFC are rows `udo_proven_accepted`, `udo_unprovable_strict_rejected`, `udo_checked_guard_traps` and `udo_intrinsic_without_contract_rejected`. The rest cover:
 - non-executable obligations under `checked`;
 - grant postconditions;
 - suspension and mutation invalidation;
+- byte-extent overflow and integer addresses without provenance (registry v1 rules, §2);
 - nested-callable and indirect-call negatives;
 - solver `unknown` and `timeout`;
 - vacuous (contradictory) obligations, which are diagnosed and never credited as proven;
@@ -184,10 +192,13 @@ The open drafts below touch adjacent ground. This amendment does not duplicate t
 - [#980](https://github.com/atto-lang/atto-spec/pull/980) covers proven, checked and assumed obligations and proof invalidation. The §7 evidence record should match its schema once that schema exists.
 - [atto-source.rs#516](https://github.com/atto-lang/atto-source.rs/pull/516) prototypes the design-by-contract v1 executable clauses. Executable obligations here add no new parsing beyond that slice; non-executable clauses must stay `E_CONTRACT_UNSUPPORTED` there until G1.
 
-## 11. Open owner decisions
+## 11. Owner decisions
 
-- **O1:** spelling of an obligation-predicate clause. The candidate is the plain `requires name(args);` with kind decided by the predicate's type. Alternatives are a qualified namespace, such as `requires unsafe.valid_read(p, n);`, or a distinct contextual clause keyword.
-- **O2:** the initial obligation-predicate registry: names, parameter types, the unit of `n` (elements or bytes), and how predicates relate to `RawPointer<T>` provenance.
+Decided (2026-12-25):
+- **O1, clause spelling:** plain `requires name(args);`, with the kind decided by the predicate's type (§2). Rejected alternatives: a qualified namespace such as `requires unsafe.valid_read(p, n);`, which adds noise to every clause without adding safety, since the `Obligation` type already separates the kinds; and a distinct clause keyword, which would be a new keyword the amendment otherwise avoids.
+- **O2, initial registry:** the five predicates of registry `atto.unsafe.obligations.v1` in §2, with `n` counted in elements of `T` and an overflowing byte extent unsatisfiable. Rationale: elements match how `RawPointer<T>` is indexed, and byte-level obligations can be added in a later registry version if FFI needs them.
+
+Still open:
 - **O3:** whether a guest `unsafe fnc` may state a **non-executable `ensures`**, such as returning initialized memory. If so, it must be proved under `require`, and the question is what discharges it under `checked`. This draft allows non-executable `ensures` only on host intrinsic and grant API declarations.
 - **O4:** a callable type carrying a full contract, so that unsafe callables can be passed as values.
 - **O5:** final diagnostic identifiers, and reconciliation with the `ATTO-E-*` registry naming.

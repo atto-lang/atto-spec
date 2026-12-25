@@ -29,7 +29,7 @@ test('every backend is marked not executed', () => {
 
 test('cases are unique, typed and non-executed', () => {
   const ids = registry.cases.map(c => c.id);
-  assert.equal(ids.length, 18);
+  assert.equal(ids.length, 20);
   assert.equal(new Set(ids).size, ids.length);
   assert.match(doc, new RegExp(`lists ${ids.length} cases`));
   for (const c of registry.cases) {
@@ -79,4 +79,15 @@ test('solver unknown and timeout never become proof', () => {
   const timeout = registry.cases.find(c => c.id === 'udo_solver_timeout_checked_fallback');
   assert.equal(timeout.discharge, 'checked_runtime');
   assert.match(timeout.expected, /not_proven/);
+});
+
+test('registry v1 is exactly the five decided predicates, counted in elements', () => {
+  const names = ['valid_read', 'valid_write', 'initialized', 'exclusive', 'outlives_call'];
+  assert.equal(registry.obligation_registry.id, 'atto.unsafe.obligations.v1');
+  assert.equal(registry.obligation_registry.unit, 'elements_of_T');
+  assert.deepEqual(registry.obligation_registry.predicates, names);
+  assert.match(doc, /Registry `atto\.unsafe\.obligations\.v1` \(decided, O2\)/);
+  assert.match(doc, /Spelling \(decided, O1\)/);
+  for (const n of names) assert.ok(doc.includes('| `' + n + '(RawPointer<T> p'), `spec table must define ${n}`);
+  assert.doesNotMatch(doc, /open decision O1|open decision O2/);
 });
