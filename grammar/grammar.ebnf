@@ -47,7 +47,7 @@ keyword          = "define" | "fnc" | "routine" | "pub" | "let" | "val"
                  | "const" | "mut" | "return" | "if" | "then" | "else" | "fi"
                  | "match" | "guard" | "await" | "do" | "nb" | "spawn"
                  | "send" | "receive" | "actor" | "serial" | "persistent"
-                 | "state" | "class" | "record" | "enum" | "trait"
+                 | "durable" | "state" | "class" | "record" | "enum" | "trait"
                  | "import" | "as" | "end" | "defer" | "drop!" | "try"
                  | "catch" | "trap!" | "throw" | "raise" | "recover"
                  | "while" | "for" | "in" | "break" | "continue"
@@ -108,7 +108,9 @@ param            = [ "mut" ] type identifier
 body             = "{" { statement } "}" | statement_list "end" ;
 statement_list   = statement { statement } ;
 
-actor_decl       = "define" [ "pub" ] [ "serial" | "persistent" ]
+(* persistent: developer-supplied storage hooks; durable: runtime-managed
+   storage. See language/actor-persistence-v1.md and spec/22. *)
+actor_decl       = "define" [ "pub" ] [ "serial" | "persistent" | "durable" ]
                    "actor" identifier [ generic_params ]
                    [ "implements" type_list ] "as" actor_members "end" ;
 
