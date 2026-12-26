@@ -28,13 +28,7 @@ See [canonical lambdas and AOT closure semantics](../language/canonical-lambdas-
 
 ## Callable invocation intrinsics (v1 target)
 
-See [scoped invocation and metadata](../language/explicit-invocation-v1.md#scoped-invocation-and-metadata).
-`f::call a, b` and `f::do a, b` take operands directly. Use an attached
-postfix bang for zero arguments (`clock::call!`, `f::arity!`, `f::signature!`).
-Only a complete immediate partial slot can use `::` as a hole in
-`f::partial ::, b`. Preserve qualified names and ordinary dotted calls.
-
-Statically typed callable values expose `.call(args...)` and `.apply(product)` through compiler intrinsic lowering, not runtime methods. `.call` preserves ordinary argument boundaries. `.apply` accepts a fixed Tuple positionally or a closed Record by statically verified formal names; no spread is required. No ordinary argument-binding intrinsic, receiver substitution or implicit partial application. The separate [callable metadata binding proposal](../proposals/callable-metadata-binding-v1.md) defines a candidate schema-bound `::bind(...)` / `::(...)` operation that does not alter invocation formals; unsupported profiles reject. See the [callable invocation and runtime footprint contract](../language/callable-invocation-intrinsics-v1.md). Backend execution and allocation evidence remain separately gated.
+See [scoped invocation and metadata](../language/explicit-invocation-v1.md#scoped-invocation-and-metadata) for `f::call a, b`, `f::do a, b`, `f::arity!`, `f::signature!` and `f::partial ::, b`. Statically typed callable values expose `.call(args...)` and `.apply(product)` through compiler intrinsic lowering, not runtime methods. `.call` preserves ordinary argument boundaries. `.apply` accepts a fixed Tuple positionally or a closed Record by statically verified formal names; no spread is required. No ordinary argument-binding intrinsic, receiver substitution or implicit partial application. The separate [callable metadata binding proposal](../proposals/callable-metadata-binding-v1.md) defines a candidate schema-bound `::bind(...)` / `::(...)` operation that does not alter invocation formals; unsupported profiles reject. See the [callable invocation and runtime footprint contract](../language/callable-invocation-intrinsics-v1.md). Backend execution and allocation evidence remain separately gated.
 
 ### Explicit parenthesis-free call/apply (2026-12-14 target)
 
