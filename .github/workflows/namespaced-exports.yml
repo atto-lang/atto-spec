@@ -7,6 +7,9 @@ on:
       - "language/default-namespace-and-reexports-v1.md"
       - "conformance/default-namespace-and-reexports-v1.json"
       - "tests/default-namespace-and-reexports.test.mjs"
+      - "language/import-path-resolution-v1.md"
+      - "conformance/import-path-resolution-v1.json"
+      - "tests/import-path-resolution.test.mjs"
       - "conformance/namespaced-exports-v1.json"
       - "tests/namespaced-export-contract.test.mjs"
       - "tests/declarative-export-contract.test.mjs"
@@ -22,6 +25,9 @@ on:
       - "language/default-namespace-and-reexports-v1.md"
       - "conformance/default-namespace-and-reexports-v1.json"
       - "tests/default-namespace-and-reexports.test.mjs"
+      - "language/import-path-resolution-v1.md"
+      - "conformance/import-path-resolution-v1.json"
+      - "tests/import-path-resolution.test.mjs"
       - "conformance/namespaced-exports-v1.json"
       - "tests/namespaced-export-contract.test.mjs"
       - "tests/declarative-export-contract.test.mjs"
@@ -35,4 +41,4 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Run host-only contract consistency tests
-        run: node --test tests/default-namespace-and-reexports.test.mjs tests/declarative-export-contract.test.mjs tests/namespaced-export-contract.test.mjs tests/visibility-linkage-final-contract.test.mjs
+        run: node --test tests/import-path-resolution.test.mjs tests/default-namespace-and-reexports.test.mjs tests/declarative-export-contract.test.mjs tests/namespaced-export-contract.test.mjs tests/visibility-linkage-final-contract.test.mjs

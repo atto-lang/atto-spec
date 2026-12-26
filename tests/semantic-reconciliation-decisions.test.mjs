@@ -35,7 +35,7 @@ test('core reconciled spec examples are present', () => {
  assert.ok(read('spec/16-lexical-and-grammar-reference.md').includes('on default'));
  assert.ok(read('spec/16-lexical-and-grammar-reference.md').includes('Integer bitwise XOR'));
  assert.ok(read('spec/07-errors-and-failure.md').includes('caller-trap-parity/v1'));
- assert.ok(read('spec/09-modules-and-aot.md').includes('import namespace math from "+/lib/math";'));
+ assert.ok(read('spec/09-modules-and-aot.md').includes('import namespace math from "+lib/math";'));
  assert.ok(read('spec/17-primitives-and-core-types.md').includes('`int / int` truncates toward zero'));
  assert.ok(read('language/bitwise-and-stream-operators-v1.md').includes('checked failure (invalid shift distance)'));
 });

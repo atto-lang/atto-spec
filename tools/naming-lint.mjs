@@ -28,6 +28,8 @@ const ALLOWLIST = [
   /^conformance\/negative\/results\.json$/,
   /^spec\/19-observed-status/,
   /^spec\/16-lexical/,
+  // Defines the legacy manifest and extension fallback, so it must name them.
+  /^spec\/09-modules-and-aot\.md$/,
   /^spec\/12-open-questions/,
   /^decisions\//,
 ];
