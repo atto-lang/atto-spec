@@ -1,8 +1,63 @@
 # Explicit invocation and static callable transformations v1
 
-Draft language target. This document does not certify any backend. Relates to #903 and #912.
+Language target for scoped calls and explicit zero-argument invocation. Additional transformation and alias forms remain draft. This document does not certify any backend. Relates to #903 and #912.
 Read with [qualified lookup](implicit-receiver-qualified-calls-v1.md),
 [ownership vocabulary](ownership-vocabulary-v1.md) and [generic callables](generic-callables-v1.md).
+
+## Scoped invocation and metadata
+
+```atto
+foo::call 5, 3;
+foo::do 5, 3;
+const n = foo::arity!;
+const sig = foo::signature!;
+const add_five = foo::partial ::, 5;
+const curried = foo::curry!;
+const composed = inc::compose twice;
+const pipeline = inc::and_then twice;
+const text = (foo::call 5, 3).to_string();
+```
+
+For callable values, `::call` and `::do` with operands perform the same
+checked call as `foo(5, 3)`. Neither a bang nor `.!` is required. Prefer
+the direct spelling above. Explicit marker variants do not change binding.
+An attached terminal bang invokes with zero operands, as in `clock::do!`
+and `clock::call!`. Never synthesize an invocation at a terminator.
+
+```ebnf
+scoped_head = designator, "::", virtual_name ;
+direct_call = scoped_head, horizontal_separator, item, { ",", item } ;
+empty_call  = scoped_head, attached_bang ;
+```
+
+These productions describe the direct forms. Parse a contiguous qualified
+designator before classifying it. A scoped operation is available only on
+a statically resolved callable. Preserve namespace and type qualification,
+including real qualified functions named `call`. Distinguish `!=` from
+postfix `!`. A separated bang cannot complete an empty call. The postfix
+bang is distinct from a prefix keyword operator such as `take!`.
+Ordinary `clock!`, `obj.tick!`, `foo.! 5, 3` and `obj.foo.! 5, 3`
+retain ordinary call resolution. Keep conventional parentheses for ordinary
+calls and established dotted intrinsics, including `clock.call()`.
+
+`::arity!` returns the integer count of declared input slots of the
+resolved signature. Count a tuple parameter once, omit the bound receiver
+and captures, and count only remaining inputs after partial application.
+A curry stage has one input. `::signature!` yields an immutable description
+of that same callable's ordered parameter types, modes, result and effects.
+The representation is implementation-defined. Neither operation executes
+the target or inspects captured data. Evaluate an effectful receiver once,
+even when folding its metadata. Require a uniquely known signature. Reject
+unresolved overloads and unavailable metadata. No dynamic lookup is needed.
+
+Bare `foo::arity` and `foo::signature` select bound operation references.
+They cannot supply an integer or descriptor without invocation. For example,
+`const get_n = foo::arity; return get_n!;` returns the arity.
+Reject operands supplied to either metadata operation. A real `obj.arity!`
+uses ordinary member lookup. Never rewrite it to scoped introspection.
+
+See the [executable cases](https://github.com/atto-lang/atto-platform-conformance/tree/main/fixtures/callable-virtual-v1)
+for positive controls, rejected programs and expected results.
 
 ## Invocation
 
@@ -86,10 +141,9 @@ const curried = add::curry $, $;
 const also_curried = add::curry::do $, $;
 ```
 
-For a virtual operation with zero arguments, require an attached bang.
+To invoke a scoped virtual operation with zero arguments, require an attached bang.
 Accept `add::curry!`, `add::curry::do!` and `clock::call!`. Reject
-`add::curry`, `add::curry()` and `clock::call()`. The same rule applies to
-virtual dot aliases. Ordinary `clock()` and real methods such as
+`add::curry`, `add::curry()` and `clock::call()`. This restriction does not remove existing dotted `.call()` support. Ordinary `clock()` and real methods such as
 `new C().curry()` keep their usual behavior. A short member bang such as
 `::curry!` terminates an empty argument list. Use `::do!` if a bang is
 desired with explicit operands. A bang never supplies a missing operand.
@@ -103,7 +157,13 @@ with an eligible signature.
 Parse qualified paths before resolving their meaning. Preserve namespace
 lookup for `pkg::` and `imports::`. Do not retry a failed qualified lookup
 as virtual dispatch. In `sub::partial::do $, 5` both `::` separators belong to the
-designator. Only `$` marks an unbound parameter. Neither `_` nor `::` is a placeholder.
+designator. A separate `::` token occupying an entire immediate positional partial
+slot is a hole, equivalent to `$` there. For example, `sub::partial ::, 5`
+leaves the first input open. After trivia the next token must end the slot
+(comma or closing boundary). A separator in `pkg::value` remains qualification.
+Never join `: :`, match text in a literal or comment, or accept `(::)` as
+a hole. Reject standalone `::` in ordinary calls, nested expressions and
+explicit curry lists. Preserve slot spelling and spacing before a bare hole.
 
 ## Partial application
 
@@ -115,14 +175,14 @@ return pick.do 1, 3;
 ```
 
 Only an immediate positional argument of the compiler-defined partial or curry operation
-can be a hole. The token `$` must be the entire slot after removing
+can be a hole. The slot marker must be the entire slot after removing
 trivia. Keep its span in a dedicated syntax node. Give it no value, type or
 runtime encoding. Confirm the virtual operation in resolution before lowering.
 Reject holes in ordinary or user-defined methods. Never rewrite source text.
 
 | Input slot | Interpretation |
 | --- | --- |
-| `$` | One unbound parameter |
+| `$` or (partial only) `::` | One unbound parameter |
 | `pkg::value`, `imports::helper()` | Ordinary qualified expression, subject to normal lookup and typing |
 | `:name` | Named argument pun, excluded from positional partial v1 |
 | `$$`, `$1`, `$x`, `($)`, `$ + 1` | Malformed slot, reject |

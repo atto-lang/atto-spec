@@ -1,5 +1,11 @@
 # Callable invocation intrinsics v1
 
+See [scoped invocation and metadata](explicit-invocation-v1.md#scoped-invocation-and-metadata).
+`f::call a, b` and `f::do a, b` take operands directly. Use an attached
+postfix bang for zero arguments (`clock::call!`, `f::arity!`, `f::signature!`).
+Only a complete immediate partial slot can use `::` as a hole in
+`f::partial ::, b`. Preserve qualified names and ordinary dotted calls.
+
 **Status: owner-directed TARGET; backend implementation and performance evidence NOT_EXECUTED.**
 
 ## Surface and resolution

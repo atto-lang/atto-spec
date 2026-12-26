@@ -191,6 +191,12 @@ Named lifetime parameters use `lt! a` (alias `lifetime! a`), with `lt=a` as a na
 
 ## Function forms
 
+See [scoped invocation and metadata](../language/explicit-invocation-v1.md#scoped-invocation-and-metadata).
+`f::call a, b` and `f::do a, b` take operands directly. Use an attached
+postfix bang for zero arguments (`clock::call!`, `f::arity!`, `f::signature!`).
+Only a complete immediate partial slot can use `::` as a hole in
+`f::partial ::, b`. Preserve qualified names and ordinary dotted calls.
+
 **TARGET (decided):** `: T` and `-> T` are both valid return spellings, and `::` may be included or omitted. No one form is the only correct one.
 
 As a grammar rule (**TARGET (decided)**), this reads:
