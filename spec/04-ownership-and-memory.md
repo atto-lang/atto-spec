@@ -60,6 +60,13 @@ historical compatibility spellings; this section does not silently ratify
   Graphs with unresolved aliasing or dynamic types MUST fail closed.
 - Once frozen, neither an owning handle nor a borrowed handle may mutate the
   graph. Compatible immutable borrows may continue.
+- **Reclamation (owner decision, 2026-12-25).** The graph produced by one
+  `freeze!` has one lifetime count and is reclaimed as a unit when its last
+  holder releases it. Internal cycles are therefore allowed and need no cycle
+  collection. Holding any part of the graph retains all of it. A frozen graph
+  may hold another only if that one was frozen earlier, so counts between
+  graphs cannot form a cycle. A backend that cannot reclaim the graph as a unit
+  MUST reject the freeze.
 - A later `share!` requires independent Sendable/Sync and tenant-domain
   admission proofs. `freeze!` does not grant cross-tenant access on its own.
 - An immutable scalar is already deeply immutable and may be admitted as an
@@ -306,6 +313,8 @@ identity, cleanup, effect and layout proofs after ownership admission.
 | Actor logical stop with outstanding physical pin | No physical reclamation until pin and dependent operations quiesce |
 | Unknown edge in a recursive closure graph | No no-escape or transfer proof; reject strict admission if needed |
 | Stale generation after region reuse | Reject access without touching the new allocation |
+| Frozen graph with an internal cycle, last holder released | Reclaim the whole graph once, without tracing |
+| Frozen graph with a holder of only one interior value | Retain the whole graph until that holder releases it |
 | Reference-counted cycle with no cycle-safe strategy in strict profile | No automatic reclamation claim; reject unsupported lifecycle |
 
 The checker should emit typed CFG/region/projection facts tied to exact source

@@ -250,13 +250,13 @@ ledger survive the upgrade.
 | --- | --- | --- |
 | **Q1. Notice timing** | Keep chapter 13: notify after physical cleanup, or at the cleanup deadline marked `cleanup_incomplete`. | The earlier notice first proposed in R6 is withdrawn. The control-loop routing table needs no change. |
 | **Q2. Ledger granularity** | One entry per timer or watch table per incarnation. | R4 |
-| **Q3. Memory limit** | A byte limit per supervisor subtree, under the tenant's limit. | R6; needs an addition to chapter 18 |
+| **Q3. Memory limit** | A byte limit per supervisor subtree, under the tenant's limit. | R6; [chapter 18](../spec/18-runtime-guarantees.md), restart limits |
 | **Q4. Mail after a panic** | Already decided in chapter 18: unstarted mail carries over in order. No new decision was needed. | Step 3 holds mail until the supervisor decides |
-| **Q5. Frozen cycles** | Free each frozen graph as a unit, with one count. | Section 5; needs an addition to chapter 04 |
+| **Q5. Frozen cycles** | Free each frozen graph as a unit, with one count. | Section 5; [chapter 04](../spec/04-ownership-and-memory.md), `freeze!` |
 
-Still to reconcile: chapter 27 (actor heaps) rule 20 says a restart "fences all old refs",
-while chapter 18 decides that a `spawn` reference resolves to the current incarnation.
-This proposal follows chapter 18.
+Chapter 27 (actor heaps) rule 20 used to say a restart "fences all old refs", which
+contradicted chapter 18. It now follows chapter 18: a `spawn` reference resolves to the
+current incarnation, and only handles bound to the old incarnation are fenced.
 
 ## 7. Conformance cases to build (all NOT_EXECUTED)
 
@@ -285,14 +285,14 @@ This proposal follows chapter 18.
 ## 8. Current backend observations (from chapter 27 §7; not parity claims)
 
 - **Java:** restart creates a new incarnation and heap (`SupervisorStrategy`,
-  [legacy Java #3174](https://github.com/ores-truffle-oreslang/oreslang-source.java/pull/3174)). The
+  legacy Java runtime PR 3174). The
   ledger and logical/physical split are not implemented.
 - **.NET:** `ActorArena` is scrubbed and refunded at retirement. There are no per-invocation
   stacks or ledger yet.
 - **LLVM:** the native supervisor lifecycle FSM
-  ([legacy LLVM #864](https://github.com/ores-truffle-oreslang/oreslang-source.llvm/pull/864))
+  (legacy LLVM repository, PR 864)
   and per-actor frame arenas
-  ([legacy LLVM #1537](https://github.com/ores-truffle-oreslang/oreslang-source.llvm/pull/1537))
+  (legacy LLVM repository, PR 1537)
   are open.
 - **Wasm/rs:** re-instantiation per incarnation is planned.
 
@@ -347,8 +347,8 @@ supervisor is routed. No backend has executed the vector.
 
 ## 10. Next steps
 
-1. Amend the normative chapters: Q3 in chapter 18, Q5 in chapter 04, and the reference
-   wording in chapter 27 rule 20. Reconcile the overlapping drafts #969 and #981.
+1. Have the draft work packages #969 (resource retirement) and #981 (resource budgets)
+   cite this proposal and the amended chapters. Neither defines conflicting rules today.
 2. Build a vector replay harness in each backend's conformance suite, Java first, then
    .NET. Record results against exact heads; a runner that does not execute is
    NOT_EXECUTED, not PASS.
