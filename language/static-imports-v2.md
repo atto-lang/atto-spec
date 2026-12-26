@@ -33,7 +33,7 @@ import namespace core.math from pkg '@core/math/math';
 import namespace alloc.collections from pkg '@alloc/data/collections';
 ```
 
-The external names and dotted lexical bindings are allowed even if they resemble built-ins. Trust is attached only to authenticated resolved identity, never lexical spelling. Earlier two-component examples such as `@std/http` are legacy compatibility candidates, not canonical new publication names. `pkg 'std.http'` is external if admitted by the legacy registry; it must never resolve to the builtin. Quoted relative paths (`./utils.atto`, `../utils.atto`) select local files. Project-root sources begin with `+` and may be written as a quoted string (`"+src/common"`) or the equivalent unquoted form (`+src/common`); they resolve only within the governed project/package root, and a legacy `+/` spelling is admitted only where separately compatibility-gated. An absolute `https://...` string directly after `from` selects the URL dependency domain and is equivalent to the same URL written after `pkg`. No fallback among domains; no filesystem search for an unknown built-in, registry fallback for missing local file or reinterpretation of failed URL imports.
+The external names and dotted lexical bindings are allowed even if they resemble built-ins. Trust is attached only to authenticated resolved identity, never lexical spelling. Earlier two-component examples such as `@std/http` are legacy compatibility candidates, not canonical new publication names. `pkg 'std.http'` is external if admitted by the legacy registry; it must never resolve to the builtin. Quoted relative paths (`./utils.atto`, `../utils.atto`) select local files. Project-root sources begin with `+` and are written as a quoted string (`"+src/common"`); the unquoted form (`+src/common`) is legacy compatibility only and never canonical in new code. They resolve only within the governed project/package root, and a legacy `+/` spelling is admitted only where separately compatibility-gated. An absolute `https://...` string directly after `from` selects the URL dependency domain and is equivalent to the same URL written after `pkg`. No fallback among domains; no filesystem search for an unknown built-in, registry fallback for missing local file or reinterpretation of failed URL imports.
 
 ## 2. Syntax and binding
 
@@ -48,23 +48,23 @@ The external names and dotted lexical bindings are allowed even if they resemble
 | `import ns demo from "+src/common";` | namespace | namespace `demo` |
 | `import module demo from "+src/common";` | module | declared public module `demo` only |
 
-The same equivalences hold for every source domain. The following are independent examples, not one conflict-free source file; the unquoted project-root form and its quoted string form denote the same project source:
+The same equivalences hold for every source domain. The following are independent examples, not one conflict-free source file; the quoted string form is canonical and the unquoted project-root form denotes the same project source only as legacy compatibility:
 
 ```atto
-import namespace demo from +src/common;
-import demo from +src/common;
-import ns demo from +src/common;
+import namespace demo from "+src/common";
+import demo from "+src/common";
+import ns demo from "+src/common";
 
-import namespace services from +src/services;
-import services from +src/services;
-import ns services from +src/services;
+import namespace services from "+src/services";
+import services from "+src/services";
+import ns services from "+src/services";
 
 import namespace stdio from std.io;
 import stdio from std.io;
 import ns stdio from std.io;
 
-import module demo from +src/common;
-import module services from +src/services;
+import module demo from "+src/common";
+import module services from "+src/services";
 import module stdio from std.io;
 ```
 
@@ -111,13 +111,13 @@ qualified_name = identifier, { ".", identifier } ;
 builtin_name = ("core" | "alloc" | "std"), ".", identifier ;
 ```
 
-`project_path` is a nonempty project-relative path using only ASCII letters, digits, `_`, `-`, `.` and `/`, with no empty, `.` or `..` segments, no leading or trailing slash, no whitespace, control characters, backslash, query or fragment. Its quoted string form carries the same path text after `+`. A legacy `+/` spelling is admitted only where separately compatibility-gated. A string starting with `https://` is a direct URL dependency source; other URL schemes and credential-bearing authorities reject (section 4).
+`project_path` is a nonempty project-relative path using only ASCII letters, digits, `_`, `-`, `.` and `/`, with no empty, `.` or `..` segments, no leading or trailing slash, no whitespace, control characters, backslash, query or fragment. Its quoted string form carries the same path text after `+` and is the canonical spelling; the unquoted `+...` form is legacy compatibility only. A legacy `+/` spelling is admitted only where separately compatibility-gated. Import strings are static literals: `$` (including `$VAR` and `${VAR}`) is rejected in every import source, because no mainstream language import syntax interpolates environment variables (Go, Rust, Python, JavaScript, Java and C# all use static strings); shell/make `$VAR` expansion is a build-system feature, not a language import. A string starting with `https://` is a direct URL dependency source; other URL schemes and credential-bearing authorities reject (section 4).
 
 Disambiguation: in v2 an unkinded namespace-import form defaults to namespace, including a homogeneous comma-separated selector list; `namespace` and `ns` are equivalent explicit spellings. Legacy v1 untyped comma lists that selected other kinds are compatibility-only under migration gating. A bare single namespace selector can be dotted. Non-namespace kinds must be explicit; `module` is never a namespace synonym. Compatibility star-as always binds a source's public export view. Strings are static literals, no interpolation or computed imports. Semicolons follow existing source grammar. Built-in units remain flat in this amendment; nested exported namespaces inside a unit are not new library units. The [namespace modes v2 amendment](namespace-modes-v2.md) governs the five source-header spellings: named (including explicit numeric default(N)), default (package root, per [v3](package-manifests-and-namespace-scopes-v3.md)), file/omitted (file-local), and folder; `using` is a resource scope, not import.
 
 ### String sources and whole-view aliases
 
-Atto keeps Go-style static string import paths while retaining Atto's `from` clause and explicit namespace binding: quoted relative paths (`./`, `../`), project-root paths (`"+src/common"` or `+src/common`), quoted built-in selectors (`"std.io"`), `pkg` package identities and absolute `https://` URLs are all resolved as static sources. Atto does not infer a binding name from the URL, package path or filesystem path; the selector or alias states the local binding.
+Atto keeps Go-style static string import paths while retaining Atto's `from` clause and explicit namespace binding: quoted relative paths (`"./utils.atto"`, `"../utils.atto"`), project-root paths (`"+src/common"`), quoted built-in selectors (`"std.io"`), `pkg` package identities and absolute `https://` URLs are all resolved as static sources. The quoted string is the canonical form for every file-path source; the unquoted `+src/...` spelling is legacy compatibility only, and the dotted built-in spelling (`std.io`) is a selector, not a path, whose quoted form (`"std.io"`) is equivalent. Import strings never interpolate: `$VAR` / `${VAR}` forms reject (see section 2.1). Atto does not infer a binding name from the URL, package path or filesystem path; the selector or alias states the local binding.
 
 `compatibility_import` (`import * as x from source;`) binds the entire public export view/tree of the resolved source under `x`. It does not flatten exports into the lexical scope, allocate a runtime namespace object or cross visibility boundaries. Both of these make sense under the same rule:
 
@@ -429,6 +429,6 @@ The canonical `define alias name = qualified_name;` declaration may bind a stati
 
 One static export graph after authenticated source resolution. Nominal identity includes resolved package instance/version/source identity plus declaration identity; normalized spelling and aliases do not merge separate types. Preserve overload sets, effects, ownership/borrow constraints, actor capabilities, initialization/SCC and side-effect-safe reachability. Selective compilation by file/namespace/package; no runtime downloads, dynamic module lookup or namespace object. Target unsupported import kinds fail before artifact emission. Formatter treats omitted namespace kind, `namespace` and `ns` as the same namespace semantics, preserves explicit `module` kind, and prefers explicit `import namespace` without stars or manufactured aliases; it preserves author quote choice and meaningful qualification, with no identity-changing migration without resolved proof. LSP should report ambiguous candidate identities and offer shortest unambiguous or explicit qualified alternatives, never silently rewrite. Diagnostics must be deterministic across import order and backends.
 
-Required acceptance matrix (all NOT_EXECUTED): quoted/bare builtin identity equivalence for all three layers; namespace default and `ns` synonym across builtin, local, project-root, package and URL sources; `module` versus namespace separation; direct HTTPS URL acquisition and lock/hash/redirect/offline negatives; actual registered exports and denied unknown names; local vs package vs URL domains; namespace vs fnc/const/module kind checks; public manifest lookup and exported subpath; hidden/traversal/symlink rejection; alias and suffix equivalence; two-package and three-way explicit builtin collisions; different project suffixes; normalization collisions; implicit vs explicit priority; no fallback on ambiguity/missing members; qualified external builtin-like name and authenticated intrinsic denial; namespace aliases, chains, cycles, runtime misuse; file namespace header rules; same resolved nominal type across aliases and distinct type across dependencies; identical AOT results and no runtime networking. Test import permutations, prefix conflicts, target layering and side effects.
+Required acceptance matrix (all NOT_EXECUTED): quoted/bare builtin identity equivalence for all three layers; quoted-string canonical form for every file-path source (project-root, relative) with unquoted `+...` legacy-only equivalence; `$` interpolation rejection in every import source; namespace default and `ns` synonym across builtin, local, project-root, package and URL sources; `module` versus namespace separation; direct HTTPS URL acquisition and lock/hash/redirect/offline negatives; actual registered exports and denied unknown names; local vs package vs URL domains; namespace vs fnc/const/module kind checks; public manifest lookup and exported subpath; hidden/traversal/symlink rejection; alias and suffix equivalence; two-package and three-way explicit builtin collisions; different project suffixes; normalization collisions; implicit vs explicit priority; no fallback on ambiguity/missing members; qualified external builtin-like name and authenticated intrinsic denial; namespace aliases, chains, cycles, runtime misuse; file namespace header rules; same resolved nominal type across aliases and distinct type across dependencies; identical AOT results and no runtime networking. Test import permutations, prefix conflicts, target layering and side effects.
 
 Implementation follow-up: reconcile spec #217 (const imports) and #114 (assert module), package/common-source export contracts, formatter, LSP, all compiler backends and conformance. Add executable positive/negative .atto guests with exact head/tree receipts, independent review and stepful CI. Parser acceptance, source checks and zero-step runner runs do not establish linker or guest parity. Source-level reference checks are not compiler/linker or guest conformance; backend readiness still requires these independent gates.
