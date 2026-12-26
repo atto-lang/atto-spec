@@ -30,7 +30,7 @@ Stream<T> is NOT an Iterable<T> collection, rewindable cursor, implicit multicas
 - `for await` consumes an `AsyncIterator<T>`. A Stream operand is a type error: call `async_iter()` explicitly.
 - An active iterator is not Sendable. Another task may receive the channel instead.
 
-Java executes this section locally ([atto-source.java#3912](https://github.com/atto-lang/atto-source.java/pull/3912)). It also executes the Stream column of the operator table below. Adapters on Iterator and AsyncIterator are not implemented there. Every other backend is NOT_EXECUTED.
+Java executes this section locally ([atto-source.java#3912](https://github.com/atto-lang/atto-source.java/pull/3912)). It also executes the Stream column of the operator table below, `Stream.merge` and `Stream.zip`. Adapters on Iterator and AsyncIterator are not implemented there. Every other backend is NOT_EXECUTED.
 
 ## Typed operations: lazy adapters versus terminal consumers
 
@@ -76,6 +76,23 @@ These are target source examples, not proof that a particular compiler accepts t
 - **Actors.** Inside an actor turn, reject pipelines with operators until actor-scheduler admission is proven.
 
 A backend without named arguments for built-in calls may accept the positional form `collect(n)`.
+
+### Combining Streams
+
+| Constructor | Result | Ends |
+| --- | --- | --- |
+| `Stream.merge([a, b, ...])`, 1 to 64 `Stream<T>` | `Stream<T>` | When every source has ended |
+| `Stream.zip(a, b, ...)`, 2 to 64 Streams | `Stream<(A, B, ...)>` | At the shortest source |
+
+- **Construction** is lazy and starts no work. Iterating acquires every source's lease, or none: if one is refused, those already taken are released. Closing closes every source.
+- **merge order.** Items from one source keep their order. Between sources, a pull takes a ready source, and the search start rotates past the last source used. A source that stays ready is passed over at most `n - 1` times for `n` sources.
+- **merge bound.** While no source is ready, one pull per source may be open. Such a pull may complete after another source has won, so the merge may hold at most one undelivered item per source. It MUST deliver a held item on a later pull. A held item is dropped on close.
+- **zip order.** A row pulls its sources left to right, one at a time. When a source ends, sources to its right MUST NOT be pulled for that row. Items already taken for an incomplete row are dropped.
+- **Failure.** A failure in any source fails the combined Stream, and stays failed until close.
+- **Cancellation.** Cancelling the consumer revokes every open pull, so no abandoned reader can take a later item.
+- **Types.** `merge` requires one element type. It never forms a union implicitly.
+
+`formal/check-stream-combine-v1.mjs` explores `merge` for up to three sources over every arrival, end and demand order, and `zip` for every pair and triple of lengths up to 3. Seven rule-breaking mutants must be caught. It does not model failure, cancellation or leases.
 
 ## Ownership-safe elements and cleanup
 

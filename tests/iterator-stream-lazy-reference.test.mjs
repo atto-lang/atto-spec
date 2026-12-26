@@ -192,3 +192,7 @@ test('cancel refunds uncommitted item and releases buffer exactly once', async (
   assert.equal(stream.buffer.length,0);
   assert.deepEqual(await stream.receive(),done);
 });
+
+test('merge and zip bounded reference with seven negative controls', async () => {
+  await import('../formal/check-stream-combine-v1.mjs');
+});
