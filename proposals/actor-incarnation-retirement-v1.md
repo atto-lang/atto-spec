@@ -1,6 +1,7 @@
 # Actor incarnation retirement and reclamation v1
 
-**Status: PROPOSED DRAFT, 2026-12-18. Not adopted, not normative, nothing executed.**
+**Status: PROPOSED DRAFT, 2026-12-18; revised 2026-12-25 with the owner's decisions on
+Q1–Q5 (section 6). R1–R8 are not yet normative and no backend has executed them.**
 This proposal decides *who* reclaims a dead actor incarnation's memory and resources,
 *where* that work runs, and *how* clean and unclean terminations reach the same result
 without a tracing collector. It refines, and does not replace:
@@ -106,6 +107,10 @@ resource is published to guest code**, in a per-incarnation **resource ledger**.
 covers OS handles, sockets, timers, I/O watches, FFI or DMA pins, shared/frozen retains
 and child-task registrations.
 
+Timers and I/O watches use **one entry per table per incarnation** (Q2): the entry names
+the incarnation's timer list or watch list, and releasing it cancels everything in that
+list. Other resources get one entry each.
+
 The ledger lives in the control-plane allocation domain, never in the actor heap.
 
 - **Guest view.** The guest holds an opaque, generation-checked resource handle: a typed,
@@ -139,20 +144,28 @@ corresponding debt.
 
 ### R6. Two terminal observations: logical and physical
 
-Retirement publishes two distinct facts.
+Retirement passes two distinct points. Only the second is a normal failure notice.
 
-| Observation | Meaning | Who sees it |
+| Observation | Meaning | What it allows |
 | --- | --- | --- |
-| **LOGICALLY_RETIRED** | The generation is fenced, admissions are revoked, and old refs, tickets and continuations fail. The incarnation cannot be observed. | The supervisor's CONTROL notice; restart may proceed. |
-| **PHYSICALLY_RETIRED** | Quiescence has been reached, payload has been scrubbed, slabs have been released and the budget refunded exactly once. | `get_done()` resolves; retirement metrics are published. |
+| **LOGICALLY_RETIRED** | The generation is fenced and admissions are revoked. Incarnation-bound handles, tickets and continuations fail. | Internal runtime state only. The supervisor is **not** notified yet. |
+| **PHYSICALLY_RETIRED** | Quiescence has been reached, payload has been scrubbed, slabs have been released and the budget refunded exactly once. | `get_done()` resolves, and the supervisor receives its `Failure` notice. |
 
-A restart may publish its new incarnation's READY after LOGICALLY_RETIRED, which is the
-condition the lifecycle chapter already requires ("unobservable before … READY"). It does
-not have to wait for physical release.
+The notice follows [chapter 13](../spec/13-supervisor-hierarchies.md) unchanged (Q1). It is
+published after physical retirement. If the supervisor's cleanup deadline passes first,
+it is published then, marked `cleanup_incomplete`, and the unreleased memory is
+quarantined (R7).
 
-The old incarnation's bytes **stay charged while RETIRING**, in a per-domain retiring
+A restart may proceed after either notice. After `cleanup_incomplete`, the successor gets
+a fresh heap and never the quarantined one.
+
+The old incarnation's bytes **stay charged while RETIRING**, in a retiring
 account, so admission of the restarted incarnation sees the true footprint. A restart
 that does not fit the budget fails admission instead of overcommitting.
+
+Two byte limits apply (Q3): one per supervisor, covering live plus retiring bytes in its
+subtree, and the tenant's overall limit above it. These are separate from chapter 18's
+restart-count budget.
 
 ### R7. Memory that cannot be released is quarantined, not freed
 
@@ -174,36 +187,37 @@ supervisor's own retirement. No guest code of the dying supervisor is needed.
 
 A supervisor that is an actor is retired like any other actor. A non-actor supervisor has
 only control-plane state, which is released once its last child reaches
-LOGICALLY_RETIRED and its own registry entries are fenced.
+PHYSICALLY_RETIRED or is quarantined, and its own registry entries are fenced.
 
 ## 3. The RETIRING procedure
 
-Steps 1–4 run as one CONTROL turn on any carrier in the actor's domain. Steps 5–7 run in
-RECLAMATION.
+Steps 1–3 run as one CONTROL turn on any carrier in the actor's domain. Steps 4–6 run in
+RECLAMATION. Step 7 is published on CONTROL.
 
-1. **Fence.** Advance the incarnation generation in the actor directory. Every old
-   `ActorRef` send, reply ticket, wake ticket and continuation for this incarnation is now
-   rejected. This costs O(1) and does not depend on the heap.
-2. **Revoke.** Seal DATA admission. Cancel timers and deregister I/O watches via the
-   ledger. Request cancellation of child tasks and suspended continuations; on non-panic
-   paths their defers run within the unwind reserve. Freeze new acquisitions on the
-   ledger.
-3. **Dispose of the mailbox.** Under the restart policy (chapter 18), unstarted envelopes
-   are either transferred to the successor incarnation's mailbox or rejected to their
-   senders as typed failures. The rest are dropped with the message type's drop glue.
-   Envelope payloads must never live in the *sender's* heap, so a sender's death never
-   affects mail it already sent, and a receiver's death releases only storage it owns.
-4. **Publish LOGICALLY_RETIRED** and post the authenticated notice on the supervisor's
-   reserved CONTROL lane.
-5. **Release the ledger.** Release every entry that is still live, in reverse order of
+1. **Fence.** Advance the incarnation generation in the actor directory. Every reply
+   ticket, wake ticket, continuation and handle bound to this incarnation is now
+   rejected. A reference from `spawn` addresses the actor *instance* (chapter 18), so it
+   stays valid across a restart. This costs O(1) and does not depend on the heap.
+2. **Revoke.** Stop dispatching DATA to this incarnation. Cancel timers and deregister I/O
+   watches via the ledger. Request cancellation of child tasks and suspended
+   continuations; on non-panic paths their defers run within the unwind reserve. Freeze
+   new acquisitions on the ledger. The incarnation is now LOGICALLY_RETIRED.
+3. **Detach the mailbox.** Hold unstarted envelopes for the actor instance, in order,
+   until the supervisor decides (Q4). A restart delivers them to the successor. If the
+   instance ends instead, they are reported abandoned and dropped with the message type's
+   drop glue. They are never dropped silently. Envelope payloads must never live in the
+   *sender's* heap, so a sender's death never affects mail it already sent.
+4. **Release the ledger.** Release every entry that is still live, in reverse order of
    acquisition. Shared/frozen retains decrement their owning domain's counts; the dead
    actor never frees another owner's backing.
-6. **Await quiescence** (R5). Quarantine if a deadline expires (R7).
-7. **Scrub, release, refund.** Scrub the payload, return the slabs to the slab pool, move
+5. **Await quiescence** (R5). If the cleanup deadline expires, quarantine (R7) and go to
+   step 7 with `cleanup_incomplete`; step 6 still runs if the pins are later released.
+6. **Scrub, release, refund.** Scrub the payload, return the slabs to the slab pool, move
    the charge out of the retiring account exactly once, and publish PHYSICALLY_RETIRED.
+7. **Notify.** Post the authenticated `Failure` on the supervisor's reserved CONTROL lane.
 
 The **heap retirement** step at the end of a hot upgrade (chapter 27 §3.3 rule 17) reuses
-steps 6–7 unchanged. It skips steps 1–5, because the incarnation's identity, mailbox and
+steps 5–6 unchanged. It skips the other steps, because the incarnation's identity, mailbox and
 ledger survive the upgrade.
 
 ## 4. Who does what
@@ -211,39 +225,38 @@ ledger survive the upgrade.
 | Party | Responsibilities | Never does |
 | --- | --- | --- |
 | Compiler | Turn-scoped drops and scratch reset; retirement descriptor (R3); no-escape of heap offsets; safepoints and cancellation points | Emit reaper logic, or put frees in supervisor code |
-| Scheduler / control plane | Fence, revoke, mailbox disposal, ledger sweep, quiescence counters, quarantine, scrub, refund; subtree retirement | Block a carrier waiting for quiescence; trust the actor heap after a panic |
+| Scheduler / control plane | Fence, revoke, mailbox hold, ledger sweep, quiescence counters, quarantine, scrub, refund; subtree retirement | Block a carrier waiting for quiescence; trust the actor heap after a panic |
 | Supervisor (actor or not) | Restart, escalate or stop on the CONTROL notice; restart budget policy | Free memory; run on the reclamation path |
 | Guest actor | Optional `tear_down` on clean stop; owned-value drops | Run anything after a panic; observe its own retirement |
 
 ## 5. Interaction with existing rules
 
-- **Shared and frozen values.** A frozen value can reference only values that already
-  existed when it was frozen, so frozen graphs are DAGs, and counting them in their own
-  domain needs no cycle collection. This proposal relies on that property and asks the
-  owner to confirm it explicitly (Q5).
-- **Restart storms.** Reusing slabs from the pool keeps churn cheap, but the retiring
-  account (R6) plus a per-subtree budget is needed so one repeatedly crashing child cannot
-  exhaust the domain's pool (Q3).
+- **Shared and frozen values.** `freeze!` consumes a whole owned graph, and that graph may
+  contain cycles. (The first version of this proposal wrongly assumed it could not.) Each
+  `freeze!` result therefore gets **one reference count for the whole graph** and is freed
+  as a unit (Q5), so internal cycles need no collector. A frozen graph can refer to another
+  one only if that one was frozen earlier, so counts between graphs cannot form a cycle.
+  The cost: holding any part of a graph keeps all of it in memory.
+- **Restart storms.** Reusing slabs from the pool keeps churn cheap, and the per-supervisor
+  byte limit (R6, Q3) stops one crashing subtree from using up its siblings' memory.
 - **Host collectors.** On Java and .NET the payload is freed deterministically, while
   facades and control-plane objects that are not in native domains remain host-collected.
   As the lifecycle chapter already says, guest retirement tests never certify process-level
   zero GC.
 
-## 6. Open questions for the language owner
+## 6. Owner decisions (2026-12-25)
 
-1. **Notice timing.** The control-loop routing table says failure notices are posted
-   "after the child's terminal cleanup". This proposal posts them at LOGICALLY_RETIRED
-   (R6). Should the routing wording be amended to name the logical point?
-2. **Ledger granularity.** Should every timer and I/O watch be its own ledger entry, or
-   should high-churn tables (D6's 64-bit handle tables) register one entry per table per
-   incarnation?
-3. **Subtree restart budget.** Is a per-supervisor budget for retiring plus live bytes part
-   of supervisor policy, or a domain-level limit?
-4. **Mail under panic.** Should carrying over unstarted mail be allowed after a PANIC, or
-   must it always be rejected to senders, given that the panicking incarnation's admission
-   decisions may be suspect?
-5. **Frozen-value DAG invariant.** Confirm that no construct (lazy fields, self-referential
-   freeze, interning) can create a cycle among frozen values.
+| Question | Decision | Effect |
+| --- | --- | --- |
+| **Q1. Notice timing** | Keep chapter 13: notify after physical cleanup, or at the cleanup deadline marked `cleanup_incomplete`. | The earlier notice first proposed in R6 is withdrawn. The control-loop routing table needs no change. |
+| **Q2. Ledger granularity** | One entry per timer or watch table per incarnation. | R4 |
+| **Q3. Memory limit** | A byte limit per supervisor subtree, under the tenant's limit. | R6; needs an addition to chapter 18 |
+| **Q4. Mail after a panic** | Already decided in chapter 18: unstarted mail carries over in order. No new decision was needed. | Step 3 holds mail until the supervisor decides |
+| **Q5. Frozen cycles** | Free each frozen graph as a unit, with one count. | Section 5; needs an addition to chapter 04 |
+
+Still to reconcile: chapter 27 (actor heaps) rule 20 says a restart "fences all old refs",
+while chapter 18 decides that a `spawn` reference resolves to the current incarnation.
+This proposal follows chapter 18.
 
 ## 7. Conformance cases to build (all NOT_EXECUTED)
 
@@ -253,8 +266,8 @@ ledger survive the upgrade.
    deliberately corrupted, without reading the heap.
 3. Releasing a handle through drop glue and then sweeping the ledger releases the
    resource exactly once.
-4. An old `ActorRef`, reply ticket and continuation are all rejected after the fence and
-   before physical release.
+4. An incarnation-bound handle, reply ticket and continuation are all rejected after the
+   fence, while a `spawn` reference reaches the successor after a restart.
 5. A pin still outstanding at the deadline causes QUARANTINED. The pinned slabs are not
    reused, and a later pin release completes retirement.
 6. A restart whose new heap does not fit while the old heap is still charged fails
@@ -265,53 +278,48 @@ ledger survive the upgrade.
    receiver.
 9. Reaching quiescence enqueues exactly one RECLAMATION item, and never-quiescent
    incarnations are not polled.
+10. Mail queued before a panic reaches the successor in order. If the instance ends
+    instead, the same mail is reported abandoned.
+11. A frozen graph containing a cycle is freed when its last holder retires.
 
 ## 8. Current backend observations (from chapter 27 §7; not parity claims)
 
-- **Java:** restart creates a new incarnation and heap (`SupervisorStrategy`, #3174). The
+- **Java:** restart creates a new incarnation and heap (`SupervisorStrategy`,
+  [legacy Java #3174](https://github.com/ores-truffle-oreslang/oreslang-source.java/pull/3174)). The
   ledger and logical/physical split are not implemented.
 - **.NET:** `ActorArena` is scrubbed and refunded at retirement. There are no per-invocation
   stacks or ledger yet.
-- **LLVM:** the native supervisor lifecycle FSM (#864) and per-actor frame arenas (#1537)
+- **LLVM:** the native supervisor lifecycle FSM
+  ([legacy LLVM #864](https://github.com/ores-truffle-oreslang/oreslang-source.llvm/pull/864))
+  and per-actor frame arenas
+  ([legacy LLVM #1537](https://github.com/ores-truffle-oreslang/oreslang-source.llvm/pull/1537))
   are open.
 - **Wasm/rs:** re-instantiation per incarnation is planned.
 
-## 9. Bounded model and cross-backend vector (2026-12-18)
+## 9. Bounded model and cross-backend vector (revised 2026-12-25)
 
 [`research/actor-retirement-model-v1.mjs`](../research/actor-retirement-model-v1.mjs)
-(Git blob `15c9a4d50e182a7b8251eb7be848e25116120ec0`) explores every reachable state of
-the R1–R8 transition system. Bounds:
+(Git blob `fc00af3d59933b8d814946702a76fbee3056771b`) explores every reachable state of the revised transition system. Bounds:
 
-- one supervisor and two child slots;
-- at most one restart in total;
-- one ledger entry, one invocation and one queued message per incarnation;
+- one supervisor and two child slots, with at most one restart in total;
+- one ledger entry and one invocation per incarnation, and one message per slot;
 - one pin, on slot 0 only;
 - a heap budget of 2 or 3 incarnation units.
 
-Run `node research/actor-retirement-model-v1.mjs`. Executed locally on Node v24.21.0 in
-about 47 seconds:
+Executed locally on Node v24.21.0:
 
-| Budget | States | Transitions | Terminals | Clean retirements | Panic retirements | Quarantine, then retired | Restarts before predecessor freed | Restarts refused for retiring charge |
-| ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| 2 | 655,560 | 2,687,660 | 816 | 47,520 | 47,520 | 18,512 | 192 | 3,252 |
-| 3 | 1,835,496 | 9,198,932 | 816 | 373,728 | 373,728 | 169,904 | 3,624 | 0 |
+| Budget | States | Transitions | Terminals | Quarantine, then retired | Restarts | Restarts beside a quarantined predecessor | Restarts refused for retiring charge |
+| ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 2 | 637,560 | 2,779,612 | 1,728 | 62,592 | 2,704 | 288 | 1,680 |
+| 3 | 908,040 | 4,327,956 | 1,728 | 166,192 | 3,544 | 1,128 | 0 |
 
-What it checks:
+**In every state** it checks for: double release or refund, a heap read after a panic, guest
+code after a panic, memory freed while pinned or active, a complete notice before physical
+retirement, budget overcommit, lost mail, and a successor admitted before its predecessor
+is fenced and reported. **In every terminal state** it checks that every incarnation is
+retired and reported, and that all mail was delivered or reported abandoned.
 
-- **In every state:** no double release, no double refund, no heap read after a panic, no
-  guest code after a panic, no free while pinned or active, no notice before the fence, no
-  mail admitted after logical retirement, no budget overcommit, and no successor admitted
-  before its predecessor is unobservable.
-- **In every terminal state:** every incarnation is physically retired with exactly one
-  refund. All 816 terminal states at each budget have a dead supervisor and a fully retired
-  subtree.
-
-Budget 2 shows R6's admission rule at work: a restart is refused while a retiring
-predecessor is still charged and the sibling is live. Its 192 restarts before the
-predecessor was freed all happen after the sibling had already been freed. Budget 3 shows
-a restart proceeding after logical retirement alone.
-
-Each deliberately broken variant (mutant) yields a counterexample:
+Each deliberately broken variant yields a counterexample:
 
 | Mutant | Rule | Violation found | Budgets |
 | --- | --- | --- | --- |
@@ -320,42 +328,28 @@ Each deliberately broken variant (mutant) yields a counterexample:
 | `guest_after_panic` | R2 | guest code ran after panic | 2, 3 |
 | `refund_before_quiescence` | R5 | memory freed while pinned or active | 2, 3 |
 | `timeout_frees_pinned` | R7 | memory freed while pinned or active | 2, 3 |
-| `notice_before_fence` | R6 | supervisor notified before fence | 2, 3 |
+| `notice_before_cleanup` | R6/Q1 | complete notice before physical retirement | 2, 3 |
+| `mail_dropped_at_retirement` | Q4 | queued mail silently lost | 2, 3 |
 | `restart_ignores_retiring_charge` | R6 | budget overcommitted | 2 |
 | `subtree_needs_supervisor` | R1/R8 | incarnation never physically retired | 2, 3 |
 
-**The model generates a vector for every backend.** The model writes
+The model writes
 [`conformance/actor-incarnation-retirement-v1.json`](../conformance/actor-incarnation-retirement-v1.json)
-(blob `ffc553030b8ba427bc534f7b89e50dffdee283e6`), and `--check-vector` fails if the
-committed file is stale. It holds 14 abstract action traces, which are what the
-`atto-source.*` backends share:
+(blob `067cd1389b7c56f61065339d70f6ba196d57593d`), and `--check-vector` fails if the committed file is stale. It holds 17
+abstract traces for every `atto-source.*` backend to map onto its own fixtures: 8 `accept`,
+8 `refuse_last` (the final action must be refused) and 1 `must_complete`. It replaces the
+14-trace version of 2026-12-18, which encoded the withdrawn notice order.
 
-- **6 `accept` traces:** clean stop; panic with release from the ledger; quarantine, then
-  retirement; restart after logical retirement; restart that waits for the refund under a
-  tight budget; and a supervisor that dies first, whose subtree the runtime then retires.
-- **7 `refuse_last` traces:** one per safety mutant. A conforming runtime executes every
-  prefix action and refuses the final one.
-- **1 `must_complete` trace:** after the supervisor dies, retirement must still finish with
-  no supervisor action.
-
-Each backend maps the labels (identified as `slot.gen`) onto its own guest fixture. This
-replaces per-compiler test design for retirement. Each backend's job is to make the same
-14 traces pass. CI runs the model and the staleness check in
-`actor-reclamation-research-v1.yml`.
-
-**Status: HOST_MODEL_ONLY.** The model assumes atomic, sequential transitions and abstract
-pins, and models no real allocator, scrubbing, timing or weak memory. A notice to an
-already-dead supervisor is modeled as posted and not consumed; how the runtime routes it
-(drop or escalate further) is not modeled. No backend has executed the vector.
+**Status: HOST_MODEL_ONLY.** Transitions are atomic and sequential. The model has no real
+allocator, scrubbing, timing or weak memory. It does not cover Q2's tables, Q3's two-level
+limits (it has one budget), Q5's frozen graphs, mail ordering, or how a notice to a dead
+supervisor is routed. No backend has executed the vector.
 
 ## 10. Next steps
 
-1. Owner decisions on R1–R8 and Q1–Q5.
-2. Amend chapter 27 §1 and §4 and the control-loop routing table if the decisions are
-   accepted.
-3. A vector replay harness in each backend's conformance suite, starting with the
-   runtimes that already have retirement pieces (Java `SupervisorStrategy`, .NET
-   `ActorArena`), then LLVM once #864 lands. Record results against exact heads; a runner
-   that does not execute is NOT_EXECUTED, not PASS.
-4. Extend the model if Q2 (ledger granularity) or Q4 (mail carry-over after a panic) is
-   decided in a way that adds transitions.
+1. Amend the normative chapters: Q3 in chapter 18, Q5 in chapter 04, and the reference
+   wording in chapter 27 rule 20. Reconcile the overlapping drafts #969 and #981.
+2. Build a vector replay harness in each backend's conformance suite, Java first, then
+   .NET. Record results against exact heads; a runner that does not execute is
+   NOT_EXECUTED, not PASS.
+3. Implement the gaps the harnesses find, then extend to the remaining backends.
