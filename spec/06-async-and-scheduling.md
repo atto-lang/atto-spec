@@ -31,6 +31,10 @@ For a detached `do nb` Task (TARGET, S-51): its parent scope MUST NOT complete (
 
 The [typed task contract](../language/typed-task-payload-sync-v1.md) and [TaskFuture control contract](../language/task-future-control-v1.md) refine historical task spellings: independently scheduled `task<T>` produces `TaskFuture<T>`, with one ownership-consuming result projection to `Future<T>`; `sync task<T>` produces T inline on the caller thread, with no fabricated child. The historical `nb` task spelling above is separately versioned migration syntax. A potentially migrating inline continuation must reject; never park a carrier to implement same-thread execution. All retirement and ownership gates remain mandatory. This is a target, not portable guest evidence.
 
+## Future composition (std.async)
+
+The [std.async composition contract](../language/std-async-composition-v1.md) defines the `Future` namespace operations. Observing operations (`all`, `race`, `all_settled`, `any`) never cancel their inputs. Owning operations (`map_limit`, `parallel_limit`) start lazy work as children, keep at most `limit` of them active, return results in input order, stop admission and cancel siblings on the first failure, and settle only after every admitted child has physically retired. `all_settled` never turns a panic into a value. Given an input and an output channel, `map_limit` is a pipeline stage that preserves order and applies backpressure in both directions. This is a target; only the Java reference executes it.
+
 ## Channels, select and backpressure
 
 ### Channel wait modes and result discard
