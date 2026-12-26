@@ -59,6 +59,71 @@ uses ordinary member lookup. Never rewrite it to scoped introspection.
 See the [executable cases](https://github.com/atto-lang/atto-platform-conformance/tree/b6a895061ef1f0dace74f3604ea778b100506fbc/fixtures/callable-virtual-v1)
 for positive controls, rejected programs and expected results.
 
+## Explicit callable references
+
+```atto
+const f = sub::ref;
+const callback = ops.reflect::ref;
+const get_n = sub::arity::ref;
+const get_sig = sub::signature::ref;
+register_callback(ops.reflect::ref);
+const n = get_n!;
+const value = f(47, 5);
+```
+
+```ebnf
+explicit_reference = callable_designator, "::ref" ;
+```
+
+`::ref` explicitly selects a callable value. It supplies no arguments and
+never calls the selected target. A bare reference remains legal wherever
+unambiguous. The explicit spelling requires a reference even where a
+marker-free call might otherwise be considered. A callback argument ends
+at its enclosing comma or closing delimiter. Preserve the explicit suffix
+and grouping on formatter round trips.
+
+Parse a complete path before resolution. Recognize the attached suffix
+contextually after a callable designator, including an accessible bound
+method or a referenceable virtual operation. Preserve ordinary qualified
+lookup for a namespace member named `ref`, ordinary `obj.ref` and ownership
+operators. Never retry a failed qualified lookup as a selector. The suffix
+cannot be a partial slot. Neither a trailing dot nor `::cb` selects a
+reference. Invocation-only `::do` cannot be extracted, even with `::ref`.
+
+The suffix terminates the ungrouped designator. Diagnose `f::ref!`,
+`f::ref()`, `f::ref x` and repeated suffixes. To invoke the result, name
+it or use a separate grouped call such as `(sub::ref)(47, 5)`.
+`sub::arity::ref` selects a zero-input operation. Invoking that operation
+yields 2 for a binary target. It does not measure the operation's own arity.
+
+### Resolution and lifetime
+
+1. Resolve visibility, receiver and overloads under the
+   [normal static selection rules](../spec/27-aot-overloads-nested-and-binary-patterns.md).
+   An expected callable type may supply input arity and eligible nominal
+   enum identities. Never dispatch by result or effects. Reject remaining
+   ambiguity and unresolved generic arguments. Check the complete selected
+   signature, including modes, result, effects and invocation capability.
+2. Evaluate the receiver expression once at reference creation. Bind its
+   identity as self. No explicit bind, extra self parameter, receiver
+   substitution or later re-evaluation is permitted. A static function
+   captures no self. This selector does not add type-qualified extraction
+   of unbound instance methods.
+3. Apply closure capture rules at selection. A shared loan must remain
+   live, an exclusive loan must remain exclusive and a consuming capture
+   permits at most one call, including through aliases. Reject escaping
+   local borrows, incompatible callback storage and reuse after consumption.
+   Release captures exactly once on drop or consumption, including failure.
+   Do not silently clone the receiver or promote a borrow to shared ownership.
+4. Preserve actor isolation and sealed-state boundaries. Reject direct
+   capture of isolated guest memory across actors and escape of a sealed
+   state loan. A reference grants no additional authority to invoke an
+   actor or bypass its mailbox.
+5. Lower like the equivalent bare reference. No extra allocation, dynamic
+   lookup, reference counting or adapter is required by this spelling.
+   Check receiver evaluation count, dispatch, cleanup, formatter stability
+   and allocation against the bare form before claiming backend parity.
+
 ## Invocation
 
 ```atto
