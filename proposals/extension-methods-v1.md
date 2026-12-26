@@ -179,9 +179,11 @@ The [target fixtures](../tests/fixtures/extension-methods-v1/README.md) cover th
 
 ## 14. Decisions
 
-**Decided by the language owner, 2026-12-25:** a collision between an extension name and an accessible member is a compile error (D4, D6, I4). It is not a warning, and the member does not silently win. This settles that rule only; the rest of the proposal remains PROPOSED.
+**Decided by the language owner, 2026-12-25:**
 
-**Open:**
+1. A collision between an extension name and an accessible member is a compile error (D4, D6, I4). It is not a warning, and the member does not silently win.
+2. The declaration spelling is `pub extension mtd (T self) name(...)`, with `pub` optional and the other receiver forms in section 2 unchanged.
 
-1. Is `pub extension mtd (T self)` the preferred spelling?
-2. After v1, which should come first: generic receivers such as `List<T>`, consuming receivers, or uncalled method references?
+These settle those two points only; the rest of the proposal remains PROPOSED.
+
+**Open:** after v1, which should come first: generic receivers such as `List<T>`, consuming receivers, or uncalled method references?
