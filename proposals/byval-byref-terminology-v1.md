@@ -1,8 +1,8 @@
 # Parameter passing and a candidate direct ABI constraint
 
 **Draft decision for AttoLang. Guest and ABI qualification NOT_EXECUTED.**
-Keep ordinary calls unchanged. Defer reserving any keyword. The only
-candidate below is a contextual `byval` for a checked ABI boundary.
+Keep ordinary calls unchanged. The proposed opt-in ABI profile adds only contextual `byval`.
+It reserves no global keyword and adds no `byref` mode.
 
 ## What does the callee need?
 
@@ -62,35 +62,56 @@ all inlined tests pass. A checked declaration can make this mismatch a
 compile-time error. If the existing foreign signature already enforces
 that exact layout, use it alone.
 
-### Candidate for an opt-in ABI profile
+### Direct aggregate ABI v1
 
 ```atto
 fnc read_x(byval Point p): int { return p.x; }
 ```
 
-This is an alternative declaration of the example above. Enable it only
-if a named target profile demonstrates a boundary that needs this check.
+This replaces the example declaration above. The promise applies at the
+declared machine call boundary. It gives the callee no new rights over p.
+An ordinary call and an explicit read borrow have identical loan checks.
+A call-site copy still lends its own temporary. A transfer or shared-owner
+argument cannot satisfy this loan by silently discarding its ownership mode.
 
 1. Recognize one contextual `byval` before a named type-first formal
-   on a synchronous function or explicit method parameter. Preserve
-   identifiers named `byval`. Allow `rebind byval Point p` in a body.
-   Preserve the marker on formatting. No receiver, variadic, asynchronous
-   or unresolved generic form is admitted in this first profile.
+   on a synchronous function or explicit method parameter. Recognize the
+   marker only in a complete modifier, type and name sequence. Preserve identifiers named `byval`. The canonical form is
+   `[rebind] byval [borrow!] T name`. Allow `rebind` only for a local
+   parameter binding in a definition. An explicit read marker has the
+   same signature as the implicit one. Reject reordered or conflicting
+   modifiers, including consuming formals.
+   Preserve the marker on formatting. Exclude receiver annotations,
+   variadic and asynchronous calls, and unresolved generic layouts.
 2. Admit only a proven fixed-layout, reference-free, identity-free,
-   trivially copyable aggregate with no drop obligations. Keep its
-   ordinary read loan, argument order, lifetime and alias checks.
+   trivially copyable nonempty aggregate with no drop obligations.
+   Verify every nested field after substitution. Exclude pointers,
+   handles, interior mutability and unverified layouts. A shallow-copy
+   witness alone is insufficient. Keep the ordinary read loan, argument order, lifetime and alias checks.
    Reject address-dependent uses and escaping views of local materializations.
    Reject `byval mut`, including qualifier aliases, because a private
    value cannot generally preserve caller-visible writes. No copy-back.
-3. At the declared boundary the target ABI must carry the aggregate
+3. Classify the complete lowered signature, including receiver, hidden
+   return storage, preceding arguments and the selected calling convention.
+   Use the declared target layout and ABI version. Never infer the result
+   from a size threshold, the host ABI or a type-only cache.
+   At the declared boundary the target ABI must carry the aggregate
    components directly in registers or by value in argument stack slots.
    Passing an address to caller storage or a temporary fails this check.
    Internal spills, local materialization and inlining remain legal.
+   Registers plus stack slots are legal if the ABI specifies that split.
    A backend IR attribute alone cannot establish the machine ABI.
+   Do not change calling conventions, flatten a foreign signature or insert
+   a pointer-taking adapter at the promised boundary to force success.
 4. Preserve the constraint and target layout in exported metadata and
    check both ends, including indirect calls and overrides. Reject a
-   mismatch before linking. Changing the constraint requires ABI review.
+   mismatch before linking. Compare the mode, ABI, field offsets,
+   widths, alignment and complete argument classification. For foreign
+   imports require a trusted matching declaration. A symbol name alone
+   cannot verify the remote implementation. Changing the constraint requires ABI review.
    It creates neither a new Point type nor an overload discriminator.
+   Reject duplicate declarations differing only in this marker. Never erase
+   it on conversion to a callable type that cannot carry its contract.
    Reject unsupported targets and invalid combinations before emission.
    Never silently fall back to indirect passing.
 
@@ -98,6 +119,26 @@ No `byref` counterpart is proposed. An ABI requiring an actual pointer
 needs an independently checked pointer contract. Ordinary borrowing
 provides no stable address guarantee. Keep `ValueOf<T>`, `nptr`, `&`
 and `*` out of parameter-mode syntax.
+
+## Native witness and decision table
+
+Run [the host probe](byval-abi-witness-v1.sh) from the repository root
+with `sh proposals/byval-abi-witness-v1.sh` on Linux x86-64 with GCC.
+It separately compiles a C caller and assembly observers at the machine
+boundary. Pair contains two unsigned 64-bit integers at offsets 0 and 8
+with alignment 8. The following expectations concern this layout only.
+
+| Complete input sequence | Observed entry locations | Proposed decision |
+| --- | --- | --- |
+| SysV AMD64, Pair | RDI and RSI | Accept direct |
+| SysV AMD64, five unsigned 64-bit integers then Pair | Stack at entry RSP + 8 and + 16 | Accept direct |
+| Microsoft x64 convention, Pair | RCX holds an address | Reject indirect |
+
+The [Microsoft x64 calling convention](https://learn.microsoft.com/en-us/cpp/build/x64-calling-convention?view=msvc-170)
+requires indirection for this aggregate. The probe uses GCC's `ms_abi`
+on Linux. Success in the last row means the probe observed indirection.
+An Atto compiler accepting that row under `byval` would fail qualification.
+A host probe cannot establish Atto code generation or Windows execution.
 
 ## Evidence required before adoption
 
@@ -116,5 +157,8 @@ and `*` out of parameter-mode syntax.
   markers, an unsupported target and conflicting imported metadata.
   Record the diagnostic stage and absence of a runnable artifact.
 
-Until a concrete target needs this additional check and passes those
-controls, retain the existing grammar and compiler-selected representation.
+A compiler claiming this profile must reject unsupported or unprovable
+boundaries before code generation, even for unused or fully inlined calls.
+Report the parameter, target, convention and failed requirement. A later
+import conflict must prevent final linkage. Keep ordinary representation
+selection unchanged outside the profile.
