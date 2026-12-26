@@ -207,6 +207,7 @@ Define normative syntax and semantics; document actor isolation, effects, owners
 - [Persistent immutable collections v1](language/persistent-immutable-collections-v1.md): constexpr Vector, nonmutating updates, distinct collection identities and explicit ownership proof; backend registry remains NOT_EXECUTED.
 
 - [Static imports v2](language/static-imports-v2.md): namespace-default syntax (`namespace`/`ns`), explicit `module` kind, URL dependency sources, scoped identities, alias graphs and offline AOT target; existing v1 profiles are migration-gated.
+- [Default namespace imports and re-exports v1](language/default-namespace-and-reexports-v1.md): `import default as name from pkg '...'`, the `default` manifest entry and `export pub <kind> name from "..."`; target, NOT_EXECUTED.
 
 - [TenantVM terminology](spec/tenant-vm-terminology.md): canonical per-tenant execution boundary and historical identifier compatibility; target terminology, not sandbox certification.
 
