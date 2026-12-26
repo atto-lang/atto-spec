@@ -187,8 +187,9 @@ block_stmt       = "{" { statement } "}" ;
 
 expression       = assignment ;
 assignment       = logical_or [ "=" assignment ] ;
-logical_or       = logical_and { "or" logical_and } ;
-logical_and      = equality { "and" equality } ;
+logical_or       = logical_and { ( "||" | "or" ) logical_and } ;
+logical_and      = logical_xor { ( "&&" | "and" ) logical_xor } ;
+logical_xor      = equality { ( "^^" | "xor" ) equality } ;
 equality         = comparison { ( "==" | "!=" | "eq" | "ne" ) comparison } ;
 comparison       = additive { ( "<" | ">" | "<=" | ">=" ) additive } ;
 additive         = multiplicative { ( "+" | "-" ) multiplicative } ;
@@ -222,8 +223,9 @@ pipe_expr        = expression "pipe" expression ;
 (* 4. additive: + -                                                   *)
 (* 5. comparison: < > <= >=                                           *)
 (* 6. equality: == != eq ne                                           *)
-(* 7. logical_and: and                                                *)
-(* 8. logical_or: or                                                  *)
-(* 9. assignment: =                                                   *)
+(* 7. logical_xor: ^^ xor                                             *)
+(* 8. logical_and: && and                                             *)
+(* 9. logical_or: || or                                               *)
+(* 10. assignment: =                                                  *)
 (* Bitwise & | ^^ <<< >>> ashr: see spec/16; << >> are typed I/O,     *)
 (* not shifts. Single ^ is return in statement position.              *)

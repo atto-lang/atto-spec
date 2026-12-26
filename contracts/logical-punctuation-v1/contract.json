@@ -24,17 +24,49 @@
       "evaluation": "left-first-eager-exactly-once-each",
       "operand_type": "bool",
       "result_type": "bool"
+    },
+    "and": {
+      "name": "boolean-and",
+      "precedence": 30,
+      "associativity": "left",
+      "evaluation": "left-first-short-circuit-if-false",
+      "operand_type": "bool",
+      "result_type": "bool",
+      "alias_of": "&&"
+    },
+    "or": {
+      "name": "boolean-or",
+      "precedence": 10,
+      "associativity": "left",
+      "evaluation": "left-first-short-circuit-if-true",
+      "operand_type": "bool",
+      "result_type": "bool",
+      "alias_of": "||"
+    },
+    "^^": {
+      "name": "boolean-xor",
+      "precedence": 50,
+      "associativity": "left",
+      "evaluation": "left-first-eager-exactly-once-each",
+      "operand_type": "bool",
+      "result_type": "bool",
+      "note": "int ^^ int is integer bitwise XOR at the same precedence; mixed operands reject"
+    },
+    "xor": {
+      "name": "boolean-xor",
+      "precedence": 50,
+      "associativity": "left",
+      "evaluation": "left-first-eager-exactly-once-each",
+      "operand_type": "bool",
+      "result_type": "bool",
+      "alias_of": "^^"
     }
   },
   "not_logical_operators": [
     "&",
     "|",
     "^",
-    "and",
-    "or",
-    "xor",
     ",",
-    "^^",
     "AND",
     "OR",
     "XOR"
@@ -49,8 +81,13 @@
     "reject-bare-ampersand.atto",
     "reject-single-caret.atto",
     "reject-spaced-caret.atto",
-    "reject-bool-infix-xor.atto"
+    "reject-int-word-xor.atto",
+    "reject-skipped-mixed-xor.atto",
+    "reject-word-operator-binding.atto"
   ],
   "evidence_required": "exact-head compiler and runtime guest execution; zero-step or host-only tests are NOT_EXECUTED",
-  "migration": "Supersedes 2026-11-12 bool ^^ proposal; ^^ is integer bitwise XOR. Historical fixture is retained outside active manifest."
+  "migration": "Owner decision 2026-12-19 supersedes the 2026-11-20 integer-only ^^ rule and admits the words and/or/xor. The 2026-11-12 fixture stays historical: it groups ^^ between && and ||, which this contract does not.",
+  "additional_positive_fixtures": [
+    "spelling-parity.atto"
+  ]
 }

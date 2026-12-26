@@ -153,7 +153,7 @@ Historical v0.6 operator table (not current target precedence; see the operator 
 - `eq` and `neq` are the canonical comparisons; contiguous `!eq` is accepted. The legacy profile accepts `==` and `!=` as value aliases. The Java strict Atto profile rejects both tokens rather than interpreting them as identity. Profile selection is explicit; see the [Java reference baseline](../language/java-reference-baseline-v1.md).
 - `is` tests identity. Type tests use `is type`, as in `if animal is type Dog dog then`.
 - Inside an `if` or `while` condition, `,` means AND and `|` means OR, and comma binds tighter.
-- **SUPERSEDED TARGET (2026-11-14):** the former Boolean `^^` proposal is historical. The 2026-11-20 owner decision reserves `^^` for integer XOR; Boolean XOR uses `Xor(bool,bool)`. Boolean `&&` and `||` retain strict bool operands and left-to-right short circuit. See [operator contract](../language/bitwise-and-stream-operators-v1.md).
+- **TARGET (owner decision, 2026-12-19):** Boolean operators are spelled `&&`/`and`, `||`/`or` and `^^`/`xor`, or called as `And`, `Or`, `Xor`. `^^` on two `int` operands is bitwise XOR. This supersedes the 2026-11-20 integer-only `^^` rule. Like `stop`, the words may name a callable (`option.or(a, b)`) but not a variable; they are not part of the historical keyword table above. Boolean `&&` and `||` retain strict bool operands and left-to-right short circuit. See [operator contract](../language/bitwise-and-stream-operators-v1.md).
 - Backend status on 2026-11-14: Java main and LLVM main accept `&&` and `||`. .NET main accepts only the `and`/`or`/`xor` words. All three mains still reject `^^` as reserved. The fixes are oreslang-source.java#3009, oreslang-source.llvm#1728 / #1739 and oreslang-source.net#521, which adds `&&`, `^^` and `||` to the structured frontend.
 - The current target uses statement-leading `^` for return, not infix XOR or exponentiation. Integer `^^`, `&`, `|`, `~`, and checked `<<<`, `>>>`, `ashr` follow the separate operator contract; `<<` and `>>` are typed I/O.
 - Open: whether the condition-only `,` and `|` spellings stay. oreslang-source.java#3009 proposes removing them in favor of `&&` and `||`.
@@ -163,7 +163,7 @@ Historical v0.6 operator table (not current target precedence; see the operator 
 
 ### Current target bitwise precedence and token boundaries
 
-From lowest to highest within the operator expression region: Boolean `||`, Boolean `&&`, integer `|`, Integer bitwise XOR `^^`, integer `&`, equality, comparison, shifts `<<< >>> ashr`, additive, multiplicative, unary (including integer `~`), postfix. See the [normative operator grammar](../language/bitwise-and-stream-operators-v1.md). Boolean XOR is the explicit `Xor` call. `^` is statement-leading return only. Compound forms `&= |= ^^= <<<= >>>= ashr=` require writable integer places. Counts must be in `0..63`, never masked. Three adjacent brackets are shifts in expression context; two are typed I/O. Preserve nested generic closers, `|>` pipelines, and `|x| -> expr` lambdas. Legacy condition-only `|` is profile-specific; parenthesize integer OR where that legacy grammar remains active.
+From lowest to highest within the operator expression region: Boolean `||` and `or`, Boolean `&&` and `and`, integer `|`, Integer bitwise XOR and Boolean XOR `^^` and `xor`, integer `&`, equality, comparison, shifts `<<< >>> ashr`, additive, multiplicative, unary (including integer `~`), postfix. See the [normative operator grammar](../language/bitwise-and-stream-operators-v1.md). The call `Xor` is also Boolean XOR. `^` is statement-leading return only. Compound forms `&= |= ^^= <<<= >>>= ashr=` require writable integer places. Counts must be in `0..63`, never masked. Three adjacent brackets are shifts in expression context; two are typed I/O. Preserve nested generic closers, `|>` pipelines, and `|x| -> expr` lambdas. Legacy condition-only `|` is profile-specific; parenthesize integer OR where that legacy grammar remains active.
 
 Ternary conditions must have static type `bool`. AttoLang has no truthiness conversion.
 
@@ -179,7 +179,7 @@ All three body families are supported for return-first declarations: `{ ... }`, 
 
 See [normative return-first contract](https://github.com/atto-lang/atto-spec/blob/main/language/return-first-and-begin-callables-v1.md). Backend support and tests require independent evidence.
 
-The [logical punctuation fixture registry](../contracts/logical-punctuation-v1/contract.json) follows the current target, not the historical v0.6 table. `Xor` is an eager call, not an infix precedence tier; `&&` binds more tightly than `||`.
+The [logical punctuation fixture registry](../contracts/logical-punctuation-v1/contract.json) follows the current target, not the historical v0.6 table. `Xor` is an eager call; infix `^^`/`xor` binds more tightly than `&&`/`and`, which binds more tightly than `||`/`or`.
 
 ## Conditional form boundaries (TARGET)
 

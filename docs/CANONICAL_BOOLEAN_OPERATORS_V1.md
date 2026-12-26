@@ -2,15 +2,19 @@
 
 **Status:** reconciled target contract; backend implementation and guest parity require independent exact-head evidence. Supersedes the [2026-11-12 proposal](BOOLEAN_OPERATORS_HISTORICAL_2026-11-12.md) and follows the merged [operator spelling decision](../language/bitwise-and-stream-operators-v1.md).
 
+**Amended 2026-12-26** to record the language owner's decision of 2026-12-19: the words `and`, `or`, `xor`, the punctuation `&&`, `||`, `^^` and the calls `And()`, `Or()`, `Xor()` are all valid Boolean spellings. This supersedes the 2026-11-20 rule that made `^^` integer-only and left the words unreserved.
+
 | Form | Meaning | Evaluation |
 | --- | --- | --- |
-| `a && b` | Boolean conjunction | left first; skip right if false |
-| `a || b` | Boolean disjunction | left first; skip right if true |
-| `Xor(a,b)` | Boolean exclusive disjunction | eager, left first, exactly once each |
+| `a && b`, `a and b` | Boolean conjunction | left first; skip right if false |
+| `a || b`, `a or b` | Boolean disjunction | left first; skip right if true |
+| `a ^^ b`, `a xor b`, `Xor(a,b)` | Boolean exclusive disjunction | eager, left first, exactly once each |
 
-Operands must be bool; no implicit conversion or truthiness. Comparison binds tighter than &&, which binds tighter than ||. Both infix operators associate left to right; parentheses override precedence. Xor is an explicit call, not an infix precedence level. Both operands must typecheck even when one is skipped at runtime.
+Operands must be bool; no implicit conversion or truthiness. From loosest to tightest: `||` and `or`; `&&` and `and`; `^^` and `xor`; then equality and comparison. Integer `|` and `&` keep their places either side of `^^`, as in the [operator grammar](../language/bitwise-and-stream-operators-v1.md). Each word has exactly the precedence and evaluation of its punctuation, and every infix form associates left to right; parentheses override precedence. So `a or b and c` is `a or (b and c)`, and `a && b ^^ c` is `a && (b ^^ c)`. `Xor` is a call, not a precedence level. Both operands must typecheck even when one is skipped at runtime.
 
-Neither uppercase nor lowercase word operators are newly reserved by this decision. Historical AND/OR/XOR, comma and pipe spellings require profile-specific migration; do not silently rewrite effects. Integer `^^` is not Boolean XOR, and single caret is statement return, never binary power or XOR. Bare ampersand/pipe are not canonical Boolean operators.
+`^^` is resolved statically from its operand types: `bool ^^ bool` is Boolean exclusive disjunction and `int ^^ int` is integer bitwise XOR. Mixed operands and every other type are compile-time errors; there is no coercion and no user overload. `and`, `or` and `xor` take only `bool` operands, so `12 xor 10` is an error. Compound `^^=` remains integer-only.
+
+`and`, `or` and `xor` are case-sensitive operator words. Like `stop`, they may still name a callable, so the existing library calls `option.or(a, b)` and `result.or(a, b)` stay valid; they may not name a variable, so `val and = 1` is an error. A word is the operator only where an infix operator can appear. Uppercase AND/OR/XOR, comma and pipe spellings are not operators and require profile-specific migration; do not silently rewrite effects. Single caret is statement return, never binary power or XOR. Bare ampersand/pipe are not canonical Boolean operators.
 
 ## Named Boolean reductions (core library contract)
 
