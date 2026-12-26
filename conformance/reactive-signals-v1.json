@@ -1,0 +1,110 @@
+{
+  "contract": "reactive-signals-v1",
+  "cases": [
+    {
+      "id": "versions",
+      "scenario": "set NaN on NaN, then -0, then +0",
+      "expected": [
+        0,
+        1,
+        2
+      ],
+      "status": "NOT_EXECUTED"
+    },
+    {
+      "id": "diamond",
+      "scenario": "x=1, observe 2*x + 3*x through separate computed nodes, batch x=2 then x=3",
+      "expected": [
+        5,
+        15
+      ],
+      "status": "NOT_EXECUTED"
+    },
+    {
+      "id": "cutoff",
+      "scenario": "observe computed x%2 for x=1,3,4",
+      "expected": [
+        1,
+        0
+      ],
+      "status": "NOT_EXECUTED"
+    },
+    {
+      "id": "switch",
+      "scenario": "choose a=1 over b=2, switch to b, set a=3 then b=4",
+      "expected": [
+        1,
+        2,
+        4
+      ],
+      "status": "NOT_EXECUTED"
+    },
+    {
+      "id": "wait",
+      "scenario": "x=0, wait x>1, batch 9 then 1, set 3 then 4",
+      "expected": [
+        3
+      ],
+      "status": "NOT_EXECUTED"
+    },
+    {
+      "id": "cancel",
+      "scenario": "abort pending wait then satisfy predicate",
+      "expected": [
+        "cancelled"
+      ],
+      "status": "NOT_EXECUTED"
+    },
+    {
+      "id": "dispose",
+      "scenario": "subscribe x=0, batch set 1 and dispose before flush",
+      "expected": [
+        0
+      ],
+      "status": "NOT_EXECUTED"
+    },
+    {
+      "id": "authority",
+      "scenario": "compile read_only().set(1)",
+      "expected": [
+        "reject"
+      ],
+      "status": "NOT_EXECUTED"
+    },
+    {
+      "id": "isolation",
+      "scenario": "send local signal handle to isolated actor",
+      "expected": [
+        "reject"
+      ],
+      "status": "NOT_EXECUTED"
+    },
+    {
+      "id": "replica",
+      "scenario": "authorized generation 2 versions 1,2,1 then generation 1 version 3",
+      "expected": [
+        "2/1",
+        "2/2"
+      ],
+      "status": "NOT_EXECUTED"
+    },
+    {
+      "id": "capacity",
+      "scenario": "insert edge beyond bounded graph capacity",
+      "expected": [
+        "error",
+        "graph unchanged"
+      ],
+      "status": "NOT_EXECUTED"
+    },
+    {
+      "id": "lock",
+      "scenario": "observe actor write from effect",
+      "expected": [
+        "unlock",
+        "effect"
+      ],
+      "status": "NOT_EXECUTED"
+    }
+  ]
+}
