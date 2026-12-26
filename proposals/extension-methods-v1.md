@@ -146,7 +146,7 @@ Named imports stop a dependency from quietly adding methods to values in another
 
 ## 11. Costs and alternatives
 
-**Adding a public member can break callers.** Under D4 and I4, a new member that matches an extension name is a compile error for users of that extension. Kotlin lets the member win silently, which keeps code compiling but can change what it does. This proposal prefers the visible failure. The fix is an import alias or the qualified call.
+**Adding a public member can break callers.** Under D4 and I4, a new member that matches an extension name is a compile error for users of that extension. Kotlin lets the member win silently, which keeps code compiling but can change what it does. The language owner chose the visible failure on 2026-12-25. The fix is an import alias or the qualified call.
 
 | Alternative | Why not in v1 |
 | --- | --- |
@@ -177,8 +177,11 @@ The [target fixtures](../tests/fixtures/extension-methods-v1/README.md) cover th
 6. Matching incremental and clean builds after a conflicting member is added.
 7. The same accept, reject and guest results on every backend that claims support.
 
-## 14. Open decisions
+## 14. Decisions
 
-1. Should a member collision be an error (proposed), or a warning with the member winning?
-2. Is `pub extension mtd (T self)` the preferred spelling?
-3. After v1, which should come first: generic receivers such as `List<T>`, consuming receivers, or uncalled method references?
+**Decided by the language owner, 2026-12-25:** a collision between an extension name and an accessible member is a compile error (D4, D6, I4). It is not a warning, and the member does not silently win. This settles that rule only; the rest of the proposal remains PROPOSED.
+
+**Open:**
+
+1. Is `pub extension mtd (T self)` the preferred spelling?
+2. After v1, which should come first: generic receivers such as `List<T>`, consuming receivers, or uncalled method references?
