@@ -69,9 +69,9 @@
     {
       "spelling": "machine",
       "kind": "declaration",
-      "status": "conflict",
+      "status": "candidate",
       "owner_pr": 1023,
-      "recommendation": "Keep `state machine as` inside actors; drop `define machine`",
+      "recommendation": "Owner decision 2026-12-26: keep `define machine`. #1023 must say how it relates to actor-level `state machine as` and `define protocol`",
       "main_evidence": {
         "path": "language/actor-behavioral-state-machine-v1.md",
         "contains": "state machine as"
@@ -91,9 +91,9 @@
     {
       "spelling": "transition",
       "kind": "clause",
-      "status": "conflict",
+      "status": "candidate",
       "owner_pr": 1023,
-      "recommendation": "Drop: existing edges are written `A -> B on event;`",
+      "recommendation": "Contextual inside `define machine` only; protocol edges stay `A -> B on event;`",
       "main_evidence": {
         "path": "proposals/verified-core-protocol-declarations-v1.md",
         "contains": "Disconnected -> Connecting on connect"
@@ -444,8 +444,8 @@
     {
       "pr": 1023,
       "audited_head": "d9c66bc",
-      "disposition": "extends",
-      "topic": "Must extend the actor `state machine as` proposal and `define protocol`; do not add a third form (`define machine`)",
+      "disposition": "canonical",
+      "topic": "Standalone state machines (`define machine`, kept by owner decision); must define how it relates to `state machine as` and `define protocol`",
       "depends_on": []
     },
     {

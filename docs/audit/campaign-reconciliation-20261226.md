@@ -9,7 +9,7 @@ Dispositions: **canonical** owns its topic; **extends** must be rewritten as an 
 ## Conflicts found
 
 1. **`incremental` had three descriptions** (#1064, #1070, #1074). #1064 says an ordinary call is a full evaluation and retained state needs an explicit owner; #1074 let actor members reuse results without saying who owned them. Resolution: the word means only "equal to full evaluation, with every read tracked". Retained results belong to an explicit owner, which for actor members is the actor instance. #1074 is updated at `acfa4f9`. #1070 should adopt the same meaning.
-2. **State machines have three forms.** `main` has actor-level `state machine as` and `define protocol` with `A -> B on event;` edges. #1023 adds `define machine` with `transition A -> B on event;`.
+2. **State machines have three forms; all three stay.** `main` has actor-level `state machine as` and `define protocol` with `A -> B on event;` edges. #1023 adds `define machine` with `transition A -> B on event;`, which the owner has decided to keep. What is missing is a rule for how they relate. Suggested: `define machine` is a named, reusable machine; `state machine as` is the inline form inside one actor with the same transition and commit rules; `define protocol` describes messages between parties, not internal state.
 3. **`assume`.** Design by contract states there is no unchecked `assume`; #1032 lists it as a candidate.
 4. **`define capability`.** #1029 uses a body of operation names; the existing proposal uses `define capability X for effect as` with resource, scope, delegable and revocable fields.
 5. **`copy!`.** #1067 and #1072 describe `copy!` as producing shared readable views. The copy contract says it constructs a fresh root and may reuse immutable children; sharing the original is `share!`.
@@ -37,7 +37,6 @@ A folded draft should be closed only after its remaining requirements are confir
 
 | Draft | What it must extend | Also needs |
 |---|---|---|
-| #1023 | Must extend the actor `state machine as` proposal and `define protocol`; do not add a third form (`define machine`) | none |
 | #1024 | `define protocol` already exists; keep only what it lacks (duality, delegation, branching) | none |
 | #1029 | Capability declarations and secret types already exist on main with different syntax | none |
 | #1032 | Extends design-by-contract; unchecked `assume` contradicts it | none |
@@ -56,6 +55,7 @@ A folded draft should be closed only after its remaining requirements are confir
 | #1019 | Numeric equivalence and kernel qualification | none |
 | #1020 | Device meshes and tensor placement | none |
 | #1021 | Differentiation | none |
+| #1023 | Standalone state machines (`define machine`, kept by owner decision); must define how it relates to `state machine as` and `define protocol` | none |
 | #1025 | Clocks, deadlines and conditional liveness | none |
 | #1026 | Workflows and compensation; storage and fencing come from #1061 | #1061 |
 | #1027 | Dataflow graphs; retained state from #1074, delta operators from #1064 | #1064, #1074 |
@@ -98,8 +98,8 @@ A folded draft should be closed only after its remaining requirements are confir
 | Result | Words |
 |---|---|
 | Already on main | `requires`, `ensures`, `invariant`, `protocol`, `initial`, `state`, `dimension`, `unit` |
-| Contradicts main | `machine`, `transition`, `capability`, `assume` |
-| New, needs grammar review | `incremental`, `query`, `reference`, `variant`, `equivalent`, `mesh`, `shard!`, `replicate!`, `differentiate`, `forward`, `backward`, `wrt`, `eventually`, `workflow`, `step`, `graph`, `region`, `taskgroup`, `prove`, `bounded`, `terminates`, `problem`, `decision` |
+| Contradicts main | `capability`, `assume` |
+| New, needs grammar review | `machine`, `transition`, `incremental`, `query`, `reference`, `variant`, `equivalent`, `mesh`, `shard!`, `replicate!`, `differentiate`, `forward`, `backward`, `wrt`, `eventually`, `workflow`, `step`, `graph`, `region`, `taskgroup`, `prove`, `bounded`, `terminates`, `problem`, `decision` |
 | Better as a library | `collective`, `recompute`, `within`, `until`, `transaction`, `lease`, `quorum`, `saga`, `solve!` |
 
 None collides with the documented reserved words. Separately, `gpu`, `quantum`, `contract` and `over` are already reserved in chapter 16, so drafts cannot use them as ordinary names.
@@ -107,7 +107,7 @@ None collides with the documented reserved words. Separately, `gpu`, `quantum`, 
 ## Decisions needed from the owner
 
 1. **`persistent` or `durable`? DECIDED 2026-12-26: `durable` is runtime-managed storage; `persistent` is developer-supplied hooks.** Applied in #1085, which also adds the missing `durable` modifier to the grammar.
-2. **State machines.** Recommendation: keep the two existing forms and drop `define machine`.
+2. **State machines. DECIDED 2026-12-26: keep `define machine`.** #1023 still has to specify how the three forms relate.
 3. **`shard!` ownership.** Does `shard! x over mesh` consume `x`? Recommendation: yes, with `copy!!` for callers that need to keep it.
 4. **Closing the folded drafts** #1022, #1031, #1037 and #1067.
 5. **Parameter order. DECIDED 2026-12-26: `Type name` and `name: Type` are both accepted.** Named arguments likewise accept both `x: y` and `x = y`. Applied in #1088.
