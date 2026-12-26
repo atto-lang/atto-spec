@@ -54,6 +54,7 @@ This ledger keeps conflicting historic contracts visible until backed by reviewe
 | S-56 | Equality operators `==` versus `eq` | **UNRESOLVED** — Chapter 16 records `eq` as canonical and `==` as an alias; confirm, and define numeric (`1` versus `1.0`) behaviour |
 | S-57 | Synchronous calls to actor methods through an `ActorRef` | **DECIDED** 2026-12-22: rejected; only `send`/request messages cross the actor boundary. See [decisions/2026-12-22-actor-hop-fences.md](../decisions/2026-12-22-actor-hop-fences.md). Reviewed-by: https://github.com/atto-lang/atto-spec/pull/957 |
 | S-64 | Default namespace imports, the `default` manifest entry and re-exports | **TARGET** — In [default namespace imports and re-exports v1](../language/default-namespace-and-reexports-v1.md): owner-directed syntax; execute multi-package guests before claiming support. Re-exports from other packages, namespace re-exports and `export pub *` stay out of v1 |
+| S-65 | `${NAME}` expansion in import strings | **UNRESOLVED** — Static imports v2 says import strings have no interpolation; two compilers expand `${NAME}`. Decide with [atto-spec#956](https://github.com/atto-lang/atto-spec/pull/956) whether to remove it or keep a legacy mode |
 
 **Observed on 2026-11-03** ([chapter 19](19-observed-status-2026-11-03.md)): for S-01, both Java and LLVM accept only `: T { }` and `-> T { }` on free functions. For S-14, the Java launcher refuses `.atto` files.
 

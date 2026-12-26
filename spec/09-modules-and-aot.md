@@ -13,10 +13,10 @@ define pub module math as
   end
 end
 
-import namespace math from "+/lib/math";
+import namespace math from "+lib/math";
 ```
 
-The namespace-first spelling follows the latest static-imports v2 target (#227). Under that target `namespace` is the default import kind and `ns` is its exact synonym: `import namespace math from "+/lib/math";`, `import math from "+/lib/math";`, and `import ns math from "+/lib/math";` are equivalent namespace forms. `import module math` is distinct and selects an actual public module declaration, never a synthesized namespace view. `import * as math from "+/lib/math";` remains migration-only compatibility; no source resolver or linker support is implied. Preserve explicit typed module selection where admitted. Quoted absolute HTTPS URL sources (for example `import namespace demo from "https://github.com/demo/demo";`) are URL dependency syntax under static imports v2 §4 and require explicit authenticated acquisition; no fetching or network capability is implied.
+The namespace-first spelling follows the latest static-imports v2 target (#227). Under that target `namespace` is the default import kind and `ns` is its exact synonym: `import namespace math from "+lib/math";`, `import math from "+lib/math";`, and `import ns math from "+lib/math";` are equivalent namespace forms. `import module math` is distinct and selects an actual public module declaration, never a synthesized namespace view. `import * as math from "+lib/math";` remains migration-only compatibility; no source resolver or linker support is implied. Preserve explicit typed module selection where admitted. Quoted absolute HTTPS URL sources (for example `import namespace demo from "https://github.com/demo/demo";`) are URL dependency syntax under static imports v2 §4 and require explicit authenticated acquisition; no fetching or network capability is implied.
 
 ## Compiler-owned libraries
 
@@ -26,6 +26,8 @@ forms, platform variants and the v1 unit catalog are normative in
 [language/core-alloc-std-libraries-v1.md](../language/core-alloc-std-libraries-v1.md).
 
 ## Project root and resolver safety
+
+[Import path resolution v1](../language/import-path-resolution-v1.md) gives the exact path rules: letter case, `..`, symlinks, nested packages and the canonical `"+src/x.atto"` spelling.
 
 The `+` import prefix refers to the governed package root. Canonical AttoLang packages use the nearest applicable `.atto.pkg.toml`; `.ores.pkg.toml` is a migration-only fallback where permitted. An invalid canonical manifest MUST fail closed even if a legacy sibling exists. `ATTOLANG_PATH` is the canonical extra-root environment setting in compilers that implement it; legacy `ORESLANG_PATH`, `ORES_PATHS`, and `.oreslangc.cfg.toml` must be admitted only through separately documented compatibility modes. An explicitly present but empty canonical setting must not silently enable legacy roots. No environmental path list may grant capabilities to the guest.
 
@@ -46,7 +48,7 @@ No source path grants additional filesystem, FFI or network authority to runtime
 | `main.atto` | `import ... from "./value"` | `value.atto`, `value.ores` | Resolve `value.atto` |
 | `main.atto` | `import ... from "./value"` | `value.ores` only | Reject (no implicit legacy fallback) |
 | `main.atto` | `import ... from "./value.ores"` | `value.ores` | Admit only in explicit legacy compatibility mode |
-| `main.atto` | `import ... from "+/value"` | Governed project root has `value.atto` | Resolve using the validated nearest canonical package root |
+| `main.atto` | `import ... from "+value"` | Governed project root has `value.atto` | Resolve using the validated nearest canonical package root |
 
 Resolution, parsing, macro expansion and linked guest execution must each consume the **same selected file identity**. Tests must include symlink escape, malformed canonical/valid legacy manifest collision, case-fold collisions, root-import traversal and chained imported macros. A parser-only success is not a linked-execution receipt.
 
