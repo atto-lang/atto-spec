@@ -67,15 +67,17 @@ Shard-to-identity mapping stays stable (`std.theatre.ensemble.sharding`); only c
 5. The new owner restores per its storage profile (section 4), reconciles pending outbox and timers, publishes ready, then admits commands (chapter 22 recovery order).
 6. If N returns, every write carrying its old `owner_epoch` is rejected; N must re-join and may only own identities it newly claims.
 
-Activations are not migrated live in this profile. Persisted state is recovered; in-memory activation state not covered by the storage profile is lost by design and must not be relied on.
+This sequence is unplanned failure recovery; planned handoff between two live nodes is specified in [atto-spec#1069](https://github.com/atto-lang/atto-spec/pull/1069), under the same ownership authority and epochs. Activations are not migrated live in this profile. Persisted state is recovered; in-memory activation state not covered by the storage profile is lost by design and must not be relied on.
 
 ## 4. Per-actor storage profiles
 
-Chapter 22 already fixes that the runtime selects a `PersistenceStore` and that guests cannot pick files or issue raw SQL as a persistence side effect. This section names the **profiles** a deployment may bind to a persistent actor type. A source-level `storage: SQLite;` field inside an actor declaration is **not** proposed: storage is deployment configuration, so the same actor type can be bound differently in test, single-node and fleet deployments.
+> **Terminology.** These profiles apply only to actors whose storage the **runtime** manages. The accepted 2026-11-17 decision in [actor persistence v1](../language/actor-persistence-v1.md) spells that `define durable actor` and reserves `define persistent actor` for developer-supplied `load_state`/`save_state` hooks, while chapters 05 and 22 still spell the runtime-managed form `persistent`. This document says "runtime-managed actor" and takes no side; the owner must reconcile the two.
+
+Chapter 22 already fixes that the runtime selects a `PersistenceStore` and that guests cannot pick files or issue raw SQL as a persistence side effect. This section names the **profiles** a deployment may bind to a runtime-managed actor type. A source-level `storage: SQLite;` field inside an actor declaration is **not** proposed: storage is deployment configuration, so the same actor type can be bound differently in test, single-node and fleet deployments.
 
 | Profile | Physical shape | Use when | Atomic turn transaction |
 |---|---|---|---|
-| `ephemeral` | None | Non-persistent actors (default) | Not applicable; the actor is not `persistent` |
+| `ephemeral` | None | Ordinary actors (default) | Not applicable; the actor has no managed storage |
 | `snapshot` | Versioned serialized `state {}` per turn or per batch | Small state, simple recovery | Snapshot + inbox consume + outbox in one commit |
 | `embedded-sql-per-actor` | One embedded SQLite database per logical identity | Actor needs relational queries over its own state | One SQLite transaction per turn, including `state_version`, `owner_epoch`, inbox and outbox tables |
 | `shared-embedded-sql` | One SQLite file per node shard, rows keyed by identity | Many tiny actors | Same, with per-identity CAS on version and epoch |
@@ -122,4 +124,4 @@ Conformance targets: [`../conformance/fleet-ownership-storage-v1.json`](../confo
 
 ## 8. Out of scope
 
-Live activation migration; exactly-once external effects; cross-actor SQL joins; a new consensus implementation (voter-group profile reuses existing formal work); guest-selected storage files; Kubernetes as ownership authority.
+Planned migration (atto-spec#1069); live stack or pointer migration; exactly-once external effects; cross-actor SQL joins; a new consensus implementation (voter-group profile reuses existing formal work); guest-selected storage files; Kubernetes as ownership authority.
