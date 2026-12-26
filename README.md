@@ -297,7 +297,7 @@ Chapter IDs with a letter suffix identify existing companion chapters within the
 | 21 | [semantic floor and parity](spec/21-semantic-floor-and-parity.md) |
 | 22 | [canonical removed operators](spec/22-canonical-removed-operators.md) |
 | 22a | [concurrency and shared ownership](spec/22-concurrency-and-shared-ownership.md) |
-| 22b | [persistent actors and storage](spec/22-persistent-actors-and-storage.md) |
+| 22b | [durable actors and storage](spec/22-persistent-actors-and-storage.md) |
 | 23 | [browser compiler profile](spec/23-browser-compiler-profile.md) |
 | 23a | [effects and lifetimes](spec/23-effects-and-lifetimes.md) |
 | 23b | [functors and nested adts](spec/23-functors-and-nested-adts.md) |
