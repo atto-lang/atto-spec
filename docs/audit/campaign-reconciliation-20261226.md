@@ -27,11 +27,33 @@ Dispositions: **canonical** owns its topic; **extends** must be rewritten as an 
 | Draft | Where its content goes | Into |
 |---|---|---|
 | #1022 | Its words move to the drafts that own the semantics; requires/ensures already exist on main | #1018, #1020, #1021, #1055 |
-| #1031 | Leases and fencing move to #1061; transaction outcomes to the existing Theatre transactions contract. Quorum membership and consistency-model text must be preserved | #1061 |
+| #1031 | Nothing would be lost: covered by Theatre transactions and durability profiles on main, plus #1061 for actor ownership | #1061 |
 | #1037 | Free-function semantics to #1064, actor-owned results to #1074. Cycle policy, budgets and the build-cache separation are covered or must be preserved | #1064, #1074 |
 | #1067 | Already incorporated into #1064 at ed2b6ef per that PR's own audit | #1064 |
 
 A folded draft should be closed only after its remaining requirements are confirmed in the target.
+
+### Leftover check (2026-12-26)
+
+Each requirement was compared with the current text of its target. Drafts not listed for a requirement already cover it.
+
+| Draft | Requirement that would be lost | Should go to |
+|---|---|---|
+| #1022 | The owner-supplied `define mesh Name as ... end` example and the `over` clause | #1020 |
+| #1022 | The spellings `shard!` and `replicate!`, and the rule that `!` alone implies neither mutation nor suspension | #1020 |
+| #1022 | A bitwise profile that fixes NaN payloads and fused multiply-add, not only rounding, signed zero and reduction order | #1019 |
+| #1022 | A mismatched collective fails in bounded time instead of hanging | #1055 |
+| #1022 | A coordinated training checkpoint covers optimizer, RNG, data cursor, step and epoch | No current owner; suggest #1055 |
+| #1022 | The candidate form `variant fnc ... equivalent name` | #1018 |
+| #1037 | Comment-only edits must not trigger code generation (from its follow-up comment) | `proposals/incremental-compilation-unit-boundaries-v1.md` |
+| #1067 | Joining two Z-sets multiplies their weights | #1064 |
+| #1067 | Cyclic persistent data needs an explicit ownership strategy, not tracing GC | #1064 |
+| #1067 | Journaled effects need separate replay semantics | #1064 |
+| #1067 | Tests for duplicates and for a crash during publication, and reuse measured separately from correctness | #1064 |
+
+**#1031 loses nothing.** Its lease, fencing, quorum, unknown-commit, idempotency and publication requirements are in [Theatre transactions v1](../../architecture/theatre-transactions-v1.md), and its consistency models are in the [durability profiles](../../proposals/nonstop-actor-durability-profiles-v1.md). The first version of this audit named only #1061 as its replacement and missed those two documents.
+
+#1022 also asks that `bitwise`, `deterministic`, CUDA, Metal and collective operation names stay ordinary identifiers. The registry now records that.
 
 ## Extends
 
@@ -109,7 +131,7 @@ None collides with the documented reserved words. Separately, `gpu`, `quantum`, 
 1. **`persistent` or `durable`? DECIDED 2026-12-26: `durable` is runtime-managed storage; `persistent` is developer-supplied hooks.** Applied in #1085, which also adds the missing `durable` modifier to the grammar.
 2. **State machines. DECIDED 2026-12-26: keep `define machine`.** #1023 still has to specify how the three forms relate.
 3. **`shard!` ownership. DECIDED 2026-12-26: `shard! x over mesh` consumes `x`.** Using `x` afterwards is a use-after-move error. `shard! copy!! x over mesh` keeps the original. #1020 should state this, and what happens to `x` if sharding fails. Ownership for `replicate!` is still open.
-4. **Closing the folded drafts** #1022, #1031, #1037 and #1067.
+4. **Closing the folded drafts** #1022, #1031, #1037 and #1067. #1031 can close now. The others should wait until the leftovers above are added to their targets.
 5. **Parameter order. DECIDED 2026-12-26: `Type name` and `name: Type` are both accepted.** Named arguments likewise accept both `x: y` and `x = y`. Applied in #1088.
 
 ## Limits

@@ -506,7 +506,7 @@
       "pr": 1031,
       "audited_head": "908ceec",
       "disposition": "fold",
-      "topic": "Leases and fencing move to #1061; transaction outcomes to the existing Theatre transactions contract. Quorum membership and consistency-model text must be preserved",
+      "topic": "Nothing would be lost: covered by Theatre transactions and durability profiles on main, plus #1061 for actor ownership",
       "depends_on": [
         1061
       ]
@@ -726,7 +726,7 @@
     },
     {
       "pr": 1061,
-      "audited_head": "4bba0c9",
+      "audited_head": "b5b5e18",
       "disposition": "canonical",
       "topic": "Ownership authority, leases, epochs, storage profiles, failure recovery",
       "depends_on": []
@@ -806,5 +806,12 @@
         1073
       ]
     }
+  ],
+  "must_stay_ordinary_identifiers": [
+    "bitwise",
+    "deterministic",
+    "cuda",
+    "metal",
+    "all_reduce"
   ]
 }
