@@ -196,7 +196,7 @@
       "kind": "intrinsic",
       "status": "candidate",
       "owner_pr": 1020,
-      "recommendation": "`shard! x over mesh`; must state whether `x` is consumed",
+      "recommendation": "Owner decision 2026-12-26: `shard! x over mesh` consumes `x`; `shard! copy!! x over mesh` keeps the original",
       "main_evidence": null
     },
     {
