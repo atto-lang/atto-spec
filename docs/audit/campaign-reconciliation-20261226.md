@@ -1,0 +1,116 @@
+# Reconciliation of the 2026-12-25 campaign drafts
+
+Status: **PROPOSED / audit record** (2026-12-26). Audited against `main` at `a4902df` and the draft heads listed in [`contracts/campaign-vocabulary-v1/registry.json`](../../contracts/campaign-vocabulary-v1/registry.json). It covers the 52 campaign pull requests from #1018 to #1074. #1059 (unsafe caller obligations) is separate work and is excluded; #1063, #1065, #1066 and #1068 are tracking issues.
+
+This record accepts no draft, reserves no word and closes nothing. All drafts remain design-only.
+
+Dispositions: **canonical** owns its topic; **extends** must be rewritten as an extension of something already on `main` or of another draft; **fold** should not merge on its own.
+
+## Conflicts found
+
+1. **`incremental` had three descriptions** (#1064, #1070, #1074). #1064 says an ordinary call is a full evaluation and retained state needs an explicit owner; #1074 let actor members reuse results without saying who owned them. Resolution: the word means only "equal to full evaluation, with every read tracked". Retained results belong to an explicit owner, which for actor members is the actor instance. #1074 is updated at `acfa4f9`. #1070 should adopt the same meaning.
+2. **State machines have three forms.** `main` has actor-level `state machine as` and `define protocol` with `A -> B on event;` edges. #1023 adds `define machine` with `transition A -> B on event;`.
+3. **`assume`.** Design by contract states there is no unchecked `assume`; #1032 lists it as a candidate.
+4. **`define capability`.** #1029 uses a body of operation names; the existing proposal uses `define capability X for effect as` with resource, scope, delegable and revocable fields.
+5. **`copy!`.** #1067 and #1072 describe `copy!` as producing shared readable views. The copy contract says it constructs a fresh root and may reuse immutable children; sharing the original is `share!`.
+6. **Parameter order.** #1064 and #1067 write `orders: ZSet<Order>`. Chapter 01 requires the type first: `ZSet<Order> orders`.
+7. **New standard-library roots.** #1064 proposes `std.branch`, `std.delta` and others. Theater v1 fixes only the `std.theatre` layout, so these are not forbidden, but they need one reviewed layout decision.
+
+## Pairs that looked like duplicates and are not
+
+- **#1028 and #1073.** #1028 owns regions and cleanup. #1073 uses regions as one way to reclaim frozen revisions.
+- **#1060, #1061 and #1069.** #1060 owns the units and resource views, #1061 owns authority, epochs, storage and failure recovery, and #1069 owns control-plane operations, first deployment and planned migration. There is one ownership authority, in #1061.
+- **#1046 and #1069.** #1046 upgrades actors that already exist; #1069 deploys an actor type for the first time.
+
+## Fold
+
+| Draft | Where its content goes | Into |
+|---|---|---|
+| #1022 | Its words move to the drafts that own the semantics; requires/ensures already exist on main | #1018, #1020, #1021, #1055 |
+| #1031 | Leases and fencing move to #1061; transaction outcomes to the existing Theatre transactions contract. Quorum membership and consistency-model text must be preserved | #1061 |
+| #1037 | Free-function semantics to #1064, actor-owned results to #1074. Cycle policy, budgets and the build-cache separation are covered or must be preserved | #1064, #1074 |
+| #1067 | Already incorporated into #1064 at ed2b6ef per that PR's own audit | #1064 |
+
+A folded draft should be closed only after its remaining requirements are confirmed in the target.
+
+## Extends
+
+| Draft | What it must extend | Also needs |
+|---|---|---|
+| #1023 | Must extend the actor `state machine as` proposal and `define protocol`; do not add a third form (`define machine`) | none |
+| #1024 | `define protocol` already exists; keep only what it lacks (duality, delegation, branching) | none |
+| #1029 | Capability declarations and secret types already exist on main with different syntax | none |
+| #1032 | Extends design-by-contract; unchecked `assume` contradicts it | none |
+| #1034 | Already says it extends `define dimension` / `define unit` | none |
+| #1038 | Event sourcing already specified on main | none |
+| #1040 | Extends the existing layout and wire specs | none |
+| #1046 | Upgrades of existing actors; first deployment belongs to #1069 | #1069 |
+| #1053 | Extends the owner-approved secret and key types | none |
+| #1072 | Field-chunk specialisation of #1073; its `copy!` wording conflicts with the copy contract | #1073 |
+
+## Canonical
+
+| Draft | Owns | Needs first |
+|---|---|---|
+| #1018 | Reference/variant equivalence semantics | none |
+| #1019 | Numeric equivalence and kernel qualification | none |
+| #1020 | Device meshes and tensor placement | none |
+| #1021 | Differentiation | none |
+| #1025 | Clocks, deadlines and conditional liveness | none |
+| #1026 | Workflows and compensation; storage and fencing come from #1061 | #1061 |
+| #1027 | Dataflow graphs; retained state from #1074, delta operators from #1064 | #1064, #1074 |
+| #1028 | Regions and cleanup. NOT a duplicate of #1073, which uses regions as one reclamation mechanism | none |
+| #1030 | Structured task scopes | none |
+| #1033 | Algebraic effects | none |
+| #1035 | Declarative rules; incremental invalidation from #1064 | #1064 |
+| #1036 | Constraint solving outcomes | none |
+| #1039 | CRDTs | none |
+| #1041 | Parser combinators | none |
+| #1042 | Reversible computation | none |
+| #1043 | Probabilistic computation | none |
+| #1044 | Real-time scheduling | none |
+| #1045 | Component composition | none |
+| #1047 | Hardware circuits | none |
+| #1048 | Optimization models and certificates; builds on #1036 | #1036 |
+| #1049 | Distributed solving; leases and epochs from #1061 | #1061 |
+| #1050 | Scientific numeric types; equivalence rules from #1019 | #1019 |
+| #1051 | Simulation and scheduling | none |
+| #1052 | Compiler assurance; source-level contracts stay in #1032 | #1032 |
+| #1054 | Quantum resources | none |
+| #1055 | Collectives; meshes from #1020 | #1020 |
+| #1056 | Checked generics | none |
+| #1057 | Foreign ABI | none |
+| #1058 | Language evolution | none |
+| #1060 | Fleet units, resource views, location transparency | none |
+| #1061 | Ownership authority, leases, epochs, storage profiles, failure recovery | none |
+| #1062 | Editor, tool and agent semantics | none |
+| #1064 | `incremental fnc`, delta operators, control planes, branching | none |
+| #1069 | First deployment, control-plane operations, planned migration; authority from #1061 | #1060, #1061 |
+| #1070 | `query fnc`; incremental part from #1064 | #1064 |
+| #1071 | Inverted struct layouts | none |
+| #1073 | Deep immutability and versioned actor state | none |
+| #1074 | Actor-owned incremental results; meaning of `incremental` from #1064 | #1064, #1073 |
+
+## Vocabulary
+
+44 words and `!` forms appear in the drafts. The registry gives the owner, evidence and recommendation for each.
+
+| Result | Words |
+|---|---|
+| Already on main | `requires`, `ensures`, `invariant`, `protocol`, `initial`, `state`, `dimension`, `unit` |
+| Contradicts main | `machine`, `transition`, `capability`, `assume` |
+| New, needs grammar review | `incremental`, `query`, `reference`, `variant`, `equivalent`, `mesh`, `shard!`, `replicate!`, `differentiate`, `forward`, `backward`, `wrt`, `eventually`, `workflow`, `step`, `graph`, `region`, `taskgroup`, `prove`, `bounded`, `terminates`, `problem`, `decision` |
+| Better as a library | `collective`, `recompute`, `within`, `until`, `transaction`, `lease`, `quorum`, `saga`, `solve!` |
+
+None collides with the documented reserved words. Separately, `gpu`, `quantum`, `contract` and `over` are already reserved in chapter 16, so drafts cannot use them as ordinary names.
+
+## Decisions needed from the owner
+
+1. **`persistent` or `durable`?** Chapters 05 and 22 call runtime-managed storage `define persistent actor`. The accepted 2026-11-17 decision in [actor persistence v1](../../language/actor-persistence-v1.md) calls it `define durable actor` and gives `persistent` to developer-supplied hooks. This contradiction is on `main` today. Recommendation: follow the later decision and correct chapters 05 and 22.
+2. **State machines.** Recommendation: keep the two existing forms and drop `define machine`.
+3. **`shard!` ownership.** Does `shard! x over mesh` consume `x`? Recommendation: yes, with `copy!!` for callers that need to keep it.
+4. **Closing the folded drafts** #1022, #1031, #1037 and #1067.
+
+## Limits
+
+The drafts were read and compared by hand. Only the quoted `main` passages, reserved-word collisions and the consistency of this record with the registry are machine-checked, by [`tests/campaign-vocabulary-contract.test.mjs`](../../tests/campaign-vocabulary-contract.test.mjs), which no CI workflow runs yet. Pull requests older than #1018 and other repositories were not audited, apart from references inside these drafts.
