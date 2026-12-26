@@ -44,6 +44,14 @@ end
 
 After `update_prices`: `forecast()` stays cached; `cost()` is invalid; `plan()` is invalid only if `cost()` produces a different value (early cutoff, section 5); each `price_of(sku)` entry is invalid only if that key's price changed (key-level dependency, section 4).
 
+### 2.1 One meaning of `incremental`, shared with atto-spec#1064
+
+[#1064](https://github.com/atto-lang/atto-spec/pull/1064) is the canonical draft for `incremental fnc` and delta (Z-set) operators. This document must not give the word a second meaning. In both places `incremental` states only that the body is eligible: its result equals full evaluation, and every input it reads is tracked. It never creates a hidden cache.
+
+Retained results always belong to an explicit owner. For a free `incremental fnc` that owner is a computation instance the caller creates, and an ordinary call without one is a full evaluation. For an actor member the owner is the actor instance itself, so `self.plan()` may reuse results held in that actor's heap and budget. This document defines the actor-owned case only.
+
+Point reads (including absent keys), range reads (including empty ranges) and whole-collection reads are all dependencies. Until range tracking is specified, a range read falls back to a whole-collection dependency. A result, its dependency set and its revision are published together; failure or cancellation before publication leaves the previous entry visible.
+
 ## 3. Rules for incremental members
 
 1. **Effect bound.** The body is `pure` with one extension: it may take `critical-read` loans of its own actor's state and call other `incremental` members of the same actor. It must not write state, send, spawn, suspend, perform I/O, read clocks or entropy, or call a non-`pure` callable. Violations are compile errors (`ATTO-E-EFFECT-UNDECLARED`).
@@ -72,7 +80,7 @@ After `update_prices`: `forecast()` stays cached; `cost()` is invalid; `plan()` 
 - Each actor (or member) declares a cache budget in entries and/or bytes through deployment or spawn options; there is no unbounded default in strict profiles.
 - Eviction is deterministic (for example LRU with a stable tie-break) and only ever **drops a cached value**; it can change cost, never results.
 - Superseded results are released by ownership when replaced or evicted; results shared with in-flight evaluations of an older revision are held by that revision's lease (immutability v1, section 5).
-- Caches are not persisted by default. A persistent actor recovers state, not caches, and recomputes on demand. Persisting a cache requires an explicit profile and the same schema/codec rules as `state {}`.
+- Caches are not persisted by default. An actor with runtime-managed durable storage recovers state, not caches, and recomputes on demand. Persisting a cache requires an explicit profile and the same schema/codec rules as `state {}`.
 
 ## 7. The equivalence obligation
 

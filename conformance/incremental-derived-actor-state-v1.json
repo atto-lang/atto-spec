@@ -105,7 +105,7 @@
     },
     {
       "id": "INC-15",
-      "obligation": "a persistent actor recovers state without caches and recomputes on demand to equal values",
+      "obligation": "an actor with runtime-managed durable storage recovers state without caches and recomputes on demand to equal values",
       "kind": "positive",
       "invariant": "INC-I1",
       "status": "NOT_EXECUTED"
