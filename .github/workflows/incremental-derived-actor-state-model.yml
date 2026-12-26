@@ -1,0 +1,30 @@
+name: Incremental derived actor state reference model (HOST ONLY)
+on:
+  pull_request:
+    paths:
+      - 'language/incremental-derived-actor-state-v1.md'
+      - 'scripts/incremental-derived-actor-state-model.mjs'
+      - 'tests/incremental-derived-actor-state-v1.test.mjs'
+      - '.github/workflows/incremental-derived-actor-state-model.yml'
+permissions:
+  contents: read
+jobs:
+  model:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - name: Exact head host model and mutant controls
+        env:
+          EXPECTED: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$EXPECTED"
+          git log -1 --format='%H %T'
+          git hash-object scripts/incremental-derived-actor-state-model.mjs tests/incremental-derived-actor-state-v1.test.mjs
+          node --version
+          node tests/incremental-derived-actor-state-v1.test.mjs | tee /tmp/incremental.json
+          node -e 'const r=require("/tmp/incremental.json"); const e={"incrementalEvaluations":38253,"freshEvaluations":48970,"unboundedIncremental":5814,"unboundedFresh":10517,"checks":60510,"queries":30245,"panics":109,"cycles":2,"midEvalCommits":1995,"maxCache":38,"seeds":400,"turnsPerSeed":30,"detectedMutants":["miss_key_dep","iterate_as_key","no_call_dep","cutoff_always","cache_panic","field_level_only","no_cutoff"]}; for (const k of Object.keys(e)) if (JSON.stringify(r[k])!==JSON.stringify(e[k])) { console.error("mismatch", k, r[k], e[k]); process.exit(1) }'

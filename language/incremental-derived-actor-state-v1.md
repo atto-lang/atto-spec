@@ -78,6 +78,8 @@ After `update_prices`: `forecast()` stays cached; `cost()` is invalid; `plan()` 
 
 > For every incremental member `f`, every state revision `S` and every argument `a`: the value returned by the incremental runtime equals the value of evaluating `f` from scratch on `S` with `a`.
 
+**Reference model (HOST ONLY).** [`scripts/incremental-derived-actor-state-model.mjs`](../scripts/incremental-derived-actor-state-model.mjs) is an executable statement of sections 3 to 6: revisions with key-level change sets, dynamic dependency recording, demand-driven verification with `Eq` early cutoff, snapshot-consistent evaluation, bounded LRU caches, panics and cycles. [`tests/incremental-derived-actor-state-v1.test.mjs`](../tests/incremental-derived-actor-state-v1.test.mjs) checks the section 2 scenario with evaluation counters (INC-04, INC-05, INC-07), 400 seeded random programs over 30 turns each against fresh evaluation (INC-I1, with cache budgets 1 to unbounded, mid-evaluation commits and panics), cycles, determinism, and seven deliberately broken variants (missed key, iteration or call dependencies, cutoff that never invalidates, cached panics, field-level-only tracking, no cutoff), each of which must be caught. It is a model of the intended semantics, not a compiler or runtime, and certifies no backend.
+
 Every backend must offer a **fresh mode** (compiler or runtime flag) that disables all reuse. Conformance runs each fixture in both modes, under randomized turn sequences, and compares results. Bounded models must cover: dependency completeness (no missed read), key-level deltas, early cutoff, concurrent critical-read during commit, eviction, and panic during evaluation.
 
 ## 8. Beyond one actor (direction, not normative)
