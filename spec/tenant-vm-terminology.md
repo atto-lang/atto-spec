@@ -100,3 +100,25 @@ inside one TenantVM, denial of cross-tenant access, stale-handle invalidation,
 per-actor/tenant/host quotas, a trapped/spinning tenant, neighbor survival and
 verified physical teardown. Source-free models and zero-step CI runs are
 **not** executable backend security evidence.
+
+## Actor placement and private heaps (proposed clarification)
+
+**ISO-002 (placement).** Trusted SHARED and ISOLATED actors may run directly under OresVM with zero TenantVMs. An untrusted actor may execute only inside exactly one live, authorized TenantVM incarnation. Every tenant-hosted actor is bound to exactly one such incarnation during execution. Neither dispatch mode establishes trust or tenant membership.
+
+“Encloses all actor instances” above refers to actors admitted to that tenant incarnation. Direct execution has no implicit default tenant. Missing or stale tenant authority must never select direct execution. The host must explicitly admit direct trusted work.
+
+| Placement | Admission | Accounting and shutdown |
+| --- | --- | --- |
+| Direct | Explicit trusted host grant | Charge actor and runtime budgets. Tenant shutdown leaves unrelated direct actors running. |
+| Tenant-hosted | Live principal, generation and opaque authority. Require qualified isolation for untrusted work. | Also charge tenant limits. Revoke affected work on tenant shutdown. |
+
+### Independent lifetimes
+
+1. Apply [chapter 27](27-actor-heaps-stacks-and-hot-upgrade.md) to both placements. Each actor incarnation owns one private heap. An invocation stack belongs to a call. Worker reuse never transfers authority.
+2. Spawn creates an independent actor, mailbox and heap. Supervision grants no heap access. Ordinary child creation preserves the caller's placement and can only attenuate delegated capabilities. A separate host admission is required to launch work across domains.
+3. Resolve actor and heap generations independently of optional tenant identity. Reject stale references even if an allocator reuses storage. Reject foreign offsets, including between siblings. Use checked messages and eligible transfers.
+4. On actor failure fence new work, drain calls, I/O and pins, then reclaim. Restart with fresh actor authority. Keep unrelated actors alive unless supervision explicitly directs otherwise.
+5. Tenant revocation fences all its work before draining. Recheck authority on resume and queued delivery. Never convert revoked actors to direct actors.
+6. A portable actor checkpoint carries logical state and placement requirements. Restore requires fresh admission. Atto Fabric must fence the previous writer before activation. A tenant-wide checkpoint additionally needs a consistent cut of its actors, messages and grants. Neither checkpoint conveys live host authority.
+
+Test both direct modes, qualified tenant execution, denial without admission, tenant restart and same-tenant sibling isolation. Preserve AOT and compiler-managed guest reclamation on both paths.
