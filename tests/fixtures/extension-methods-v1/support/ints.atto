@@ -1,6 +1,6 @@
 // Support module: extensions on a built-in type.
 pub extension mtd (int self) is_even(): bool {
-    return self % 2 == 0;
+    return Integer.rem(self, 2) == 0;
 }
 
 pub extension mtd (int self) add_twice(int amount): int {

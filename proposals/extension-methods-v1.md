@@ -11,7 +11,7 @@ An extension method is a **static function with method-call syntax**. It never c
 ```atto
 // ints.atto
 pub extension mtd (int self) is_even(): bool {
-    return self % 2 == 0;
+    return Integer.rem(self, 2) == 0;
 }
 ```
 

@@ -2,5 +2,5 @@
 import type Point from "./shapes.atto";
 
 pub extension mtd (Point self) is_even(): bool {
-    return self.sum() % 2 == 0;
+    return Integer.rem(self.sum(), 2) == 0;
 }

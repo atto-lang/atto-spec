@@ -2,5 +2,5 @@
 // expect: existing built-in attachment rejection
 // No `extension` keyword: this is still an attachment to int.
 pub mtd (int self) is_odd(): bool {
-    return self % 2 != 0;
+    return Integer.rem(self, 2) != 0;
 }
