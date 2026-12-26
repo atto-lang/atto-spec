@@ -33,7 +33,7 @@ The [typed task contract](../language/typed-task-payload-sync-v1.md) and [TaskFu
 
 ## Future composition (std.async)
 
-The [std.async composition contract](../language/std-async-composition-v1.md) defines the `Future` namespace operations. Observing operations (`all`, `race`, `all_settled`, `any`) never cancel their inputs. Owning operations (`map_limit`, `parallel_limit`) start lazy work as children, keep at most `limit` of them active, return results in input order, stop admission and cancel siblings on the first failure, and settle only after every admitted child has physically retired. `all_settled` never turns a panic into a value. This is a target; only the Java reference executes it.
+The [std.async composition contract](../language/std-async-composition-v1.md) defines the `Future` namespace operations. Observing operations (`all`, `race`, `all_settled`, `any`) never cancel their inputs. Owning operations (`map_limit`, `parallel_limit`) start lazy work as children, keep at most `limit` of them active, return results in input order, stop admission and cancel siblings on the first failure, and settle only after every admitted child has physically retired. `all_settled` never turns a panic into a value. Given an input and an output channel, `map_limit` is a pipeline stage that preserves order and applies backpressure in both directions. This is a target; only the Java reference executes it.
 
 ## Channels, select and backpressure
 

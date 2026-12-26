@@ -8,3 +8,6 @@ test("once retirement, withdrawal and attempt fencing", async () => {
 test("join retirement and three negative controls", async () => {
   await import("../formal/check-join-retirement-v1.mjs");
 });
+test("channel stage bounds, ordering and retirement with eight negative controls", async () => {
+  await import("../formal/check-channel-stage-v1.mjs");
+});

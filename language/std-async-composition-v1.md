@@ -27,6 +27,7 @@ are snake_case. There are no camelCase aliases and no `_async` variants.
 | `any(fs)` | observe | started Futures |
 | `first(fs)` | observe, cancels owned losers | started Futures |
 | `map_limit(items, limit, worker)` | own | values and a callable |
+| `map_limit(input, limit, worker, output)` | own | two channels and a callable |
 | `parallel_limit(steps, limit)` | own | zero-argument callables |
 
 ## Observe versus own
@@ -143,6 +144,52 @@ actor turns.
   awaiting is also owned. Futures are affine, so its holder is unique. Until
   this is decided, such a Future is observed only.
 
+## Channel stage
+
+`Future.map_limit(input: Channel<T>, limit, worker, output: Channel<U>): Future<int>`
+
+The four-argument form is a streaming pipeline stage. It follows every
+`map_limit` rule above for limits, execution, owned callees and actors, except
+where this section says otherwise.
+
+```atto
+val first = Future.map_limit(raw, 4, parse, parsed);
+val second = Future.map_limit(parsed, 2, store, stored);   // closing parsed ends this
+```
+
+**Channels.** `input` and `output` MUST be distinct channels. Other values are
+rejected statically where the types are known. The stage is the only owner of
+closing `output`: other writers MUST NOT rely on it staying open.
+
+**Bounds.** An item occupies one of the `limit` slots from the moment it is read
+until its child has physically retired and `output` has accepted its result. The
+stage MUST NOT read while no slot is free. A stalled consumer therefore stalls
+the producer after at most `limit` items plus the capacity of `output`. Memory
+held by the stage MUST NOT grow with the number of items processed.
+
+**Ordering.** Results are written in the order the stage read the items. A
+worker MUST produce a value. A `void` result fails the stage.
+
+**Completion.** When `input` is closed and drained and every slot is free, the
+stage closes `output` and then completes with the number of items written.
+
+**Failure and cancellation.**
+
+- A worker failure stops reading. It MUST be observed even while a write to a
+  full `output` is pending.
+- The stage requests cancellation of its unfinished children, waits for all of
+  them to retire, closes `output`, and only then settles.
+- `output` carries no error. Its consumer sees an ordinary close, and the
+  stage's Future carries the failure or cancellation.
+- Results already accepted by `output` stay readable. An item that was read
+  but not written is dropped, because a committed channel read cannot be
+  undone. Delivery is at most once.
+- If `output` is closed by someone else, the pending write fails the stage.
+
+**End of stream.** Guest code cannot yet distinguish the end of a channel from
+an error without knowing the item count. A Stream adapter with
+`next(): Future<Option<T>>` is planned and is outside this version.
+
 ## Effects
 
 Worker slots in `map_limit` and `parallel_limit` accept suspending and
@@ -162,16 +209,21 @@ an effect that its checker would deny.
 - `all_settled` and `any` over every ok/fail/cancel/panic vector of up to 3
   inputs, in every arrival order.
 
-Eleven mutants, each breaking one MUST above, must be caught. Run it with
-`node --test tests/std-async-composition-reference.test.mjs`. It is a
-source-free model, not compiled AttoLang conformance.
+Eleven mutants, each breaking one MUST above, must be caught.
+
+`formal/check-channel-stage-v1.mjs` explores every interleaving of read, retire,
+write, consume and cancel for the channel stage. It covers streams of up to 4
+items, limits 1–3 and output capacities 1–2, with and without a consumer. Eight
+mutants must be caught. It does not model rendezvous outputs. Run both with
+`node --test tests/std-async-composition-reference.test.mjs`. They are
+source-free models, not compiled AttoLang conformance.
 
 ## Conformance
 
 The executable fixtures are in
 [atto-platform-conformance](https://github.com/atto-lang/atto-platform-conformance)
-`fixtures/std-async-composition-v1/`, covering plan IDs A02–A05, A08, A18 and
-the `any`/`parallel_limit` cases. A backend claim requires the following,
+`fixtures/std-async-composition-v1/`, covering plan IDs A02–A05, A08, A18,
+the `any`/`parallel_limit` cases and the channel stage (A14, A15). A backend claim requires the following,
 recorded for the exact compiler head:
 
 - Each positive fixture produces its expected stdout.

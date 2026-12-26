@@ -4,6 +4,7 @@ on:
     paths:
       - 'language/std-async-composition-v1.md'
       - 'formal/check-std-async-composition-v1.mjs'
+      - 'formal/check-channel-stage-v1.mjs'
       - 'formal/check-async-retirement-v1.mjs'
       - 'formal/check-join-retirement-v1.mjs'
       - 'formal/async-retirement-v1.smt2'
@@ -13,6 +14,7 @@ on:
     paths:
       - 'language/std-async-composition-v1.md'
       - 'formal/check-std-async-composition-v1.mjs'
+      - 'formal/check-channel-stage-v1.mjs'
       - 'formal/check-async-retirement-v1.mjs'
       - 'formal/check-join-retirement-v1.mjs'
       - 'formal/async-retirement-v1.smt2'
