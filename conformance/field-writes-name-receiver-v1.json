@@ -1,0 +1,20 @@
+{
+  "schema_version": 1,
+  "contract": "field-writes-name-receiver-v1",
+  "status": "NOT_EXECUTED",
+  "source": "decisions/2026-12-26-field-writes-name-receiver.md",
+  "note": "Field writes name their receiver (set self.f <- v); bare-name writes never reach a field. All cases NOT_EXECUTED until guest evidence exists on two independent backends.",
+  "cases": [
+    {"id": "FWR-01", "obligation": "set self.f <- v assigns an int field from a non-literal expression", "kind": "positive", "status": "NOT_EXECUTED"},
+    {"id": "FWR-02", "obligation": "set self.f <- v assigns a non-scalar (String) field as checked reassignment, not a transfer", "kind": "positive", "status": "NOT_EXECUTED"},
+    {"id": "FWR-03", "obligation": "set self.f <- v initializes a field inside a constructor", "kind": "positive", "status": "NOT_EXECUTED"},
+    {"id": "FWR-04", "obligation": "set self.f += v, set self.f++ and set ++self.f update a field", "kind": "positive", "status": "NOT_EXECUTED"},
+    {"id": "FWR-05", "obligation": "set obj.f.g <- v writes a nested field through a let mut referent", "kind": "positive", "status": "NOT_EXECUTED"},
+    {"id": "FWR-06", "obligation": "set f <- v where f is a field of the receiver and no lexical binding f exists is rejected with E_FIELD_WRITE_REQUIRES_SELF", "kind": "negative", "status": "NOT_EXECUTED"},
+    {"id": "FWR-07", "obligation": "legacy f = v where f is a field of the receiver is rejected with E_FIELD_WRITE_REQUIRES_SELF", "kind": "negative", "status": "NOT_EXECUTED"},
+    {"id": "FWR-08", "obligation": "set obj.f.g <- v through a read-only (non-mut) referent field is rejected exactly as obj.f.g = v is", "kind": "negative", "status": "NOT_EXECUTED"},
+    {"id": "FWR-09", "obligation": "set self <- v is rejected: the receiver itself is not a place", "kind": "negative", "status": "NOT_EXECUTED"},
+    {"id": "FWR-10", "obligation": "set! self.f <- v is rejected: set! admits no arrow, for fields as for locals", "kind": "negative", "status": "NOT_EXECUTED"},
+    {"id": "FWR-11", "obligation": "a local binding f shadows a field f: set f <- v writes the local and leaves self.f unchanged", "kind": "positive", "status": "NOT_EXECUTED"}
+  ]
+}

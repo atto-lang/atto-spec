@@ -13,6 +13,7 @@ a later decision supersedes an earlier one by reference.
 | 2026-12-22 | [Actor-hop fences](2026-12-22-actor-hop-fences.md) | S-06, S-57 |
 | 2026-12-22 | [Drop and cleanup ordering](2026-12-22-drop-cleanup-ordering.md) | S-27 (cleanup half) |
 | 2026-12-22 | [Full-AOT, zero-GC invariant](2026-12-22-aot-zero-gc-invariant.md) | S-15 |
+| 2026-12-26 | [Field writes name their receiver](2026-12-26-field-writes-name-receiver.md) | — |
 
 Every decision states: the rule, what backends must do, what must be
 rejected, and the conformance obligations that prove it. Host-only
