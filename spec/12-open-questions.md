@@ -53,6 +53,7 @@ This ledger keeps conflicting historic contracts visible until backed by reviewe
 | S-55 | Dropping an unstopped `ActorGraph` | **PROPOSED** — drop requests graceful stop and the owning scope awaits completion; must-use diagnostic for a discarded admission `Result` |
 | S-56 | Equality operators `==` versus `eq` | **UNRESOLVED** — Chapter 16 records `eq` as canonical and `==` as an alias; confirm, and define numeric (`1` versus `1.0`) behaviour |
 | S-57 | Synchronous calls to actor methods through an `ActorRef` | **DECIDED** 2026-12-22: rejected; only `send`/request messages cross the actor boundary. See [decisions/2026-12-22-actor-hop-fences.md](../decisions/2026-12-22-actor-hop-fences.md). Reviewed-by: https://github.com/atto-lang/atto-spec/pull/957 |
+| S-64 | Extension methods on types the author does not own | **PROPOSED** — [Extension methods v1](../proposals/extension-methods-v1.md): static functions with method-call syntax, imported by name; no attachment, shadowing, conformance or actor receivers. Owner decisions 2026-12-25: a collision with an accessible member is a compile error, and the spelling is `pub extension mtd (T self)`. The remaining rules await review. |
 
 **Observed on 2026-11-03** ([chapter 19](19-observed-status-2026-11-03.md)): for S-01, both Java and LLVM accept only `: T { }` and `-> T { }` on free functions. For S-14, the Java launcher refuses `.atto` files.
 
