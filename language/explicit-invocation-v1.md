@@ -56,7 +56,7 @@ They cannot supply an integer or descriptor without invocation. For example,
 Reject operands supplied to either metadata operation. A real `obj.arity!`
 uses ordinary member lookup. Never rewrite it to scoped introspection.
 
-See the [executable cases](https://github.com/atto-lang/atto-platform-conformance/tree/main/fixtures/callable-virtual-v1)
+See the [executable cases](https://github.com/atto-lang/atto-platform-conformance/tree/b6a895061ef1f0dace74f3604ea778b100506fbc/fixtures/callable-virtual-v1)
 for positive controls, rejected programs and expected results.
 
 ## Invocation
