@@ -26,8 +26,9 @@ and what happens to that memory when the actor's code is replaced.
    compiler-emitted drops (chapter 4). It is not traced by a garbage collector. Backend
    bookkeeping objects (facades, metadata) may be managed. The heap's payload bytes may
    not be.
-5. The heap is charged against the actor policy's `maxHeapBytes` and against the
-   runtime's aggregate budget, per slab. An allocation past either limit fails, and
+5. The heap is charged against the actor policy's `maxHeapBytes`, against the memory limit
+   of every supervisor above it ([chapter 18](18-runtime-guarantees.md)) and against the
+   runtime's aggregate budget, per slab. An allocation past any of these limits fails, and
    charges nothing.
 6. Only the owning incarnation's own turns may touch the heap. That includes its
    receive invocations, child Task turns and resumed continuations. Any other thread
@@ -114,7 +115,7 @@ A supported actor hot upgrade MUST satisfy the remaining drain, generation, migr
 
 | Owned thing | Hot upgrade (same incarnation) | Restart (new incarnation) |
 | --- | --- | --- |
-| Identity, `ActorRef`s, supervisor, group memberships | kept | new incarnation id; refs to the old incarnation fail; the supervisor re-links |
+| Identity, `ActorRef`s, supervisor, group memberships | kept | new incarnation id; `spawn` references resolve to the new incarnation (chapter 18); handles bound to the old incarnation fail |
 | Heap | kept, or migrated into a new heap (3.3) | new heap, from durable state if declared; the old heap is scrubbed and retired |
 | Running and suspended stacks | **drained on generation N**, never migrated (3.2) | cancelled; defers run (chapter 7) |
 | Queued mail | kept; migrated or rejected (3.4) | carried over per restart policy (chapter 18) |
@@ -174,7 +175,10 @@ A supported actor hot upgrade MUST satisfy the remaining drain, generation, migr
 20. A restart creates a new incarnation. It gets:
     - a new heap, initialized from declared durable state or from `on_start`;
     - new stacks;
-    - a new incarnation id, which fences all old refs, tickets and continuations.
+    - a new incarnation id, which fences every handle, ticket and continuation bound to
+      the old incarnation. A reference from `spawn` addresses the actor instance, so it
+      stays valid and resolves to the new incarnation
+      ([chapter 18](18-runtime-guarantees.md)).
 
     The old incarnation's stacks are cancelled (defers run). Its heap is retired after
     quiescence, as in section 1.
@@ -201,18 +205,18 @@ A supported actor hot upgrade MUST satisfy the remaining drain, generation, migr
 6. A schema-changing upgrade reads the result of `migrate` from the new heap. A failing
    `migrate` leaves generation N and its unchanged heap installed.
 7. Mail of a removed message type is rejected to its sender after the upgrade.
-8. A restart's new incarnation cannot be reached through old refs, tickets or
-   continuations.
+8. A restart's new incarnation cannot be reached through handles, tickets or
+   continuations bound to the old one. A `spawn` reference reaches the new incarnation.
 
 ## 7. Status (2026-11-20)
 
 | Item | Java | LLVM | .NET | Wasm |
 | --- | --- | --- | --- | --- |
-| One heap per incarnation, all kinds | **yes**: oreslang-source.java #3164 | yes, but a scalar i64 heap | **yes** (`ActorArena` at spawn; compiled source actors' state in it since atto-source.net 5ed2444f) | per-actor memory, host only |
+| One heap per incarnation, all kinds | **yes**: legacy Java runtime PR 3164 | yes, but a scalar i64 heap | **yes** (`ActorArena` at spawn; compiled source actors' state in it since atto-source.net 5ed2444f) | per-actor memory, host only |
 | u32 offsets | yes | arena/region ABI only; source actors use 64-bit slot handles | yes (int32, at most 64 MiB) | yes (native) |
 | Turn-scoped access | yes | yes (owner/turn fences) | yes | host only |
 | Frames charged to the actor | quota only | #1537 (open) | per serial actor | depth quota |
-| Hot upgrade drain + migrate | **yes** for host Behaviors (oreslang-source.java, `ActorHotUpgradeTest`); compiled source actors fail closed | no | no | no |
+| Hot upgrade drain + migrate | **yes** for host Behaviors (legacy Java runtime, `ActorHotUpgradeTest`); compiled source actors fail closed | no | no | no |
 | Restart = new incarnation + new heap | **yes** (`SupervisorStrategy`, #3174) | no | no | no |
 | Drain deadline policy (rule 12) | **yes**: ROLL_BACK, and CANCEL (cancels owned Futures; cleanup runs on N; rolls back after a second deadline) | no | no | no |
 | Rejected queued mail (rule 19) | handed with its sender to the plan's `onRejected` sink and counted; the typed reply is the plan's job | no | no | no |
