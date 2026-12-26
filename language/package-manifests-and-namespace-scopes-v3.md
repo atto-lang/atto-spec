@@ -2,6 +2,8 @@
 
 **Owner-directed TARGET, 2026-11-29.** This amends [namespace modes v2](namespace-modes-v2.md) and the package model in [stdlib parity v2 §4](stdlib-parity-and-runtime-integration-v2.md#4-phase-1-cross-file-type-checking-and-incremental-compilation). It changes one rule of v2: bare `use default namespace;` now means the **package-root namespace**, not a file-local scope. Everything else in v2 stands unless this document says otherwise.
 
+**Amended 2026-12-25** by [default namespace imports and re-exports v1](default-namespace-and-reexports-v1.md): in a library, a headerless file named by the manifest's `default` entry, or a library's only source file, joins the package-root scope. Every other headerless file stays file-local. This amendment is NOT_EXECUTED on every backend.
+
 Java status: implemented on branch `feat/pkg-manifest-kinds-namespace-modes-20261129` (atto-source.java); see [Backend status](#backend-status). Other backends: NOT_EXECUTED.
 
 ## 1. Packages and their manifests
@@ -45,7 +47,7 @@ A namespace is a tagged compile-time scope inside **exactly one** package. Names
 | *omitted* | File | (P, FILE, logical source-unit id) |
 
 * **Package root.** Every file in P that writes `use default namespace;` joins one shared scope named after the package, wherever the file sits. That scope is the same as an explicit `use namespace <package-name>;`. Outside every package, a source is its own singleton package, so its root scope is file-local.
-* **File-local stays the default.** Omitted and `use file namespace;` are identical in identity, ABI and cache key. Being in a package never enrolls a file in a shared scope by itself.
+* **File-local stays the default.** Omitted and `use file namespace;` are identical in identity, ABI and cache key. Being in a package never enrolls a file in a shared scope by itself, except for a library's [default entry](default-namespace-and-reexports-v1.md#3-declaring-the-default-namespace).
 * **Folder** uses the full package-relative path, not the leaf name (`net/http`, not `http`). It does not recurse into subfolders and does not merge with a named scope of the same spelling.
 * **Derived (N)** is unchanged from v2.
 * **Migration.** v2 sources that wrote bare `use default namespace;` to mean file-local now join the package-root scope. To keep file-local identity, write `use file namespace;` or drop the header. The old legacy meaning (folder-derived) is spelled `use default namespace(1);`.
