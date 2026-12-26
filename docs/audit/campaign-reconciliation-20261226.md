@@ -13,7 +13,7 @@ Dispositions: **canonical** owns its topic; **extends** must be rewritten as an 
 3. **`assume`.** Design by contract states there is no unchecked `assume`; #1032 lists it as a candidate.
 4. **`define capability`.** #1029 uses a body of operation names; the existing proposal uses `define capability X for effect as` with resource, scope, delegable and revocable fields.
 5. **`copy!`.** #1067 and #1072 describe `copy!` as producing shared readable views. The copy contract says it constructs a fresh root and may reuse immutable children; sharing the original is `share!`.
-6. **Parameter order (unresolved on `main`).** #1064 and #1067 write `orders: ZSet<Order>`. Chapter 01 requires type-first parameters and says `name: Type` must be rejected, but `grammar/grammar.ebnf` accepts both and several language documents use `name: Type`. The drafts cannot be faulted until the owner picks one.
+6. **Parameter order: no conflict in the drafts.** #1064 and #1067 write `orders: ZSet<Order>`, which is valid. Chapter 01 wrongly told compilers to reject it; #1088 corrects that.
 7. **New standard-library roots.** #1064 proposes `std.branch`, `std.delta` and others. Theater v1 fixes only the `std.theatre` layout, so these are not forbidden, but they need one reviewed layout decision.
 
 ## Pairs that looked like duplicates and are not
@@ -110,7 +110,7 @@ None collides with the documented reserved words. Separately, `gpu`, `quantum`, 
 2. **State machines.** Recommendation: keep the two existing forms and drop `define machine`.
 3. **`shard!` ownership.** Does `shard! x over mesh` consume `x`? Recommendation: yes, with `copy!!` for callers that need to keep it.
 4. **Closing the folded drafts** #1022, #1031, #1037 and #1067.
-5. **Parameter order.** Should `name: Type` be rejected, as chapter 01 says, or accepted, as the grammar does? Recommendation: follow chapter 01 and correct the grammar.
+5. **Parameter order. DECIDED 2026-12-26: `Type name` and `name: Type` are both accepted.** Named arguments likewise accept both `x: y` and `x = y`. Applied in #1088.
 
 ## Limits
 
