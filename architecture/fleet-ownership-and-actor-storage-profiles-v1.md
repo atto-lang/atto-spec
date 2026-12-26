@@ -71,9 +71,9 @@ This sequence is unplanned failure recovery; planned handoff between two live no
 
 ## 4. Per-actor storage profiles
 
-> **Terminology.** These profiles apply only to actors whose storage the **runtime** manages. The accepted 2026-11-17 decision in [actor persistence v1](../language/actor-persistence-v1.md) spells that `define durable actor` and reserves `define persistent actor` for developer-supplied `load_state`/`save_state` hooks, while chapters 05 and 22 still spell the runtime-managed form `persistent`. This document says "runtime-managed actor" and takes no side; the owner must reconcile the two.
+> **Terminology.** These profiles apply only to actors declared `define durable actor`, whose storage the runtime manages. `define persistent actor` supplies its own `load_state`/`save_state` hooks and is outside this section (owner decision 2026-12-26, atto-spec#1085).
 
-Chapter 22 already fixes that the runtime selects a `PersistenceStore` and that guests cannot pick files or issue raw SQL as a persistence side effect. This section names the **profiles** a deployment may bind to a runtime-managed actor type. A source-level `storage: SQLite;` field inside an actor declaration is **not** proposed: storage is deployment configuration, so the same actor type can be bound differently in test, single-node and fleet deployments.
+Chapter 22 already fixes that the runtime selects a `PersistenceStore` and that guests cannot pick files or issue raw SQL as a persistence side effect. This section names the **profiles** a deployment may bind to a durable actor type. A source-level `storage: SQLite;` field inside an actor declaration is **not** proposed: storage is deployment configuration, so the same actor type can be bound differently in test, single-node and fleet deployments.
 
 | Profile | Physical shape | Use when | Atomic turn transaction |
 |---|---|---|---|

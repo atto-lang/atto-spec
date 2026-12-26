@@ -84,7 +84,7 @@
     },
     {
       "id": "OWN-12",
-      "obligation": "the same runtime-managed actor type binds to snapshot, embedded-sql-per-actor and event-log profiles through deployment configuration only",
+      "obligation": "the same durable actor type binds to snapshot, embedded-sql-per-actor and event-log profiles through deployment configuration only",
       "kind": "positive",
       "invariant": "OWN-I2",
       "status": "NOT_EXECUTED"
