@@ -18,7 +18,7 @@ test('operator spelling contract is source-only and has unique typed cases',()=>
     assert.ok(c.source && c.context && c.meaning);
   }
 });
-test('single caret only returns; double caret only bitwise XOR',()=>{
+test('single caret only returns; double caret is XOR on two ints or two bools',()=>{
   const byId=Object.fromEntries(contract.cases.map(c=>[c.id,c]));
   assert.equal(byId['caret-return'].source,'^ 5;');
   assert.equal(byId['caret-return'].meaning,'RETURN');
@@ -29,7 +29,8 @@ test('single caret only returns; double caret only bitwise XOR',()=>{
   assert.equal(byId['bitwise-xor'].source,'12 ^^ 10');
   assert.equal(byId['bitwise-xor'].reference_result,'6');
   assert.equal(byId['invalid-infix-caret'].expected,'REJECT');
-  assert.equal(byId['invalid-bool-bitwise-xor'].expected,'REJECT');
+  for(const id of ['boolean-xor-punctuation','boolean-xor-word','boolean-and-word','boolean-or-word']) assert.equal(byId[id].expected,'ACCEPT');
+  assert.equal(byId['invalid-mixed-xor'].expected,'REJECT');
   assert.equal(byId['boolean-xor-api'].source,'Xor(true, false)');
   assert.equal(byId['boolean-xor-api'].meaning,'BOOLEAN_XOR_CALL');
   assert.equal(byId['boolean-xor-api'].expected,'ACCEPT');

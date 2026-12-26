@@ -9,7 +9,7 @@
     "Double-angle << and >> operate on statically verified read/write capabilities or traits, not bit shifts",
     "Java/LLVM/Wasm/Forge/.NET/browser guest parity is not certified by this contract",
     "Shift distances are checked in [0,63]; never mask count with n & 63. This is an expected language failure, not a numeric modulo-64 result.",
-    "The 2026-11-20 owner-approved target uses Xor(bool,bool), not bool ^^ bool (atto-spec #151); source-only contract case, no guest PASS."
+    "The 2026-12-19 owner decision accepts bool ^^ bool, the words and/or/xor and the And/Or/Xor calls, superseding the integer-only ^^ of atto-spec #151; source-only contract case, no guest PASS."
   ],
   "cases": [
     {
@@ -138,11 +138,47 @@
       "execution_evidence": "NOT_EXECUTED_BY_THIS_CONTRACT"
     },
     {
-      "id": "invalid-bool-bitwise-xor",
+      "id": "boolean-xor-punctuation",
       "source": "true ^^ false",
       "context": "bool_expression",
+      "expected": "ACCEPT",
+      "meaning": "BOOLEAN_XOR",
+      "reference_result": "true",
+      "execution_evidence": "NOT_EXECUTED_BY_THIS_CONTRACT"
+    },
+    {
+      "id": "boolean-xor-word",
+      "source": "true xor false",
+      "context": "bool_expression",
+      "expected": "ACCEPT",
+      "meaning": "BOOLEAN_XOR",
+      "reference_result": "true",
+      "execution_evidence": "NOT_EXECUTED_BY_THIS_CONTRACT"
+    },
+    {
+      "id": "boolean-and-word",
+      "source": "true and false",
+      "context": "bool_expression",
+      "expected": "ACCEPT",
+      "meaning": "BOOLEAN_AND",
+      "reference_result": "false",
+      "execution_evidence": "NOT_EXECUTED_BY_THIS_CONTRACT"
+    },
+    {
+      "id": "boolean-or-word",
+      "source": "true or false",
+      "context": "bool_expression",
+      "expected": "ACCEPT",
+      "meaning": "BOOLEAN_OR",
+      "reference_result": "true",
+      "execution_evidence": "NOT_EXECUTED_BY_THIS_CONTRACT"
+    },
+    {
+      "id": "invalid-mixed-xor",
+      "source": "true ^^ 10",
+      "context": "bool_expression",
       "expected": "REJECT",
-      "meaning": "BITWISE_XOR_REQUIRES_INT",
+      "meaning": "XOR_OPERAND_TYPES_DIFFER",
       "execution_evidence": "NOT_EXECUTED_BY_THIS_CONTRACT"
     },
     {
