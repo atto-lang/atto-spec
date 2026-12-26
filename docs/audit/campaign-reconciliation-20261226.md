@@ -13,7 +13,7 @@ Dispositions: **canonical** owns its topic; **extends** must be rewritten as an 
 3. **`assume`.** Design by contract states there is no unchecked `assume`; #1032 lists it as a candidate.
 4. **`define capability`.** #1029 uses a body of operation names; the existing proposal uses `define capability X for effect as` with resource, scope, delegable and revocable fields.
 5. **`copy!`.** #1067 and #1072 describe `copy!` as producing shared readable views. The copy contract says it constructs a fresh root and may reuse immutable children; sharing the original is `share!`.
-6. **Parameter order.** #1064 and #1067 write `orders: ZSet<Order>`. Chapter 01 requires the type first: `ZSet<Order> orders`.
+6. **Parameter order (unresolved on `main`).** #1064 and #1067 write `orders: ZSet<Order>`. Chapter 01 requires type-first parameters and says `name: Type` must be rejected, but `grammar/grammar.ebnf` accepts both and several language documents use `name: Type`. The drafts cannot be faulted until the owner picks one.
 7. **New standard-library roots.** #1064 proposes `std.branch`, `std.delta` and others. Theater v1 fixes only the `std.theatre` layout, so these are not forbidden, but they need one reviewed layout decision.
 
 ## Pairs that looked like duplicates and are not
@@ -106,10 +106,11 @@ None collides with the documented reserved words. Separately, `gpu`, `quantum`, 
 
 ## Decisions needed from the owner
 
-1. **`persistent` or `durable`?** Chapters 05 and 22 call runtime-managed storage `define persistent actor`. The accepted 2026-11-17 decision in [actor persistence v1](../../language/actor-persistence-v1.md) calls it `define durable actor` and gives `persistent` to developer-supplied hooks. This contradiction is on `main` today. Recommendation: follow the later decision and correct chapters 05 and 22.
+1. **`persistent` or `durable`? DECIDED 2026-12-26: `durable` is runtime-managed storage; `persistent` is developer-supplied hooks.** Applied in #1085, which also adds the missing `durable` modifier to the grammar.
 2. **State machines.** Recommendation: keep the two existing forms and drop `define machine`.
 3. **`shard!` ownership.** Does `shard! x over mesh` consume `x`? Recommendation: yes, with `copy!!` for callers that need to keep it.
 4. **Closing the folded drafts** #1022, #1031, #1037 and #1067.
+5. **Parameter order.** Should `name: Type` be rejected, as chapter 01 says, or accepted, as the grammar does? Recommendation: follow chapter 01 and correct the grammar.
 
 ## Limits
 

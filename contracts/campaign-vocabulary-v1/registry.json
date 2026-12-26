@@ -726,7 +726,7 @@
     },
     {
       "pr": 1061,
-      "audited_head": "80323cf",
+      "audited_head": "4bba0c9",
       "disposition": "canonical",
       "topic": "Ownership authority, leases, epochs, storage profiles, failure recovery",
       "depends_on": []
