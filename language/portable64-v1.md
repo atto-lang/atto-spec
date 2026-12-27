@@ -43,3 +43,43 @@ target, flags, program identity, execution mode and observed values or typed
 errors. Require independent tests for constant rejection, trap handling,
 unchanged destinations, threaded publication and mixed-width transport.
 No reference result upgrades a guest outcome.
+
+## Multiplication, division and remainder
+
+Compute the mathematical product before deciding representability. Implementations
+may instead prove overflow early from unsigned magnitudes. For truncating division
+apply the quotient sign after magnitude division. A nonzero remainder carries the
+dividend sign and has magnitude below that of the divisor. Test zero divisors
+before any native divide or remainder instruction. Both operations signal
+DivisionByZeroError in this case. For signed minimum and negative one, division
+signals ArithmeticOverflowError and Integer.rem succeeds with zero. Do not
+execute a trapping machine divide to obtain this remainder.
+
+Use the same range and error rules in constant evaluation, scalar native code,
+software helpers and each vector lane. Preserve the first observable failing
+operation in source order. The executable reference uses two unsigned 32-bit
+limbs. Its internal status numbers are local to the test.
+
+## Synchronization and target admission
+
+Within an execution agent, sequenced-before contributes to happens-before.
+A release publishing a slot synchronizes with an acquire observing that
+publication. Happens-before includes the transitive closure of these edges.
+Each atomic location has a single modification order consistent with
+happens-before. Relaxed counter increments alone do not publish payload bytes.
+Sequentially consistent operations additionally participate in a common
+total order consistent with these edges. A successful mutex acquisition
+observes writes preceding the previous release of that mutex.
+
+Before slot reuse require a reverse edge from completion of the last read
+to the next overwrite, or equivalent exclusion. Compare the full generation
+before accepting a stale ticket and retire on exhaustion. A failed CAS does
+not publish data. Never mix synchronized accesses with racing plain accesses.
+Suspending or migrating an actor must preserve these edges. Isolated actors
+reconstruct independent guest storage even for immutable messages.
+
+Qualify the target triple, feature set, alignment, memory region and operation
+together. A lock-based fallback requires one synchronization domain for every
+access, including FFI calls. Reject an unsupported lock-free requirement.
+Unbounded retry loops require separate progress analysis before hard real-time
+use. Host atomics in a WebAssembly engine do not qualify guest shared memory.
