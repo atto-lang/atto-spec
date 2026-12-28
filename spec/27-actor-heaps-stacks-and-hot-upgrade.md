@@ -1,5 +1,7 @@
 # 27 — Actor heaps, stacks and hot upgrade
 
+> Related draft on [actor ownership, incremental compilation and supervisor upgrades](../proposals/actor-ownership-and-supervisor-upgrades-v1.md). It proposes a policy replacement extension for ordinary supervisors. Current hot-loading eligibility remains unchanged.
+
 **Status: normative target; partially implemented** (see the status table at the end).
 Builds on [chapter 25](25-receive-invocation-stacks.md) (per-invocation stacks) and the
 supervisor hot-upgrade contract. This chapter decides what an actor owns in memory,
