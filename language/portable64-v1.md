@@ -36,7 +36,7 @@ This extends [numeric semantics](numeric-semantics-v1.md) and
 ## Qualification
 
 Run atto-platform-conformance/tests/portable64/verify.py with the
-atto-target-profiles/profiles/portable64-v1.json path as its argument.
+atto-target-profiles/architectures/portable64-v1.json path as its argument.
 Distinguish SMT model, compiled C reference, guest, emulator and physical
 hardware results. A guest receipt needs the source and compiler revisions,
 target, flags, program identity, execution mode and observed values or typed
