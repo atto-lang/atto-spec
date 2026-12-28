@@ -34,6 +34,14 @@ if ready {
 
 A value if requires else, fi, strict bool predicates and compatible non-void static result types. Optional elif arms use then. The final expression of each selected arm produces its value. A comma-separated expression sequence evaluates left to right, discarding intermediate values. A semicolon-separated statement/expression sequence evaluates left to right in lexical scope; the last expression yields its value even with a trailing semicolon.
 
+### Terminal values and explicit exits
+
+Use `return if condition then ... else ... fi` to return a conditional value. Each arm may contain local bindings and a final expression with an optional semicolon. Use `if condition do ... else ... fi` for statements. A statement arm has no implicit result.
+
+Accept a redundant terminal `return value;` or `^ value;` inside the arms of a returned value conditional. Both exit the enclosing callable. An outer return is reached only on normal completion. Never evaluate an operand twice or infer that an early exit resumes at a following statement. An explicit callable return inside a binding initializer still exits the callable. The existing braced ternary arm-local rule is separate. A formatter may remove a redundant marker only when target, type, effects, cleanup, and ownership disposition are unchanged.
+
+Check every reachable exit independently, including moved places, terminal resource obligations and result type. A returning path does not join normal continuation. In particular, rejecting a bare transfer as a value does not prohibit an explicit return with a well-typed operand in a returned conditional.
+
 ```atto
 val int x = if ready then 200, 300 else 500, 400 fi;
 val int y = if ready then

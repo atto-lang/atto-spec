@@ -72,3 +72,10 @@ test('all six canonical forms select both true and false arms', () => {
   assert.equal(byId.get('canonical_prefix_no_else').expected_result,6);
   assert.equal(byId.get('canonical_prefix_nonbool').expected_diagnostic,'E_TYPE');
 });
+
+test('callable return and implicit completion have distinct continuations', () => {
+  const results = new Map(c.cases.map(item => [item.id,item.expected_result]));
+  for (const id of ['returned_if_tail','returned_if_explicit','returned_if_caret','imperative_do_caret','initializer_implicit_continues'])
+    assert.equal(results.get(id),42);
+  assert.equal(results.get('initializer_return_exits'),21);
+});

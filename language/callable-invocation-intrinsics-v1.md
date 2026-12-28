@@ -5,6 +5,8 @@ See [scoped invocation and metadata](explicit-invocation-v1.md#scoped-invocation
 postfix bang for zero arguments (`clock::call!`, `f::arity!`, `f::signature!`).
 Only a complete immediate partial slot can use `::` as a hole in
 `f::partial ::, b`. Preserve qualified names and ordinary dotted calls.
+Use [explicit callable references](explicit-invocation-v1.md#explicit-callable-references)
+such as `f::ref`, `obj.method::ref` and `f::arity::ref` to select without invoking.
 
 **Status: owner-directed TARGET; backend implementation and performance evidence NOT_EXECUTED.**
 

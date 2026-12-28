@@ -406,6 +406,42 @@
       "kind": "accept_execute",
       "source": "pub fnc main(): int { const int v = true ? { return 5; } : { return 6; }; return v * 2; }",
       "expected_result": 10
+    },
+    {
+      "id": "returned_if_tail",
+      "kind": "accept_execute",
+      "source": "pub fnc main(): int { return if true then const int x = 42; x; else 7; fi }",
+      "expected_result": 42
+    },
+    {
+      "id": "returned_if_explicit",
+      "kind": "accept_execute",
+      "source": "pub fnc main(): int { return if true then return 42; else 7; fi }",
+      "expected_result": 42
+    },
+    {
+      "id": "returned_if_caret",
+      "kind": "accept_execute",
+      "source": "pub fnc main(): int { return if false then 7; else ^ 42; fi }",
+      "expected_result": 42
+    },
+    {
+      "id": "imperative_do_caret",
+      "kind": "accept_execute",
+      "source": "pub fnc main(): int { if false do return 7; else ^ 42; fi }",
+      "expected_result": 42
+    },
+    {
+      "id": "initializer_return_exits",
+      "kind": "accept_execute",
+      "source": "pub fnc main(): int { const int x = if true then return 21; else 7; fi; return x * 2; }",
+      "expected_result": 21
+    },
+    {
+      "id": "initializer_implicit_continues",
+      "kind": "accept_execute",
+      "source": "pub fnc main(): int { const int x = if true then 21; else 7; fi; return x * 2; }",
+      "expected_result": 42
     }
   ]
 }
