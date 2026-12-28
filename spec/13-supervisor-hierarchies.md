@@ -1,5 +1,7 @@
 # 13 — Hierarchical Supervisors and Child Lifecycle
 
+> Related draft on [actor ownership, incremental compilation and supervisor upgrades](../proposals/actor-ownership-and-supervisor-upgrades-v1.md). It proposes a policy replacement extension for ordinary supervisors. Current hot-loading eligibility remains unchanged.
+
 **Status: DRAFT / TARGET.** This chapter is a proposed normative language contract, **not proof of guest compiler execution**. The Java source admission and STOP-only drafts and LLVM/.NET/Wasm/Forge gates must not be confused with executable five-backend supervision.
 
 ## Nominal declaration and authority
