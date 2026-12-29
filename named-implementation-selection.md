@@ -23,3 +23,20 @@ Export implementation identity, trait/type identities, constraints, effect and o
 ## Qualification gates
 
 Audit existing syntax and coherence first. Test import without activation, wildcard nonactivation, private and anonymous rejection, aliases, lexical inheritance and scope exit, conflicting alternatives and order independence, explicit selection, canonical fallback, generic overlap, evidence propagation, safety-critical rejection, effect/ownership mismatch, collection evidence consistency, precompiled ABI mismatch, stale locks and incremental invalidation. Require executable AOT fixtures and cross-backend parity before claiming support. No runtime registration or interpreter.
+
+## Explicit lexical blocks
+
+Use explicit block syntax rather than anonymous braces. Inside an enclosing executable scope with customer in scope:
+
+```atto
+block {
+    use impl JsonSerializer;
+    let json = customer.serialize();
+}
+block {
+    use impl XmlSerializer;
+    let xml = customer.serialize();
+}
+```
+
+A block establishes lexical scope, not initialization, task, thread, actor or heap creation. Selection is compile-time only. Locals and activated evidence do not escape; values may escape only under normal ownership and evidence-dependent type rules. Nested blocks inherit enclosing evidence; ambiguity requires explicit disambiguation. An init block establishes initialization lifecycle and may also contain lexical activation. Importing an impl never triggers initialization. Function and module scopes may select evidence independently. This proposal does not change package-level execution admission or initialization ordering. Test sibling isolation, nested inheritance, scope exit, initialization ordering preservation and no runtime registration.
