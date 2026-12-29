@@ -14,7 +14,17 @@ The middle statement illustrates binding only. The caller must inspect the check
 
 Bare `nb` selects a statically registered immediate operation. Initially admit only canonical stdio print and println operations after capability and symbol resolution. Preserve existing identifier uses and parse `nb!` separately. Never lower through a Future, a spawned task, an ordinary write fallback or an implicit retry. The existing channel try operation retains its own payload recovery rules.
 
-The proposed outcome is a checked result with Accepted and WouldBlock success variants and the endpoint's typed errors. A pressure miss is a final answer to this attempt. Accepted transfers the complete encoded record to the service. Physical output can still fail. Only APIs explicitly designated best effort may discard this result, with observable loss accounting. Keep program stdout checked. Never insert loss reports into program data.
+The proposed outcome is a checked result with Accepted and WouldBlock success variants and the endpoint's typed errors. A pressure miss is a final answer to this attempt. Accepted transfers the complete encoded record to the service. Physical output can still fail. For bare nb stdio print and println in statement position, the caller explicitly opts into best-effort admission. The statement has type void. Other checked operations retain their own discard rules. Never insert loss reports into program data.
+
+## Result use
+
+```atto
+nb stdio.println("B");
+```
+
+Emit a void operation with no guest result slot, Future, receipt, waiter or per-call task. Preserve argument evaluation, formatting, permission checks and one ordered admission attempt. Count acceptance, pressure misses and terminal failures at the endpoint. A dropped attempt never retries. The host still observes internal status for accounting. Accepted payload storage remains necessary.
+
+A captured expression retains the checked immediate admission type even if its binding is unused. Validate obligations before dead-code elimination. A successful attempt for "B" plus LF admits two UTF-8 bytes. Only the sink can confirm physical bytes written. Neither form waits for physical completion. A future reporting bytes written would require a separate completion contract.
 
 ## Compiler checks
 
