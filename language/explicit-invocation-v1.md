@@ -28,6 +28,72 @@ For example, reject `sub::partial::ref` and `sub::partial::curry!`.
 In `const f = sub::partial $, 5; const h = f::ref;`, the first statement
 completes the transformation and the second selects its result.
 `f::arity!` and `(sub::partial $, 5)::arity!` both yield one for binary sub.
+8. Compiler-recognized library declarations retain ordinary first-class
+   function semantics. Both implicit and explicit references, transformations,
+   metadata and generic specialization must survive optimization.
+
+### Standard library callable declarations
+
+Resolve the declaration before choosing any intrinsic optimization. An
+ordinary library function such as `Fnc.compose` has callable identity.
+The virtual operation in `inc::compose` has none. Rule 2 still rejects
+`inc::compose::ref` and `inc::compose::curry!`. Never confer standard
+library behavior on a shadowing user declaration by spelling alone.
+
+```atto
+const compose = Fnc.compose;
+const also_compose = Fnc.compose::ref;
+const partial = Fnc.partial::ref;
+const arity = Fnc.arity;
+const add_five = partial(add, $, 5);
+const transform = compose(inc, twice);
+const count = arity(add_five);
+```
+
+For the same declaration, adding `::ref` preserves type and identity.
+These bindings perform no invocation. Retain generic declaration identity
+through aliases and specialize at statically resolved uses. Resolve overloads
+before querying a signature or arity, transforming a function, or passing it
+to a context requiring a concrete signature. Reject unresolved ambiguity.
+For a resolved binary composition declaration, `Fnc.compose::arity!` is two,
+`Fnc.compose::partial inc, # Explicit invocation and static callable transformations v1
+
+Language target for scoped calls and explicit zero-argument invocation. Additional transformation and alias forms remain draft. This document does not certify any backend. Relates to #903 and #912.
+Read with [qualified lookup](implicit-receiver-qualified-calls-v1.md),
+[ownership vocabulary](ownership-vocabulary-v1.md) and [generic callables](generic-callables-v1.md).
+
+## Callable intrinsic rules
+
+These rules govern every backend and supersede earlier operation-reference examples.
+
+1. Virtual operations are compiler intrinsics resolved on a typed callable.
+2. An intrinsic has no independent callable identity. Reject extraction and
+   transformation, including through grouping, aliases or dotted intrinsic spelling.
+3. `::ref` selects a declared function or a legally bound method without executing it.
+4. A completed partial application, curry stage or composition is a callable.
+   Apply the same rules to its resulting signature, captures and effects.
+5. A single terminal `::do` or `::call` may invoke a selected transformation or
+   metadata query. It belongs to that invocation. Reject stacked markers such
+   as `f::compose::call::do! g`. Ordinary qualified paths retain normal lookup.
+6. A zero-argument virtual invocation requires an attached `!`. Reference
+   formation takes neither arguments nor a bang. A real method named `arity`
+   can be referenced as `obj.arity::ref` if accessible and legally bound.
+7. Every operation must work in a fully ahead-of-time compiled program.
+   Runtime captures may populate typed environments. Execution must never
+   require dynamic code generation, reflection or JIT specialization.
+
+For example, reject `sub::partial::ref` and `sub::partial::curry!`.
+In `const f = sub::partial $, 5; const h = f::ref;`, the first statement
+completes the transformation and the second selects its result.
+`f::arity!` and `(sub::partial $, 5)::arity!` both yield one for binary sub. binds the outer function and
+`Fnc.compose::curry!` produces two unary stages.
+
+Only the resolved partial application operation or a proven alias of the
+corresponding library declaration admits partial slots. Keep existing curry
+slot rules. A placeholder is syntax and cannot be stored as a runtime value.
+Preserve ordinary evaluation order, ownership, effects and receiver identity.
+Direct calls may share virtual lowering. A reference used indirectly must
+have an AOT implementation under its resolved calling convention.
 
 ## Scoped invocation and metadata
 
