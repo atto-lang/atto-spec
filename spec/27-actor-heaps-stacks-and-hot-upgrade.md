@@ -96,6 +96,8 @@ creates a new incarnation (see section 4).
 
 **Only actor implementations are eligible for live hot loading and hot upgrade in the current Atto language contract.** This is a normative scope restriction, not a claim that any backend implements the feature. A supervisor qualifies only when it is itself an actor; a non-actor supervisor may coordinate an upgrade but its control-plane implementation is not a hot-upgrade target.
 
+**Proposed narrow amendment for review.** Permit a trusted parent or root to replace a verified, bounded AOT policy attached to an ordinary supervisor. Only the decision function changes. The runtime retains its CONTROL executor, registry, identity, restart history, budgets and authority. The policy consumes a validated event snapshot and returns bounded proposed actions for runtime validation. It cannot perform I/O, spawn directly, retain borrowed state or grant rights. Apply [execution and retirement checks](../language/execution-boundaries-v1.md) and the [transaction protocol](../proposals/actor-ownership-and-supervisor-upgrades-v1.md). Require matching policy ABI, event schema and authority ceiling. Reject by default until this amendment is adopted and the target qualifies. No general function replacement is authorized.
+
 The following are distinct dimensions:
 
 | Concept | Meaning |
