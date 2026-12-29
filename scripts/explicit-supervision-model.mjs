@@ -19,3 +19,33 @@ export function shutdown(s) {
   s.children.clear();
   return retired;
 }
+
+// Multi-supervisor reference domain. Ownership is global, not per registry.
+export function createDomain() {
+  const owners = new Map();
+  const supervisors = new Map();
+  return {
+    register(s) {
+      if (supervisors.has(s.id) || s.children.size !== 0) throw Error("invalid registration");
+      supervisors.set(s.id,s);
+    },
+    admit(request,fault=null) {
+      const s=supervisors.get(request.id);
+      if (!s || owners.has(request.child)) return "REJECT";
+      const result=admit(s,request,fault);
+      if(result==="ADMIT") owners.set(request.child,s.id);
+      return result;
+    },
+    shutdown(id) {
+      const s=supervisors.get(id);
+      if(!s) throw Error("unknown supervisor");
+      for(const child of shutdown(s)) owners.delete(child);
+    },
+    replace(id,generation) {
+      const s=supervisors.get(id);
+      if(!s || !s.open || !Number.isSafeInteger(generation) || generation<=s.generation) throw Error("invalid generation");
+      s.generation=generation;
+    },
+    snapshot() { return [...owners.entries()]; }
+  };
+}
