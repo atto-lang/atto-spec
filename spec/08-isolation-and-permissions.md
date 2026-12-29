@@ -8,6 +8,16 @@
 
 Language-level actor confinement is **not** an OS sandbox. Hostile tenants may share one OS process only inside independently verified per-tenant TenantVM/isolate containment boundaries; **a separate OS process is not universally mandatory**. An allocator arena, thread, unchecked cage or user-supplied provenance marker alone is insufficient. A process sandbox remains an optional stronger deployment profile. Actor kind controls runtime policy: trusted shared, private/isolated, or untrusted actors may have different capabilities and transport. Actual memory/CPU fault isolation requires a verified isolate, process, sandbox or platform mechanism.
 
+**Nested memory-boundary model.** The TenantVM is the tenant-level execution
+boundary; an actor-private heap is a nested actor-level memory-ownership
+boundary within it. As a non-normative analogy, TenantVM is roughly like a V8
+Isolate, while an actor heap is roughly like a separately bounded WebAssembly
+linear memory inside an isolate. This analogy describes the nesting only, not
+identical implementations or guarantees. An actor heap does not replace the
+TenantVM boundary, and a separate allocation region is not an enforced memory
+boundary unless its accesses are checked as specified in
+[chapter 27](27-actor-heaps-stacks-and-hot-upgrade.md).
+
 The guest does not grant itself host access merely by importing a package, declaring an actor or invoking a privileged method.
 
 ## Deny-by-default permissions
@@ -25,7 +35,11 @@ A verified binary policy manifest binds an artifact digest to its authority ceil
 - No ordinary guest source can open an arbitrary foreign host class/library just by spelling an import.
 - Every capability is checked before a privileged operation and checked again after redirects, final path resolution, or resumed operations where identity can change.
 - An untrusted actor cannot forge a supervisor CONTROL event, allocate host threads, read another actor's mutable arena, or launder a shared-memory capability.
-- Separate actor arenas provide ownership boundaries; they are not necessarily hardware-enforced address spaces or separately collected heaps.
+- A separate actor arena is not, by allocation alone, a memory-access
+  boundary. Actor-level isolation requires owner/domain/generation validation
+  before dereference, or an equivalent enforced access lease, as specified in
+  chapter 27. This is a runtime-enforced boundary, not necessarily a
+  hardware-enforced address space or separately collected heap.
 - Mailbox, memory, CPU, timer and I/O quotas apply independently and transitively to delegated children.
 - All transfer boundaries validate type, generation, serialization, ownership and quotas before enqueue/publication.
 - Source hot-reload may not silently inherit broader authority, and stale handles to old code generations are fenced.
