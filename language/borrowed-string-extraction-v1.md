@@ -32,3 +32,27 @@ to plain T at type checking is invalid. Legacy aliases follow the same rule.
 
 See [ownership vocabulary](ownership-vocabulary-v1.md) and the
 [copy contract](copyable-ownership-v1.md).
+
+## Copy capabilities
+
+Check three distinct questions at the use site after substituting generic
+parameters and resolving the projected field type. These are semantic
+capabilities. No new surface annotations are required by this rule.
+
+| Capability | Question | String field through a loan |
+| --- | --- | --- |
+| ImplicitCopy | May an owned destination take a value without an explicit operation? | No |
+| Copyable | Can an explicit shallow snapshot preserve ownership and alias invariants? | Yes, subject to field policy |
+| DeepCopyable | Is an independent copy of all mutable reachable state proven? | Yes for immutable built-in text |
+
+The scalar representation of text does not grant ImplicitCopy. A string
+literal or newly constructed string is already a value. Returning an
+existing owned binding remains subject to the normal transfer rules.
+The three checks do not substitute for one another. In particular a deep
+copy witness cannot justify a shallow copy of a mutable graph.
+
+Preserve the selected operation, resolved place, loan origin and copy
+witness through ownership verification. Only after verification may a
+backend reuse immutable storage. The optimizer must preserve evaluation
+count, destruction order guarantees, actor isolation and allocator lifetime.
+A shared handle may not be erased into an owned string to satisfy a return.
