@@ -92,6 +92,12 @@ Reject at parse/type/effect admission, before unsafe IR:
 
 The trusted runtime authenticates source and destination supervisor IDs, direct-parent relation, tenant/runtime, logical child ID, incarnation, notice type and one-use decision ticket. Host policy actions and guest hook outcomes are observationally separate. A compiler may expose an opaque inspect-only failure value but must not serialize raw host objects or forge a writable `Failure.child`.
 
+## Explicit supervisor selection: compiler and runtime obligations
+
+Resolve exactly one explicitly selected supervisor receiver or scope in typed HIR; retain the selection and its authority obligation through ownership MIR and AOT lowering. Missing, ambiguous or incorrectly typed selection is a static rejection. Exact diagnostic names and general scope syntax remain open. Never lower missing selection to caller inheritance or root fallback. Runtime admission authenticates identity, domain, generation, authority, admission state and quota; reserve child registration and terminal CONTROL capacity before publishing the reference. Shutdown and admission must linearize against the same ownership fence. Failure before publication rolls back reservations and settles owned payloads exactly once. Restart preserves the logical owner; migration or hot replacement cannot silently reparent or reuse stale authority. Only trusted runtime bootstrap can establish a parentless root.
+
+The [22 target acceptance obligations](../conformance/explicit-supervision-v1.json) are NOT_EXECUTED, not executable guest fixtures or backend evidence.
+
 ## Conformance and implementation status
 
 Required evidence: positive nested A → B → C actor/supervisor source compilation and execution; explicit actor-on-actor supervisor selection; rejection of bare spawn without explicit scope, stale/foreign supervisor authority and ambiguous scope; child-of-child panic localization; supervisor-budget exhaustion and one-step escalation; root failure policy; `#one_for_all` and `#rest_for_one` exact subtree restart; stale-generation and duplicate receipt rejection; full DATA/CONTROL queues; shutdown/restart races; cancellation, hook suspension and physical cleanup; privilege/cycle/cross-tenant negatives; five-backend full-AOT execution receipts.
