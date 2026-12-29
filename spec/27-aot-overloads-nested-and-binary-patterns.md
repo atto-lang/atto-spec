@@ -117,6 +117,36 @@ Reference checks never certify a backend.
 ["B","B","B","static-only","base"]]}
 ```
 
+### Nominal dispatch through ancestors and interfaces
+
+For a class-typed receiver admit only the declared class and its descendants.
+For an interface-typed receiver require nominal conformance, including
+conformance inherited through a base class. A sibling with matching methods
+does not qualify by shape alone. Check every concrete implementation before
+code generation, including unused classes and every alternative of a
+receiver expression. Reject inheritance cycles.
+
+An interface admits only its own contract surface, even when every reachable
+class supplies additional methods. Resolve the slot against that surface or
+the declared class, then follow the concrete ancestry to the nearest legal
+implementation. An intermediate override survives descendants that omit
+the slot. Unrelated declarations and overrides at other arities leave it
+unchanged. An inherited concrete method may satisfy an interface obligation.
+A private method or a mutating method cannot satisfy a public read-only slot.
+
+Binding a method reference preserves the selected slot and the receiver's
+identity, lifetime, ownership, effect and isolation constraints. An escaping
+reference requires a valid lifetime for its entire use. Neither a bound
+reference nor an interface authorizes direct foreign actor state access.
+
+The bounded integer examples in atto-platform-conformance
+`contracts/nominal-dispatch-v1.json` record case ID, source and expectation.
+A result pair gives the returns for zero and nonzero tag respectively.
+A string names a rejection category, independent of diagnostic wording.
+The corpus limits do not bound language-level hierarchy depth or fan-out.
+
+<!-- nominal-dispatch-v1 sha256=4c55cb940bb554b73f045b61c143c2149fdf69f981e45f3238b23c8a862d4972 -->
+
 ## 2. Nested patterns and head/tail
 
 Nested destructuring works in let/val bindings, match arms, fnc/mtd parameters where admitted, and receiving/message patterns. Patterns may nest tuple, array/list, enum, record, nominal and explicit structural (~) patterns. An as binding names the value matched by a structural/typed subpattern; repeated variable bindings in one pattern are rejected rather than treated as implicit equality.
