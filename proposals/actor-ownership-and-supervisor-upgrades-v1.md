@@ -48,6 +48,8 @@ Apply the same admission discipline to replies, initialization, supervisor CONTR
 
 ## 3. Thread safety and actor transfer are separate questions
 
+See [execution boundaries](../language/execution-boundaries-v1.md) for the proposed native thread API, task capture judgments and TenantVM prohibition.
+
 Rust [Send and Sync](https://doc.rust-lang.org/nomicon/send-and-sync.html) describe moving values between threads and sharing references across threads. A synchronized object may still point into a private heap. A thread-confined object can produce an independent wire value while remaining on its original thread.
 
 | Proposed compiler question | Evidence |
