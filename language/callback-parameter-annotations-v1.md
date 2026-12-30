@@ -82,8 +82,8 @@ runtime reflection.
 
 ## First Rust/Wasm profile
 
-One private braced function per source, with up to eight leading callback
-parameters. Bare `Fnc` admits static zero-argument int or void and unary
+One private braced implementation per source, with up to eight leading
+callback parameters and optional forwarding helpers. Bare `Fnc` admits static zero-argument int or void and unary
 int-to-int targets. Explicit `Fnc<int,int>` requires the unary signature.
 Pass a named leaf function or its explicit `::ref`. The local extension also
 accepts a nonescaping `val` expression lambda in `main` with zero or one
@@ -116,6 +116,42 @@ in the caller. The normal ownership checks still apply to that read.
 A local lambda whose body refers to the loan itself cannot be lifted
 into a scalar callback. This rule does not admit borrowed callback types
 or extend loan lifetimes.
+
+### Forwarding through a private helper
+
+A helper can return another annotated function's result directly. The
+callee must guarantee at least the helper's minimum successful calls and
+permit at most the helper's maximum starts for each callback. For example,
+an `@optional` helper may delegate to an `@once` implementation. Reversing
+those contracts would allow a successful return without the required call.
+
+```atto
+fnc relay(@once Fnc<int,int> action, int value): int {
+    return apply(action::ref, value);
+}
+fnc apply(@once Fnc<int,int> callback, int x): int {
+    return callback(x);
+}
+fnc twice(int n): int { return n * 2; }
+pub fnc main(): int { return relay(twice, 21); }
+```
+
+This returns 42. Changing only the annotation on `apply` to `@optional`
+fails at the forwarding boundary, even if its current body always calls
+the callback. The implementation must also satisfy its own declaration.
+
+The Rust/Wasm forwarding profile accepts up to eight annotated functions
+including the implementation. All use explicit `Fnc<int,int>` parameters,
+one trailing `int` argument and an `int` result. A helper's sole statement
+passes every callback in the original order, by name or explicit `::ref`,
+followed by the unchanged scalar argument. Parameter names can differ.
+Every declared order edge must be present on the corresponding callee
+slots. A required joint outcome must cover the same set of slots.
+
+Direct calls from `main` can enter the chain at any helper. Each chain
+must reach the same checked implementation. Cycles, argument substitution,
+aliasing two roles and escaping a helper are rejected. The compiler removes
+the forwarding calls before specializing the implementation.
 
 ### Counted loops in the Rust/Wasm profile
 
