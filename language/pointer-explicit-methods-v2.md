@@ -115,7 +115,7 @@ An ordinary Pointer<T> or PointerView<T> formal borrows the existing capability,
 | Call shape | Typed effect |
 | --- | --- |
 | inspect(p) / inspect(borrow! p) | BorrowRead; caller retains unique owner |
-| update(mut p) / update(borrow! mut p) | BorrowWrite; caller retains unique owner |
+| update(borrow! p) for a writable parameter | BorrowWrite; caller retains unique owner |
 | p.read_at(i) / p.len() | BorrowRead receiver; no capability duplication |
 | p.write_at(i, v) | BorrowWrite receiver, subject to existing source rights |
 | p.take_at(i) / p.replace_at(i, v) | exclusive receiver loan plus owner-only element authority; no region-owner transfer |

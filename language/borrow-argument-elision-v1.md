@@ -7,11 +7,11 @@ It applies to the versioned borrow-by-default profile defined in
 
 ## The semantic invariant
 
-For a nonprimitive, nonconsuming parameter, `f(x)` and
-`f(borrow! x)` issue the same readonly loan; `f(mut x)` and
-`f(borrow! mut x)` issue the same exclusive loan when admitted. The
-compiler must produce equivalent observable behavior for either spelling.
-Neither spelling allocates an owned object, performs a deep or shallow copy,
+For a nonprimitive readonly parameter, `f(x)` and `f(borrow! x)`
+issue the same checked read loan. For a declared writable parameter,
+`f(borrow! x)` requires a proven exclusive loan. No elision may
+weaken that check or silently turn a plain owner argument into a writer.
+Neither loan allocates an owned object, performs a deep or shallow copy,
 implicitly shares a capability, or transfers ownership.
 
 **Passing a handle physically is not a semantic object copy.** Ordinary

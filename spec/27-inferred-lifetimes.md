@@ -297,9 +297,9 @@ lowering.
 
 ## Implicit parameter lifetime elision (2026-11-18 reconciliation)
 
-This is a **normative target amendment**, reconciling this pre-existing lifetime proposal with the new [implicit argument borrowing contract](https://github.com/atto-lang/atto-spec/pull/89) and [language amendment #80](https://github.com/ores-truffle-oreslang/attolang-language-spec.md/pull/80).
+This is a **normative target amendment**, reconciling this pre-existing lifetime proposal with the new [implicit argument borrowing contract](https://github.com/atto-lang/atto-spec/pull/89) and [the original chapter 4 borrowing amendment](https://github.com/atto-lang/atto-spec/blob/0f6a3e43f563bac606a820c8e9d3fb381b588440/spec/04-ownership-and-memory.md#implicit-argument-borrowing-target-amendment-2026-11-18).
 
-**A parameter's surface type is not an ownership grant.** A nonprimitive `fnc inspect(Foo foo)` or ordinary method `inspect(Foo foo)` is equivalent, for nonescaping call access, to an explicit read-only `Borrow<Foo>` formal with its lifetime inferred. `inspect(foo)` and `inspect(borrow! foo)` must issue **identical, checked** source-provenance loan facts. `inspect(mut foo)` creates an exclusive borrow only when an exported, proven callee parameter effect requires mutable access. Unverified transitive effects must fail closed. The ordinary spelling must neither move the object nor silently `share!`, copy, or retain it.
+**A parameter's surface type is not an ownership grant.** A nonprimitive `fnc inspect(Foo foo)` or ordinary method `inspect(Foo foo)` is equivalent, for nonescaping call access, to an explicit read-only `Borrow<Foo>` formal with its lifetime inferred. `inspect(foo)` and `inspect(borrow! foo)` must issue **identical, checked** source-provenance loan facts. `update(borrow! foo)` creates an exclusive borrow only for a declared writable parameter with proven effects. Unverified transitive effects must fail closed. The ordinary spelling must neither move the object nor silently `share!`, copy, or retain it.
 
 ### Three lifetime cases
 

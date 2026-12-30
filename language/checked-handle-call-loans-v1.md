@@ -8,7 +8,7 @@
 
 - For ordinary **nonprimitive** `fnc` and method formals, `process(owner)` means a proven, non-owning **shared readonly loan**. It neither copies `owner` nor transfers it, changes its allocation, grants a destructor, creates shared ownership, or inserts an implicit `Pointer<T>`. `process(borrow! owner)` has the **same typed loan proof** and effect. A lone concrete `Borrow<T>` annotation is not mandatory at the ordinary call boundary.
 - Primitive and proven value-copy scalars (e.g. `int`, `bool`) retain **by-value** semantics. An ABI may pass an address, offset, register, or word without changing AttoLang ownership semantics; physical argument passing is **not** permission to retain or mutate the caller's owner.
-- `mutate(mut owner)` or `mutate(borrow! mut owner)` requests an **exclusive mutable loan**. It is legal only for a writable addressable place, with a compiler-proved writable callee effect and **no** overlapping read or write loans. The default read loan cannot mutate even if the caller's binding is mutable.
+- `mutate(borrow! owner)` at a declared writable parameter requests an **exclusive mutable loan**. It is legal only for a writable addressable place, with a compiler-proved writable callee effect and **no** overlapping read or write loans. The default read loan cannot mutate even if the caller's binding is mutable.
 - `consume(take! owner)` requires a `take!`-marked **consuming formal**. The caller owner is invalidated upon transfer. Neither the callee nor overload resolution may silently treat a bare `T` formal as consuming.
 - `copy! owner` is a **shallow** copy with a verified `Copy`/`Copyable` witness. A fresh identity-bearing root must not duplicate uniquely owned mutable children; reject illegal aliasing. `copy!! owner` is an explicit **deep** copy with a separate `DeepCopyable` proof. `share! owner` remains an explicit independently proved shared-ownership action. No one of these is inserted by an ordinary call.
 - Multiple read-only loans of the *same place* may coexist. A mutable loan excludes **all** overlapping read and write loans, including those from a different alias, field projection, receiver, argument, closure, checked pointer, callback or async continuation. Use place-sensitive liveness/last-use and reborrowing only when provenance is proved; do not assume lexical blocks or call returns automatically erase escaped loans.
@@ -21,7 +21,7 @@
 The ordinary nonprimitive call `inspect(obj)` passes a **temporary read-only loan to the original allocation**, analogous in cost to Java passing a reference value, but unlike an unrestricted Java mutable alias. The callee gets no new object identity or ownership; no payload graph copy, clone, implicit share, refcount promotion or additional destructor is permitted. ABI lowering MAY copy an offset, pointer-sized word or register/spill **representing** that loan, without minting a second owner. A small reference-word transfer is not an object `copy!`. Argument call sugar never creates a user-visible `Pointer<T>`.
 
 - `inspect(obj)` and `inspect(borrow! obj)` have equivalent loan rights and provenance; `obj.inspect()`, virtual/interface/generic receivers and nested synchronous calls must preserve this. `inspect_pair(obj, obj)` may hold two simultaneous read loans to the same place; no clone is performed.
-- `write(mut obj)` or `write(borrow! mut obj)` is an **exclusive write-through** loan only if the writable formal effect is sealed and statically proven. It mutates the caller's original allocation. `write(obj)` cannot silently promote read access to write. The first argument's loan remains active while later arguments are evaluated: `f(mut obj, obj)`, `f(obj, mut obj)`, and `f(mut obj, mut obj)` must fail before emission when their proven place projections overlap.
+- `write(borrow! obj)` at a declared writable parameter is an **exclusive write-through** loan only if the writable formal effect is sealed and statically proven. It mutates the caller's original allocation. `write(obj)` cannot silently promote read access to write. The first argument's loan remains active while later arguments are evaluated: `f(borrow! obj, obj)`, `f(obj, borrow! obj)`, and `f(borrow! obj, borrow! obj)` must fail before emission when their proven place projections overlap.
 - `take! obj` explicitly transfers ownership (caller invalidated). `copy! obj` produces a verified shallow copy; `copy!! obj` produces a separately verified deep copy; `share! obj` requires a separate sharing proof. Plain arguments, methods, receiver lookup and return lowering MUST NOT insert any of these. Primitive scalar and proven inline-value ABI passing remain by-value; the no-copy rule concerns nonprimitive/reference-backed object **payloads**, not machine register movement.
 - An assignment such as `val alias = obj` MUST NOT silently create a second independently droppable owner or duplicate the object graph. Until the binding rule establishes a checked scoped alias or a separately specified affine move, ambiguous binding must fail closed. An implicit read-only parameter cannot return an independently owned `T`, store a borrow into an unbounded field, or detach it to a task. A `Borrow<T>` result must carry a proven origin/outlives relation; an owned return requires proved explicit transfer.
 - Passing a unique `Pointer<T>` to an ordinary readonly formal passes a **loan of the pointer capability**, not a cloned or transferred handle. The callee cannot `rt unref`, `close()`, `take!`, return or retain that pointer as an owner. Under a separately supported consuming-formal contract, `take! ptr` may transfer the unique handle with all-path cleanup; the old binding becomes invalid. Copying pointer bits for ABI delivery does **not** create a second independently releasable token. `copy! ptr` and `copy!! ptr` reject even when the pointee type has copy traits. Independently minting multiple read leases with `rt ref local` is distinct from duplicating one linear handle.
@@ -31,14 +31,14 @@ The ordinary nonprimitive call `inspect(obj)` passes a **temporary read-only loa
 
 ~~~atto
 fnc read(Document d): int { return d.version; }
-fnc write(mut Document d): void { d.version += 1; }
+fnc write(mut Document d): void { set d.version <- d.version + 1; return; }
 let mut doc = make_document();
 val before = read(doc);  // uses same allocation; no payload copied
-write(mut doc);         // modifies original; no clone
+write(borrow! doc);         // modifies original; no clone
 val after = read(doc);
 val other = copy!! doc; // a new graph is explicitly requested
 // write(doc);          // E_BORROW_MUT_REQUIRED
-// f(mut doc, doc);     // E_BORROW when argument loans overlap
+// f(borrow! doc, doc);     // E_BORROW when argument loans overlap
 ~~~
 
 **Conformance admission (TARGET, not guest-verified):** check unchanged allocation identity, no additional guest object-payload allocation, alias/loan exclusion, readonly mutation rejection, pointer token non-Copy/non-Send, local all-path release, borrowed return outlives, actor numeric-handle collision and no-artifact negative diagnostics across every backend. Host/ABI register copies are not object cloning.
@@ -47,13 +47,13 @@ Illustrative compiler acceptance/rejection **targets**, not executed guest evide
 
 ```atto
 fnc inspect(Document d): int { return d.version; }
-fnc modify(mut Document d): void { d.version += 1; } // explicit exclusive-writer formal
+fnc modify(mut Document d): void { set d.version <- d.version + 1; return; } // explicit exclusive-writer formal
 fnc consume(take! Document d): int { return d.version; }
 
 let mut doc = make_document();
 val a = inspect(doc);             // shared readonly loan; doc remains owned
 val b = inspect(borrow! doc);     // same permissions and proof as inspect(doc)
-modify(mut doc);                  // exclusive writable loan if no readers live
+modify(borrow! doc);                  // exclusive writable loan if no readers live
 val copy = copy! doc;             // verified shallow Copyable copy
 val clone = copy!! doc;           // verified deep DeepCopyable copy
 val owned = consume(take! doc);   // ownership moved; doc now invalid

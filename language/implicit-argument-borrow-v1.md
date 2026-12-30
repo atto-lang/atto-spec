@@ -35,7 +35,7 @@ An explicit `Borrow<Foo>` formal remains legal as a readonly, lifetime-constrain
 ## Mutable calls without hidden aliasing
 
 ```atto
-fnc adjust(mut Foo f): void { set f.value += 1; }
+fnc adjust(mut Foo f): void { set f.value <- f.value + 1; return; }
 pub fnc main(): int {
   val mut Foo foo = new Foo();
   adjust(borrow! foo); // exclusive temporary loan
@@ -46,15 +46,15 @@ pub fnc main(): int {
 
 **Owner direction, 2026-12-14 (strict target):** a plain `Foo f` formal is readonly, even if its body attempts to write. The compiler must reject the declaration before artifact emission; inferring transitive effects validates the declared authority, never upgrades it. `mut Foo f` is required for writes through the incoming reference, including indirectly resolved calls. Exported signatures, interfaces, overrides, FFI contracts and AOT metadata preserve this mode; unknown effects must be rejected, not assumed readonly. Explicitly versioned historical inferred-writer profiles may remain for migration only.
 
-`borrow!` passed to a `mut` parameter requests exclusive access. It does not rebind the caller's name or grant mutation of `final` fields, readonly referents, sealed actor state, other actors' heaps or foreign capabilities. The caller must possess writable referent permission and there may be no incompatible active loan. The callee cannot move or retain the borrowed object.
+**Call sites (2026-12-30).** Write `borrow! place` for a temporary loan. Resolve the callable and argument positions before choosing the mode. A readonly formal receives a read loan. A declared writable formal requires a writable place and exclusive access. An owned place passed to such a formal requires explicit `borrow!`. Reject a readonly alias, frozen referent or overlapping loan. Evaluate each argument once in source order. Keep the loan live through later arguments, the call and exceptional cleanup. A writable loan cannot cross suspension or escape without a separate lifetime proof.
 
-### Legacy mutable qualifier spelling parity (2026-12-14)
+### Declaration qualifiers and call arguments
 
-`mut!` and `mut` are contextually equivalent qualifiers; `borrow! mut!` and `borrow! mut` are likewise equivalent. In existing mutable formal positions, `mut! Foo f` has the same declared exclusive loan as `mut Foo f`; `f: mut! Foo` has the same mode as `f: mut Foo` where name-first formals are admitted. In legacy call items, `adjust(mut! foo)`, `adjust(mut foo)`, `adjust(borrow! mut! foo)` and `adjust(borrow! mut foo)` use the identical checked argument plan. The explicit bare intrinsic syntax additionally admits `adjust.call mut! foo` under its own grammar profile. The alias does not allow a readonly formal, shared referent, or conflicting loan to acquire mutation rights. Preserve existing source-order evaluation and binding versus referent distinctions. Follow the [ownership vocabulary](ownership-vocabulary-v1.md) for attached bang, required whitespace and duplicate-qualifier rejection. Backend implementation and guest parity remain NOT_EXECUTED for this alias.
+Keep `mut` and its contextual alias `mut!` on declarations. They do not prefix call arguments. Reject `adjust(mut foo)` and `adjust(mut! foo)` with `E_CALLSITE_MUT_REQUIRES_BORROW`. A lexical `val writer = borrow! mut foo;` still names an exclusive loan. Earlier argument spellings belong to historical profiles. Use `take! foo` at consuming parameters. `share!` and `copy!` require their own proofs and never grant a writable loan.
 
 ## Qualification: distinguish declarations, calls and compatibility profiles
 
-In the strict borrow-default target, even an uncalled writer with a plain or explicitly readonly formal is invalid. A mutable call-site marker cannot upgrade a readonly signature. Historical inferred-writer receipts remain scoped to their original profile; they are not evidence of the strict target. No implicit conversion between owned, shared and loan modes is permitted.
+In the strict borrow-default target, even an uncalled writer with a plain or explicitly readonly formal is invalid. A call-site loan cannot upgrade a readonly signature. Historical inferred-writer receipts remain scoped to their original profile; they are not evidence of the strict target. No implicit conversion between owned, shared and loan modes is permitted.
 
 During migration, record the selected source dialect, effective ownership profile, exact compiler revision and source digest. Legacy owned-formal semantics are not evidence of borrow-default support; selecting the new profile may not silently fall back to the legacy one. Where inference or lowering is unsupported, record a blocked capability rather than a passing compiler receipt. Do not change a historical rejection fixture or its expected diagnostic without identifying the profile it tested and preserving the historical result.
 
@@ -65,7 +65,7 @@ The executable qualification minimum for a compiler claiming this profile is:
 | Explicit read-only formal attempts a field write | Semantic ownership rejection, no emitted artifact |
 | Explicit exclusive loan writes a field | Actual guest observes the write, owner remains live |
 | Shared read call, then caller reads same owner | Actual guest observes both reads |
-| Plain formal writes, even if uncalled or called with `mut` | Semantic ownership rejection, no emitted artifact |
+| Plain formal writes, even if uncalled or called with `borrow!` | Semantic ownership rejection, no emitted artifact |
 | Explicit `mut Foo` writer called without mutable authority request | Semantic ownership rejection, no emitted artifact |
 | Explicit `mut Foo` writer called with `borrow!` | Actual guest observes the write, owner remains live |
 | Implicit read call, then caller reads same owner | Actual guest observes both reads |
@@ -87,13 +87,13 @@ fnc handle_foo(rebind mut Foo f): void {
     z.foo = 8;
   }
   f.foo = 6;
-  set f = new Foo();
+  set f <- new Foo();
   f.foo = 9;
 }
 
 pub fnc main(): int {
   val mut Foo foo = new Foo();
-  handle_foo(mut foo);
+  handle_foo(borrow! foo);
   return foo.foo; // 6
 }
 ```
@@ -150,8 +150,8 @@ Rust separates reassignment of a local binding from writes through a mutable ref
 | --- | --- |
 | `inspect(foo)` | implicit read loan for a nonprimitive read-only parameter |
 | `inspect(borrow! foo)` | explicit read loan, same proof and duration |
-| `adjust(borrow! foo)` | explicit exclusive writable loan to statically mutating parameter |
-| `adjust(borrow! mut foo)` | explicit exclusive loan (legacy/long spelling) |
+| `adjust(borrow! foo)` | explicit exclusive writable loan to a declared writable parameter |
+| `adjust(mut foo)` | reject with `E_CALLSITE_MUT_REQUIRES_BORROW` |
 | `consume(take! foo)` | intentional ownership transfer **only when the resolved formal is explicitly consuming** |
 | `consume(take! clone)` | explicit transfer of a named, independently owned value (e.g. `val clone = copy!! foo;`), requiring a verified consuming destination |
 | `retain(share! handle)` | explicit shared-owner handle duplication, not borrowed-object promotion |
@@ -256,7 +256,7 @@ This is a **breaking ownership default** for code that currently treats `fnc con
 
 Implementation order:
 - Reconcile draft Rust compiler class-call-loan PR #332 and lifetime PR #311; stop treating bare `Foo` top-level formals as owned once the versioned feature is enabled.
-- Add lexical `mut foo` argument grammar and explicit mutable formal admission; validate body/transitive-call effects against the declared ceiling; use deterministic E_BORROW / E_BORROW_MUT_REQUIRED / E_BORROW_AMBIGUOUS diagnostics, all with zero emitted guest.
+- Resolve direct `borrow! foo` arguments against declared formal modes; validate body/transitive-call effects against the declared ceiling; use deterministic E_BORROW / E_BORROW_MUT_REQUIRED / E_BORROW_AMBIGUOUS diagnostics, all with zero emitted guest.
 - Preserve `Borrow<T>` surface for explicit read loans while fixing typed IR so argument and formal provenance cannot become an owned class handle; verify slots, drop glue and signatures.
 - Prove methods, constructors, lambdas, generics, named arguments, suspend/actor boundaries and separate Java, LLVM, .NET NativeAOT, Forge and Wasm backends before calling this feature general.
 
