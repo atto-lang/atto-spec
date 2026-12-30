@@ -14,7 +14,7 @@ An annotation name is not a globally reserved identifier.
 
 ```atto
 fnc apply(@once @noescape Fnc<int,int> callback, int x): int {
-    @ once = 1;
+    int @once = 1;
     return callback(x) + once;
 }
 fnc double_value(int n): int { return n * 2; }
@@ -22,7 +22,7 @@ pub fnc main(): int { return apply(double_value, 21); }
 ```
 
 This returns 43. The parameter requires one call. The local named
-`once` holds the integer 1. The spelling `@once = 1;` is equivalent.
+`once` holds the integer 1. `int @ once = 1;` is equivalent. A bare `@once = 1;` lacks the required type.
 Use `const once = 1;` when that makes a nearby contract easier to read.
 
 ## Counts per activation
@@ -85,7 +85,10 @@ runtime reflection.
 One private braced function per source, with up to eight leading callback
 parameters. Bare `Fnc` admits static zero-argument int or void and unary
 int-to-int targets. Explicit `Fnc<int,int>` requires the unary signature.
-Pass a named leaf function or its explicit `::ref`. Bodies support a
+Pass a named leaf function or its explicit `::ref`. The local extension also
+accepts a nonescaping `val` expression lambda in `main` with zero or one
+integer parameter. It may capture preceding integer literals bound by
+`val offset = 1;`, `const offset = 1;` or `int @offset = 1;`. Bodies support a
 restricted synchronous scalar subset, branches and explicit returns.
 General escaping closures, loops, indirect calls, suspension, handlers,
 aliased roles, public interface export and arbitrary user attributes
