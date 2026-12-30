@@ -142,12 +142,43 @@ Changing the upper bound to 2 leaves the minimum unmet. Changing it to
 4 exceeds the maximum on the fourth call. A trap inside a callback
 terminates that path before its next iteration.
 
-This implementation accepts a fresh mutable integer counter, nonnegative
-integer literals for the start and exclusive upper bound, and a unit
-increment of that counter. It limits analysis to 64 iterations per loop.
-This is an implementation limit. The emitted program retains the loop.
-Dynamic bounds, nested loops, writes to the counter, break and continue
-remain unsupported. Branches are checked conservatively without inferring
+The implementation accepts a fresh mutable integer counter, a nonnegative
+literal start, a strict less-than test, and a unit increment. A literal
+upper bound permits up to 64 iterations per loop. Nested loops share
+one analysis budget of 100,000 block and expression visits per template.
+Exhaustion rejects the program with `E_CALLBACK_PROFILE`. These limits
+bound compiler work. The emitted program retains the loops.
+
+### Variable upper bounds
+
+A distinct integer variable can supply the exclusive upper bound.
+The checker considers zero iterations and each possible continuation.
+A callback that can repeat on the back edge has no proven finite upper
+bound. The checker repeats the body analysis with that bound widened,
+checking every early return separately. It must show that the resulting
+counts still fit the assumed interval. A return ends the activation and
+cannot start a second iteration.
+
+```atto
+fnc first_or_default(@once Fnc<int,int> callback, int count): int {
+    val forward = callback::ref;
+    for (let i = 0; i < count; i++) {
+        if i < 1 { return forward(count); }
+    }
+    return callback(1);
+}
+fnc twice(int n): int { return n * 2; }
+pub fnc main(): int { return first_or_default(twice, 21); }
+```
+
+This returns 42. A count of zero takes the fallback and returns 2.
+Replacing the early return with `val y = forward(count);` spends the
+same permission on a repeatable path and fails with `E_CALLBACK_MAX`.
+A prerequisite invoked only inside a variable-bound loop cannot prove
+an `@after` obligation following the loop. It might never have run.
+
+Counter mutation, arbitrary bound expressions, break and continue are
+outside this profile. Branches are checked conservatively without inferring
 relationships between the induction variable and a branch condition.
 
 General escaping closures, recursion, indirect calls, suspension, handlers,
