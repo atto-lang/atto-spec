@@ -90,6 +90,26 @@ accepts a nonescaping `val` expression lambda in `main` with zero or one
 integer parameter. It may capture preceding integer literals bound by
 `val offset = 1;`, `const offset = 1;` or `int @offset = 1;`. Bodies support a
 restricted synchronous scalar subset, branches and explicit returns.
+At the start of the annotated function, up to eight fixed local aliases
+may refer to a callback parameter or an earlier alias. Every direct call
+through an alias counts against the original parameter in this activation.
+Order edges and joint outcomes use that same identity.
+
+```atto
+fnc apply(@once Fnc<int,int> callback, int x): int {
+    val forward = callback::ref;
+    if x < 0 { return forward(0); }
+    return callback(x);
+}
+fnc twice(int n): int { return n * 2; }
+pub fnc main(): int { return apply(twice, 21); }
+```
+
+Both paths call the callback once. Changing the last expression to
+`forward(callback(x))` must produce `E_CALLBACK_MAX`. An alias cannot
+escape, be reassigned or shadow another binding. Supplying the same
+target for two distinct parameter roles remains unsupported.
+
 General escaping closures, loops, indirect calls, suspension, handlers,
 aliased roles, public interface export and arbitrary user attributes
 are outside this profile. Other backends and Mini require separate tests.
