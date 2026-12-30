@@ -96,11 +96,14 @@ Both are ordinary data, not exceptions. `Result` always takes two type arguments
 | --- | --- | --- |
 | Construct | `Some(v)`, `None` | `Ok(v)`, `Err(e)` |
 | Inspect | `is_some()`, `is_none()` | `is_ok()`, `is_err()` |
-| Extract or panic | `unwrap()`, `expect(msg)` | `unwrap()`, `expect(msg)` |
+| Extract or ordinary typed throw | `unwrap()` | `unwrap()` |
+| Extract or panic | `expect(msg)` | `expect(msg)` |
 | Extract with fallback | `unwrap_or(v)` | `unwrap_or(v)` |
 | Keep failure as data | `unwrap_safe()` gives `Result<T, OptionUnwrapError>` | `unwrap_safe()` gives `Result<T, E>` |
 
-On Java, `try/catch` did not catch an `unwrap()` panic in the test, which matches [chapter 07](07-errors-and-failure.md). Postfix `?` is a target and did not parse on Java in the test.
+The owner-requested [checked unwrap amendment (PR #249)](https://github.com/atto-lang/atto-spec/pull/249), merged 2026-11-28, supersedes the historical unwrap-panic behavior. `unwrap()` returns the success payload or issues an ordinary typed guest throw on None/Err; ordinary `try/catch` and `trap!` can handle it. Result failure preserves the original E payload and identity subject to ownership rules. `expect(msg)` remains extract-or-panic, bypassing ordinary catch/trap. See [chapter 07](07-errors-and-failure.md) and the [checked unwrap contract](../language/trap-result-v1.md#checked-unwrap-failures-proposed-november-25-amendment) for effect checking, cleanup and terminal bypass. Error subtype representation and stable ABI codes remain separately gated; unsupported backends must fail closed.
+
+Historical Java tests that observed an unwrap panic are evidence for the previous behavior only. Postfix `?` did not parse in the historical Java test. Neither observation establishes current compiler support or cross-backend parity.
 
 ## Callables
 

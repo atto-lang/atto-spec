@@ -4,7 +4,7 @@
 
 ## Source grammar baseline
 
-AttoLang uses UTF-8 source files with extension `.atto` (and legacy `.ores`). Identifiers and keywords are case-sensitive. Function/method names are `snake_case`. Comments may use `//`; exact comment and string escape grammar is subject to a synchronized lexer/formatter test suite. Semicolons can often be omitted; the parser must not insert them in a way that changes a program's meaning. Braces and `as ... end` are context-specific forms, not interchangeable everywhere.
+AttoLang uses UTF-8 source files with extension `.atto`. The legacy source extension is admitted only by an explicitly declared compatibility profile (see [language](language.md)). Identifiers and keywords are case-sensitive. Function/method names are `snake_case`. Comments may use `//`; exact comment and string escape grammar is subject to a synchronized lexer/formatter test suite. Semicolons can often be omitted; the parser must not insert them in a way that changes a program's meaning. Braces and `as ... end` are context-specific forms, not interchangeable everywhere.
 
 **Statement termination is not yet specified (S-42).** The examples in this specification omit semicolons on every line, but the rule above cannot be tested as written. A conforming grammar MUST state exactly which line breaks end a statement, including lines that begin with `|>`, `.`, `-`, `+`, `(` or `[`. Until it does, a compiler MUST reject a line break whose meaning it cannot classify instead of guessing.
 
@@ -66,7 +66,7 @@ end
 
 A local binding and class field are distinct syntactic contexts. No implicit assignment is allowed in a condition: `if x = y then` must be rejected; use `eq` or `==` where admitted for comparison (whether both spellings survive, and whether they differ, is S-56).
 
-**Parameters put the type before the name** (`int left`, `Failure f`); `f: Failure` is not a parameter spelling. A `:` after a name inside a call's argument list is a value label ([chapter 03](03-functions-and-effects.md)). Typed locals are written both ways in this specification (`let Task<int> work = ...` in chapter 06, `val box: Box<...>` in chapter 02); which order is canonical for locals is S-46.
+**Parameters accept both orders** (owner decision, 2026-12-26): type first (`int left`, `Failure f`) and name first (`left: int`, `f: Failure`). The two forms mean the same thing, may be mixed in one parameter list, and every compiler MUST accept both; see [chapter 27](27-optional-and-named-arguments.md) for optional and default forms. In a declaration, `name: Type` gives a parameter its type. In a call's argument list, a `:` after a name is a value label ([chapter 03](03-functions-and-effects.md)). Typed locals are written both ways in this specification (`let Task<int> work = ...` in chapter 06, `val box: Box<...>` in chapter 02); which order is canonical for locals is S-46.
 
 **Redeclaration:** declaring a second `val`, `let` or `const` with the same name in the **same** scope is a compile error. Shadowing in an inner scope is PROPOSED (S-48); until settled, compilers MUST reject it rather than pick a rule.
 
@@ -140,4 +140,4 @@ Any `?` the grammar cannot classify this way is a syntax error, not a guess. Whe
 
 ## Rejection requirements
 
-Parser/type checker MUST reject: unsupported extension without migration permission; ambiguous dual-file imports; invalid compound keywords; actor declarations masquerading as classes; assignments as conditions; invalid mutable writes; invalid generic specializations; illegal source-lifetime escapes; unclassifiable `?`, `as` or line-break uses; `name: Type` parameters; same-scope redeclarations; reserved words used as free identifiers; and source features not lowerable on the selected backend before producing misleading executable IR.
+Parser/type checker MUST reject: unsupported extension without migration permission; ambiguous dual-file imports; invalid compound keywords; actor declarations masquerading as classes; assignments as conditions; invalid mutable writes; invalid generic specializations; illegal source-lifetime escapes; unclassifiable `?`, `as` or line-break uses; same-scope redeclarations; reserved words used as free identifiers; and source features not lowerable on the selected backend before producing misleading executable IR.

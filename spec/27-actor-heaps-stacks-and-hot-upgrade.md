@@ -1,5 +1,7 @@
 # 27 — Actor heaps, stacks and hot upgrade
 
+> Related draft on [actor ownership, incremental compilation and supervisor upgrades](../proposals/actor-ownership-and-supervisor-upgrades-v1.md). It proposes a policy replacement extension for ordinary supervisors. Current hot-loading eligibility remains unchanged.
+
 **Status: normative target; partially implemented** (see the status table at the end).
 Builds on [chapter 25](25-receive-invocation-stacks.md) (per-invocation stacks) and the
 supervisor hot-upgrade contract. This chapter decides what an actor owns in memory,
@@ -26,8 +28,9 @@ and what happens to that memory when the actor's code is replaced.
    compiler-emitted drops (chapter 4). It is not traced by a garbage collector. Backend
    bookkeeping objects (facades, metadata) may be managed. The heap's payload bytes may
    not be.
-5. The heap is charged against the actor policy's `maxHeapBytes` and against the
-   runtime's aggregate budget, per slab. An allocation past either limit fails, and
+5. The heap is charged against the actor policy's `maxHeapBytes`, against the memory limit
+   of every supervisor above it ([chapter 18](18-runtime-guarantees.md)) and against the
+   runtime's aggregate budget, per slab. An allocation past any of these limits fails, and
    charges nothing.
 6. Only the owning incarnation's own turns may touch the heap. That includes its
    receive invocations, child Task turns and resumed continuations. Any other thread
@@ -39,6 +42,59 @@ and what happens to that memory when the actor's code is replaced.
    Retirement scrubs the payload before the memory is reused or freed. If an
    outstanding loan blocks retirement, the incarnation is quarantined; pinned memory is
    never freed.
+
+### 1.1 Elastic process memory (owner-directed target, 2026-12-17)
+
+The 4 GiB limit is strictly a private actor heap boundary, not a process or logical actor-state ceiling. Preserve unsigned 32-bit private offsets. Explicitly authorized external regions outside the heap may exceed 4 GiB and use checked 64-bit logical addressing or equivalent segmentation. The aggregate process guest-memory target is at least 108 GiB of simultaneously live, accessed state on a provisioned host, not a maximum. Shared external backing is charged once, with separate capability and quota enforcement. See [stateful actors and elastic process memory v1](../architecture/stateful-large-heaps-v1.md) for ownership, reclamation, backend strategies and qualification requirements. This target is NOT_EXECUTED.
+
+### Runtime-enforced heap access
+
+A private arena is not an access-control boundary merely because it is separately
+allocated. The actor-heap isolation guarantee requires compiler/runtime enforcement
+on every guest access path.
+
+- Every heap reference is bound to a trusted owner tuple
+  `(execution_domain_id, execution_domain_generation, actor_id,
+  actor_incarnation, heap_id)`. For tenant-owned actors, the execution domain
+  is the `TenantVM`. Owner metadata is authenticated runtime state; guest-supplied
+  identifiers and raw offsets never establish authority.
+- Before dereference, the runtime MUST establish that the current execution
+  context belongs to that exact owner tuple and validate offset arithmetic,
+  allocation extent, bounds and alignment. A compiler-generated access lease may
+  amortize checks only when it is non-forgeable and valid for the complete
+  access lifetime. It may cross suspension only where the existing pinned-frame,
+  alias and cancellation rules prove that safe. Callback/FFI boundaries and
+  actor/domain switches MUST revalidate authority; cancellation, retirement or
+  an owner-generation change invalidates the lease.
+- A reference owned by actor A MUST NOT be dereferenceable by actor B, even if
+  it is captured in a closure, task or continuation, copied as integer bits,
+  reconstructed from an offset, or passed through a host helper. Forged, stale,
+  recycled, cross-domain, cross-actor, cross-incarnation and out-of-bounds
+  references MUST fail closed before guest memory is read or written. Equal
+  numeric offsets in different heaps identify unrelated locations.
+- Raw native pointers or unrestricted JVM/CLR references into an actor-private
+  heap MUST NOT be exposed as transferable guest references or cross an actor
+  or tenant boundary. An explicitly permitted FFI pin remains scoped to its
+  owner and declared lifetime; it does not grant another actor access.
+- Cross-actor communication uses bounded, typed messages or an explicitly
+  admitted ownership transfer. If either endpoint is isolated, the receiver MUST
+  use independent backing for the entire guest payload graph, including
+  immutable data. Copy or serialize and reconstruct it. Moving the original
+  backing or sharing a frozen graph is forbidden across that boundary.
+  Where both endpoints permit it, payload graphs may cross by a proved move
+  (`take!`), copy (`copy!` / `copy!!`), or permitted frozen sharing
+  (`share!`) under the transport rules in [chapter 04](04-ownership-and-memory.md)
+  and [Mailman actor delivery](../language/mailman-actor-delivery-v1.md).
+  Mutable references and raw pointers never cross as aliases.
+
+This is a runtime-enforced memory boundary inside the TenantVM, not a separate
+OS process or hardware address space. It does not replace TenantVM isolation.
+It also does not by itself serialize concurrent turns of the same actor:
+scheduling and conflicting state access remain governed by
+[chapter 05](05-actors-and-state.md) and
+[chapter 22](22-concurrency-and-shared-ownership.md). A backend that cannot
+enforce these rules MUST report the relevant isolation profile as
+`UNSUPPORTED` or `DENIED`; separate allocation alone is not evidence.
 
 ## 2. Stacks
 
@@ -110,7 +166,7 @@ A supported actor hot upgrade MUST satisfy the remaining drain, generation, migr
 
 | Owned thing | Hot upgrade (same incarnation) | Restart (new incarnation) |
 | --- | --- | --- |
-| Identity, `ActorRef`s, supervisor, group memberships | kept | new incarnation id; refs to the old incarnation fail; the supervisor re-links |
+| Identity, `ActorRef`s, supervisor, group memberships | kept | new incarnation id; `spawn` references resolve to the new incarnation (chapter 18); handles bound to the old incarnation fail |
 | Heap | kept, or migrated into a new heap (3.3) | new heap, from durable state if declared; the old heap is scrubbed and retired |
 | Running and suspended stacks | **drained on generation N**, never migrated (3.2) | cancelled; defers run (chapter 7) |
 | Queued mail | kept; migrated or rejected (3.4) | carried over per restart policy (chapter 18) |
@@ -170,7 +226,10 @@ A supported actor hot upgrade MUST satisfy the remaining drain, generation, migr
 20. A restart creates a new incarnation. It gets:
     - a new heap, initialized from declared durable state or from `on_start`;
     - new stacks;
-    - a new incarnation id, which fences all old refs, tickets and continuations.
+    - a new incarnation id, which fences every handle, ticket and continuation bound to
+      the old incarnation. A reference from `spawn` addresses the actor instance, so it
+      stays valid and resolves to the new incarnation
+      ([chapter 18](18-runtime-guarantees.md)).
 
     The old incarnation's stacks are cancelled (defers run). Its heap is retired after
     quiescence, as in section 1.
@@ -197,18 +256,34 @@ A supported actor hot upgrade MUST satisfy the remaining drain, generation, migr
 6. A schema-changing upgrade reads the result of `migrate` from the new heap. A failing
    `migrate` leaves generation N and its unchanged heap installed.
 7. Mail of a removed message type is rejected to its sender after the upgrade.
-8. A restart's new incarnation cannot be reached through old refs, tickets or
-   continuations.
+8. A restart's new incarnation cannot be reached through handles, tickets or
+   continuations bound to the old one. A `spawn` reference reaches the new incarnation.
+9. Actor B cannot read or write actor A's heap using a reference captured
+   in a closure, task or continuation, reconstructed from an offset, or passed
+   through a host helper. The rejection occurs before guest memory access.
+10. Forged, stale, recycled, cross-domain, cross-actor and cross-incarnation
+    references fail closed, including when two actors use the same numeric
+    offset in their distinct heaps.
+11. Raw native/JVM/CLR pointers into actor A's heap cannot be transported to
+    actor B or another tenant. Any explicitly admitted FFI pin remains bound
+    to A and its declared lifetime; callbacks cannot use it under B's identity.
+12. Typed message transfers using the admitted move, copy and frozen-share
+    operations preserve their distinct ownership semantics and never create
+    an untracked mutable alias in the receiving actor. For an isolated endpoint,
+    test both directions and reject shared backing even for immutable subgraphs.
+13. Cached access proofs/leases cannot be replayed after owner-generation
+    changes, cancellation or retirement; suspension/resumption and callback/FFI
+    paths preserve or revalidate the proof exactly as its declared lifetime allows.
 
 ## 7. Status (2026-11-20)
 
 | Item | Java | LLVM | .NET | Wasm |
 | --- | --- | --- | --- | --- |
-| One heap per incarnation, all kinds | **yes**: oreslang-source.java #3164 | yes, but a scalar i64 heap | **yes** (`ActorArena` at spawn; compiled source actors' state in it since atto-source.net 5ed2444f) | per-actor memory, host only |
+| One heap per incarnation, all kinds | **yes**: legacy Java runtime PR 3164 | yes, but a scalar i64 heap | **yes** (`ActorArena` at spawn; compiled source actors' state in it since atto-source.net 5ed2444f) | per-actor memory, host only |
 | u32 offsets | yes | arena/region ABI only; source actors use 64-bit slot handles | yes (int32, at most 64 MiB) | yes (native) |
 | Turn-scoped access | yes | yes (owner/turn fences) | yes | host only |
 | Frames charged to the actor | quota only | #1537 (open) | per serial actor | depth quota |
-| Hot upgrade drain + migrate | **yes** for host Behaviors (oreslang-source.java, `ActorHotUpgradeTest`); compiled source actors fail closed | no | no | no |
+| Hot upgrade drain + migrate | **yes** for host Behaviors (legacy Java runtime, `ActorHotUpgradeTest`); compiled source actors fail closed | no | no | no |
 | Restart = new incarnation + new heap | **yes** (`SupervisorStrategy`, #3174) | no | no | no |
 | Drain deadline policy (rule 12) | **yes**: ROLL_BACK, and CANCEL (cancels owned Futures; cleanup runs on N; rolls back after a second deadline) | no | no | no |
 | Rejected queued mail (rule 19) | handed with its sender to the plan's `onRejected` sink and counted; the typed reply is the plan's job | no | no | no |

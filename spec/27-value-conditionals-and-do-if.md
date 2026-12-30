@@ -30,13 +30,13 @@ For either keyword, `true` **does not** execute the first arm; `false` **does**.
 | `if/ifnot/unless condition do ... [else ...] fi` | Statement | No value | `fi` |
 | `if/ifnot/unless condition { ... } [else { ... }]` | Statement | No value | Matching braces only |
 
-Expression-form `if` requires a boolean condition and compatible static value types on both arms. Evaluate its condition exactly once, evaluate only the selected arm, and honor ownership/move/borrow checks when joining branch results. The initial portable implementation supports a single expression per value arm. The revised [v2 arm-block contract](27-conditional-expression-modes.md) is authoritative for comma/semicolon value sequences and explicit ternary arm returns; the base profile does not automatically admit those extensions.
+Apply [conditional purity and else do disambiguation](27-conditional-expression-modes.md) to these forms. Expression-form `if` requires a boolean condition and compatible static value types on both arms. Evaluate its condition exactly once, evaluate only the selected arm, and honor ownership/move/borrow checks when joining branch results. The initial portable implementation supports a single expression per value arm. The revised [v2 arm-block contract](27-conditional-expression-modes.md) is authoritative for comma/semicolon value sequences and explicit ternary arm returns; the base profile does not automatically admit those extensions.
 
 There is no implicit conversion from statement `if` to expression `if`. Bare statement-position then is migration-only; prefix `do if ... then ... fi` is a first-class canonical imperative spelling. The `else` of a value `if` is mandatory; the `else` of a statement `if` is optional.
 
 ## Control transfers are not values
 
-A bare `break`, `continue`, or `return` cannot serve as the result of a single-expression `if` arm, even when a backend models unreachable paths using a bottom/never type. No implicit coercion of a control-transfer statement into a value expression is admitted. Such transfers are permitted in a `do if ... then`, `if ... do`, or brace-style conditional when the enclosing lexical context allows them.
+In the base single-expression profile, a bare `break`, `continue`, or `return` cannot serve as the result of a single-expression `if` arm, even when a backend models unreachable paths using a bottom/never type. The [v2 terminal value rules](27-conditional-expression-modes.md) allow redundant explicit `return value;` and `^ value;` in returned conditionals. No implicit coercion of a control-transfer statement into a value expression is admitted. Such transfers are permitted in a `do if ... then`, `if ... do`, or brace-style conditional when the enclosing lexical context allows them.
 
 ```atto
 // OK: a typed conditional value.
@@ -72,9 +72,9 @@ val int answer = if ready then break else 7 fi;
 
 ```ebnf
 if_head   = "if" | "ifnot" | "unless" ;
-if_expr   = if_head bool_expr "then" expr "else" expr "fi" ;
+if_expr   = if_head bool_expr "then" expr { "elif" bool_expr "then" expr } "else" expr "fi" ;
 if_stmt   = "do" if_head bool_expr "then" { stmt } { "elif" bool_expr "then" { stmt } } [ "else" { stmt } ] "fi"
-          | if_head bool_expr "do" { stmt } { "elif" bool_expr "do" { stmt } } [ "else" { stmt } ] "fi"
+          | if_head bool_expr "do" { stmt } { "elif" bool_expr "do" { stmt } } [ "else" [ "do" ] { stmt } ] "fi"
           | if_head bool_expr "{" { stmt } "}" [ "else" "{" { stmt } "}" ] ;
 ternary   = expr "?" ternary_arm ":" ternary_arm ;
 ternary_arm = explicit_result_block | expr ;
@@ -84,7 +84,7 @@ Context is significant: `return if ...`, assignment initializers, call arguments
 
 At direct ternary-arm entry, bare `{` commits to `explicit_result_block`; never fall back to an aggregate literal. Explicit aggregate operands use `struct{...}` or `Record.of(...)`. See the [aggregate arm rules](27-conditional-expression-modes.md#aggregate-arms-and-brace-disambiguation) for empty aggregates, nested expressions, compatibility and formatter behavior.
 
-The formatter preserves `do if ... then`, `if ... do`, and brace-style `if`; it must never silently rewrite a value-form conditional into imperative statements. New source and regression fixtures use `.atto`. Legacy `.ores` remains for explicit compatibility tests.
+The formatter preserves `do if ... then`, `if ... do`, and brace-style `if`; it must never silently rewrite a value-form conditional into imperative statements. New source and regression fixtures use `.atto`. The legacy extension remains for explicit compatibility tests.
 
 ## Required diagnostics and conformance gates
 
@@ -111,13 +111,13 @@ Verify nested loops, statement termination, call arguments, true/false evaluatio
 
 ## Implementation snapshot (backend-specific proof, not blanket parity)
 
-**Java:** The production Truffle parse boundary dispatches `.atto` to the strict parser and preserves deliberate legacy `.ores` admission; the prechecked-AST lease cannot bypass the strict lexical gate. The exact 288-file production Java Git tree and original conditional test were mirrored without credentials, built under Temurin JDK 25, and **22 Truffle guest/typechecker JUnit checks passed with zero skips**, [evidence](https://github.com/honeypot-r-us-test/hnpt-lambdas/actions/runs/43675484432). The test uses the Truffle fallback runtime, **not GraalVM Native Image or a native-thread-carrier proof**.
+**Java:** The production Truffle parse boundary dispatches `.atto` to the strict parser and preserves deliberate legacy source admission; the prechecked-AST lease cannot bypass the strict lexical gate. The exact 288-file production Java Git tree and original conditional test were mirrored without credentials, built under Temurin JDK 25, and **22 Truffle guest/typechecker JUnit checks passed with zero skips**, [evidence](https://github.com/honeypot-r-us-test/hnpt-lambdas/actions/runs/43675484432). The test uses the Truffle fallback runtime, **not GraalVM Native Image or a native-thread-carrier proof**.
 
 **.NET:** The compiler's typed loop CFG and generated CIL passed 14 focused reference/CLR checks on exact Core/Runtime source subtrees. Two committed `.atto` fixtures were then lowered through the actual compiler and statically linked into **Linux x64 Native AOT** executables: `unless` loop/break exited 4; nested `ifnot`/`unless` continue/break exited 2, [source-controlled dual-job evidence](https://github.com/honeypot-r-us-test/hnpt-lambdas/actions/runs/43675974767). Windows/macOS and actor-runtime Native AOT remain unverified.
 
-**LLVM:** A restricted synchronous scalar-loop CFG supports nested `break`/`continue` with negated guards. The current source compiler blobs were verified against PR head `b6f7a6a57bd71755611b89ef38f340cb85f2167e`, built with LLVM 22, and used to execute **12 native binaries plus five compiler-negative and three target-negative tests**, [exact-head evidence](https://github.com/honeypot-r-us-test/hnpt-lambdas/actions/runs/43675719165). A separate exact-source **AddressSanitizer/UndefinedBehaviorSanitizer** build and four positive scalar guest cases passed, [sanitizer evidence](https://github.com/honeypot-r-us-test/hnpt-lambdas/actions/runs/43675805303); leak detection was disabled. Calls, owned/scoped resources, suspension and unverified cleanup still fail closed. The hard-real-time, Cortex-M and Wasm32 target modes explicitly reject general `loop` until WCET, termination, and cooperative scheduling are proven; broader certification remains tracked in [LLVM issue #1828](https://github.com/ores-truffle-oreslang/oreslang-source.llvm/issues/1828).
+**LLVM:** A restricted synchronous scalar-loop CFG supports nested `break`/`continue` with negated guards. The current source compiler blobs were verified against PR head `b6f7a6a57bd71755611b89ef38f340cb85f2167e`, built with LLVM 22, and used to execute **12 native binaries plus five compiler-negative and three target-negative tests**, [exact-head evidence](https://github.com/honeypot-r-us-test/hnpt-lambdas/actions/runs/43675719165). A separate exact-source **AddressSanitizer/UndefinedBehaviorSanitizer** build and four positive scalar guest cases passed, [sanitizer evidence](https://github.com/honeypot-r-us-test/hnpt-lambdas/actions/runs/43675805303); leak detection was disabled. Calls, owned/scoped resources, suspension and unverified cleanup still fail closed. The hard-real-time, Cortex-M and Wasm32 target modes explicitly reject general `loop` until WCET, termination, and cooperative scheduling are proven; broader certification remains tracked in historical LLVM issue #1828.
 
-**Wasm and Forge:** Source backend conformance is **not verified** and is tracked in [Wasm #491](https://github.com/ores-truffle-oreslang/oreslang-source.wasm/issues/491) and [Forge #283](https://github.com/ores-truffle-oreslang/oreslang-source.forge/issues/283). A target rejecting unsupported control flow is correct fail-closed behavior, not an implementation or guest-execution parity pass. All implementation PRs remain drafts; neither five-backend parity nor full hard-real-time guarantees may be inferred.
+**Wasm and Forge:** Source backend conformance is **not verified** and is tracked in historical Wasm #491 and historical Forge #283. A target rejecting unsupported control flow is correct fail-closed behavior, not an implementation or guest-execution parity pass. All implementation PRs remain drafts; neither five-backend parity nor full hard-real-time guarantees may be inferred.
 
 ## Migration
 

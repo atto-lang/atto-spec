@@ -2,6 +2,10 @@
 
 Status: user-approved surface 2026-11-26; semantic details below are proposed for review. NOT compiler/runtime verified. Extends [actor scheduling policy](actor-scheduling-policy-v1.md) (merged PR #49), not a competing lifecycle or scheduler.
 
+## Explicit supervision amendment (owner-directed TARGET)
+
+[Chapter 13](../spec/13-supervisor-hierarchies.md) requires explicit selection of exactly one authorized owning supervisor for every application actor admission. The examples below/above using bare `spawn` describe lifecycle or option behavior only and are legacy surface illustrations, not valid standalone source under this amendment. They require an explicitly selected supervisor receiver or an explicitly declared, unambiguous supervision scope; the exact general spawn/scope grammar remains open. No implicit caller-owner or root fallback is permitted. Validate supervisor identity, generation, domain, authority and admission state before publishing any actor reference; reserve child edge and terminal CONTROL capacity atomically with other admission resources. On rejection or cancellation before publication, roll back all reservations and settle owned payloads exactly once. A supervisor shutdown racing admission must linearize before admission (reject) or after admission (retire the registered child). READY/DONE semantics and option defaults are unchanged; defaults never supply supervision authority. Backend evidence remains NOT_EXECUTED.
+
 ## Canonical example
 
 ```atto
@@ -32,7 +36,7 @@ spawn-section := ('schedule' | 'resources' | 'init') '{' spawn-entry* '}'
 spawn-entry   := IDENT '=' expression ';'
 ```
 
-Each section occurs at most once; unknown sections/keys, duplicate entries, missing required initialization fields, unknown actor types and invalid effects are compile errors. Omitted or empty options use declaration/runtime defaults, except required init fields remain required. Existing bare spawn and legacy target with schedule(...) retain their semantics. Do not accept an arbitrary executable with block, implicit self, dynamic spread, or fallback on unrecognized options. Format canonical sections in source order to preserve expression evaluation. Schedule/resource keys use closed schemas; init keys require an actor-declared nominal typed startup schema (its declaration syntax is proposed below). Do not invent an init schema from caller-supplied keys or treat init data as public state setters. No implicit constructor or direct caller invocation of init. Existing actor spawn argument rules remain in force; do not silently combine duplicate init channels.
+Each section occurs at most once; unknown sections/keys, duplicate entries, missing required initialization fields, unknown actor types and invalid effects are compile errors. Omitted or empty options use declaration/runtime defaults, except required init fields remain required. Existing bare spawn and legacy target with schedule(...) retain their option semantics only; explicit supervision selection is additionally required. Do not accept an arbitrary executable with block, implicit self, dynamic spread, or fallback on unrecognized options. Format canonical sections in source order to preserve expression evaluation. Schedule/resource keys use closed schemas; init keys require an actor-declared nominal typed startup schema (its declaration syntax is proposed below). Do not invent an init schema from caller-supplied keys or treat init data as public state setters. No implicit constructor or direct caller invocation of init. Existing actor spawn argument rules remain in force; do not silently combine duplicate init channels.
 
 ## Evaluation and security
 

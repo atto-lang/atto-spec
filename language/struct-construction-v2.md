@@ -1,5 +1,7 @@
 # Struct construction and attached behavior v2
 
+[Virtual construction](virtual-construction-v1.md) adds `Point::make(args)` to the parenthesized constructor forms below. It shares their checks and lowering. The explicit `Point::make{x, y}` form instead initializes accessible fields directly in declaration order, even with authored constructors. Static factories such as `diagonal` remain separate.
+
 Status: **PROPOSED / NOT_EXECUTED by guest compilers**. This amendment extends the owner-approved grouped/chained attachment target in [v1](out-of-line-receivers-constructors-and-state-v1.md). Adoption is edition/profile gated. It does not silently change the older [class arity-only profile](../spec/27-aot-overloads-nested-and-binary-patterns.md), the [no-default initialization contract](../spec/28-explicit-initialization-no-implicit-defaults.md), or the [fresh identity return qualifier](fresh-return-types-v1.md).
 
 ## SC2-01 — Surface grammar and normalization
@@ -37,8 +39,8 @@ A grouped attachment is the canonical formatter presentation for multiple member
 
 - Point(args) and make Point(args) resolve the same constructor, with identical ownership, effects, result type and lowering. Bare calls obey normal lexical lookup; prefix make requires an unambiguous accessible nominal type, with no fallback from a shadowed name to a hidden type. make is contextual only in the new expression profile and remains a legal ordinary identifier elsewhere.
 - For a struct without authored constructors, Point{field: expr} and make Point{field: expr} select the same generated checked aggregate initializer. The separately gated equals-field form stays limited to its existing generated-initializer contract. Prefix make does not create a new equals-label dialect.
-- A custom constructor blocks external aggregate and equals-field bypasses, including make and reconstruction. Explicit defaults are not synthesized. A zero-field generated literal is distinct from an authored zero-arity constructor.
-- Compatibility boundary: the existing JS bounded attached-value profile admits `make T{...}` and contextual `make {...}` for an authored, uniquely selected bijective fieldwise constructor. This is a constructor call, not an unchecked aggregate write. Preserve the old profile without silently widening v2: strict v2 rejects authored-constructor brace forms (including contextual forms) until an explicit proof-carrying adaptation is adopted. A later adapter must prove visibility, unique exact owner/signature, source-order evaluation, complete constructor-body equivalence and cleanup; merely matching field names or types is insufficient. See atto-source.js #405/#821. Parenthesized `make T(...)` is the common migration spelling.
+- Except for the explicit accessible positional shape above, a custom constructor blocks external aggregate and equals-field bypasses, including make and reconstruction. Explicit defaults are not synthesized. A zero-field generated literal is distinct from an authored zero-arity constructor.
+- Compatibility boundary: the existing JS bounded attached-value profile admits `make T{...}` and contextual `make {...}` for an authored, uniquely selected bijective fieldwise constructor. This is a constructor call, not an unchecked aggregate write. Preserve the old profile without silently widening v2: strict v2 rejects unqualified and prefix authored-constructor brace forms (including contextual forms) until an explicit proof-carrying adaptation is adopted. A later adapter must prove visibility, unique exact owner/signature, source-order evaluation, complete constructor-body equivalence and cleanup; merely matching field names or types is insufficient. See atto-source.js #405/#821. Parenthesized `make T(...)` is the common migration spelling.
 - new C(args) creates a fresh logical identity for an identity-bearing class. new S(args) for a struct, make C(args) for an identity class, and make/new for actors are invalid in this profile. Actors use spawn. Physical placement and explicit owned allocation are separate capability contracts; make does not mandate a stack allocation and new does not mandate a physical heap allocation.
 - Qualified C.new(args) remains a separately gated compatibility candidate; do not infer support here. S.make(args) is an ordinary user-declared static factory, never an automatically generated alias. No fallback between named factories and constructors. Existing independently specified Type.of collection factories remain unchanged.
 - Preserve new T in return-type position as the existing class-freshness refinement; make is not a return-type modifier.
@@ -51,6 +53,16 @@ All overloads of a given arity must have the same ordered label vector if named 
 
 Defaults/variadics in this new exact-type profile are deferred, not silently accepted. Existing separately versioned default-call rules remain; no backend may enable overlapping reachable arities or use a default to select a constructor. Export stable nominal signature IDs and preserve them through specialization, linking, incremental invalidation and AOT lowering.
 
+### Optional extension for struct methods and constructors
+
+This opt-in profile extends SC2-03 with the [v2 omission contract](../spec/27-optional-and-named-arguments.md). Group by nominal owner, callable kind and member name. Merge attached and out-of-line declarations. Index by canonical parameter types in order. The receiver is separate. Reject duplicate vectors even when labels, defaults, omission markers, return types, effects or receiver mutability differ.
+
+For positional arguments, match supplied static types exactly without shifting. Require every remaining slot to be omittable. Prefer a fully supplied signature. Otherwise require one compatible candidate. Reject ties at the call even if one candidate needs fewer defaults. Check receiver and ownership obligations without retrying a different overload. Evaluate only the chosen defaults, once in formal order after supplied arguments. Shape construction bypasses this selection entirely.
+
+For example, given `read(int x)` and `read(int x, bool flag? ??= false)`, `read(1)` selects the first and `read(1, true)` selects the second. Replacing the first declaration with `read(int x, int count? ??= 1)` makes `read(1)` ambiguous. A required `int? x` still needs an argument.
+
+A compiler can index trailing omissions in a type trie with an exact target and a unique-or-ambiguous omission result at each prefix. This takes linear space in total declared slots plus signatures and avoids enumerating omission subsets. Emit a direct call. Recheck affected callers when a family changes. Named holes, variadics, generic overlap and delegation with omission need separate qualification.
+
 ## SC2-04 — Delegation
 
 A leading constructor(args); statement inside an authored constructor delegates to a uniquely resolved sibling on the SAME unpublished destination. It is not a recursive value expression, a second allocation, or a receiver call. It must be the first executable statement, at most once, and cannot use self in its arguments. Resolve the finite delegation graph statically; reject direct/indirect cycles and unresolved edges. A successfully returned delegate establishes complete initialization. No later initialization write to an already initialized field is permitted; ordinary post-construction mutation is not part of the initial delegation profile. An ordinary method cannot call constructor as a statement. Delegation cannot cross owners, call factories, or suspend.
@@ -61,7 +73,7 @@ Track the initialized-field set separately from physical bytes. For each success
 
 On recoverable failure, unwind exactly the successfully initialized owned subobjects, in reverse completion order, and release any reserved storage exactly once. A failing delegate leaves no published value; the outer frame must not repeat the delegate's cleanup. Borrowed fields must have a lifetime that outlives the resulting value. Fatal process termination is not a promise of recoverable cleanup.
 
-A static factory can return Point, Option<Point>, Result<Point,E>, or any other admitted result. A private constructor and factory protect validation from external literal bypass. Static factory names are not constructor overload discriminators; no implicit call or unwrap. Explicit invariant syntax is deferred.
+A static factory can return Point, Option<Point>, Result<Point,E>, or any other admitted result. Factory-only validation requires restricting direct shape access as well as constructor access. Static factory names are not constructor overload discriminators; no implicit call or unwrap. Explicit invariant syntax is deferred.
 
 ## SC2-06 — Lowering and conformance
 

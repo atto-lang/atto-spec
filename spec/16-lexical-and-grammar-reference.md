@@ -88,11 +88,13 @@ not a claim that historical lexers already admit the spelling. See
 
 | Operation | Canonical spelling | Legacy compatibility spelling |
 | --- | --- | --- |
-| Transfer unique owner | `take! value` | `rt take value` |
+| Transfer unique owner | `take! value` | None |
 | Shallow/value copy | `copy! value` | `rt copy value` |
 | Shared read loan | `borrow! value` | `rt borrow value` |
 | Exclusive mutable loan | `borrow! mut value` | `rt borrow mut value`, `rt mut borrow value` |
 | Share/freeze admission | `share! value` | `rt share value` |
+
+Reject `rt take` in expressions and formal parameters. Use `take! value` and `take! T value` respectively. Match tokens in ownership context only, ignoring occurrences inside comments and strings.
 
 These are parser-contextual **operator forms**, not new reserved words. The parser recognizes adjacent word and `!` only in a valid prefix-expression or parameter-ownership context. No whitespace or comment between verb and `!`; never consume `!=` or `!eq` as a suffix. The operand must be separated from the complete bang suffix by whitespace; formatters emit one separating space. `copy!!` is one deep-copy operator, not shallow copy followed by logical NOT. Legacy aliases have identical typed ownership checks, diagnostics and lowering. Do not add `ref!`, `deref!` or `unref!` as unconditional aliases in this generic ownership grammar. The separate [Pointer<T> v1 profile](../language/pointer-aot-safety-v1.md) admits these contextual operators only with a proven borrowed-local Pointer<T> authority; they then use the same typed effects as `rt ref`, `rt deref` and `rt unref`. Unsupported or ambiguous contexts reject. Keep unary address-of and dereference forbidden; binary arithmetic and bitwise operators remain unchanged.
 
@@ -190,6 +192,17 @@ Use `do if ... then ... fi` or `if ... { ... }` for imperative code. The bare ke
 Named lifetime parameters use `lt! a` (alias `lifetime! a`), with `lt=a` as a named type argument in supported borrow types. Lifetime names use their own type-level namespace; reject unbound, positional and apostrophe lifetime syntax. These forms do not change checked-handle spelling, ordinary arithmetic or boolean operators. See [lifetime design](27-inferred-lifetimes.md).
 
 ## Function forms
+
+See [scoped invocation and metadata](../language/explicit-invocation-v1.md#scoped-invocation-and-metadata).
+`f::call a, b` and `f::do a, b` take operands directly. Use an attached
+postfix bang for zero arguments (`clock::call!`, `f::arity!`, `f::signature!`).
+Only a complete immediate partial slot can use `::` as a hole in
+`f::partial ::, b`. Preserve qualified names and ordinary dotted calls.
+Use [explicit callable references](../language/explicit-invocation-v1.md#explicit-callable-references)
+such as `f::ref` and `obj.method::ref` to select without invoking.
+Intrinsic operations have no callable identity. Reject `f::arity::ref` and
+`f::compose::curry!`. A completed transformation yields a callable that
+supports the same applicable operations as a declared function.
 
 **TARGET (decided):** `: T` and `-> T` are both valid return spellings, and `::` may be included or omitted. No one form is the only correct one.
 

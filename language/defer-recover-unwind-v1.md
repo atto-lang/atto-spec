@@ -237,7 +237,10 @@ does **not** discharge its enclosing function's effect merely because a
 Effects of potential unreachable statements/handlers may still be
 overapproximated until full CFG reachability and effect polymorphism are
 implemented. Panic, forced termination and host traps are not ordinary
-catchable `Error` effects and do not gain any new cleanup guarantee.
+catchable `Error` effects, and this effect-summary hardening adds no cleanup
+guarantee for them beyond the base contract: registered defers still run on
+panic (see the `defer` rule below and chapter 25), while forced termination
+and host traps cannot promise guest cleanup.
 
 Factory argument failures do not register an incomplete cleanup, but
 previously registered cleanups still unwind. Full cleanup-failure

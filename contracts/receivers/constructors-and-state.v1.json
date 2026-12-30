@@ -182,7 +182,7 @@
       "id": "struct-constructor-equals-ambiguous",
       "expected": "reject",
       "source": "define struct T as { int bar; } constructor (T)(int value): self { self.bar = value; } pub fnc main(): int { val v = T(bar=5); return 0; }",
-      "reason": "equals shorthand not custom constructor args",
+      "reason": "bar is a field, not a parameter of the custom constructor",
       "verification": "TARGET_NOT_EXECUTED"
     },
     {

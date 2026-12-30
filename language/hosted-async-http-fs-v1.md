@@ -18,7 +18,7 @@ pub susp fnc main(): int {
 }
 ```
 
-The two imports are **required**, not invisible prelude globals: a file without the imports must fail unresolved binding lookup unless it defines its own `http`/`fs` names. The v2 `import namespace alias from std.*` form creates a static namespace alias for a built-in compiler library without `pkg`, per the proposed built-in selector rules in `language/unified-static-imports-v1.md` ([import specification #150](https://github.com/atto-lang/atto-spec/pull/150)). Third-party dependencies still use `pkg`; importing a built-in does not grant permissions. No new `async` keyword is introduced; `susp` is canonical and `await` is the suspension operator. `saved.length` has the already-specified String length semantics; the I/O contract must not silently reinterpret it as UTF-8 byte length. The example needs granted network and file permissions and is **not** a deterministic integration test: its remote endpoint can return any status/body or fail.
+The two imports are **required**, not invisible prelude globals: a file without the imports must fail unresolved binding lookup unless it defines its own `http`/`fs` names. Under static imports v2, namespace is the default import kind and `namespace`/`ns` are synonyms, so `import namespace http from std.http;`, `import http from std.http;`, and `import ns http from std.http;` all create a static namespace alias for a built-in compiler library without `pkg`; see the built-in selector rules in `language/unified-static-imports-v1.md` ([import specification #150](https://github.com/atto-lang/atto-spec/pull/150)). `import module` explicitly selects a declared public module and is distinct. Third-party dependencies still use `pkg`; importing a built-in does not grant permissions. No new `async` keyword is introduced; `susp` is canonical and `await` is the suspension operator. `saved.length` has the already-specified String length semantics; the I/O contract must not silently reinterpret it as UTF-8 byte length. The example needs granted network and file permissions and is **not** a deterministic integration test: its remote endpoint can return any status/body or fail.
 
 ## Layer and package contract
 
@@ -469,12 +469,10 @@ or an actor-safe async host bridge.
 
 ## Namespace and selective module import distinction (v2 reconciliation)
 
-The current [static imports v2](static-imports-v2.md) is authoritative: registered builtins use bare or quoted dotted names; `import namespace` is preferred and legacy star-as is compatible, not canonical. The historical shorthand and examples below do not supersede v2.
+The current [static imports v2](static-imports-v2.md) is authoritative: registered builtins use bare or quoted dotted names; namespace is the default import kind, with `namespace` and `ns` exact synonyms; `import namespace` and `import ns` remain valid explicit spellings; legacy star-as is compatible, not canonical. The historical shorthand and examples below do not supersede v2.
 
-Use `import namespace http from std.http;` and
-`import namespace fs from std.fs;` in normative examples.
-The shorthand `import http from "std.http";` may be accepted as
-compatibility syntax but is not necessary for the canonical language.
+Use `import namespace http from std.http;` (or the equivalent default `import http from std.http;` or `import ns http from std.http;`) and the corresponding forms for `std.fs` in normative examples.
+The unkinded shorthand is part of the namespace default, not a separate non-namespace import.
 
 `import module http, http3 from "std.http";` is **not** a
 synonym: it selects actual exported module declarations named `http`

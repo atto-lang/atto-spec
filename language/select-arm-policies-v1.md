@@ -71,3 +71,121 @@ Normalize into the shared SelectPlan with immutable arm descriptors and activati
 Prove alias normalization equivalence, independent per-arm state, bounded burst credit, at-most-limit, rolling-window bound, all-or-none combination, exact quorum, no loser consumption, one winner per invocation, cancellation/commit exclusion and generation isolation. Liveness/deadlock/fairness claims require real concurrent refinement and stated scheduling assumptions; bounded sequential exploration is not that proof. Unsupported forms must diagnose before emitting artifacts. Guest matrix includes Java, LLVM, Rust, .NET, Wasm, JS, Forge, Cranelift and applicable HDL/realtime profiles, with exact source/tree, real stepful execution, negative ownership/effect tests, AOT and formatter round-trip.
 
 The accompanying host oracle models only a bounded abstract commit state. It is not a compiler, channel implementation, real clock, concurrent memory model or portable guest proof.
+
+## Typed compound receives and live edits (draft target)
+
+Each arm has one logical identity. Resolve each constituent independently,
+in source order, retaining its ordinal, endpoint identity, payload type and
+transfer mode. Distinct inputs may have distinct types. An implementation
+must reject unsupported payloads before emission. An integer representation
+for Boolean storage confers no source-level conversion between bool and int.
+
+```atto
+const Future<int> pending = select<int> {
+  when<all>(amount >> val n, approved >> val ok) -> {
+    if ok then return n + 1; fi
+    return n - 1;
+  };
+};
+```
+
+In this expression profile the projection returns the arm value. The
+enclosing main continues. The order of writes cannot change the types
+or ordinals of n and ok. A payload binding is scoped to its arm. For
+ALL and full quorum the projection may use all bindings. For ANY and
+partial quorum it must prove membership before reading a constituent.
+Profiles without membership refinement must reject such reads. Only
+committed payloads can be transferred. Copyable scalars use copy.
+Noncopyable values require explicit ownership checks and a consuming
+commit path. A failed reservation, cancellation or losing arm cannot
+move a value. A retained descriptor cannot extend a lexical borrow.
+
+The proposed contextual spelling `select live from plan` starts an eager
+Future. Its pending registrations follow published plan edits. Ordinary
+`select from plan` retains the generation captured at invocation. Removing
+the final arm leaves a live wait cancellable. Starting a snapshot on an
+empty plan fails in this profile. A replacement keeps the logical position
+and creates a fresh policy activation. Unchanged arms retain their history.
+An edit must admit all replacement subscriptions before publishing any.
+Failure preserves the previous order, version, eligibility and pending
+waits. A committed result retains its original key, ordinal and version
+even if a later edit precedes await.
+
+For deterministic first-ready constituent selection, scan in source
+order and take exactly the required count. FAIR arbitration between
+logical arms is separate. A single compound win charges one turn and
+one policy commitment. Output members are ordered by source ordinal.
+
+### Receive lowering contract
+
+The high-level descriptor records introducer, mode, required count,
+ordered inputs (slot, ordinal, payload, transfer) and shape. A total
+selection has product shape. A partial selection has alternatives shape.
+The lowered select_receive operation records ordered source slots, mode,
+take count and a decoder per input. For this copy-only profile i64 is a
+checked signed integer and bool01 accepts only zero and one. Decode using
+the winning source ordinal. A decoder failure after commit propagates
+as a failure without replay. These records describe the receive portion
+of a select site. They do not serialize projection code or confer authority.
+
+The shared corpus lives under fixtures/select-plans/typed-v1 in
+atto-platform-conformance. Its nine positive programs and thirteen negative
+programs exercise this bounded profile. The experimental JS spelling
+`upon` currently accepts ordinary readiness. Distinct event-trigger
+semantics remain open and are excluded from portable conformance.
+
+### Dynamic receive groups (experimental copy-only profile)
+
+An integer result plan may accept a mixed group with a typed projection.
+
+```atto
+p.add_all(7, amount >> val n, approved >> val ok -> {
+  if ok then return n + 1; fi return n - 1;
+});
+```
+
+The same binding rules apply to add_any and add_quorum (count after key).
+Bind every input or none. Unprojected groups in SelectPlan<int> require
+integer inputs. A projected arm yields Selection<int>.value and retains
+the key, logical index and version. The winning generation supplies the
+projection even if an edit replaces the key before the actor resumes.
+Run it once on the owning lane after commit. Failure cannot replay inputs.
+
+disable(key) withdraws live subscriptions while preserving membership,
+position, physical capacity charge and policy history. enable(key)
+stages readmission for all pending live waits before publication.
+clear() removes all arms in one edit. No-op edits preserve the version.
+Replacement activates the new descriptor. An all-disabled plan admits
+live waits and rejects new snapshots. Existing snapshots stay pinned.
+A pending live wait can still be cancelled while every arm is disabled.
+
+### Guarded membership and batch publication (experimental)
+
+Inside an ANY or partial quorum projection, `if selected(x) then`
+introduces only x in the true branch. The argument must be an unresolved
+binding of that arm. Nested checks can refine more members. Each proof
+expires at its own fi. Compare the binding's source ordinal with committed
+ordinals. Zero and false are present payloads. Compact result rank is
+only a position in the ordered subset. A failed presence check cannot
+read or transfer the absent payload.
+
+```atto
+p.edit {
+  p.remove(10);
+  p.add_any(11, a >> val x, b >> val y -> {
+    if selected(x) then return x; fi
+    return 0;
+  });
+};
+```
+
+The bounded profile admits only synchronous edits to p inside this block.
+Apply operations in order against a private draft, enforcing capacity at
+each step. No intermediate descriptor subscribes or commits. If at least
+one operation changes the draft, stage the final membership for every
+live wait and publish one version, even if later operations reverse an
+earlier edit. An empty or entirely ineffective edit preserves the version.
+An uncaught edit failure or failed final admission preserves the previous
+generation and subscriptions. Pinned snapshots keep their original arms.
+The transaction covers plan membership only. Host callbacks must avoid
+external side effects and must never retain a borrowed editor.
