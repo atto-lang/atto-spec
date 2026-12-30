@@ -61,6 +61,36 @@ fnc process(@once Fnc prepare, @once @after(prepare) Fnc execute): void {
 }
 ```
 
+### Completion of a named initializer
+
+In the closed scalar profile, `@after_init(prepared)` on a callback requires
+the outermost local `val prepared` in that function to finish initializing
+before every start. This is a local ordering constraint. It neither adds an
+invocation nor changes the callback's bounds.
+
+```atto
+fnc apply(@once @after_init(prepared) Fnc<int,int> callback, int x): int {
+    val prepared = x - 1;
+    return callback(prepared) + 2;
+}
+fnc twice(int n): int { return n * 2; }
+pub fnc main(): int { return apply(twice, 21); }
+```
+
+This returns 42. Replacing the body with `val prepared = callback(x);
+return prepared;` fails with `E_CALLBACK_ORDER`. The initializer is still
+running at call entry. If initialization traps, no later callback starts.
+The same rule applies through a local callback alias and on early returns.
+An optional callback may be skipped entirely.
+
+Specify at most one initializer per callback. A missing or duplicate outer
+binding, a nested-only binding or a `let` is an annotation error, even for
+`@never`. Combine this constraint with `@after(a)` to require both events.
+Each forwarding helper must satisfy its own initializer before delegating.
+A matching name inside the callee cannot satisfy the caller's obligation.
+
+### Joint outcomes
+
 `@exactly_one_of(a,b)` attaches to a function and accepts two or more
 distinct callback parameter names. Across the group at most one invocation
 may start, and one must have succeeded on a successful return. Check the
