@@ -16,13 +16,7 @@ The single reserved declaration keyword is `supervisor` (including the existing 
 
 A supervisor may declare one immutable `policy` block. The fields are required exactly once in any order. A trailing comma is allowed. Reject unknown fields, unknown strategies, duplicate blocks, actor policy blocks and parenthesized policy declarations.
 
-```ebnf
-policy = "policy", "{", field, ",", field, ",", field, [","], "}" ;
-field = "strategy", ":", strategy
-      | "max_restarts", ":", integer
-      | "within_ms", ":", integer ;
-strategy = "#one_for_one" | "#one_for_all" | "#rest_for_one" ;
-```
+The [canonical grammar](../grammar/grammar.ebnf) defines `supervisor_policy`. Fields use a colon. The named argument alias `=` applies to calls such as `self.spawn_actor(Worker(), restart = #temporary)` only. Supply the child first and specify at most one restart mode on an authorized spawn call.
 
 Use integer literals in the nonnegative signed 64-bit range. A zero restart limit escalates on the first required restart. The rolling window must be positive. The [API refinement draft](../proposals/actor-and-supervisor-api-refinement.md) describes accounting and shutdown races.
 
@@ -89,6 +83,8 @@ A failed actor completes its terminal cleanup/physical-done barrier, then publis
 Only the direct supervising parent may act on a child failure. The optional, bounded, non-suspending `on_panic` hook receives an immutable `ActorFailure` view and returns one decision. `#default` applies the child policy and strategy, `#stop` retires the child, and `#escalate` propagates the failure. An absent hook selects `#default`. Reject imperative restart or stop operations inside this hook. The runtime applies the decision once. **Escalation is not forwarding an unverified raw grandchild notice**: the local supervisor fences its subtree and publishes one parent-facing terminal/escalation receipt for its *own* exact generation, with bounded sanitized cause/origin. The parent's policy treats that supervisor as one logical child. A grandparent cannot manipulate a living grandchild by forging or reinterpreting a descendant ID.
 
 The policy options are `#one_for_one` (one failed direct child), `#one_for_all` (all applicable direct children), and `#rest_for_one` (the failed direct child and later registered siblings). A nested supervisor is a single child for span selection; restarting it entails stopping its entire old subtree and admitting a new instance with its own new descendants. Sibling order is an explicit immutable registration order, not hash iteration order. An admitted `#permanent` child restarts on normal or abnormal terminal exit; `#transient` only on abnormal exit; `#temporary` never automatically restarts. A deliberate shutdown never triggers automatic restart, regardless of child policy.
+
+The budget counts one attempt for the selected span, including a failed attempt. For an attempt at monotonic time t, discard prior attempts whose elapsed time is at least `within_ms`. If the remaining count is already at `max_restarts`, escalate before admitting replacements. Charge each retry separately. A duplicate notification for the same failure never starts another attempt. For example, with a limit of one per 10000 ms, a prior attempt at 0 still counts at 9999 ms and expires at 10000 ms.
 
 A supervisor's restart-intensity budget is **local** and bounded by an explicit rolling duration and attempt count. Failed/stale/duplicate terminal notices do not charge restart budget twice. Once its budget is exceeded, the supervisor transitions into escalation/shutdown rather than retrying forever; the parent applies **its own** budget to its failed supervisor child. Backoff must use overflow-safe monotonic elapsed time, not a signed absolute deadline. The root has an explicit terminal failure/exit policy; it cannot escalate to an imaginary parent.
 

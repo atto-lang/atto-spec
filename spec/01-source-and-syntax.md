@@ -31,7 +31,7 @@ define class Point as
 end
 
 define actor Worker as
-  receive(Message message) -> void ::
+  receive(ActorMail<Message> message) -> void ::
     rt cooperate
   end
 end

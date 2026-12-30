@@ -47,9 +47,9 @@ define virtual actor Cart as
     let int item_count: 0
   }
 
-  receive(AddItem message) -> void ::
+  receive(ActorMail<AddItem> message) -> void ::
     self.handle_state(critical-write |s| -> {
-      s.item_count = s.item_count + message.count
+      s.item_count = s.item_count + message.value.count
     })
   end
 

@@ -4,7 +4,7 @@
 
 ## Actor ingress
 
-Every application receive handler declares a single explicit `ActorMail<M>` parameter. The sender supplies M. A handler reads the payload through `mail.value` when the parameter is named `mail`. Reject payload-only declarations in either parameter order, including on unary actors. The [API refinement draft](../proposals/actor-and-supervisor-api-refinement.md) covers typed replies and observation.
+Every application receive handler declares a single explicit `ActorMail<M>` parameter. The sender supplies M. A handler reads the payload through `mail.value` when the parameter is named `mail`. Reject payload-only declarations in either parameter order, including on unary actors. Markers such as `mtd` and `suspends` retain the same sealed handler, envelope and visibility checks. A handler cannot also be an ordinary method. The [API refinement draft](../proposals/actor-and-supervisor-api-refinement.md) covers typed replies and observation.
 
 ## Actor identity
 

@@ -93,7 +93,7 @@ generic_params   = "<" identifier { "," identifier } ">" ;
 
 declaration      = function_decl | actor_decl | class_decl | record_decl
                  | enum_decl | trait_decl | type_alias | const_decl
-                 | state_container_decl | virtual_actor_decl ;
+                 | state_container_decl | virtual_actor_decl | supervisor_decl ;
 
 function_decl    = [ "pub" ] ( "fnc" | "routine" ) identifier
                    [ generic_params ] "(" [ param_list ] ")"
@@ -119,8 +119,26 @@ state_decl       = "state" "{" { field_decl } "}" ;
 field_decl       = [ "mut" ] type identifier [ "=" expression ] ;
 actor_method     = [ "pub" ] ( "fnc" | "routine" ) identifier
                    "(" [ param_list ] ")" ( ":" type | "->" type ) body ;
-actor_handler    = "receive" "(" [ param_list ] ")" body
+(* TARGET: exactly one sealed receive per concrete actor. Its result is
+   void unless a unary protocol supplies a checked response type. *)
+actor_handler    = [ "mtd" | "susp" | "suspends" ] receive_stmt
                  | "on_start" body | "on_stop" body ;
+receive_stmt     = "receive" "(" "ActorMail" "<" type ">" identifier ")"
+                   ( ":" | "->" ) type [ "::" ] body ;
+
+(* TARGET: chapter 13. Each policy field occurs exactly once in any order.
+   A supervisor may contain at most one policy and one of each hook. *)
+supervisor_decl  = "define" [ "pub" ] "supervisor" identifier "as"
+                   { supervisor_policy | supervisor_hook } "end" ;
+supervisor_policy = "policy" "{" policy_field "," policy_field "," policy_field [ "," ] "}" ;
+policy_field     = "strategy" ":" restart_strategy
+                 | "max_restarts" ":" integer_literal
+                 | "within_ms" ":" integer_literal ;
+restart_strategy = "#one_for_one" | "#one_for_all" | "#rest_for_one" ;
+supervisor_hook  = [ "async" ] "on_start" "(" ")" ( ":" | "->" ) "void" [ "::" ] body
+                 | "on_panic" "(" ( "ActorFailure" identifier | identifier ":" "ActorFailure" ) ")"
+                   ( ":" | "->" ) "Decision" [ "::" ] body
+                 | [ "async" ] "tear_down" "(" ")" ( ":" | "->" ) "void" [ "::" ] body ;
 
 class_decl       = "define" [ "pub" ] "class" identifier
                    [ generic_params ] [ "extends" named_type ]
@@ -142,7 +160,7 @@ state_container_decl = "define" [ "pub" ] "state" "container" identifier
                    "as" { member } "end" ;
 virtual_actor_decl   = "define" [ "pub" ] "virtual" "actor" identifier
                    [ generic_params ] [ "implements" type_list ]
-                   "as" { member } "end" ;
+                   "as" { member | state_decl | actor_handler } "end" ;
 
 import_decl      = "import" string_literal [ "as" identifier ] ;
 
@@ -154,7 +172,7 @@ statement        = let_decl | val_decl | const_local | return_stmt
                  | expression_stmt | if_stmt | match_stmt | guard_stmt
                  | while_stmt | for_stmt | defer_stmt | drop_stmt
                  | try_stmt | await_stmt | spawn_stmt | send_stmt
-                 | receive_stmt | block_stmt ;
+                 | block_stmt ;
 
 let_decl         = "let" [ "mut" ] type identifier [ "=" expression ] ;
 val_decl         = "val" type identifier "=" expression ;
@@ -180,7 +198,6 @@ try_stmt         = "try" "{" { statement } "}" "catch" identifier "{" { statemen
 await_stmt       = "await" expression ;
 spawn_stmt       = "spawn" expression ;
 send_stmt        = "send" expression "to" expression ;
-receive_stmt     = "receive" "(" [ param_list ] ")" body ;
 block_stmt       = "{" { statement } "}" ;
 
 (* ------------------------------------------------------------------ *)

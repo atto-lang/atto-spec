@@ -49,3 +49,20 @@ test("parameters and named arguments accept both owner-approved spellings", () =
   assert.ok(raw.includes('type identifier | identifier ":" type'), "declare: Type name, name: Type");
   assert.ok(raw.includes('argument = [ identifier ( ":" | "=" ) ] expression ;'), "call: x: v, x = v");
 });
+
+test("receive is an actor member with a mandatory explicit envelope", () => {
+  const grammar = readFileSync(new URL("../grammar/grammar.ebnf", import.meta.url), "utf8")
+    .replace(/\(\*[\s\S]*?\*\)/g, "").replace(/\s+/g, " ");
+  assert.match(grammar, /actor_handler = [^;]*receive_stmt /);
+  assert.ok(grammar.includes('receive_stmt = "receive" "(" "ActorMail" "<" type ">" identifier ")" ( ":" | "->" ) type'));
+  assert.doesNotMatch(grammar, / statement = [^;]*\breceive_stmt\b/);
+  assert.match(grammar, /virtual_actor_decl = [^;]*actor_handler/);
+});
+
+test("supervisor policy uses braces and a closed set of restart strategies", () => {
+  const grammar = readFileSync(new URL("../grammar/grammar.ebnf", import.meta.url), "utf8")
+    .replace(/\(\*[\s\S]*?\*\)/g, "").replace(/\s+/g, " ");
+  assert.match(grammar, /supervisor_decl = [^;]*supervisor_policy/);
+  assert.ok(grammar.includes('supervisor_policy = "policy" "{" policy_field "," policy_field "," policy_field [ "," ] "}" ;'));
+  assert.ok(grammar.includes('restart_strategy = "#one_for_one" | "#one_for_all" | "#rest_for_one" ;'));
+});
