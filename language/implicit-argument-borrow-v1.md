@@ -1,5 +1,7 @@
 # Implicit argument borrowing v1 — ownership-safe call sugar
 
+> **Canonical syntax.** [Ownership operators at call sites](call-site-ownership.md) governs new source. Examples below with bang operators in declarations, `mut` arguments or `borrow! mut` arguments describe legacy profiles only. Preserve their lifetime and exclusivity checks during migration.
+
 Status: **Design target with bounded Rust/browser compiler evidence, not general language certification** (2026-11-19).
 Scope: AttoLang `.atto` function, class-method and actor-method *argument* ownership semantics. This proposal is source-breaking for existing implicitly consuming class formals; do not enable globally before a compatibility audit and executable compiler conformance.
 
@@ -26,7 +28,7 @@ pub fnc main(): int {
 
 By default, an ordinary nonprimitive formal `Foo f` is a *non-owning* parameter. It is **not** an implicit move, clone, `share!`, `rt share`, deep copy or cross-actor transport permit. For primitive/value-copy scalars (e.g. `int`, `bool`, `float`), preserve value passing. Nonprimitive collections, aggregates, generics and opaque types follow the same target intent only after their representation and provenance are proven; unsupported targets reject instead of falling back to an owned handle.
 
-For nonprimitive reference-backed formals, `Foo f` and `borrow! Foo f` declare the identical readonly call-scoped loan; `mut Foo f` and `borrow! mut Foo f` declare the identical exclusive loan. Neither pair may differ in typed ownership mode, overload identity, lifetime, or ABI. The attached bang is contextual in formal position. Forwarding an existing readonly or exclusive incoming loan to a compatible readonly formal with a bare named argument is a checked reborrow, not a move or a new owner. Explicit `borrow! f` has the same semantics; no implicit escalation to a mutable destination. See [BAE-FWD-v1](borrow-argument-elision-v1.md#bae-fwd-v1-frame-free-forwarding-without-inlining) for independently gated physical reference-move elision. This explicit-formal forwarding rule is separate from the opt-in migration of previously owned plain formals.
+In the legacy explicit-formal profile, `Foo f` and `borrow! Foo f` declare the identical readonly call-scoped loan; `mut Foo f` and `borrow! mut Foo f` declare the identical exclusive loan. Neither pair may differ in typed ownership mode, overload identity, lifetime, or ABI. The attached bang is contextual in formal position. Forwarding an existing readonly or exclusive incoming loan to a compatible readonly formal with a bare named argument is a checked reborrow, not a move or a new owner. Explicit `borrow! f` has the same semantics; no implicit escalation to a mutable destination. See [BAE-FWD-v1](borrow-argument-elision-v1.md#bae-fwd-v1-frame-free-forwarding-without-inlining) for independently gated physical reference-move elision. This explicit-formal forwarding rule is separate from the opt-in migration of previously owned plain formals.
 
 An explicit `Borrow<Foo>` formal remains legal as a readonly, lifetime-constrained spelling; it must not become a separate ABI that permits weaker checks. Explicit `borrow! foo` remains useful to disambiguate intent and make a loan boundary visible. The formatter does **not** have to insert it at unambiguous call sites.
 
@@ -36,19 +38,19 @@ An explicit `Borrow<Foo>` formal remains legal as a readonly, lifetime-constrain
 fnc adjust(mut Foo f): void { set f.value += 1; }
 pub fnc main(): int {
   val mut Foo foo = new Foo();
-  adjust(mut foo); // exclusive temporary loan
+  adjust(borrow! foo); // exclusive temporary loan
   // adjust(foo);   // E_BORROW_MUT_REQUIRED, no emitted guest
   return foo.value;
 }
 ```
 
-**Owner direction, 2026-12-14 (strict target):** a plain `Foo f` formal is readonly, even if its body attempts to write. The compiler must reject the declaration before artifact emission; inferring transitive effects validates the declared authority, never upgrades it. `mut Foo f` (equivalent to `borrow! mut Foo f`) is required for writes through the incoming reference, including indirectly resolved calls. Exported signatures, interfaces, overrides, FFI contracts and AOT metadata preserve this mode; unknown effects must be rejected, not assumed readonly. Explicitly versioned historical inferred-writer profiles may remain for migration only.
+**Owner direction, 2026-12-14 (strict target):** a plain `Foo f` formal is readonly, even if its body attempts to write. The compiler must reject the declaration before artifact emission; inferring transitive effects validates the declared authority, never upgrades it. `mut Foo f` is required for writes through the incoming reference, including indirectly resolved calls. Exported signatures, interfaces, overrides, FFI contracts and AOT metadata preserve this mode; unknown effects must be rejected, not assumed readonly. Explicitly versioned historical inferred-writer profiles may remain for migration only.
 
-`mut` on the argument requests exclusive access; it does not rebind the caller's name or grant mutation of `final` fields, readonly referents, sealed actor state, other actors' heaps or foreign capabilities. The caller must possess writable referent permission and there may be no incompatible active loan. The callee cannot move or retain the borrowed object.
+`borrow!` passed to a `mut` parameter requests exclusive access. It does not rebind the caller's name or grant mutation of `final` fields, readonly referents, sealed actor state, other actors' heaps or foreign capabilities. The caller must possess writable referent permission and there may be no incompatible active loan. The callee cannot move or retain the borrowed object.
 
-### Mutable qualifier spelling parity (2026-12-14)
+### Legacy mutable qualifier spelling parity (2026-12-14)
 
-`mut!` and `mut` are contextually equivalent qualifiers; `borrow! mut!` and `borrow! mut` are likewise equivalent. In existing mutable formal positions, `mut! Foo f` has the same declared exclusive loan as `mut Foo f`; `f: mut! Foo` has the same mode as `f: mut Foo` where name-first formals are admitted. In call items, `adjust(mut! foo)`, `adjust(mut foo)`, `adjust(borrow! mut! foo)` and `adjust(borrow! mut foo)` use the identical checked argument plan. The explicit bare intrinsic syntax additionally admits `adjust.call mut! foo` under its own grammar profile. The alias does not allow a readonly formal, shared referent, or conflicting loan to acquire mutation rights. Preserve existing source-order evaluation and binding versus referent distinctions. Follow the [ownership vocabulary](ownership-vocabulary-v1.md) for attached bang, required whitespace and duplicate-qualifier rejection. Backend implementation and guest parity remain NOT_EXECUTED for this alias.
+`mut!` and `mut` are contextually equivalent qualifiers; `borrow! mut!` and `borrow! mut` are likewise equivalent. In existing mutable formal positions, `mut! Foo f` has the same declared exclusive loan as `mut Foo f`; `f: mut! Foo` has the same mode as `f: mut Foo` where name-first formals are admitted. In legacy call items, `adjust(mut! foo)`, `adjust(mut foo)`, `adjust(borrow! mut! foo)` and `adjust(borrow! mut foo)` use the identical checked argument plan. The explicit bare intrinsic syntax additionally admits `adjust.call mut! foo` under its own grammar profile. The alias does not allow a readonly formal, shared referent, or conflicting loan to acquire mutation rights. Preserve existing source-order evaluation and binding versus referent distinctions. Follow the [ownership vocabulary](ownership-vocabulary-v1.md) for attached bang, required whitespace and duplicate-qualifier rejection. Backend implementation and guest parity remain NOT_EXECUTED for this alias.
 
 ## Qualification: distinguish declarations, calls and compatibility profiles
 
@@ -65,7 +67,7 @@ The executable qualification minimum for a compiler claiming this profile is:
 | Shared read call, then caller reads same owner | Actual guest observes both reads |
 | Plain formal writes, even if uncalled or called with `mut` | Semantic ownership rejection, no emitted artifact |
 | Explicit `mut Foo` writer called without mutable authority request | Semantic ownership rejection, no emitted artifact |
-| Explicit `mut Foo` writer called with `mut` or `borrow! mut` | Actual guest observes the write, owner remains live |
+| Explicit `mut Foo` writer called with `borrow!` | Actual guest observes the write, owner remains live |
 | Implicit read call, then caller reads same owner | Actual guest observes both reads |
 
 Do not accept a parser error, reserved nominal collision, process crash, skipped guest or partial IR as an ownership rejection. Use a nonreserved nominal in test sources. Retain explicit ownership diagnostics and prove positive controls on the same pinned compiler tree. The shared corpus is proposed in [atto-platform-conformance#1268](https://github.com/atto-lang/atto-platform-conformance/pull/1268); it is a qualification target, not a claim that any backend has passed. This clarification does not enable a global profile switch or relax the existing lifetime and effect obligations.
@@ -148,10 +150,10 @@ Rust separates reassignment of a local binding from writes through a mutable ref
 | --- | --- |
 | `inspect(foo)` | implicit read loan for a nonprimitive read-only parameter |
 | `inspect(borrow! foo)` | explicit read loan, same proof and duration |
-| `adjust(mut foo)` | explicit exclusive writable loan to statically mutating parameter |
+| `adjust(borrow! foo)` | explicit exclusive writable loan to statically mutating parameter |
 | `adjust(borrow! mut foo)` | explicit exclusive loan (legacy/long spelling) |
 | `consume(take! foo)` | intentional ownership transfer **only when the resolved formal is explicitly consuming** |
-| `consume(take! clone)` | explicit transfer of a named, independently owned value (e.g. `val clone = copy!! foo;`), requiring a matching `take! T` formal |
+| `consume(take! clone)` | explicit transfer of a named, independently owned value (e.g. `val clone = copy!! foo;`), requiring a verified consuming destination |
 | `retain(share! handle)` | explicit shared-owner handle duplication, not borrowed-object promotion |
 | `rt share foo` | explicit unique-to-readonly-shared conversion within verified domain, not ordinary call lowering |
 
@@ -163,7 +165,7 @@ pointer. Only proven shareable nested references may remain aliased in the
 shallow copy. The backend may physically pass a pointer to the *new* root,
 but must keep the logical owner and lifetime separate from the original.
 
-An explicitly consuming `take! T` formal does not accept bare `copy! foo`
+In the legacy profile, a consuming `take! T` formal does not accept bare `copy! foo`
 or `copy!! foo` rvalues in phase 1. Bind the copy to a live named owner
 first, then invoke `consume(take! clone)`. This is intentional: the phase-1
 grammar only admits named live owning places as take! operands. In particular,
@@ -172,12 +174,11 @@ handoff. Borrowed temporaries cannot escape through a retained parameter,
 return value, task, actor send, or deferred callback without a separately
 verified lifetime/ownership transfer contract.
 
-The compiler MUST NOT quietly interpret `take!`/ `copy!!` / `share!` as an implicit borrow to suppress a type error. Conversely, passing `foo` to an ordinary `Foo` formal MUST NOT consume it. Explicit owned-formal syntax and migration strategy use the separate grammar
-review in this patch: `take! Foo f` (type-first) and `f: take! Foo`
-(name-first) indicate a consuming parameter. A backend must never invent an
+The compiler MUST NOT quietly interpret `take!`/ `copy!!` / `share!` as an implicit borrow to suppress a type error. Conversely, passing `foo` to an ordinary `Foo` formal MUST NOT consume it. The legacy grammar used explicit consuming formals. `take! Foo f` (type-first) and `f: take! Foo`
+(name-first) are compatibility forms. A backend must never invent an
 implicit transfer ABI or continue silently moving plain class parameters.
 
-## Explicit consuming class formals (versioned phase 1)
+## Legacy explicit consuming class formals (versioned phase 1)
 
 ```atto
 define class Foo as
