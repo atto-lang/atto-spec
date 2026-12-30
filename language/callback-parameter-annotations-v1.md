@@ -142,16 +142,38 @@ the callback. The implementation must also satisfy its own declaration.
 
 The Rust/Wasm forwarding profile accepts up to eight annotated functions
 including the implementation. All use explicit `Fnc<int,int>` parameters,
-one trailing `int` argument and an `int` result. A helper's sole statement
+one trailing `int` argument and an `int` result. A helper's return statement
 passes every callback in the original order, by name or explicit `::ref`,
-followed by the unchanged scalar argument. Parameter names can differ.
+followed by the original scalar or its prepared value. Parameter names can differ.
 Every declared order edge must be present on the corresponding callee
 slots. A required joint outcome must cover the same set of slots.
 
 Direct calls from `main` can enter the chain at any helper. Each chain
 must reach the same checked implementation. Cycles, argument substitution,
-aliasing two roles and escaping a helper are rejected. The compiler removes
-the forwarding calls before specializing the implementation.
+aliasing two roles and escaping a helper are rejected. The compiler can eliminate
+pure forwarding calls. Any scalar work must retain its evaluation order.
+
+A helper may prepare its input with one immutable local and process its
+result with one arithmetic operation. Both steps are optional. Each uses
+checked `+`, `-` or `*` with a nonnegative signed 64-bit integer literal
+on the right. The local must have a fresh name and be passed directly.
+
+```atto
+fnc relay(@once Fnc<int,int> action, int value): int {
+    val prepared = value + 1;
+    return apply(action::ref, prepared) - 2;
+}
+fnc apply(@once Fnc<int,int> callback, int x): int { return callback(x); }
+fnc triple(int n): int { return n * 3; }
+pub fnc main(): int { return relay(triple, 21); }
+```
+
+This returns 64. Evaluate the input once. Preparation runs from the outer
+helper inward. If preparation overflows, the callback never starts. Result
+processing runs in reverse order after a successful call. Overflow there
+cannot undo a callback start or retry it. A trap in the callback skips
+result processing, even when multiplication by zero would discard its
+value. Minimum call counts apply on normal return.
 
 ### Counted loops in the Rust/Wasm profile
 
