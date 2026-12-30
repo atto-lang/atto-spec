@@ -110,6 +110,46 @@ Both paths call the callback once. Changing the last expression to
 escape, be reassigned or shadow another binding. Supplying the same
 target for two distinct parameter roles remains unsupported.
 
-General escaping closures, loops, indirect calls, suspension, handlers,
+A local lambda can receive an integer read from a caller's shared loan.
+For example, `apply(double::ref, loan.value)` evaluates the field read
+in the caller. The normal ownership checks still apply to that read.
+A local lambda whose body refers to the loan itself cannot be lifted
+into a scalar callback. This rule does not admit borrowed callback types
+or extend loan lifetimes.
+
+### Counted loops in the Rust/Wasm profile
+
+The checker follows each normal continuation of a counted loop. Every
+iteration shares the enclosing activation's callback counts, ordering
+prerequisites and terminal outcomes. Check a return inside the loop at
+that exit. Only paths that reach the update enter the next iteration.
+A skipped body contributes zero calls. The compiler still validates its
+syntax and types.
+
+```atto
+fnc visit(@exactly(3) Fnc<int,int> callback, int x): int {
+    val forward = callback::ref;
+    for (let i = 0; i < 3; i++) {
+        val y = forward(i);
+    }
+    return x;
+}
+fnc twice(int n): int { return n * 2; }
+pub fnc main(): int { return visit(twice, 21); }
+```
+
+Changing the upper bound to 2 leaves the minimum unmet. Changing it to
+4 exceeds the maximum on the fourth call. A trap inside a callback
+terminates that path before its next iteration.
+
+This implementation accepts a fresh mutable integer counter, nonnegative
+integer literals for the start and exclusive upper bound, and a unit
+increment of that counter. It limits analysis to 64 iterations per loop.
+This is an implementation limit. The emitted program retains the loop.
+Dynamic bounds, nested loops, writes to the counter, break and continue
+remain unsupported. Branches are checked conservatively without inferring
+relationships between the induction variable and a branch condition.
+
+General escaping closures, recursion, indirect calls, suspension, handlers,
 aliased roles, public interface export and arbitrary user attributes
 are outside this profile. Other backends and Mini require separate tests.
