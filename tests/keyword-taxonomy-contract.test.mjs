@@ -82,7 +82,10 @@ test("only enumerated hyphenated compounds are special, with correct handling di
   for (const entry of compounds) {
     assert.match(entry.spelling, /^[a-z]+-[a-z]+$/);
     assert.ok(lexical.includes(tick + entry.spelling + tick));
-    if (entry.spelling !== "nb-select") {
+    if (entry.spelling === "nb-select") {
+      assert.equal(entry.admission, "retired_select_migration_diagnostic_only");
+      assert.match(lexical, /retired `nb-select` spelling/);
+    } else {
       assert.equal(entry.lexical_status, "documented_parser_contextual_compound");
       assert.equal(entry.admission, "parser_context_only_per_chapter_16");
     }

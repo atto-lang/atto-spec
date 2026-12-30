@@ -16,6 +16,8 @@ on:
       - 'research/actor-reclamation-*.mjs'
       - 'research/actor-*-model-v1.mjs'
       - 'proposals/actor-local-reclamation-research-v1.md'
+      - 'proposals/actor-incarnation-retirement-v1.md'
+      - 'conformance/actor-incarnation-retirement-v1.json'
       - '.github/workflows/actor-reclamation-research-v1.yml'
   workflow_dispatch:
 permissions:
@@ -57,6 +59,8 @@ jobs:
             clang --target=wasm32 -std=c17 "-O$opt" -Wall -Wextra -Werror -nostdlib -Wl,--no-entry -Wl,--export=cycle_dead research/actor-cycle-wasm-reference-v1.c -o "$RUNNER_TEMP/actor-cycle-reference-O$opt.wasm"
             node research/actor-cycle-wasm-driver-v1.mjs "$RUNNER_TEMP/actor-cycle-reference-O$opt.wasm"
           done
+          git hash-object research/actor-retirement-model-v1.mjs conformance/actor-incarnation-retirement-v1.json
+          node research/actor-retirement-model-v1.mjs --check-vector
           echo 'HOST_MODEL_ONLY: no guest or runtime certification'
   native:
     runs-on: ubuntu-24.04

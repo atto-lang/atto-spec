@@ -1,0 +1,29 @@
+name: Stdin framing symbolic bounds
+on:
+  pull_request:
+    paths:
+      - 'conformance/stdin-framing-bounds.smt2'
+      - '.github/workflows/stdin-framing-bounds.yml'
+permissions:
+  contents: read
+jobs:
+  proof:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - name: Install solver
+        run: sudo apt-get update && sudo apt-get install -y z3
+      - name: Check inductive obligations and negative controls
+        env:
+          EXPECTED_HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
+          z3 conformance/stdin-framing-bounds.smt2 > /tmp/stdin-proof
+          cat /tmp/stdin-proof
+          printf 'unsat\nunsat\nunsat\nunsat\nunsat\nsat\nsat\n' > /tmp/stdin-expected
+          diff -u /tmp/stdin-expected /tmp/stdin-proof

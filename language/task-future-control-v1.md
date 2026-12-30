@@ -1,5 +1,16 @@
 # TaskFuture<T>: owned result receipt, cancellation and cooperative scheduling requests v1
 
+
+> **December 14 amendment:** Regular `task { ... };` in discarded statement
+> position and standalone `await task { ... };` are void at the usage boundary;
+> infer and check the body payload normally. Bare discard has the existing
+> supervised `do task` obligation; awaited discard waits for completion.
+> Elide successful result storage/handle allocation only where effects, checked
+> outcomes, destructor timing, supervision, ownership and physical retirement
+> remain equivalent. Captured expressions retain principal `TaskFuture<T>`
+> and the existing affine projection; `sync task` is unchanged.
+> See [chapter 06](../spec/06-async-and-scheduling.md).
+
 **Status: normative TARGET proposal (2026-11-21), NOT compiled guest support.** This refines [typed-task-payload-sync-v1.md](typed-task-payload-sync-v1.md), whose existing TaskScope, cancellation, actor/TenantVM, ownership, inline `sync task` and full-AOT rules remain in force. Compiler backends MUST fail closed when this API cannot be lowered and verified. No implicit guest interpreter/JIT or host blocking is allowed in full guest AOT profiles.
 
 ## Type and result contract

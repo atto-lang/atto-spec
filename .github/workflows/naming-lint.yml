@@ -1,0 +1,42 @@
+name: Naming migration lint
+
+on:
+  pull_request:
+    paths:
+      - '**/*.md'
+      - '**/*.atto'
+      - '**/*.mjs'
+      - '**/*.json'
+      - 'tools/naming-lint.mjs'
+      - '.github/workflows/naming-lint.yml'
+  push:
+    branches: [main]
+    paths:
+      - '**/*.md'
+      - '**/*.atto'
+      - '**/*.mjs'
+      - '**/*.json'
+      - 'tools/naming-lint.mjs'
+      - '.github/workflows/naming-lint.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  naming-lint:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Lint changed files for legacy oreslang / .ores references
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ "${{ github.event_name }}" = "pull_request" ]; then
+            git diff --name-only "origin/${{ github.base_ref }}...HEAD" > /tmp/changed.txt
+          else
+            git diff --name-only HEAD^ HEAD > /tmp/changed.txt
+          fi
+          node tools/naming-lint.mjs $(grep -v '^$' /tmp/changed.txt || true)

@@ -1,0 +1,49 @@
+name: Select completion-only refinement (HOST_ONLY)
+on:
+  pull_request:
+    paths:
+      - 'formal/select-completion-refinement-v2.smt2'
+      - 'tests/select-completion-only-v1.test.mjs'
+      - 'spec/06-async-and-scheduling.md'
+      - '.github/workflows/select-completion-refinement-v2.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'formal/select-completion-refinement-v2.smt2'
+      - 'tests/select-completion-only-v1.test.mjs'
+      - 'spec/06-async-and-scheduling.md'
+      - '.github/workflows/select-completion-refinement-v2.yml'
+permissions:
+  contents: read
+jobs:
+  proof:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22'
+      - name: Install solver
+        run: sudo apt-get update && sudo apt-get install -y z3
+      - name: Verify exact head and ordered proof outcomes
+        env:
+          EXPECTED_HEAD: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
+          git diff --exit-code HEAD --
+          for f in formal/select-completion-refinement-v2.smt2 tests/select-completion-only-v1.test.mjs; do
+            test "$(git hash-object --no-filters "$f")" = "$(git rev-parse "HEAD:$f")"
+          done
+          echo "head=$(git rev-parse HEAD) tree=$(git rev-parse HEAD^{tree})"
+          z3 --version
+          z3 -smt2 formal/select-completion-refinement-v2.smt2 > "$RUNNER_TEMP/select-actual"
+          printf '%s\n' unsat unsat unsat unsat unsat unsat unsat unsat sat sat sat sat sat sat > "$RUNNER_TEMP/select-expected"
+          diff -u "$RUNNER_TEMP/select-expected" "$RUNNER_TEMP/select-actual"
+          cat "$RUNNER_TEMP/select-actual"
+          node --test tests/select-completion-only-v1.test.mjs
+          echo "HOST_ONLY=true"

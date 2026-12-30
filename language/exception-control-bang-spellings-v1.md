@@ -64,3 +64,7 @@ The active transition is tracked by eleven backend draft PRs (e.g. [Rust #449](h
 
 
 Bang-suffixed keyword operators require at least one ASCII whitespace character immediately after the complete suffix (`!` or `!!`). No whitespace or comment is allowed between the keyword and its suffix. A comment alone does not satisfy the following whitespace requirement. Formatters emit one separating space. This does not change `!=`, `!eq`, or ordinary logical NOT. Reject a missing separator rather than interpreting Rust-style keyword invocations.
+
+## Removed pseudo-operation: `rt fail`
+
+Owner correction (2026-12-14): `rt fail` is not an AttoLang source operation, including in numeric reference libraries. A compiler must reject executable use rather than treating it as a host failure, intrinsic, implicit exception, or migration alias. New source uses `throw! new Error(...)` for an ordinary recoverable error and `raise! new Error(...)` when ordinary catch must be bypassed. Preserve the original typed payload and existing cleanup/escalation rules. Text inside comments and quoted literals is not an executable occurrence. This is a source-language requirement, not a claim of backend implementation. The finite reference model in `tests/exception-disposition-reference.test.mjs` checks abstract handler routing only; it does not implement recovery syntax or certify any compiler.

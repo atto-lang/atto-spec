@@ -1,0 +1,31 @@
+name: Bounded checkpoint deduplication model
+on:
+  pull_request:
+    paths:
+      - 'verification/durable_checkpoint_dedupe.rs'
+      - '.github/workflows/durable-checkpoint-dedupe.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  model:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - name: Execute exact bounded model and defect control
+        env:
+          EXPECTED: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$EXPECTED"
+          git log -1 --format='SOURCE_HEAD_TREE %H %T'
+          rustc --version
+          for opt in 0 3; do
+            rustc --edition=2021 --test -C opt-level="$opt" -D warnings verification/durable_checkpoint_dedupe.rs -o "$RUNNER_TEMP/checkpoint"
+            "$RUNNER_TEMP/checkpoint" --nocapture
+          done
+          git diff --exit-code HEAD --

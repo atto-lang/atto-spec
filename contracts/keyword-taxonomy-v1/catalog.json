@@ -347,7 +347,7 @@
       "spelling": "nb-select",
       "lexical_status": "documented_lexer_compound",
       "category": "concurrency",
-      "admission": "lexer_recognized_not_general_hyphen_identifier"
+      "admission": "retired_select_migration_diagnostic_only"
     },
     {
       "spelling": "critical-read",

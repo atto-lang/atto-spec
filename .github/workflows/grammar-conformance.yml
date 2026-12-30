@@ -1,0 +1,46 @@
+name: Grammar conformance
+
+on:
+  pull_request:
+    paths:
+      - 'grammar/**'
+      - 'conformance/backend-grammar-conformance.json'
+      - 'conformance/grammar-v1.json'
+      - 'conformance/chapter-*.json'
+      - 'docs/backend-supported-subsets.md'
+      - 'tools/check-grammar.mjs'
+      - 'tools/validate-obligations.mjs'
+      - 'tools/generate-chapter-obligations.mjs'
+      - 'tests/grammar-conformance.test.mjs'
+      - 'tests/obligation-format.test.mjs'
+      - '.github/workflows/grammar-conformance.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'grammar/**'
+      - 'conformance/backend-grammar-conformance.json'
+      - 'conformance/grammar-v1.json'
+      - 'conformance/chapter-*.json'
+      - 'docs/backend-supported-subsets.md'
+      - 'tools/check-grammar.mjs'
+      - 'tools/validate-obligations.mjs'
+      - 'tools/generate-chapter-obligations.mjs'
+      - 'tests/grammar-conformance.test.mjs'
+      - 'tests/obligation-format.test.mjs'
+      - '.github/workflows/grammar-conformance.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  grammar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check grammar well-formedness
+        run: node tools/check-grammar.mjs
+      - name: Validate obligations (incl. per-chapter coverage)
+        run: node tools/validate-obligations.mjs
+      - name: Run grammar conformance tests
+        run: node --test tests/grammar-conformance.test.mjs tests/obligation-format.test.mjs

@@ -1,6 +1,6 @@
 # Event-sourced actors v1 — append-only domain events and deterministic recovery
 
-**Status:** Draft architecture proposal; not normative until accepted.
+**Status:** Promoted 2026-12-22 — normative target with conformance obligations in [`../conformance/event-sourced-actors-v1.json`](../conformance/event-sourced-actors-v1.json). No backend support is certified.
 **Scope:** Backend-neutral semantics for event-sourced actors in Atto Theater.
 **Related work:** [Atto Theater v1](atto-theater-v1.md); [platform conformance #183](https://github.com/atto-lang/atto-platform-conformance/issues/183); [durable actor synchronization reference #9](https://github.com/atto-lang/atto-durable-objects.atto/pull/9); [shared-document revision/CAS model #539](https://github.com/atto-lang/atto-spec/pull/539).
 

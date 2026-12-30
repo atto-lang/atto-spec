@@ -10,7 +10,9 @@
     "wasm",
     "dotnet",
     "forge",
-    "cranelift"
+    "cranelift",
+    "rust",
+    "js"
   ],
   "evidence_policy": {
     "baseline": "NOT_EXECUTED",
@@ -85,6 +87,78 @@
       "expected_exit": null,
       "expected_diagnostic_category": "incomplete_initialization",
       "status": "AUTHORED_NOT_EXECUTED"
+    },
+    {
+      "id": "final-branch-initialization-positive",
+      "path": "contracts/explicit-initialization-v1/fixtures/final-branch-initialization-positive.atto",
+      "kind": "compile_and_execute",
+      "expected_exit": 42,
+      "expected_diagnostic_category": null,
+      "status": "AUTHORED_NOT_EXECUTED"
+    },
+    {
+      "id": "final-branch-missing-reject",
+      "path": "contracts/explicit-initialization-v1/fixtures/final-branch-missing-reject.atto",
+      "kind": "compile_reject",
+      "expected_exit": null,
+      "expected_diagnostic_category": "incomplete_initialization",
+      "status": "AUTHORED_NOT_EXECUTED"
+    },
+    {
+      "id": "final-branch-double-reject",
+      "path": "contracts/explicit-initialization-v1/fixtures/final-branch-double-reject.atto",
+      "kind": "compile_reject",
+      "expected_exit": null,
+      "expected_diagnostic_category": "duplicate_field_initialization",
+      "status": "AUTHORED_NOT_EXECUTED"
+    },
+    {
+      "id": "final-read-before-init-reject",
+      "path": "contracts/explicit-initialization-v1/fixtures/final-read-before-init-reject.atto",
+      "kind": "compile_reject",
+      "expected_exit": null,
+      "expected_diagnostic_category": "read_before_initialization",
+      "status": "AUTHORED_NOT_EXECUTED"
+    },
+    {
+      "id": "final-declaration-double-reject",
+      "path": "contracts/explicit-initialization-v1/fixtures/final-declaration-double-reject.atto",
+      "kind": "compile_reject",
+      "expected_exit": null,
+      "expected_diagnostic_category": "duplicate_field_initialization",
+      "status": "AUTHORED_NOT_EXECUTED"
+    },
+    {
+      "id": "final-optional-missing-reject",
+      "path": "contracts/explicit-initialization-v1/fixtures/final-optional-missing-reject.atto",
+      "kind": "compile_reject",
+      "expected_exit": null,
+      "expected_diagnostic_category": "incomplete_initialization",
+      "status": "AUTHORED_NOT_EXECUTED"
+    },
+    {
+      "id": "final-string-initialization-positive",
+      "path": "contracts/explicit-initialization-v1/fixtures/final-string-initialization-positive.atto",
+      "kind": "compile_and_execute",
+      "expected_exit": 42,
+      "expected_diagnostic_category": null,
+      "status": "AUTHORED_NOT_EXECUTED"
+    },
+    {
+      "id": "final-overload-missing-reject",
+      "path": "contracts/explicit-initialization-v1/fixtures/final-overload-missing-reject.atto",
+      "kind": "compile_reject",
+      "expected_exit": null,
+      "expected_diagnostic_category": "incomplete_initialization",
+      "status": "AUTHORED_NOT_EXECUTED"
+    },
+    {
+      "id": "final-overload-initialization-positive",
+      "path": "contracts/explicit-initialization-v1/fixtures/final-overload-initialization-positive.atto",
+      "kind": "compile_and_execute",
+      "expected_exit": 42,
+      "expected_diagnostic_category": null,
+      "status": "AUTHORED_NOT_EXECUTED"
     }
   ],
   "future_required_proofs": [
@@ -94,6 +168,9 @@
     "ffi_deserialization_and_arena_initialization_boundary",
     "source_order_and_exactly_once_initializers",
     "formatter_and_ast_round_trip",
-    "all_required_backend_guest_execution"
+    "all_required_backend_guest_execution",
+    "constructor_fixed_slot_must_may_dataflow",
+    "constructor_exceptional_cleanup_and_escape",
+    "constructor_overload_delegation_and_inheritance"
   ]
 }

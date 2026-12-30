@@ -226,7 +226,7 @@ fn mutation_invalid_atto_examples() {
     ] };
     let mut f = Vec::new();
     check_atto_block("spec/29-guard.md", &block, &mut f);
-    assert!(has(&f, "example-named-arg"), "{f:?}");
+    assert!(!has(&f, "example-named-arg"), "approved equals label must not be rejected: {f:?}");
     assert!(has(&f, "example-redeclare"), "{f:?}");
 }
 #[test]

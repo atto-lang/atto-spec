@@ -16,7 +16,7 @@ test("explicit-initialization contract is versioned and unverified", () => {
   assert.equal(contract.spec_chapter, "28");
   assert.equal(contract.evidence_policy.baseline, "NOT_EXECUTED");
   assert.deepEqual(contract.required_backends, [
-    "java", "llvm", "wasm", "dotnet", "forge", "cranelift"
+    "java", "llvm", "wasm", "dotnet", "forge", "cranelift", "rust", "js"
   ]);
   assert.equal(contract.rules.implicit_zero_value, "reject");
   assert.equal(contract.rules.implicit_null_or_none, "reject");
@@ -25,7 +25,25 @@ test("explicit-initialization contract is versioned and unverified", () => {
 });
 
 test("fixtures are unique, complete and make no execution claims", () => {
-  assert.equal(contract.fixtures.length, 6);
+  const expectedCategories = {
+    "explicit-scalar-initializers-positive": null,
+    "explicit-optional-values-positive": null,
+    "uninitialized-let-reject": "missing_initializer",
+    "uninitialized-type-first-reject": "missing_initializer",
+    "missing-struct-field-reject": "missing_field_initializer",
+    "incomplete-constructor-reject": "incomplete_initialization",
+    "final-branch-initialization-positive": null,
+    "final-branch-missing-reject": "incomplete_initialization",
+    "final-branch-double-reject": "duplicate_field_initialization",
+    "final-read-before-init-reject": "read_before_initialization",
+    "final-declaration-double-reject": "duplicate_field_initialization",
+    "final-optional-missing-reject": "incomplete_initialization",
+    "final-string-initialization-positive": null,
+    "final-overload-missing-reject": "incomplete_initialization",
+    "final-overload-initialization-positive": null
+  };
+  assert.equal(contract.fixtures.length, 15);
+  assert.deepEqual(Object.fromEntries(contract.fixtures.map(f => [f.id, f.expected_diagnostic_category])), expectedCategories);
   assert.equal(byId.size, contract.fixtures.length);
   const paths = new Set();
   for (const fixture of contract.fixtures) {

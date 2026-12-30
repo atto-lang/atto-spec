@@ -1,10 +1,12 @@
 # Dispatch return targets v1 — December 1, 2026
 
-Status: owner-approved uniform procedural policy; mixed nesting below is a proposed explicit resolution; implementation and guest execution independently gated. Issue #433.
+Status: owner-approved procedural policy as amended on December 14 (detached select has an independent boundary); mixed nesting below is a proposed explicit resolution; implementation and guest execution independently gated. Issue #433.
 
 | Form | Static result | Explicit return in direct arm |
 | --- | --- | --- |
-| do match / do switch / blocking do select | statement | enclosing callable in an ordinary callable body |
+| do match / do switch | statement | enclosing callable in an ordinary callable body |
+| do select | supervised non-suspending statement | local arm exit only; no transfer to initiating callable |
+| await select (discarded result) | completion | selected arm boundary; preserve faults and cleanup |
 | match / switch | common T | construct's result join |
 | select | Future<T> | selected result; block-return syntax separately gated |
 | await select | T | selected result; may suspend in admitted context |
@@ -13,9 +15,9 @@ The November 23 arm-local void policy is superseded for procedural dispatch. Pre
 
 ## Proposed precise nesting rule (requires review)
 
-Give each callable, task, and value-result region an explicit typed return target. A procedural dispatch creates no new return target. A return resolves to the nearest enclosing return-bearing region, not to the nearest syntactic arm. Thus a nested value match in a do arm returns to its own result join, and a nested do inside a value arm is transparent to that value arm's result target. An actual lambda/task has its own boundary; a detached Future arm must never jump to a completed caller. This mixed-nesting choice is a proposed refinement, not a separate historical owner decision. Reject unresolved cases until implemented; do not let an interpreter catch signal types by accident.
+Give each callable, task, and value-result region an explicit typed return target. Synchronous do match and do switch create no new return target; detached do select has its own execution boundary. A return resolves to the nearest enclosing return-bearing region, not to the nearest syntactic arm. Thus a nested value match in a do arm returns to its own result join, and a nested do inside a value arm is transparent to that value arm's result target. An actual lambda/task has its own boundary; a detached Future arm must never jump to a completed caller. This mixed-nesting choice is a proposed refinement, not a separate historical owner decision. Reject unresolved cases until implemented; do not let an interpreter catch signal types by accident.
 
-A return expression is checked against the selected target's static type. Nonvoid value regions need all normal paths to supply a compatible value; true divergence is distinct from arm result. Procedural statements can fall through or transfer according to ordinary lexical control rules. A value arm cannot use a loop transfer across its result boundary without a separately approved rule. Procedural break/continue use existing lexical loop rules. Never synthesize implicit return from an arbitrary statement. Do not alter guard, propagation, or finally restrictions.
+A return expression is checked against the selected target's static type. Nonvoid value regions need all normal paths to supply a compatible value; true divergence is distinct from arm result. Procedural statements can fall through or transfer according to ordinary lexical control rules. A value arm cannot use a loop transfer across its result boundary without a separately approved rule. Synchronous procedural break/continue use existing lexical loop rules; detached select cannot transfer to the caller's loop. Never synthesize implicit return from an arbitrary statement. Do not alter guard, propagation, or finally restrictions.
 
 ## Lowering and cleanup
 
@@ -23,7 +25,7 @@ Resolve a stable target ID in typed AST/HIR; lower edges to explicit result join
 
 ## Select boundary
 
-Chapter 06 controls select: bare select returns Future immediately, await select yields T, nb value form is rejected; explicit select<T> and block result syntax remain separately gated. Preserve canonical concise expression arms and the restriction on suspending deferred bare-select value arms. Blocking do select is procedural and must propagate a lexical callable return across suspension; it does not park a carrier. Keep one atomic commit, losing operations without channel effects, and exactly-once retirement; no implicit Future flattening. Counted/dynamic plans are outside this amendment.
+Chapter 06 controls select: eager select<T> returns Future<T>, explicit await yields T, unused await waits and discards only the successful value, and do select starts supervised procedural work without suspending the caller. All nb select spellings are retired. Bare accidental Future discard is rejected. A detached arm cannot return or transfer to the initiating callable, even if already ready. Preserve the separately gated value-block return syntax, one atomic commit, losing operations without channel effects, and exactly-once retirement; no implicit Future flattening. Counted/dynamic plans are outside this amendment.
 
 ## Acceptance
 
