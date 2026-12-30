@@ -6,12 +6,59 @@ Status: language-owner-directed TARGET (2026-12-15), [issue #850](https://github
 
 A function or method may be invoked with a nonempty comma-separated argument list without parentheses or a new signifier. `foo 4, 5, 8;` and `foo.call 4, 5, 8;` are accepted alongside their existing conventional forms. This is syntax sugar only, not an application operator or currying mechanism. No @, dollar, bang or keyword is introduced.
 
-The containing statement MUST have an explicit semicolon. Newline, EOF, a closing brace, a comment containing a semicolon, and an enclosing argument comma cannot terminate the statement. A grouped bare call, e.g. `(foo 4, 5, 8)`, ends at its own matching parenthesis and may occur in a larger expression; the containing statement still follows its normal terminator rules.
+Except for the single-line named form below, the containing statement MUST have an explicit semicolon. Newline, EOF, a closing brace, a comment containing a semicolon, and an enclosing argument comma cannot terminate the statement. A grouped bare call, e.g. `(foo 4, 5, 8)`, ends at its own matching parenthesis and may occur in a larger expression; the containing statement still follows its normal terminator rules.
+
+## Single-line named calls
+
+A direct function call can separate named arguments with horizontal whitespace.
+These pairs of lines show equivalent calls given ordinary local values `host` and `port`.
+
+```atto
+connect host: "api.com" port: 443
+connect(host: "api.com", port: 443)
+
+connect :host port: 443
+connect(:host, port: 443)
+
+connect :host :port
+connect(:host, :port)
+```
+
+```ebnf
+named_line = function_name gap item { gap item } ;
+item       = IDENT ":" expression | ":" IDENT ;
+gap        = (" " | TAB) { " " | TAB } ;
+```
+
+- At a standalone statement, initializer or return root, admit a complete
+  `named_line` followed by a semicolon, line end or EOF. A trailing line
+  comment leaves the line end intact. A closing brace alone cannot terminate it.
+  An explicitly grouped call can end at its matching parenthesis.
+- Keep each label attached to its colon in this form. At argument depth,
+  after a complete value, a gap followed by another label or pun starts
+  the next item. Parse expressions first, respecting operators, pending
+  conditional delimiters, quoted text, comments and nested groups.
+  For example, `f a: g(1, 2) + 3 :b` means `f(a: g(1, 2) + 3, :b)`.
+  Group nested bare invocations. Preserve existing declarations and
+  ordinary expressions when they already parse.
+- A leading colon supplies exactly one lexical identifier under the
+  [existing pun rules](named-argument-punning-v1.md), including checked
+  Pair expansion. Thus `connect :host "api.com"` is invalid. A trailing
+  colon requires a value. Reject duplicate bindings across both spellings.
+- This extension covers only single-line, all-named, comma-free calls.
+  Positional arguments, equals labels, multiline lists and comma-separated
+  calls retain their existing grammar. Do not mix comma and whitespace
+  separators at the same depth. Explicit invocation markers are unchanged.
+- Normalize and check as for the parenthesized form, keeping puns intact.
+  Evaluate once in source order even when labels reorder parameter slots.
+  Format with one space between items and after an explicit colon.
+  Preserve line boundaries and puns. Never wrap between items without
+  introducing parentheses and commas.
 
 ## Proposed parser boundary rules
 
 - Recognize a bare call in an invocation-enabled statement expression position (standalone, initializer, return) or explicitly grouped expression. Parse the callee using ordinary name, member and generic resolution. Separate the callee and first argument with lexical whitespace; comments/literals are handled by the existing lexer.
-- A bare argument list has one or more complete expressions separated by top-level commas. Ordinary balanced explicit calls, groups, literals and operators inside arguments retain their existing grammar. The final argument consumes its ordinary expression before the enclosing bare-call delimiter. Group a bare call to use its result as an operand.
+- Outside the single-line named form, a bare argument list has one or more complete expressions separated by top-level commas. Ordinary balanced explicit calls, groups, literals and operators inside arguments retain their existing grammar. The final argument consumes its ordinary expression before the enclosing bare-call delimiter. Group a bare call to use its result as an operand.
 - Do not use type lookup to decide expression boundaries. Preserve existing valid declarations, callable references, member access, conventional calls, and binary operators. An operator-leading first argument that conflicts with ordinary expression parsing must use conventional invocation; do not reinterpret `foo + 4` as a call.
 - Nested bare calls require explicit grouping: `foo 4, (bar 5, 6), 8;`. `foo bar 4, 5;` is not a valid nested call. An argument comma of an existing conventional call is not sufficient to delimit an ungrouped bare call. Zero-argument calls retain `foo()`.
 - Named runtime arguments use the existing colon form, generic parameters retain existing grammar. Existing arity, receiver lookup, effects, ownership, borrow and type checks apply without exception. Evaluate callee/receiver and each argument exactly once under the ordinary call evaluation contract. Normalize to the same call AST/HIR, with source locations retained for diagnostics.
@@ -29,4 +76,4 @@ The accompanying registry contains source fragments with declared context-depend
 
 Rust main already contains `parse_bare_root` and `tests/bare_callable_root_v1.rs` for statically resolved scalar callable values with a special `.call` spelling; it deliberately rejects multiline arguments and ordinary nominal `.call` dispatch. The general owner-directed target extends that narrower profile, not its established binding rules by accident. Preserve the existing callable-value alias behavior unless explicitly changed; add ordinary direct/nominal resolution with equivalent conventional-call semantics, without letting an internal callable marker intercept nominal methods. Existing same-line rejection tests must be revised only when equivalent positive execution is demonstrated. Audit each backend independently.
 
-The existing `formal/bare-call-comma-boundaries-v1.mjs` covers comma ownership. The complementary [terminator model](../formal/unparenthesized-invocation-terminators-v1.mjs) enumerates 99,995 abstract token sequences (33,330 accepted, 66,665 rejected), one to four arguments over ten shapes, and detects six mutation classes: newline, comment, brace, inner comma flattening, EOF, and ungrouped outer argument acceptance. It assumes preclassified tokens and known expression context. The model does not establish real lexer/parser correctness, general expression precedence, type resolution or guest execution.
+For the comma-separated profile only, the existing `formal/bare-call-comma-boundaries-v1.mjs` covers comma ownership. The complementary [terminator model](../formal/unparenthesized-invocation-terminators-v1.mjs) enumerates 99,995 abstract token sequences (33,330 accepted, 66,665 rejected), one to four arguments over ten shapes, and detects six mutation classes: newline, comment, brace, inner comma flattening, EOF, and ungrouped outer argument acceptance. It assumes preclassified tokens and known expression context. The model does not establish real lexer/parser correctness, general expression precedence, type resolution or guest execution.

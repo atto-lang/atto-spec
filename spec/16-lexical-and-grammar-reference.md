@@ -160,7 +160,7 @@ Historical v0.6 operator table (not current target precedence; see the operator 
 - The current target uses statement-leading `^` for return, not infix XOR or exponentiation. Integer `^^`, `&`, `|`, `~`, and checked `<<<`, `>>>`, `ashr` follow the separate operator contract; `<<` and `>>` are typed I/O.
 - Open: whether the condition-only `,` and `|` spellings stay. oreslang-source.java#3009 proposes removing them in favor of `&&` and `||`.
 - Assignment is an expression, but `if x = y then` is rejected.
-- `name = value` in a call is never a named argument. Named value arguments use `name: value` ([chapter 03](03-functions-and-effects.md)).
+- **Target.** Runtime calls prefer `name: value` and also admit `name = value` under [chapter 03](03-functions-and-effects.md). [Single-line named calls](../language/unparenthesized-invocation-v1.md#single-line-named-calls) use whitespace between `name: value` and/or `:name` items.
 - `++` and `--` exist only in a `for` update clause.
 
 ### Current target bitwise precedence and token boundaries
@@ -283,6 +283,8 @@ See [chapter 27](27-aot-overloads-nested-and-binary-patterns.md#31-byte-sequence
 ## Statements and semicolons
 
 Semicolons are the formatter's canonical output. They may be omitted only where the parser has a clear structural boundary, such as just before `}`, `fi` or `end`. There is no JavaScript-style automatic insertion. Imports and `namespace` declarations always need one.
+
+**Target.** A complete [single-line named call](../language/unparenthesized-invocation-v1.md#single-line-named-calls) may end at a line break or EOF. This local grammar rule does not insert semicolons into other expressions.
 
 ## Accepted spellings today
 
