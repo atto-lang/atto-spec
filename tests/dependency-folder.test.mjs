@@ -2,6 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { folder as nameFolder, parse } from './package-name-model.mjs';
 
 const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8');
 const registry = JSON.parse(read('conformance/dependency-folder-v1.json'));
@@ -9,15 +10,15 @@ const spec = read('language/dependency-folder-v1.md');
 
 const PART = '[a-z0-9][a-z0-9_-]{0,63}';
 const LEVEL = `(${PART}|'${PART}(?:\\.${PART})+')`;
-const NAME = new RegExp(`^@${LEVEL}\\.${LEVEL}\\.${LEVEL}$`);
+const QUOTED = new RegExp(`^(?=.*')@(${PART})\\.${LEVEL}\\.${LEVEL}$`);
 const VERSION = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/;
 
 function linkPath({ name, version, source }, treeSha256) {
-  const levels = NAME.exec(name)?.slice(1);
-  if (!levels || (source === 'zed' && name.includes("'"))) return { error: 'E_PACKAGE_MANIFEST' };
+  const levels = QUOTED.exec(name)?.slice(1), parts = parse(name);
+  if (levels ? source === 'zed' : parts.reason) return { error: 'E_PACKAGE_MANIFEST' };
   if (!VERSION.test(version)) return { error: 'E_PACKAGE_LOCK' };
   const folder = source === 'zed' ? version : `${version}+${treeSha256.slice(0, 12)}`;
-  return { path: [...levels.map((level) => level.replaceAll("'", '')), folder].join('/') };
+  return { path: [levels ? levels.map((level) => level.replaceAll("'", '')).join('/') : nameFolder(parts), folder].join('/') };
 }
 
 /** Links map a path to the tree digest of the files behind it. */

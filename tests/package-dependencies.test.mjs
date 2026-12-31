@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { posix } from 'node:path';
+import { npmForm, parse } from './package-name-model.mjs';
 
 const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8');
 const registry = JSON.parse(read('conformance/package-dependencies-v1.json'));
@@ -11,8 +12,8 @@ const spec = read('language/package-dependencies-v1.md');
 const fail = (code, why = '') => { throw Object.assign(new Error(`${code}: ${why}`), { code }); };
 const COMPONENT = '[a-z0-9][a-z0-9_-]{0,63}';
 const LEVEL = `(?:${COMPONENT}|'(?=[^']{1,128}')${COMPONENT}(?:\\.${COMPONENT})+')`;
-const NAME = new RegExp(`^@${LEVEL}\\.${LEVEL}\\.${LEVEL}$`);
-const npmName = (name) => name.replace('.', '/');
+const QUOTED = new RegExp(`^(?=.*')@${COMPONENT}\\.${LEVEL}\\.${LEVEL}$`);
+const isName = (name) => QUOTED.test(name) || !parse(name).reason;
 const VERSION = /^(0|[1-9]\d{0,8})(\.(0|[1-9]\d{0,8})){2}$/;
 const parts = (v) => v.split('.').map(Number);
 const less = (a, b) => { const i = a.findIndex((n, k) => n !== b[k]); return i >= 0 && a[i] < b[i]; };
@@ -34,7 +35,7 @@ const byName = (a, b) => (a < b ? -1 : a > b ? 1 : 0);
 
 function dependency(name, value, sources = {}, ranges = false) {
   const table = typeof value === 'string' ? { version: value } : value;
-  if (!NAME.test(name) || (name.includes("'") && (table.source ?? 'zed') === 'zed')) fail('E_PACKAGE_MANIFEST', name);
+  if (!isName(name) || (name.includes("'") && (table.source ?? 'zed') === 'zed')) fail('E_PACKAGE_MANIFEST', name);
   const keys = Object.keys(table);
   if (!keys.length || keys.some((k) => !['path', 'version', 'source', 'npm'].includes(k))) fail('E_PACKAGE_MANIFEST', keys.join());
   if ('version' in table && !VERSION.test(table.version) && !(ranges && range(table.version))) fail('E_PACKAGE_MANIFEST', table.version);
@@ -137,8 +138,7 @@ for (const c of registry.imports) {
 
 for (const c of registry.npmNames) {
   test(`npm name: ${c.name}`, () => {
-    assert.match(c.name, NAME);
-    assert.equal(npmName(c.name), c.npm);
+    assert.equal(npmForm(parse(c.name)), c.npm);
   });
 }
 

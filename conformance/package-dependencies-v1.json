@@ -178,6 +178,116 @@
       ]
     },
     {
+      "id": "name-domain",
+      "packages": {
+        "app": {
+          "name": "@acme.bar.app",
+          "version": "1.0.0",
+          "dependencies": {
+            "org.foo.net.http": {
+              "path": "../baz"
+            }
+          },
+          "namespaces": {
+            "http": "src/http.atto"
+          }
+        },
+        "baz": {
+          "name": "org.foo.net.http",
+          "version": "1.0.0",
+          "dependencies": {},
+          "namespaces": {
+            "http": "src/http.atto"
+          }
+        }
+      },
+      "graph": [
+        "org.foo.net.http",
+        "@acme.bar.app"
+      ]
+    },
+    {
+      "id": "name-code-host",
+      "packages": {
+        "app": {
+          "name": "@acme.bar.app",
+          "version": "1.0.0",
+          "dependencies": {
+            "@com.gitlab.foo.net.http": {
+              "path": "../baz"
+            }
+          },
+          "namespaces": {
+            "http": "src/http.atto"
+          }
+        },
+        "baz": {
+          "name": "@com.gitlab.foo.net.http",
+          "version": "1.0.0",
+          "dependencies": {},
+          "namespaces": {
+            "http": "src/http.atto"
+          }
+        }
+      },
+      "graph": [
+        "@com.gitlab.foo.net.http",
+        "@acme.bar.app"
+      ]
+    },
+    {
+      "id": "name-domain-with-at",
+      "packages": {
+        "app": {
+          "name": "@acme.bar.app",
+          "version": "1.0.0",
+          "dependencies": {
+            "@org.foo.net.http": {
+              "path": "../baz"
+            }
+          },
+          "namespaces": {
+            "http": "src/http.atto"
+          }
+        },
+        "baz": {
+          "name": "@org.foo.net.http",
+          "version": "1.0.0",
+          "dependencies": {},
+          "namespaces": {
+            "http": "src/http.atto"
+          }
+        }
+      },
+      "error": "E_PACKAGE_MANIFEST"
+    },
+    {
+      "id": "name-code-host-without-at",
+      "packages": {
+        "app": {
+          "name": "@acme.bar.app",
+          "version": "1.0.0",
+          "dependencies": {
+            "com.gitlab.foo.net.http": {
+              "path": "../baz"
+            }
+          },
+          "namespaces": {
+            "http": "src/http.atto"
+          }
+        },
+        "baz": {
+          "name": "com.gitlab.foo.net.http",
+          "version": "1.0.0",
+          "dependencies": {},
+          "namespaces": {
+            "http": "src/http.atto"
+          }
+        }
+      },
+      "error": "E_PACKAGE_MANIFEST"
+    },
+    {
       "id": "name-quoted-from-named-source",
       "packages": {
         "app": {
@@ -215,50 +325,6 @@
       },
       "graph": [
         "@acme.'project.1'.foo",
-        "@acme.bar.app"
-      ],
-      "sources": {
-        "corp": "https://packages.corp.example/zed"
-      }
-    },
-    {
-      "id": "name-quoted-domain-from-named-source",
-      "packages": {
-        "app": {
-          "name": "@acme.bar.app",
-          "version": "1.0.0",
-          "dependencies": {
-            "@'org.foobar'.net.http": {
-              "version": "1.4.2",
-              "source": "corp"
-            }
-          },
-          "namespaces": {
-            "http": "src/http.atto"
-          }
-        },
-        "app/vendor/http": {
-          "name": "@'org.foobar'.net.http",
-          "version": "1.4.2",
-          "dependencies": {},
-          "namespaces": {
-            "http": "src/http.atto"
-          }
-        }
-      },
-      "lock": {
-        "root": "@acme.bar.app@1.0.0",
-        "packages": [
-          {
-            "name": "@'org.foobar'.net.http",
-            "version": "1.4.2",
-            "source": "vendor:vendor/http",
-            "deps": []
-          }
-        ]
-      },
-      "graph": [
-        "@'org.foobar'.net.http",
         "@acme.bar.app"
       ],
       "sources": {
@@ -1458,6 +1524,47 @@
         "packages": [
           {
             "name": "@acme.'Project.1'.foo",
+            "version": "1.4.2",
+            "source": "vendor:vendor/http",
+            "deps": []
+          }
+        ]
+      },
+      "sources": {
+        "corp": "https://packages.corp.example/zed"
+      },
+      "error": "E_PACKAGE_MANIFEST"
+    },
+    {
+      "id": "name-quoted-domain-from-named-source",
+      "packages": {
+        "app": {
+          "name": "@acme.bar.app",
+          "version": "1.0.0",
+          "dependencies": {
+            "@'org.foobar'.net.http": {
+              "version": "1.4.2",
+              "source": "corp"
+            }
+          },
+          "namespaces": {
+            "http": "src/http.atto"
+          }
+        },
+        "app/vendor/http": {
+          "name": "@'org.foobar'.net.http",
+          "version": "1.4.2",
+          "dependencies": {},
+          "namespaces": {
+            "http": "src/http.atto"
+          }
+        }
+      },
+      "lock": {
+        "root": "@acme.bar.app@1.0.0",
+        "packages": [
+          {
+            "name": "@'org.foobar'.net.http",
             "version": "1.4.2",
             "source": "vendor:vendor/http",
             "deps": []
@@ -4016,6 +4123,10 @@
     {
       "name": "@acme.net.flags-2-env",
       "npm": "@acme/net.flags-2-env"
+    },
+    {
+      "name": "org.foo.net.http",
+      "npm": "@org.foo/net.http"
     }
   ]
 }

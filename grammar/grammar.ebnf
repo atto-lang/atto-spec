@@ -253,7 +253,9 @@ import_kind      = module_kind | "fnc" | "fncs" | "const" | "consts"
 import_source    = builtin_name | string_literal | external_source
                  | "path" string_literal | "www" string_literal
                  | "+" project_path ;
-external_source  = "pkg" [ ":" identifier ] string_literal ;
+external_source  = "pkg" [ ":" identifier ] ( string_literal | package_name ) ;
+package_name     = "@" identifier "." identifier "." identifier { "." identifier }
+                 | identifier "." identifier "." identifier "." identifier { "." identifier } ;
 builtin_name     = ( "core" | "alloc" | "std" ) "." identifier ;
 qualified_name   = identifier { "." identifier } ;
 project_path     = identifier { ( "/" | "-" | "." ) identifier } ;
@@ -266,7 +268,10 @@ project_path     = identifier { ( "/" | "-" | "." ) identifier } ;
    language/package-sources-and-authority-v1.md. Which sources a selector may
    name, and that a string holds an admitted path or `https://` URL, are
    checks after parsing. The first alternative of import_decl is the form
-   this grammar had on 2026-12-22. *)
+   this grammar had on 2026-12-22.
+   TARGET 2026-12-31: package_name is language/package-names-v1.md section 4.
+   Which parts a name may have, and that no space stands inside it, are
+   checks after parsing. *)
 reexport_decl    = "export" "pub" [ "[" "pkg" "]" ] reexport_kind reexport_spec
                    { "," reexport_spec } "from" string_literal semicolon ;
 reexport_kind    = "fnc" | "class" | "actor" | "enum" | "module" | "const"
