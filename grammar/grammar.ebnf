@@ -177,7 +177,8 @@ tuple_type       = "(" type_list ")" ;
 union_type       = type "|" type { "|" type } ;
 ref_type         = "mut" type ;
 (* R3: `borrow!`, `take!`, `share!`, `copy!` and `copy!!` are not types and
-   do not appear in signatures. *)
+   do not appear in signatures (spec/04-ownership-and-memory.md,
+   decisions/2026-12-31-ownership-operators-call-site-only.md). *)
 callable_type    = [ "susp" | "suspends" ] "fnc" "(" [ type_list ] ")" "->" type
                  | "Fnc" "<" type [ "," type_list ] ">" ;
 (* TARGET 2026-12-26: return-first `Fnc<R, Params>` (language/unit-tuple-
@@ -353,7 +354,8 @@ param            = [ "mut" ] type identifier
    named-arguments.md), `using Capability name` (language/capability-
    declarations-v1.md). R3: no ownership operator in a formal; a `mut` or `rebind`
    formal accepts `take!` from the caller. `byval` passes by value
-   (proposals/byval-byref-terminology-v1.md). *)
+   (proposals/byval-byref-terminology-v1.md). See
+   decisions/2026-12-31-ownership-operators-call-site-only.md. *)
 
 body             = "{" { statement } "}" | statement_list "end" ;
 statement_list   = statement { statement } ;
@@ -412,6 +414,7 @@ actor_method     = [ "pub" ] ( "fnc" | "routine" ) identifier
                    callable_result callable_body
                  | [ visibility ] [ effect ] [ "fnc" | "mtd" ] type return_first_mark
                    identifier "(" [ param_list ] ")" { callable_clause } callable_body ;
+(* decisions/2026-12-31-method-receivers-and-field-writes.md. *)
 actor_handler    = "receive" "(" [ param_list ] ")" body
                  | "on_start" body | "on_stop" body
                  | [ effect ] ( "receive" | "on_start" | "on_stop" | "on_panic" )
@@ -466,6 +469,8 @@ callable_signature = [ effect ] [ "fnc" ] identifier "(" [ param_list ] ")"
                    callable_result semicolon
                  | [ effect ] identifier ( inline_receiver "(" [ param_list ] ")"
                    | self_params ) callable_result semicolon ;
+(* The receiver forms are those of a method
+   (decisions/2026-12-31-method-receivers-and-field-writes.md). *)
 member           = field_decl | actor_method
                  | decorations constructor_decl
                  | decorations [ visibility ] [ "static" | "override" ] actor_method
@@ -802,7 +807,8 @@ bang_intrinsic   = ( "expand!" | "seq!" | "lt!" | "deref!" | "ref!" | "unref!"
 ownership_arg    = ( "take!" | "share!" | "copy!" | "copy!!"
                    | "borrow!" [ "mut" ] | "mut" ) unary ;
 (* language/implicit-argument-borrow-v1.md; `borrow! x` is optional where
-   the parameter is a readonly loan. *)
+   the parameter is a readonly loan
+   (decisions/2026-12-31-ownership-operators-call-site-only.md). *)
 postfix          = primary { postfix_op } [ "::" "ref" ] ;
 postfix_op       = "." identifier
                  | "<" type_list ">" ( "." identifier | "(" [ arg_list ] ")" ) | "(" [ arg_list ] ")" | "[" expression "]"

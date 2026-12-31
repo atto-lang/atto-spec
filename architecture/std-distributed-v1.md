@@ -134,6 +134,9 @@ Use the first row that covers the change:
 
 - **Idempotency is not a property of the log.** It comes from storing the
   `operation_id`, the change, the receipt and the outbox in one atomic commit.
+- **Look up before deciding.** An owner calls `resolve` for the `operation_id` first
+  and decides only if there is no receipt. After recovery the state already
+  includes the change, so deciding again can refuse a command that succeeded.
 - **A prepared participant never decides alone.** If it cannot reach the
   coordinator it stays `InDoubt` and keeps its reservations.
 - **Three-phase commit is not offered.** It can commit on one side of a network
@@ -213,6 +216,12 @@ replicas through Raft
 ([#5](https://github.com/atto-open-infra/atto-eventlog.rs/pull/5)). A Rust host
 plays the part of the actor, and the replicas run in one process without a
 network, so no obligation is claimed as passed.
+
+On Java, [atto-source.java #4128](https://github.com/atto-lang/atto-source.java/pull/4128)
+covers steps 1 to 4 for one node with the real actor runtime on SQLite. It kills
+the owner process with SIGKILL, including at random moments. `decide` and
+`apply_event` are compiled Atto; the order of steps is host code. It covers a
+process crash, not power loss.
 
 Obligations: [`../conformance/std-distributed-v1.json`](../conformance/std-distributed-v1.json).
 

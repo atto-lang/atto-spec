@@ -5,6 +5,7 @@ on:
       - 'language/iterator-stream-lazy-v1.md'
       - 'contracts/iterator-stream-lazy-v1.json'
       - 'src/iterator-stream-lazy-reference.mjs'
+      - 'formal/check-stream-combine-v1.mjs'
       - 'tests/iterator-stream-lazy-reference.test.mjs'
       - '.github/workflows/iterator-stream-lazy-contract.yml'
   push:
@@ -12,6 +13,7 @@ on:
       - 'language/iterator-stream-lazy-v1.md'
       - 'contracts/iterator-stream-lazy-v1.json'
       - 'src/iterator-stream-lazy-reference.mjs'
+      - 'formal/check-stream-combine-v1.mjs'
       - 'tests/iterator-stream-lazy-reference.test.mjs'
       - '.github/workflows/iterator-stream-lazy-contract.yml'
 permissions:
