@@ -1,0 +1,8 @@
+// MUST REJECT: E_FIELD_WRITE_REQUIRES_SELF — a field write must name its receiver (set self.value <- v)
+define class Box as
+  pub let int value = 0;
+  pub put(mut self Box)(int v): void {
+    set value <- v;
+    return;
+  }
+end

@@ -1,0 +1,8 @@
+// MUST REJECT: E_FIELD_WRITE_REQUIRES_SELF — a legacy bare write never reaches a field
+define class Box as
+  pub let int value = 0;
+  pub put(mut self Box)(int v): void {
+    value = v;
+    return;
+  }
+end
