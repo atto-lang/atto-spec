@@ -106,20 +106,6 @@
       "rule": "grammar/README.md",
       "expected_diagnostic": "LEGACY_EXTENSION_REQUIRES_MIGRATION_PROFILE",
       "status": "NOT_EXECUTED"
-    },
-    {
-      "id": "field-write-bare-set",
-      "file": "field-write-bare-set.atto",
-      "rule": "decisions/2026-12-26-field-writes-name-receiver.md",
-      "expected_diagnostic": "E_FIELD_WRITE_REQUIRES_SELF",
-      "status": "NOT_EXECUTED"
-    },
-    {
-      "id": "field-write-bare-assign",
-      "file": "field-write-bare-assign.atto",
-      "rule": "decisions/2026-12-26-field-writes-name-receiver.md",
-      "expected_diagnostic": "E_FIELD_WRITE_REQUIRES_SELF",
-      "status": "NOT_EXECUTED"
     }
   ]
 }

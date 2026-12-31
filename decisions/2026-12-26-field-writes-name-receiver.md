@@ -53,3 +53,6 @@ PASS only with guest execution on at least two independent backends.
 Implementation in progress:
 `atto-lang/atto-source.java` branch `feat/set-arrow-field-targets-20261226`
 (Java backend only).
+
+The two negative cases are not in `conformance/negative/manifest.json` yet, because
+each listed case needs recorded results from four backends.
