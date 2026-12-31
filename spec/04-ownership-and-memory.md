@@ -49,6 +49,8 @@ Complete checking covers every reachable use and exit, including implicit loans,
 The conformance runner MUST independently bind source and compiler revisions, compare the actual compilation verdict with the standalone result and check coverage of functions, typed effects, control flow and emission. Accepted guest cases must execute. Rejections must carry the intended diagnostic and produce no usable artifact. A syntax error does not prove a borrow error. Missing coverage, unsupported features, unverified inputs or skipped checks cannot earn complete conformance. A bounded model result applies only to its declared scope.
 
 
+`return p;` of a local that owns its value moves it to the caller, exactly like `return take! p;` (**decided 2026-12-31, owner**). A borrowed value is still rejected. See [returning an owner](../language/ownership-vocabulary-v1.md#returning-an-owner).
+
 ## Implicit read-only local object binding (target)
 
 The [versioned implicit local loan profile](../language/implicit-local-borrow-v1.md) distinguishes intrinsic scalar copy from fixed readonly class binding, which creates a checked non-owning loan. It is a separate migration from implicit argument borrowing; legacy local moves are not evidence of the new profile. Explicit ownership operations remain authoritative.
