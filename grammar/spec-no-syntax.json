@@ -6,6 +6,7 @@
     "decisions/2026-12-22-arithmetic.md",
     "decisions/2026-12-22-drop-cleanup-ordering.md",
     "decisions/2026-12-22-grammar-parser-generation-deferred.md",
+    "decisions/2026-12-26-field-writes-name-receiver.md",
     "decisions/2026-12-26-grammar-tip-sync.md",
     "decisions/2026-12-31-backend-execution-modes.md",
     "decisions/2026-12-31-int-division.md",
