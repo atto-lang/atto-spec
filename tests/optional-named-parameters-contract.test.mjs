@@ -71,3 +71,13 @@ test("seeded named permutation and explicit omission preserve strict source prov
     assert.equal(got.slots.length,6);
   }
 });
+
+test("lexical reference follows the runtime label amendment at call-item depth", () => {
+  const grammar = readFileSync(new URL("../spec/16-lexical-and-grammar-reference.md", import.meta.url), "utf8");
+  const rule = grammar.split("\n").find(line => line.includes("immediate call-item depth"));
+  assert.ok(rule);
+  for (const text of ["`name: value`", "`name = value`", "lexical order", "#runtime-labels-and-value-producing-mutation"]) {
+    assert.ok(rule.includes(text), text);
+  }
+  assert.doesNotMatch(grammar, /in a call is never a named argument/);
+});

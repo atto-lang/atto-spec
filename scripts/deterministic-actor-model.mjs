@@ -181,6 +181,12 @@ function enqueue(s,to,tag) {
 function rng(seed) {let x=(seed>>>0)||0x9e3779b9;return {next(){x^=x<<13;x^=x>>>17;x^=x<<5;return x>>>0;}, cursor(){return x>>>0;}};}
 /** Returns a source-free oracle trace. Replays are exact and fail closed on divergence. */
 export function schedule(scenarioInput,options={}) {
+  if ('replay' in options) {
+    const replay=options.replay;
+    demand(replay!==null && typeof replay==='object' && !Array.isArray(replay),
+      'invalid replay input');
+    return run(scenarioInput,{...options,replay},null,null);
+  }
   return run(scenarioInput,options,null,null);
 }
 
@@ -194,7 +200,9 @@ function copyState(state) {
 }
 
 /** Capture after exactly k successful decisions, before the next clock advance. */
-export function checkpoint(scenario,k,{seed=1,maxSteps=MAX_STEPS,predicate=()=>true}={}) {
+export function checkpoint(scenario,k,options={}) {
+  demand(!('replay' in options || 'prefix' in options),'checkpoint accepts seeded runs only');
+  const {seed=1,maxSteps=MAX_STEPS,predicate=()=>true}=options;
   demand(safeInteger(k) && k<=maxSteps && typeof predicate==='function','invalid checkpoint');
   const image=run(scenario,{seed,maxSteps},k,null);
   demand(image.count===k && predicate(copyState(image.state))===true,'unreached checkpoint');

@@ -1,0 +1,123 @@
+{
+  "schema_version": 1,
+  "contract": "std-wal-v1",
+  "status": "NOT_EXECUTED",
+  "note": "Proposed 2026-12-31. Obligations only; no compiler, provider, disk or multi-host support is certified by this file.",
+  "source": "architecture/std-wal-v1.md",
+  "cases": [
+    {
+      "id": "WAL-01",
+      "obligation": "success is never reported for a batch before a sync covering its position completes",
+      "kind": "negative",
+      "status": "NOT_EXECUTED"
+    },
+    {
+      "id": "WAL-02",
+      "obligation": "after a crash at any write or sync, a batch covering several streams is present in full or absent in full",
+      "kind": "positive",
+      "status": "NOT_EXECUTED"
+    },
+    {
+      "id": "WAL-03",
+      "obligation": "one disk sync completes several waiting batches, and each caller is released only for its own position",
+      "kind": "positive",
+      "status": "NOT_EXECUTED"
+    },
+    {
+      "id": "WAL-04",
+      "obligation": "a caller waiting for a sync does not block other actors when the scheduler has one thread",
+      "kind": "positive",
+      "status": "NOT_EXECUTED"
+    },
+    {
+      "id": "WAL-05",
+      "obligation": "after a failed sync no waiting caller gets Durable, later appends return Failed, and a repeated sync is not trusted",
+      "kind": "negative",
+      "status": "NOT_EXECUTED"
+    },
+    {
+      "id": "WAL-06",
+      "obligation": "every open writes the records not proven durable to a new file and syncs it before serving",
+      "kind": "positive",
+      "status": "NOT_EXECUTED"
+    },
+    {
+      "id": "WAL-07",
+      "obligation": "a file cut at any byte of its last unsynced frame opens with every earlier durable batch intact",
+      "kind": "positive",
+      "status": "NOT_EXECUTED"
+    },
+    {
+      "id": "WAL-08",
+      "obligation": "a damaged frame known to have been synced gives CorruptHistory and nothing is removed",
+      "kind": "negative",
+      "status": "NOT_EXECUTED"
+    },
+    {
+      "id": "WAL-09",
+      "obligation": "a locally durable record that is not committed is not delivered to a change feed or reported as committed",
+      "kind": "negative",
+      "status": "NOT_EXECUTED"
+    },
+    {
+      "id": "WAL-10",
+      "obligation": "a position from one node is not accepted as a position on another node",
+      "kind": "negative",
+      "status": "NOT_EXECUTED"
+    },
+    {
+      "id": "WAL-11",
+      "obligation": "a replaced uncommitted Raft suffix is superseded by later records without rewriting old bytes, and restart yields only the replacement",
+      "kind": "positive",
+      "status": "NOT_EXECUTED"
+    },
+    {
+      "id": "WAL-12",
+      "obligation": "a voter whose log is missing, corrupt or older than its last vote does not vote under its old identity",
+      "kind": "negative",
+      "status": "NOT_EXECUTED"
+    },
+    {
+      "id": "WAL-13",
+      "obligation": "after a crash with unsynced applied state, replaying the retained Raft entries rebuilds the same state and applied index",
+      "kind": "positive",
+      "status": "NOT_EXECUTED"
+    },
+    {
+      "id": "WAL-14",
+      "obligation": "one tenant cannot read, name or trim another tenant's log",
+      "kind": "negative",
+      "status": "NOT_EXECUTED"
+    },
+    {
+      "id": "WAL-15",
+      "obligation": "trimming never removes a record still needed by recovery, a prepared transaction, a Raft group or a registered reader within its limit",
+      "kind": "negative",
+      "status": "NOT_EXECUTED"
+    },
+    {
+      "id": "WAL-16",
+      "obligation": "a feed past its retention limit gets Trimmed and resynchronizes while other streams keep appending",
+      "kind": "positive",
+      "status": "NOT_EXECUTED"
+    },
+    {
+      "id": "WAL-17",
+      "obligation": "when the log is full, append returns Full, writes nothing and leaves earlier records readable",
+      "kind": "negative",
+      "status": "NOT_EXECUTED"
+    },
+    {
+      "id": "WAL-18",
+      "obligation": "segment rotation is not reported as surviving power loss on a provider without directory sync",
+      "kind": "negative",
+      "status": "NOT_EXECUTED"
+    },
+    {
+      "id": "WAL-19",
+      "obligation": "a stop at any step of recovery, followed by power loss, still opens with every durable batch, and no existing file is shortened or changed",
+      "kind": "positive",
+      "status": "NOT_EXECUTED"
+    }
+  ]
+}

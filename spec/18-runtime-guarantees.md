@@ -4,7 +4,7 @@
 
 Labels used here:
 
-- **TARGET (decided):** the language owner decided this on 2026-11-03 or 2026-11-04.
+- **TARGET (decided):** the language owner decided this on 2026-11-03 or 2026-11-04, unless another date is given.
 - **TARGET:** carried over from an earlier chapter or contract.
 - **PROPOSED:** a recommended design that has not been confirmed.
 
@@ -101,6 +101,27 @@ Fixed-size state is straightforward. Heap-backed state is an open problem, becau
 
 A send during a turn reserves mailbox capacity and returns its admission result straight away. The message is published at commit, and a failed turn releases the reservation. Without this, a producer that sends sequence 5 and crashes before saving would restart at 4 and send 5 a second time.
 
+**DECIDED 2026-12-31 (language owner, S-67):** every `await` commits, in ordinary and `serial` actors alike. If a receive fails later, only the work since its last `await` is undone.
+
+- An `await` splits a receive into **steps**. A step runs from the start of the receive, or from the last `await`, to the next `await` or the end of the receive. Each step is one turn in the rule above: its `handle_state` changes and its mail are committed together, or neither is.
+- The commit is in memory, inside the actor's heap. Nothing is written to disk.
+- This includes an `await` whose work has already finished, where the receive does not pause. Otherwise timing would decide what a failure undoes.
+- The end of a `handle_state` block only releases access to the state. It does not commit, so a failure later in the same step undoes the block. A block cannot contain an `await`, so a half-finished block is never committed.
+- A failure still restarts the actor. The failed message is not redelivered, although its finished steps stay. State must therefore make sense at the end of every step.
+- Another receive of an ordinary actor may run during the `await`, so state read before it must be read again after it.
+- Printing to standard output may wait for room, but it is not an `await` and does not commit.
+- A compiler should warn when a receive changes state in more than one step. The usual fix is to work in locals and change state once, after the last `await`.
+
+**How this fits stacks and continuations.** Each live receive has its own logical stack and execution context ([chapter 25](25-receive-invocation-stacks.md)). An `await` is where the receive's state machine can pause. The step commits first. Only then may the continuation resume, or another receive use the state. Locals stay in the receive's frame and are never part of a commit. Actor state stays in the actor's heap, behind `handle_state`.
+
+**WORKING CHOICE (S-70; the language owner can change it):** a receive never sees another receive's uncommitted state. A step that may change state has the state to itself from its first use of it until the step ends. Other steps that need the state wait in line without blocking a thread. Steps that only read may share it, and work that does not touch state can still run in parallel. Inside a step, any wait for another receive, Task or actor must be an `await`, so a waiting step never keeps the state and this rule adds no deadlock ([details](../proposals/await-commit-boundary-v1.md#waiting-and-deadlock)).
+
+The [reasons and details](../proposals/await-commit-boundary-v1.md) cover failure, cancellation, restart, cost and durable actors.
+
+**PROPOSED:** mail from one sender to one mailbox arrives in the order the sender's turns commit, and within a turn in the order it was sent. When one turn starts after another has committed, its mail always arrives later. Turns that overlap may commit in either order. There is no order between senders or across mailboxes.
+
+**PROPOSED:** `mail.sequence` identifies an accepted send to a mailbox. Numbers are never reused. They may have gaps and may arrive out of number order, so a gap does not mean lost mail.
+
 Effects outside the language runtime, such as a network call already made, cannot be undone by this rule.
 
 ### Restart limits and identity
@@ -111,7 +132,15 @@ Effects outside the language runtime, such as a network call already made, canno
 - Each supervisor has a restart budget, with backoff between attempts. The starting numbers are 3 restarts in 10 seconds and a 10 ms backoff that doubles. They have not been measured.
 - Restart work is charged to the tenant's CPU budget, so a crash loop cannot starve other tenants.
 
-The budget is essential, because stored state can itself cause the crash, and reloading it would otherwise loop forever.
+**TARGET (decided 2026-12-25):** each supervisor also has a memory limit in bytes, under the tenant's overall limit.
+
+- It covers the supervisor's whole subtree, so memory under a nested supervisor counts toward every supervisor above it.
+- It counts live incarnations and dead ones whose memory has not been released yet, including quarantined memory.
+- A spawn or restart that would pass either limit is refused and charges nothing.
+
+This stops one crash-looping subtree from using up its siblings' memory. It is separate from the restart budget, which counts attempts. No default size has been chosen.
+
+The restart budget is essential, because stored state can itself cause the crash, and reloading it would otherwise loop forever.
 
 **TARGET (decided):** a reference from `spawn` addresses the actor instance and resolves to its current incarnation, so a restart never strands its callers. Once the instance has ended, a send through the reference fails as `TERMINATED`, and it never reaches a later instance in the same slot. A handle bound to one incarnation may be added if a feature needs one.
 
@@ -161,13 +190,13 @@ An upstream failure must never look like normal completion. Otherwise a consumer
 
 ### Tenant VMs
 
-**TARGET (decided):** one OS process hosts up to 1000 tenants, with one in-process VM per tenant. A tenant is never given its own OS process as the design. On GraalVM a VM is a Graal isolate. LLVM, Wasm and .NET provide the equivalent: guest code is compiled from `.atto` through validated Wasm into a memory cage, so tenants never supply native code. Bounds checks are the default for lowered guests, and they are what separates actors within a tenant.
+**TARGET (decided):** one OS process hosts up to 1000 tenants, with one in-process VM per tenant. A tenant is not given its own OS process as the design; moving a suspicious tenant out is a permitted exception that is not yet specified. On GraalVM a VM is a Graal isolate. LLVM, Wasm and .NET provide the equivalent: guest code is compiled from `.atto` through validated Wasm into a memory cage, so tenants never supply native code. Validated AttoAssembly is the intended server-side alternative once the [AttoAssembly tenant profile](../proposals/attoassembly-tenant-profile-v1.md) is qualified. Bounds checks are the default for lowered guests, and they are what separates actors within a tenant.
 
 Sharing a process has real costs:
 
 - A bug in the runtime, validator or compiler path can reach every tenant.
 - A crash outside guest code ends every tenant.
-- Speculative side channels between tenants are not addressed.
+- Speculative side channels between tenants are not addressed by any backend today. The [AttoAssembly tenant profile](../proposals/attoassembly-tenant-profile-v1.md) proposes a first set of requirements.
 
 ## What is not guaranteed
 

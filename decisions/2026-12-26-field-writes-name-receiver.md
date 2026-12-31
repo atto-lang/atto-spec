@@ -21,10 +21,10 @@ for fields of classes, structs and state containers.
    field visibility, binding mutability (`let` versus fixed fields) and
    referent mutability (`let mut` for nested writes) as `self.f = v`. A field
    arrow is simple checked reassignment, not a transfer.
-4. **Actor state is unchanged.** Actor state remains sealed
-   ([actor-hop fences](2026-12-22-actor-hop-fences.md)). Actor fields are
-   written inside `handle_state(critical-write |s| -> { ... })` through the
-   loan `s`, never through `self`.
+4. **Actor state is outside this rule.** Which actor fields may be written
+   directly, and which only inside `handle_state(critical-write |s| -> { ... })`,
+   is decided by [method receivers and field writes](2026-12-31-method-receivers-and-field-writes.md).
+   Where a direct write is allowed, it names its receiver as rule 1 says.
 
 ## Open question: unqualified field reads (not decided here)
 

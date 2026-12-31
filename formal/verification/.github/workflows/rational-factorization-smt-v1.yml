@@ -1,0 +1,37 @@
+name: Rational factorization SMT obligations (MODEL_ONLY)
+on:
+  pull_request:
+    paths:
+      - 'models/rational-factorization-v1.smt2'
+      - '.github/workflows/rational-factorization-smt-v1.yml'
+permissions:
+  contents: read
+jobs:
+  model:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Require source-local head
+        env:
+          HEAD_REPO: ${{ github.event.pull_request.head.repo.full_name }}
+        run: test "$HEAD_REPO" = "$GITHUB_REPOSITORY"
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - name: Execute exact abstract SMT obligations
+        env:
+          EXPECTED_HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
+          test "$(git hash-object models/rational-factorization-v1.smt2)" = dff29ff9419c96c4f5523a3562e4e33b9a4244b2
+          git log -1 --format='SOURCE_HEAD_TREE %H %T'
+          sudo apt-get update -qq
+          sudo apt-get install -y z3
+          z3 --version
+          timeout 30s z3 -smt2 models/rational-factorization-v1.smt2 > "$RUNNER_TEMP/actual"
+          printf '%s\n' exact-result-unique unsat ratio-factor-cancellation unsat input-denominator-factor-cancellation unsat inverse-preserves-exact-value unsat composition-exact-cross-product unsat positive-scale-preserves-sign unsat zero-scale-counterexample sat intermediate-range-counterexample sat > "$RUNNER_TEMP/expected"
+          diff -u "$RUNNER_TEMP/expected" "$RUNNER_TEMP/actual"
+          cat "$RUNNER_TEMP/actual"
+          git diff --exit-code HEAD --

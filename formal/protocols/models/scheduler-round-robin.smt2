@@ -1,0 +1,77 @@
+; MODEL_ONLY: round-robin scheduler over N fixed components.
+; A continuously eligible target is never skipped by the earliest-ready scan.
+; dist is circular distance from the current cursor; selected is first ready.
+; No claim about external I/O readiness, dynamic membership, or wall time.
+(set-logic QF_LIA)
+(declare-const n Int)
+(declare-const cursor Int)
+(declare-const target Int)
+(declare-const selected Int)
+(define-fun valid ((x Int)) Bool (and (<= 0 x) (< x n)))
+(define-fun dist ((c Int) (x Int)) Int (ite (>= x c) (- x c) (+ n (- x c))))
+(define-fun next () Int (ite (= selected (- n 1)) 0 (+ selected 1)))
+(assert (and (> n 0) (valid cursor) (valid target) (valid selected)))
+; When target is continuously ready, an earliest-ready choice cannot pass it.
+(define-fun admissible () Bool (<= (dist cursor selected) (dist cursor target)))
+; 1. Valid distance domain.
+(push)
+(assert (or (< (dist cursor target) 0) (>= (dist cursor target) n)))
+(check-sat)
+(pop)
+; 2. Successor cursor remains valid.
+(push)
+(assert (not (valid next)))
+(check-sat)
+(pop)
+; 3. A different earliest-ready selection decreases target distance strictly.
+(push)
+(assert admissible) (assert (distinct selected target))
+(assert (>= (dist next target) (dist cursor target)))
+(check-sat)
+(pop)
+; 4. Exact distance debit, not merely monotonicity.
+(push)
+(assert admissible) (assert (distinct selected target))
+(assert (distinct (dist next target) (- (dist cursor target) (dist cursor selected) 1)))
+(check-sat)
+(pop)
+; 5. At distance zero the target is necessarily selected.
+(push)
+(assert admissible) (assert (= cursor target)) (assert (distinct selected target))
+(check-sat)
+(pop)
+; 6. The number of dispatches left, including target, fits N.
+(push)
+(assert (> (+ 1 (dist cursor target)) n))
+(check-sat)
+(pop)
+; Positive witnesses for wraparound, non-target progress, target selection.
+(push)
+(assert admissible) (assert (= selected (- n 1))) (assert (distinct target selected))
+(check-sat)
+(pop)
+(push)
+(assert admissible) (assert (distinct selected target)) (assert (> (dist cursor selected) 0))
+(check-sat)
+(pop)
+(push)
+(assert admissible) (assert (= selected target))
+(check-sat)
+(pop)
+; Defective rules: skip target; keep cursor after a peer dispatch;
+; advance to selected rather than the following slot.
+(push)
+(assert (> (dist cursor selected) (dist cursor target)))
+(assert (>= (dist next target) (dist cursor target)))
+(check-sat)
+(pop)
+(push)
+(assert admissible) (assert (distinct selected target))
+(assert (>= (dist cursor target) (dist cursor target)))
+(check-sat)
+(pop)
+(push)
+(assert admissible) (assert (distinct selected target))
+(assert (>= (dist selected target) (dist cursor target)))
+(check-sat)
+(pop)

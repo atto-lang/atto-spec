@@ -1,0 +1,35 @@
+name: Cancellation link bounded model (MODEL_ONLY)
+on:
+  pull_request:
+    paths:
+      - 'models/cancellation-link-bounded-v1.mjs'
+      - '.github/workflows/cancellation-link-bounded-v1.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  model:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Require source-local candidate
+        env:
+          SOURCE_REPO: ${{ github.event.pull_request.head.repo.full_name || github.repository }}
+          TARGET_REPO: ${{ github.repository }}
+        run: test "$SOURCE_REPO" = "$TARGET_REPO"
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - name: Execute exact-head model and check census
+        env:
+          EXPECTED_HEAD: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
+          git log -1 --format='SOURCE_HEAD_TREE %H %T'
+          node --version
+          node models/cancellation-link-bounded-v1.mjs > "$RUNNER_TEMP/result.json"
+          node -e 'const assert=require("node:assert/strict");const r=require(process.argv[1]);assert.equal(r.scope,"MODEL_ONLY");assert.deepEqual(r.baseline,{states:2118,transitions:31770,phases:5,sawImmediate:true,sawQueuedRetirement:true});assert.deepEqual(Object.keys(r.mutants).sort(),["admit-retired","double-dispatch","drop-queued","miss-late-cancel","one-sided-unlink"]);for(const m of Object.values(r.mutants))assert(m.why&&m.witness.length);console.log("CANCELLATION_LINK_MODEL_PASS states=2118 transitions=31770 mutants=5 MODEL_ONLY")' "$RUNNER_TEMP/result.json"
+          cat "$RUNNER_TEMP/result.json"
+          git diff --exit-code HEAD --

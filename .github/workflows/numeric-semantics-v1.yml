@@ -5,12 +5,14 @@ on:
       - 'contracts/numeric-semantics-v1.json'
       - 'tests/numeric-semantics-v1.test.mjs'
       - 'language/numeric-semantics-v1.md'
+      - 'language/portable64-v1.md'
       - '.github/workflows/numeric-semantics-v1.yml'
   pull_request:
     paths:
       - 'contracts/numeric-semantics-v1.json'
       - 'tests/numeric-semantics-v1.test.mjs'
       - 'language/numeric-semantics-v1.md'
+      - 'language/portable64-v1.md'
       - '.github/workflows/numeric-semantics-v1.yml'
   workflow_dispatch:
 permissions:

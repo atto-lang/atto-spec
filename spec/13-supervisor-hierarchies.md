@@ -1,5 +1,7 @@
 # 13 — Hierarchical Supervisors and Child Lifecycle
 
+> Related draft on [actor ownership, incremental compilation and supervisor upgrades](../proposals/actor-ownership-and-supervisor-upgrades-v1.md). It proposes a policy replacement extension for ordinary supervisors. Current hot-loading eligibility remains unchanged.
+
 **Status: DRAFT / TARGET.** This chapter is a proposed normative language contract, **not proof of guest compiler execution**. The Java source admission and STOP-only drafts and LLVM/.NET/Wasm/Forge gates must not be confused with executable five-backend supervision.
 
 ## Nominal declaration and authority
@@ -47,9 +49,9 @@ define supervisor RootSupervisor as
 end
 ~~~
 
-Named value arguments use `label: value` and parameters put the type first, as in chapters 01 and 03. An earlier draft of this example used `restart=#permanent` and `f: Failure`, and both spellings MUST be rejected.
+This example writes named arguments as `label: value` and parameters type first. The equivalent spellings `restart = #permanent` ([chapter 03](03-functions-and-effects.md)) and `f: Failure` ([chapter 01](01-source-and-syntax.md)) are also accepted.
 
-The `self.spawn_actor`, `self.spawn_supervisor`, `self.restart` and `self.escalate` forms above are **proposed intrinsics**, not shipped library methods. Their admission/results, hook suspension and strategy configuration require typed compiler lowering; current restricted STOP-only Java lowering must continue to reject unsupported forms. A failed spawn/restart is never silently accepted; it fails the hook/operation and follows the enclosing supervisor's policy. Ordinary actor `spawn Worker()` inherits the authorized supervisor; it does not mint a new supervisor or let an actor designate a foreign parent.
+The `self.spawn_actor`, `self.spawn_supervisor`, `self.restart` and `self.escalate` forms above are **proposed intrinsics**, not shipped library methods. Their admission/results, hook suspension and strategy configuration require typed compiler lowering; current restricted STOP-only Java lowering must continue to reject unsupported forms. A failed spawn/restart is never silently accepted; it fails the hook/operation and follows the enclosing supervisor's policy. **Owner-directed amendment (TARGET, pending integration):** ordinary actor creation MUST explicitly select an authorized owning supervisor. Bare `spawn Worker()` without an explicitly selected supervision scope is rejected; the spawning actor's owner is not silently inherited. A compiler-recognized supervisor receiver such as `self.spawn_actor(...)` explicitly selects that supervisor. A future explicit lexical scope may satisfy this requirement if its owner is unambiguous and authority is checked; exact syntax remains open. No guest may mint a supervisor reference or select a foreign parent. The runtime alone bootstraps the parentless root per independently governed domain; application creation never falls back to that root. Existing implicit-inheritance examples and implementations require migration.
 
 ## Tree and membership invariants
 
@@ -90,9 +92,15 @@ Reject at parse/type/effect admission, before unsafe IR:
 
 The trusted runtime authenticates source and destination supervisor IDs, direct-parent relation, tenant/runtime, logical child ID, incarnation, notice type and one-use decision ticket. Host policy actions and guest hook outcomes are observationally separate. A compiler may expose an opaque inspect-only failure value but must not serialize raw host objects or forge a writable `Failure.child`.
 
+## Explicit supervisor selection: compiler and runtime obligations
+
+Resolve exactly one explicitly selected supervisor receiver or scope in typed HIR; retain the selection and its authority obligation through ownership MIR and AOT lowering. Missing, ambiguous or incorrectly typed selection is a static rejection. Exact diagnostic names and general scope syntax remain open. Never lower missing selection to caller inheritance or root fallback. Runtime admission authenticates identity, domain, generation, authority, admission state and quota; reserve child registration and terminal CONTROL capacity before publishing the reference. Shutdown and admission must linearize against the same ownership fence. Failure before publication rolls back reservations and settles owned payloads exactly once. Restart preserves the logical owner; migration or hot replacement cannot silently reparent or reuse stale authority. Only trusted runtime bootstrap can establish a parentless root.
+
+The [22 target acceptance obligations](../conformance/explicit-supervision-v1.json) are NOT_EXECUTED, not executable guest fixtures or backend evidence.
+
 ## Conformance and implementation status
 
-Required evidence: positive nested A → B → C actor/supervisor source compilation and execution; actor-on-actor spawn inheritance; child-of-child panic localization; supervisor-budget exhaustion and one-step escalation; root failure policy; `#one_for_all` and `#rest_for_one` exact subtree restart; stale-generation and duplicate receipt rejection; full DATA/CONTROL queues; shutdown/restart races; cancellation, hook suspension and physical cleanup; privilege/cycle/cross-tenant negatives; five-backend full-AOT execution receipts.
+Required evidence: positive nested A → B → C actor/supervisor source compilation and execution; explicit actor-on-actor supervisor selection; rejection of bare spawn without explicit scope, stale/foreign supervisor authority and ambiguous scope; child-of-child panic localization; supervisor-budget exhaustion and one-step escalation; root failure policy; `#one_for_all` and `#rest_for_one` exact subtree restart; stale-generation and duplicate receipt rejection; full DATA/CONTROL queues; shutdown/restart races; cancellation, hook suspension and physical cleanup; privilege/cycle/cross-tenant negatives; five-backend full-AOT execution receipts.
 
 The checked-in `tests/supervisor-hierarchy-model.test.mjs` is a **source-free reference-model smoke test**, not a parser, real scheduler, guest compiler or actor execution result. It only exercises deterministic topology, policy-span and shutdown-order invariants. All five backends remain `NOT_VERIFIED` for executable source hierarchies until separately authenticated exact-head guest runs exist. Unsupported compilers MUST reject the new intrinsics instead of silently substituting host-side supervision.
 

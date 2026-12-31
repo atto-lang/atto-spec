@@ -4,6 +4,68 @@ Language target for scoped calls and explicit zero-argument invocation. Addition
 Read with [qualified lookup](implicit-receiver-qualified-calls-v1.md),
 [ownership vocabulary](ownership-vocabulary-v1.md) and [generic callables](generic-callables-v1.md).
 
+## Callable intrinsic rules
+
+These rules govern every backend and supersede earlier operation-reference examples.
+
+1. Virtual operations are compiler intrinsics resolved on a typed callable.
+2. An intrinsic has no independent callable identity. Reject extraction and
+   transformation, including through grouping, aliases or dotted intrinsic spelling.
+3. `::ref` selects a declared function or a legally bound method without executing it.
+4. A completed partial application, curry stage or composition is a callable.
+   Apply the same rules to its resulting signature, captures and effects.
+5. A single terminal `::do` or `::call` may invoke a selected transformation or
+   metadata query. It belongs to that invocation. Reject stacked markers such
+   as `f::compose::call::do! g`. Ordinary qualified paths retain normal lookup.
+6. A zero-argument virtual invocation requires an attached `!`. Reference
+   formation takes neither arguments nor a bang. A real method named `arity`
+   can be referenced as `obj.arity::ref` if accessible and legally bound.
+7. Every operation must work in a fully ahead-of-time compiled program.
+   Runtime captures may populate typed environments. Execution must never
+   require dynamic code generation, reflection or JIT specialization.
+
+For example, reject `sub::partial::ref` and `sub::partial::curry!`.
+In `const f = sub::partial $, 5; const h = f::ref;`, the first statement
+completes the transformation and the second selects its result.
+`f::arity!` and `(sub::partial $, 5)::arity!` both yield one for binary sub.
+8. Compiler-recognized library declarations retain ordinary first-class
+   function semantics. Both implicit and explicit references, transformations,
+   metadata and generic specialization must survive optimization.
+
+### Standard library callable declarations
+
+Resolve the declaration before choosing any intrinsic optimization. An
+ordinary library function such as `Fnc.compose` has callable identity.
+The virtual operation in `inc::compose` has none. Rule 2 still rejects
+`inc::compose::ref` and `inc::compose::curry!`. Never confer standard
+library behavior on a shadowing user declaration by spelling alone.
+
+```atto
+const compose = Fnc.compose;
+const also_compose = Fnc.compose::ref;
+const partial = Fnc.partial::ref;
+const arity = Fnc.arity;
+const add_five = partial(add, $, 5);
+const transform = compose(inc, twice);
+const count = arity(add_five);
+```
+
+For the same declaration, adding `::ref` preserves type and identity.
+These bindings perform no invocation. Retain generic declaration identity
+through aliases and specialize at statically resolved uses. Resolve overloads
+before querying a signature or arity, transforming a function, or passing it
+to a context requiring a concrete signature. Reject unresolved ambiguity.
+For a resolved binary composition declaration, `Fnc.compose::arity!` is two,
+`Fnc.compose::partial inc, $` binds the outer function and
+`Fnc.compose::curry!` produces two unary stages.
+
+Only the resolved partial application operation or a proven alias of the
+corresponding library declaration admits partial slots. Keep existing curry
+slot rules. A placeholder is syntax and cannot be stored as a runtime value.
+Preserve ordinary evaluation order, ownership, effects and receiver identity.
+Direct calls may share virtual lowering. A reference used indirectly must
+have an AOT implementation under its resolved calling convention.
+
 ## Scoped invocation and metadata
 
 ```atto
@@ -25,7 +87,9 @@ An attached terminal bang invokes with zero operands, as in `clock::do!`
 and `clock::call!`. Never synthesize an invocation at a terminator.
 
 ```ebnf
-scoped_head = designator, "::", virtual_name ;
+virtual_name = "partial" | "curry" | "compose" | "and_then" | "arity" | "signature" ;
+marker = "do" | "call" ;
+scoped_head = designator, "::", ( marker | virtual_name, [ "::", marker ] ) ;
 direct_call = scoped_head, horizontal_separator, item, { ",", item } ;
 empty_call  = scoped_head, attached_bang ;
 ```
@@ -50,14 +114,75 @@ the target or inspects captured data. Evaluate an effectful receiver once,
 even when folding its metadata. Require a uniquely known signature. Reject
 unresolved overloads and unavailable metadata. No dynamic lookup is needed.
 
-Bare `foo::arity` and `foo::signature` select bound operation references.
-They cannot supply an integer or descriptor without invocation. For example,
-`const get_n = foo::arity; return get_n!;` returns the arity.
+Reject bare `foo::arity` and `foo::signature`. Both require invocation.
 Reject operands supplied to either metadata operation. A real `obj.arity!`
 uses ordinary member lookup. Never rewrite it to scoped introspection.
 
-See the [executable cases](https://github.com/atto-lang/atto-platform-conformance/tree/b6a895061ef1f0dace74f3604ea778b100506fbc/fixtures/callable-virtual-v1)
+See the [executable cases](https://github.com/atto-lang/atto-platform-conformance/tree/main/fixtures/callable-virtual-v1)
 for positive controls, rejected programs and expected results.
+
+## Explicit callable references
+
+```atto
+const f = sub::ref;
+const callback = ops.reflect::ref;
+const n = sub::arity!;
+const sig = sub::signature!;
+register_callback(ops.reflect::ref);
+const value = f(47, 5);
+```
+
+```ebnf
+explicit_reference = callable_designator, "::ref" ;
+```
+
+`::ref` explicitly selects a callable value. It supplies no arguments and
+never calls the selected target. A bare reference remains legal wherever
+unambiguous. The explicit spelling requires a reference even where a
+marker-free call might otherwise be considered. A callback argument ends
+at its enclosing comma or closing delimiter. Preserve the explicit suffix
+and grouping on formatter round trips.
+
+Parse a complete path before resolution. Recognize the attached suffix
+contextually after a callable designator, including an accessible bound
+method or a completed callable result. Preserve ordinary qualified
+lookup for a namespace member named `ref`, ordinary `obj.ref` and ownership
+operators. Never retry a failed qualified lookup as a selector. The suffix
+cannot be a partial slot. Neither a trailing dot nor `::cb` selects a
+reference. Invocation-only `::do` cannot be extracted, even with `::ref`.
+
+The suffix terminates the ungrouped designator. Diagnose `f::ref!`,
+`f::ref()`, `f::ref x` and repeated suffixes. To invoke the result, name
+it or use a separate grouped call such as `(sub::ref)(47, 5)`.
+Reject `sub::arity::ref` and `sub::signature::ref` before code generation.
+
+### Resolution and lifetime
+
+1. Resolve visibility, receiver and overloads under the
+   [normal static selection rules](../spec/27-aot-overloads-nested-and-binary-patterns.md).
+   An expected callable type may supply input arity and eligible nominal
+   enum identities. Never dispatch by result or effects. Reject remaining
+   ambiguity and unresolved generic arguments. Check the complete selected
+   signature, including modes, result, effects and invocation capability.
+2. Evaluate the receiver expression once at reference creation. Bind its
+   identity as self. No explicit bind, extra self parameter, receiver
+   substitution or later re-evaluation is permitted. A static function
+   captures no self. This selector does not add type-qualified extraction
+   of unbound instance methods.
+3. Apply closure capture rules at selection. A shared loan must remain
+   live, an exclusive loan must remain exclusive and a consuming capture
+   permits at most one call, including through aliases. Reject escaping
+   local borrows, incompatible callback storage and reuse after consumption.
+   Release captures exactly once on drop or consumption, including failure.
+   Do not silently clone the receiver or promote a borrow to shared ownership.
+4. Preserve actor isolation and sealed-state boundaries. Reject direct
+   capture of isolated guest memory across actors and escape of a sealed
+   state loan. A reference grants no additional authority to invoke an
+   actor or bypass its mailbox.
+5. Lower like the equivalent bare reference. No extra allocation, dynamic
+   lookup, reference counting or adapter is required by this spelling.
+   Check receiver evaluation count, dispatch, cleanup, formatter stability
+   and allocation against the bare form before claiming backend parity.
 
 ## Invocation
 
@@ -122,12 +247,9 @@ increment::compose::call double_value;
 increment::compose::call(double_value);
 ```
 
-Read a chain left to right. Each selection requires an applicable member on the
-current value. Selecting a bound transformation does not implicitly invoke it.
-A terminal `::call` with arguments invokes the selected operation. For example
-`increment::and_then::call double_value` constructs a callable. The operation
-`do` always invokes and cannot be selected as a function value. Group an
-invocation before selecting members of its returned value.
+A terminal marker invokes the preceding intrinsic directly. For example,
+`increment::and_then::call double_value` constructs a callable. Group or
+bind a completed invocation before operating on its result.
 
 A scoped virtual operation with arguments can omit both the invocation
 marker and parentheses at an expression root. Require whitespace before
@@ -149,10 +271,9 @@ Accept `add::curry!`, `add::curry::do!` and `clock::call!`. Reject
 desired with explicit operands. A bang never supplies a missing operand.
 Reject `increment.compose::do!;` and `increment.and_then::do!;` because both
 transformations need one callable. A zero-argument transformation such as
-`sub::curry::do!;` is valid on a binary target. The bound operation
-`increment::compose` itself has one input. Reject `increment::compose::curry`
-under the v1 two-input minimum. To curry a result, first construct a callable
-with an eligible signature.
+`sub::curry::do!;` is valid on a binary target. Reject `increment::compose::curry!`
+because it targets the intrinsic itself, regardless of arity. To curry a result,
+first construct a callable with an eligible signature.
 
 Parse qualified paths before resolving their meaning. Preserve namespace
 lookup for `pkg::` and `imports::`. Do not retry a failed qualified lookup

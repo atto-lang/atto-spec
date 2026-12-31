@@ -1,0 +1,38 @@
+name: Wake incarnation and epoch safety (MODEL_ONLY)
+on:
+  pull_request:
+    paths:
+      - 'models/wake-incarnation-epoch-*'
+      - '.github/workflows/wake-incarnation-epoch-v1.yml'
+permissions:
+  contents: read
+jobs:
+  proof:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - name: Exact-head finite and SMT models
+        env:
+          EXPECTED_HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
+          test "$(git hash-object models/wake-incarnation-epoch-model-v1.mjs)" = ba2593698aeca97f1ebee75cbc81ef11e68f0913
+          test "$(git hash-object models/wake-incarnation-epoch-width-v1.smt2)" = 479fdf6c4eb3a556f63588dc6ad8a3136f5585ad
+          timeout 30 node models/wake-incarnation-epoch-model-v1.mjs
+          sudo apt-get update
+          sudo apt-get install -y z3
+          timeout 60 z3 -smt2 models/wake-incarnation-epoch-width-v1.smt2 > "$RUNNER_TEMP/wake-proof.log"
+          cat "$RUNNER_TEMP/wake-proof.log"
+          python3 - "$RUNNER_TEMP/wake-proof.log" <<'PY'
+          import sys
+          names = "admitted_identity admitted_epoch admitted_pending denial_stutter admitted_strict_nonwrapping_increment same_receipt_not_valid_after_increment exhausted_epoch_denied new_incarnation_nonwrapping new_incarnation_invalidates_old_receipt last_epoch_turn_reachable mutant_ignore_incarnation mutant_ignore_epoch mutant_ignore_pending mutant_ignore_ceiling mutant_incarnation_wrap".split()
+          expected = [v for i, n in enumerate(names) for v in (n, 'unsat' if i < 9 else 'sat')]
+          if open(sys.argv[1]).read().splitlines() != expected:
+              raise SystemExit("unexpected solver transcript")
+          print("WAKE_INCARNATION_PROOF_PASS unsat=9 sat=6")
+          PY

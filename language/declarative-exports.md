@@ -72,7 +72,8 @@ declaration can be unambiguously resolved.
 5. Functions with several valid arity overloads export the full overload set
    under that name. Arity and type checking still happen at call sites.
 6. Export names must refer to declarations in the owning compilation module
-   scope. Imported symbols are not implicitly re-exported. Namespaces must
+   scope. Imported symbols are not implicitly re-exported; an explicit
+   `export pub <kind> name from "...";` is a [re-export](default-namespace-and-reexports-v1.md#5-re-exports). Namespaces must
    not grant visibility into unrelated namespaces by unqualified name lookup.
 7. Identical source exports resolving to the **same owner, local declaration,
    external name, kind and effective visibility** are idempotent: they yield

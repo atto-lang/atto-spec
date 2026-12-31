@@ -12,14 +12,14 @@
     {
       "id": "arith-div-zero",
       "file": "arith-div-zero.atto",
-      "rule": "decisions/2026-12-22-arithmetic.md",
+      "rule": "decisions/2026-12-31-int-division.md",
       "expected_diagnostic": "DIVISION_BY_ZERO",
       "status": "NOT_EXECUTED"
     },
     {
       "id": "arith-int-min-div-neg-one",
       "file": "arith-int-min-div-neg-one.atto",
-      "rule": "decisions/2026-12-22-arithmetic.md",
+      "rule": "decisions/2026-12-31-int-division.md",
       "expected_diagnostic": "ARITHMETIC_OVERFLOW",
       "status": "NOT_EXECUTED"
     },

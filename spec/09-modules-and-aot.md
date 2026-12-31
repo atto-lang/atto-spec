@@ -13,10 +13,10 @@ define pub module math as
   end
 end
 
-import namespace math from "+/lib/math";
+import namespace math from "+lib/math";
 ```
 
-The namespace-first spelling follows the latest static-imports v2 target (#227). Under that target `namespace` is the default import kind and `ns` is its exact synonym: `import namespace math from "+/lib/math";`, `import math from "+/lib/math";`, and `import ns math from "+/lib/math";` are equivalent namespace forms. `import module math` is distinct and selects an actual public module declaration, never a synthesized namespace view. `import * as math from "+/lib/math";` remains migration-only compatibility; no source resolver or linker support is implied. Preserve explicit typed module selection where admitted. Quoted absolute HTTPS URL sources (for example `import namespace demo from "https://github.com/demo/demo";`) are URL dependency syntax under static imports v2 §4 and require explicit authenticated acquisition; no fetching or network capability is implied.
+The namespace-first spelling follows the latest static-imports v2 target (#227). Under that target `namespace` is the default import kind and `ns` is its exact synonym: `import namespace math from "+lib/math";`, `import math from "+lib/math";`, and `import ns math from "+lib/math";` are equivalent namespace forms. `import module math` is distinct and selects an actual public module declaration, never a synthesized namespace view. `import * as math from "+lib/math";` remains migration-only compatibility; no source resolver or linker support is implied. Preserve explicit typed module selection where admitted. Quoted absolute HTTPS URL sources (for example `import namespace demo from "https://github.com/demo/demo";`) are URL dependency syntax under static imports v2 §4 and require explicit authenticated acquisition; no fetching or network capability is implied.
 
 ## Compiler-owned libraries
 
@@ -27,10 +27,12 @@ forms, platform variants and the v1 unit catalog are normative in
 
 ## Project root and resolver safety
 
-The `+` import prefix refers to the governed package root. Canonical AttoLang packages use the nearest applicable `.atto.pkg.toml`; `.ores.pkg.toml` is a migration-only fallback where permitted. An invalid canonical manifest MUST fail closed even if a legacy sibling exists. `ATTOLANG_PATH` is the canonical extra-root environment setting in compilers that implement it; legacy `ORESLANG_PATH`, `ORES_PATHS`, and `.oreslangc.cfg.toml` must be admitted only through separately documented compatibility modes. An explicitly present but empty canonical setting must not silently enable legacy roots. No environmental path list may grant capabilities to the guest.
+[Import path resolution v1](../language/import-path-resolution-v1.md) gives the exact path rules: letter case, `..`, symlinks, nested packages and the canonical `"+src/x.atto"` spelling.
+
+The `+` import prefix refers to the governed package root. Canonical AttoLang packages use the nearest applicable `.atto.pkg.toml`; `.ores.pkg.toml` is a migration-only fallback where permitted. An invalid canonical manifest MUST fail closed even if a legacy sibling exists. [`ATTO_PATH`](../language/atto-path-v1.md) is the environment setting for extra package folders; older names such as `ATTOLANG_PATH`, `ATTO_PATHS`, `ORESLANG_PATH`, `ORES_PATHS`, and `.oreslangc.cfg.toml` must be admitted only through separately documented compatibility modes. An explicitly present but empty canonical setting must not silently enable legacy roots. No environmental path list may grant capabilities to the guest.
 
 - `./` and `../` are relative to the importing file and cannot escape their governed physical package.
-- Unqualified names search declared project/source roots first, then admitted environmental paths; compiler and runtime must resolve the **same identity**. Same-tier collisions are diagnosed (below). Across tiers, a name that resolves in a project root **and** in an environmental root (`ATTOLANG_PATH` or a legacy equivalent) MUST be reported as ambiguous unless the package manifest pins it to one root. Tier order alone MUST NOT silently pick the winner, or adding a file or path entry could replace a dependency without any diagnostic (S-53).
+- Unqualified names search declared project/source roots first, then admitted environmental paths; compiler and runtime must resolve the **same identity**. Same-tier collisions are diagnosed (below). Across tiers, a name that resolves in a project root **and** in an environmental root (an older path variable; `ATTO_PATH` holds packages, not source roots) MUST be reported as ambiguous unless the package manifest pins it to one root. Tier order alone MUST NOT silently pick the winner, or adding a file or path entry could replace a dependency without any diagnostic (S-53).
 - An explicit `foo.atto` resolves only that file; explicit `foo.ores` resolves the legacy file when permitted.
 - For a canonical `.atto` importer, extensionless `foo` resolves `foo.atto` **only** within the selected search root. The presence of `foo.ores` or `foo.java` beside `foo.atto` cannot change the result; if `foo.atto` does not exist, fail closed instead of falling through to legacy siblings. Explicit `foo.ores` remains a migration-only spelling when permitted.
 - A legacy `.ores` importer may use an explicitly versioned legacy resolver policy, but it must not silently change canonical `.atto` import behavior. Within a resolution tier, multiple distinct canonical candidates with equal priority must be diagnosed deterministically, not chosen by directory enumeration or filesystem race.
@@ -46,7 +48,7 @@ No source path grants additional filesystem, FFI or network authority to runtime
 | `main.atto` | `import ... from "./value"` | `value.atto`, `value.ores` | Resolve `value.atto` |
 | `main.atto` | `import ... from "./value"` | `value.ores` only | Reject (no implicit legacy fallback) |
 | `main.atto` | `import ... from "./value.ores"` | `value.ores` | Admit only in explicit legacy compatibility mode |
-| `main.atto` | `import ... from "+/value"` | Governed project root has `value.atto` | Resolve using the validated nearest canonical package root |
+| `main.atto` | `import ... from "+value"` | Governed project root has `value.atto` | Resolve using the validated nearest canonical package root |
 
 Resolution, parsing, macro expansion and linked guest execution must each consume the **same selected file identity**. Tests must include symlink escape, malformed canonical/valid legacy manifest collision, case-fold collisions, root-import traversal and chained imported macros. A parser-only success is not a linked-execution receipt.
 
@@ -59,7 +61,9 @@ Resolution, parsing, macro expansion and linked guest execution must each consum
 | Full AOT | All reachable guest application code precompiled with no interpreter/JIT fallback in production |
 | Embedded | Freestanding profile with explicitly bounded runtime/stdlib subset |
 
-A **GraalVM Native Image of a guest-language interpreter is not itself full guest AOT**. LLVM may compile an admitted subset to native code while still lacking general-language AOT coverage. .NET Native AOT, Wasm and Forge require their own proof of static code, linker reachability and supported dynamic features. Unimplemented full-AOT features must fail at build time rather than silently invoke a source evaluator at runtime.
+`atto-source.graal` and the .NET backend may use the first two modes. Every other backend requires full AOT. See the [2026-12-31 execution-mode decision](../decisions/2026-12-31-backend-execution-modes.md).
+
+A **GraalVM Native Image of a guest-language interpreter is not itself full guest AOT**, although `atto-source.graal` supports it as a way to run Atto. LLVM may compile an admitted subset to native code while still lacking general-language AOT coverage. .NET Native AOT, Wasm and Forge require their own proof of static code, linker reachability and supported dynamic features. Unimplemented full-AOT features must fail at build time rather than silently invoke a source evaluator at runtime.
 
 Tree shaking preserves reachable code, types, effect metadata, static reflection registries, actor messages and dynamic dispatch edges. An AOT build must not discard functionality merely because it is reached via a compiler-known registration rather than a literal call.
 

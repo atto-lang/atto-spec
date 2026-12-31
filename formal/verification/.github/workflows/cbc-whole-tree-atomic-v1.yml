@@ -1,0 +1,31 @@
+name: CBC whole-tree atomic publication (MODEL_ONLY)
+on:
+  pull_request:
+    paths:
+      - 'models/cbc-whole-tree-atomic-v1.smt2'
+      - '.github/workflows/cbc-whole-tree-atomic-v1.yml'
+permissions:
+  contents: read
+jobs:
+  proof:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - name: Replay exact-head model
+        env:
+          EXPECTED_HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
+          test "$(git hash-object models/cbc-whole-tree-atomic-v1.smt2)" = aee5bd45ede64753c41cbb4b06f811999092d265
+          sudo apt-get update -qq
+          sudo apt-get install -y z3
+          timeout 60 z3 -smt2 models/cbc-whole-tree-atomic-v1.smt2 > "$RUNNER_TEMP/actual"
+          printf '%s\n' denial-stutters-all unsat admission-publishes-all unsat post-bounds unsat retirement-candidates-admitted unsat unchanged-cell-preserved unsat mutant-per-cell-publication sat mutant-only-first-cell-gate sat mutant-stale-snapshot-double-admission sat > "$RUNNER_TEMP/expected"
+          diff -u "$RUNNER_TEMP/expected" "$RUNNER_TEMP/actual"
+          cat "$RUNNER_TEMP/actual"
+          git diff --exit-code HEAD --

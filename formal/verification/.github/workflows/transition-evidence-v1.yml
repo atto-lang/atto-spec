@@ -1,0 +1,24 @@
+name: Transition evidence v1
+on:
+  pull_request:
+    paths: ["models/hsm-fencing-v1/**", ".github/workflows/transition-evidence-v1.yml"]
+  push:
+    branches: ["research/transition-evidence-v1"]
+permissions:
+  contents: read
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - working-directory: models/hsm-fencing-v1
+        run: |
+          set -eu
+          git rev-parse HEAD
+          rustc -Vv
+          rustc --edition=2021 --test -Dwarnings explore.rs -o /tmp/explore
+          /tmp/explore --nocapture

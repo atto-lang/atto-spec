@@ -37,7 +37,7 @@ const CHAPTERS = [
   ["21-semantic-floor-and-parity.md", "the semantic floor is implemented identically on all backends", "a backend diverging from the semantic floor fails parity"],
   ["22-canonical-removed-operators.md", "canonical operator spellings are accepted", "a removed operator is rejected, not silently reinterpreted"],
   ["22-concurrency-and-shared-ownership.md", "concurrent actors share ownership only via checked arenas", "unfenced shared-memory access is rejected"],
-  ["22-persistent-actors-and-storage.md", "persistent actors restore state through storage adapters", "restoring without verifying the stored envelope is rejected"],
+  ["22-persistent-actors-and-storage.md", "durable actors restore state through storage adapters", "restoring without verifying the stored envelope is rejected"],
   ["23-browser-compiler-profile.md", "the browser compiler profile admits only its documented subset", "a construct outside the browser profile is rejected with a diagnostic"],
   ["23-effects-and-lifetimes.md", "effects and lifetimes compose with actor-domain borrow safety", "an effect escaping its lifetime scope is rejected"],
   ["23-functors-and-nested-adts.md", "functors and nested ADTs type-check with checked return types", "a nested ADT with an unchecked return type is rejected"],

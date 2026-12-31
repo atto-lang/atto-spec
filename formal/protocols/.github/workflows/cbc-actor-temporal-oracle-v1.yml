@@ -1,0 +1,63 @@
+name: Exact actor temporal oracle
+on:
+  pull_request:
+    paths:
+      - 'models/cbc-actor-temporal-oracle-v1.mjs'
+      - 'tests/cbc-actor-temporal-oracle-v1.test.mjs'
+      - 'models/actor-lifecycle-rank.smt2'
+      - 'tla/CbcActorLifecycleV1*'
+      - '.github/workflows/cbc-actor-temporal-oracle-v1.yml'
+permissions:
+  contents: read
+jobs:
+  finite-model:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - name: Verify exact source and run finite oracle
+        env:
+          EXPECTED: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$EXPECTED"
+          for path in models/cbc-actor-temporal-oracle-v1.mjs tests/cbc-actor-temporal-oracle-v1.test.mjs; do
+            test "$(git rev-parse "HEAD:$path")" = "$(git hash-object --no-filters "$path")"
+          done
+          node --version
+          node --test tests/cbc-actor-temporal-oracle-v1.test.mjs
+      - name: Prove symbolic lifecycle rank for arbitrary finite ticket counts
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD:models/actor-lifecycle-rank.smt2)" = "$(git hash-object --no-filters models/actor-lifecycle-rank.smt2)"
+          if ! command -v z3 >/dev/null; then
+            sudo apt-get update
+            sudo apt-get install -y --no-install-recommends z3
+          fi
+          z3 --version
+          actual="$(z3 -smt2 models/actor-lifecycle-rank.smt2)"
+          printf '%s\n' "$actual"
+          expected="$(printf 'unsat\n%.0s' {1..7}; printf 'sat\n%.0s' {1..10})"
+          test "$actual" = "$expected"
+      - name: Execute bounded TLC positive and resurrection negative control
+        run: |
+          set -euo pipefail
+          for path in tla/CbcActorLifecycleV1.tla tla/CbcActorLifecycleV1.cfg tla/CbcActorLifecycleV1-mutant.cfg; do
+            test "$(git rev-parse "HEAD:$path")" = "$(git hash-object --no-filters "$path")"
+          done
+          curl --fail --silent --show-error --location https://github.com/tlaplus/tlaplus/releases/download/v1.7.4/tla2tools.jar -o "$RUNNER_TEMP/tla2tools.jar"
+          java -version
+          cd tla
+          java -cp "$RUNNER_TEMP/tla2tools.jar" tlc2.TLC -workers 1 -config CbcActorLifecycleV1.cfg CbcActorLifecycleV1.tla | tee "$RUNNER_TEMP/positive"
+          grep -F 'Model checking completed. No error has been found.' "$RUNNER_TEMP/positive"
+          set +e
+          java -cp "$RUNNER_TEMP/tla2tools.jar" tlc2.TLC -workers 1 -config CbcActorLifecycleV1-mutant.cfg CbcActorLifecycleV1.tla > "$RUNNER_TEMP/mutant" 2>&1
+          rc=$?
+          set -e
+          cat "$RUNNER_TEMP/mutant"
+          test "$rc" -ne 0
+          grep -F 'Error: Action property Sticky is violated.' "$RUNNER_TEMP/mutant"
+          echo TLC_LIFECYCLE_AND_RESURRECTION_CONTROL_PASS

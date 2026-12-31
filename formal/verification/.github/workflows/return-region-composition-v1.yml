@@ -1,0 +1,40 @@
+name: Return region composition (MODEL_ONLY)
+on:
+  pull_request:
+    paths:
+      - 'smt/return-region-composition-v1.smt2'
+      - '.github/workflows/return-region-composition-v1.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'smt/return-region-composition-v1.smt2'
+      - '.github/workflows/return-region-composition-v1.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  model:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - name: Verify exact source and solver results
+        env:
+          EXPECTED_HEAD: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
+          git log -1 --format='SOURCE_HEAD_TREE %H %T'
+          test "$(git hash-object --no-filters smt/return-region-composition-v1.smt2)" = ba6a30bc3c768401668da4d76c6ac57bea0b46de
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends z3
+          z3 --version
+          timeout 60s z3 -smt2 smt/return-region-composition-v1.smt2 > "$RUNNER_TEMP/region.out" 2> "$RUNNER_TEMP/region.err"
+          test ! -s "$RUNNER_TEMP/region.err"
+          printf '%s\n' unsat unsat unsat unsat unsat unsat unsat sat sat sat sat sat | diff -u - "$RUNNER_TEMP/region.out"
+          cat "$RUNNER_TEMP/region.out"
+          test -z "$(git status --porcelain)"
+          echo 'MODEL_ONLY: obligations=7 weakened_rule_witnesses=3 positive_controls=2'

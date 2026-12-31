@@ -1,0 +1,891 @@
+{
+  "scope": "Selected files at pinned commits and trees across 22 atto-source repositories. One-based candidate lines match common integer, pointer, atomic or architecture spellings, including comments. Empty lists indicate no matches. This sample does not establish support or absence of other assumptions.",
+  "repositories": [
+    {
+      "repo": "atto-source.atto",
+      "tree": "8f0b9ad9d396a1385d4ec5f09ed878429c495c60",
+      "truncated": false,
+      "samples": [
+        {
+          "path": "src/scalar_codegen.atto",
+          "blob": "7f3c3044c8791fbd8adbf66d5b814c20d4d47da0",
+          "review_lines": [
+            7,
+            36,
+            62,
+            77
+          ]
+        }
+      ],
+      "assessment": "Bounded scalar emitter requires end-to-end Wasm execution coverage.",
+      "commit": "23f9774418d7085898af58157f689523a4f904bb"
+    },
+    {
+      "repo": "atto-source.c",
+      "tree": "3bf91fbd46e5b2d96870702c8b515baf51f9f43e",
+      "truncated": false,
+      "samples": [
+        {
+          "path": "runtime/atto_rt.c",
+          "blob": "e9f1627375158f42a8fa4d81c39bfef99f045c2b",
+          "review_lines": [
+            14,
+            16,
+            18,
+            24,
+            37
+          ]
+        },
+        {
+          "path": "src/lib.rs",
+          "blob": "3795d9993ae3150368449be8fa38295f4ece3be7",
+          "review_lines": [
+            61,
+            62,
+            83,
+            91,
+            93,
+            94,
+            130,
+            131,
+            214,
+            226,
+            327,
+            343,
+            379,
+            383,
+            416,
+            418
+          ]
+        }
+      ],
+      "assessment": "The C emitter maps Int to int64_t. Check data offsets before casting to usize and test emitted arithmetic on 32-bit targets.",
+      "commit": "088acdb4a77d581b623cc6ef18ed1214967a7861"
+    },
+    {
+      "repo": "atto-source.compcert",
+      "tree": "d86bb015b6728a4654ddd34289a94cc6ac36c4c4",
+      "truncated": false,
+      "samples": [
+        {
+          "path": "bin/main.ml",
+          "blob": "193b78ae74db25348b4405f923da53c68ea6221b",
+          "review_lines": []
+        }
+      ],
+      "assessment": "The CLI reports a version and rejects compilation. No target execution evidence.",
+      "commit": "d7df63c0efe9bff73ba05bbe08c19cc8ac42b3da"
+    },
+    {
+      "repo": "atto-source.cranelift",
+      "tree": "584813e23100c59496846a7060523aad22800bb9",
+      "truncated": false,
+      "samples": [
+        {
+          "path": "src/proxy_mailbox_ticket_v1.rs",
+          "blob": "fb5a0bd53374797bd1c599d11dcd87fa7470ec2d",
+          "review_lines": [
+            22,
+            28,
+            46,
+            49,
+            54,
+            58,
+            59,
+            60,
+            61,
+            65,
+            66,
+            67,
+            68,
+            83,
+            107,
+            173,
+            226
+          ]
+        },
+        {
+          "path": "tests/proxy_mailbox_ticket_v1.rs",
+          "blob": "975d36779b1f2c03e44953fb087cb2a05e809340",
+          "review_lines": [
+            9,
+            22,
+            74,
+            156,
+            235,
+            236,
+            238,
+            246,
+            266,
+            283,
+            334,
+            394,
+            408,
+            414,
+            415,
+            443,
+            445,
+            452,
+            467,
+            468,
+            560
+          ]
+        }
+      ],
+      "assessment": "Proxy ticket uses Mutex. Do not infer bounded latency from functional tests.",
+      "commit": "a868be2efd6c2417f65eab93c2e9d3e47e3bea7e"
+    },
+    {
+      "repo": "atto-source.forge",
+      "tree": "1e52ba3724153fc373e15fe491c5d71e4eef93b2",
+      "truncated": false,
+      "samples": [
+        {
+          "path": "include/atto/checked_atomic_i64_v1.hpp",
+          "blob": "43347bf36f7a9e8577dc880a21698da7797387ab",
+          "review_lines": [
+            3,
+            4,
+            8,
+            9,
+            10,
+            11,
+            17,
+            19,
+            27,
+            28,
+            29,
+            34,
+            38,
+            42,
+            47,
+            48,
+            49,
+            53,
+            57
+          ]
+        },
+        {
+          "path": "include/atto/checked_i64.hpp",
+          "blob": "856e554994591f73ee4d74d10385c1e39d9d42f8",
+          "review_lines": [
+            3,
+            11,
+            12,
+            14,
+            15,
+            16,
+            22,
+            23,
+            24,
+            30,
+            31,
+            32,
+            35,
+            36,
+            37,
+            38,
+            40,
+            41,
+            44,
+            47,
+            51,
+            52,
+            53,
+            58,
+            62,
+            65,
+            66,
+            67,
+            71,
+            72,
+            77,
+            78,
+            79,
+            81,
+            82,
+            84,
+            85,
+            87,
+            88,
+            93,
+            94,
+            95,
+            97,
+            98,
+            99,
+            101,
+            102,
+            104,
+            105,
+            106
+          ]
+        },
+        {
+          "path": "include/atto/checked_wide.h",
+          "blob": "fc4f3e5cb499d7e8d71d134805bfd7c7a9f7121a",
+          "review_lines": [
+            12,
+            14,
+            22,
+            23,
+            24,
+            26,
+            27,
+            34,
+            35,
+            42,
+            51,
+            55,
+            80,
+            88,
+            97
+          ]
+        }
+      ],
+      "assessment": "Preserve lock-free admission and check signed primitive results against the independent oracle.",
+      "commit": "f1963716dfc0cb24efcde72e22e42af4c2274ffb"
+    },
+    {
+      "repo": "atto-source.gcc",
+      "tree": "076bac872f294d8a54994448db4605fc9f2c0e58",
+      "truncated": false,
+      "samples": [
+        {
+          "path": "src/main.cpp",
+          "blob": "3d36e32986b4b1dbc16c073ae44d6a29727ef6b8",
+          "review_lines": []
+        }
+      ],
+      "assessment": "The CLI reports a version and rejects compilation. No target execution evidence.",
+      "commit": "3b0d226a59d9c94b16ad4cb228be6ef14fa387b4"
+    },
+    {
+      "repo": "atto-source.haskell",
+      "tree": "4223ac99ee755ef24be2201c9db8020efeac7e84",
+      "truncated": false,
+      "samples": [
+        {
+          "path": "app/Main.hs",
+          "blob": "0158fd65f4674dea425644740a4ba6b1dc8b794f",
+          "review_lines": []
+        }
+      ],
+      "assessment": "The CLI reports a version and rejects compilation. No target execution evidence.",
+      "commit": "dde0b54951d1183919df53affd8c5f4a214e6d3b"
+    },
+    {
+      "repo": "atto-source.hdl",
+      "tree": "0df46f08a9e1ffe60b32da133137d9458e2ab279",
+      "truncated": false,
+      "samples": [
+        {
+          "path": "rtl/atto_checked_atomic_i64.sv",
+          "blob": "d69878953ca76b0a42c4ad19be8e2ff541349c7e",
+          "review_lines": [
+            5,
+            8,
+            13,
+            48,
+            52,
+            57,
+            58,
+            60
+          ]
+        }
+      ],
+      "assessment": "Verify 64-bit atomic step at cycle boundaries and across reset.",
+      "commit": "865339a24eec6653fd539bb33d28465292fbce9a"
+    },
+    {
+      "repo": "atto-source.java",
+      "tree": "57adac7b0096908b8e8b0cbc48177b4608d4aeef",
+      "truncated": false,
+      "samples": [
+        {
+          "path": "src/main/c/oresmailbox.c",
+          "blob": "a824833042142f88ceabfef8eb0d86ed62d8dcd8",
+          "review_lines": [
+            16,
+            19,
+            22,
+            25,
+            27,
+            29,
+            32,
+            34,
+            36,
+            66,
+            67,
+            69,
+            87,
+            90,
+            95,
+            108,
+            116,
+            118,
+            124,
+            125,
+            133,
+            135,
+            138,
+            141,
+            152,
+            155,
+            163,
+            167
+          ]
+        },
+        {
+          "path": "src/main/java/dev/oreslang/runtime/AtomicI64Cell.java",
+          "blob": "1c970498345b0723f193ed7dfe36326797d40d1d",
+          "review_lines": [
+            3,
+            6,
+            13,
+            18,
+            19,
+            21,
+            22,
+            115,
+            138
+          ]
+        }
+      ],
+      "assessment": "AtomicLong semantics do not guarantee lock freedom. Keep native mailbox header local to same ABI.",
+      "commit": "0c21a9871f95f0873f055dedbf4e93f0f85cce49"
+    },
+    {
+      "repo": "atto-source.js",
+      "tree": "f848d041fd7ebb8c7c33a747b8a1d0b252f5ba9a",
+      "truncated": false,
+      "samples": [
+        {
+          "path": "src/checked-atomic-i64-cell-v1.mjs",
+          "blob": "a242c5b16c449bb26492acd57368267306adb210",
+          "review_lines": [
+            7,
+            8,
+            15,
+            18,
+            19,
+            22,
+            27,
+            30,
+            36,
+            37,
+            38,
+            44,
+            60
+          ]
+        }
+      ],
+      "assessment": "Require signed BigInt bounds and explicit shared-memory capability.",
+      "commit": "a84264838a9597c54b863cae555b63883f5781c3"
+    },
+    {
+      "repo": "atto-source.lean",
+      "tree": "ffe82205793adbe45ad7eb159666863a04747827",
+      "truncated": false,
+      "samples": [
+        {
+          "path": "AttoLean/Core.lean",
+          "blob": "e952333aa018251b08e0437e0aacbcda287089bc",
+          "review_lines": []
+        },
+        {
+          "path": "Main.lean",
+          "blob": "cdf155c50d642087a02f10ed3d4cf7683154229b",
+          "review_lines": [
+            4
+          ]
+        }
+      ],
+      "assessment": "The CLI reports a version and rejects compilation. No target execution evidence.",
+      "commit": "92b894a22ac3943fe9f23b004053b572bb737d3f"
+    },
+    {
+      "repo": "atto-source.llvm",
+      "tree": "9a218db3d3511a328d1ea4047f3d99f33355e44c",
+      "truncated": false,
+      "samples": [
+        {
+          "path": "src/main/cpp/oreslang/backend/PointerIntCodegen.hpp",
+          "blob": "3cf3ea13e45a4bc84fc1527b31baa856acf6b1ec",
+          "review_lines": [
+            34,
+            35,
+            36,
+            41,
+            45,
+            52,
+            57,
+            70,
+            72,
+            75,
+            77,
+            80,
+            82,
+            83,
+            90,
+            94,
+            98,
+            100,
+            119,
+            124,
+            125,
+            149,
+            150
+          ]
+        },
+        {
+          "path": "src/main/cpp/oreslang/runtime/HardRealtimeTimerQueue.hpp",
+          "blob": "ccb14ea261075b316c18bd8d71ed3dffae38aece",
+          "review_lines": [
+            16,
+            19,
+            20,
+            21,
+            22,
+            23,
+            26,
+            36,
+            45,
+            47,
+            54,
+            55,
+            56,
+            60,
+            62,
+            63,
+            64,
+            69,
+            70,
+            71,
+            72,
+            81,
+            82,
+            83,
+            92,
+            93,
+            94,
+            96,
+            106,
+            114,
+            117,
+            118,
+            128,
+            144,
+            145,
+            160,
+            173,
+            174,
+            178,
+            198,
+            199,
+            204,
+            205,
+            206,
+            207,
+            208,
+            209,
+            212,
+            231,
+            232,
+            233,
+            234
+          ]
+        },
+        {
+          "path": "src/main/cpp/oreslang/runtime/NativeActorMailbox.c",
+          "blob": "a5cbb08a22b67cb0c166db83a77018df83f73dde",
+          "review_lines": [
+            10,
+            11,
+            12,
+            13,
+            20,
+            37,
+            53,
+            58,
+            77,
+            119,
+            122,
+            127,
+            130
+          ]
+        },
+        {
+          "path": "src/main/cpp/oreslang/runtime/NativeAtomicScalarV1.hpp",
+          "blob": "e3d56775be4379a69bbc714f737a6f2b8950827e",
+          "review_lines": [
+            78,
+            80
+          ]
+        }
+      ],
+      "assessment": "Gate atomic width independently of pointer width. Timer domain CAS loop requires separate startup progress analysis.",
+      "commit": "9e266c552e4e3bc5d719275585d2811db0a919fa"
+    },
+    {
+      "repo": "atto-source.mini",
+      "tree": "c0f6edbc9176927ef39f0811868b73b6e1201e47",
+      "truncated": false,
+      "samples": [
+        {
+          "path": "src/main.rs",
+          "blob": "ba2610f45f98ae636665b2d2785bb1fe55cccab0",
+          "review_lines": [
+            15,
+            20,
+            22,
+            28,
+            29,
+            31,
+            33,
+            55,
+            69,
+            87,
+            93,
+            98,
+            115,
+            118,
+            127,
+            128,
+            129,
+            148,
+            157,
+            158,
+            161
+          ]
+        },
+        {
+          "path": "src/mir.rs",
+          "blob": "a4f51d34d144f24433a24ee0d873a76b6f9bbe1e",
+          "review_lines": [
+            3,
+            6,
+            7,
+            10,
+            12,
+            15,
+            66,
+            68,
+            83,
+            84,
+            89,
+            96,
+            111,
+            125,
+            134,
+            136,
+            139,
+            169,
+            193,
+            194
+          ]
+        }
+      ],
+      "assessment": "Linux AMD64 and AArch64 have explicit object targets. Keep 32-bit native emission gated until a backend and ABI tests exist. Mini excludes actors, supervisors, Atto Theatre and tenant VMs.",
+      "commit": "9f6cc42a5cb54dd0888fadb91f7ba239071e1161"
+    },
+    {
+      "repo": "atto-source.mlir",
+      "tree": "68b62e024e0f2ffd2c30b5d73242da2d0568d29d",
+      "truncated": false,
+      "samples": [
+        {
+          "path": "src/main.cpp",
+          "blob": "ddf23b856193893daf78ac824d083c1d84229d08",
+          "review_lines": []
+        }
+      ],
+      "assessment": "The CLI reports a version and rejects compilation. No target execution evidence.",
+      "commit": "d6710f61a58cef8f25bd139afa92c3eb6125e2c2"
+    },
+    {
+      "repo": "atto-source.net",
+      "tree": "8a562a5e6543d89dbf8feda46e37cbd79f4f354c",
+      "truncated": false,
+      "samples": [
+        {
+          "path": "experiments/CheckedAtomicI64V1/CheckedAtomicI64Cell.cs",
+          "blob": "47d2a228b836ec2a3d9db014b5a458a85bcd3cc4",
+          "review_lines": [
+            5,
+            8
+          ]
+        },
+        {
+          "path": "runtime/Ores.Net.Runtime/ActorMailbox.cs",
+          "blob": "ec6b15cf30d432607fb075d2ebf4d6cb81fa869e",
+          "review_lines": []
+        }
+      ],
+      "assessment": "Mailbox uses a lock. Measure blocking separately from the experimental atomic cell.",
+      "commit": "a4712a8453d3e2dc879e02ef4528e01bc61f416f"
+    },
+    {
+      "repo": "atto-source.ocaml",
+      "tree": "0db0fb9db1055efbe9619f95dab78cbe8d6ac94b",
+      "truncated": false,
+      "samples": [
+        {
+          "path": "bin/main.ml",
+          "blob": "5392662469ee04a4944aaaf39e68552f7d201a8f",
+          "review_lines": []
+        }
+      ],
+      "assessment": "The CLI reports a version and rejects compilation. No target execution evidence.",
+      "commit": "1c64de127dcab2e9578e95c5a159a53b1260af9a"
+    },
+    {
+      "repo": "atto-source.qbe",
+      "tree": "6597c0828efa8c2262ddc63ffd0443580df2a3d0",
+      "truncated": false,
+      "samples": [
+        {
+          "path": "src/main.c",
+          "blob": "4f74e9570b7b7a988ea03e26aff4687600517286",
+          "review_lines": []
+        }
+      ],
+      "assessment": "The CLI reports a version and rejects compilation. No target execution evidence.",
+      "commit": "842fa488123f7497d761c9d3e789879846226040"
+    },
+    {
+      "repo": "atto-source.realtime",
+      "tree": "803de1b2e483ef5eaed4202ed1bd3cc34e3d9740",
+      "truncated": false,
+      "samples": [
+        {
+          "path": "include/oreslang/runtime/HardRealtimeTimerQueue.hpp",
+          "blob": "ccb14ea261075b316c18bd8d71ed3dffae38aece",
+          "review_lines": [
+            16,
+            19,
+            20,
+            21,
+            22,
+            23,
+            26,
+            36,
+            45,
+            47,
+            54,
+            55,
+            56,
+            60,
+            62,
+            63,
+            64,
+            69,
+            70,
+            71,
+            72,
+            81,
+            82,
+            83,
+            92,
+            93,
+            94,
+            96,
+            106,
+            114,
+            117,
+            118,
+            128,
+            144,
+            145,
+            160,
+            173,
+            174,
+            178,
+            198,
+            199,
+            204,
+            205,
+            206,
+            207,
+            208,
+            209,
+            212,
+            231,
+            232,
+            233,
+            234
+          ]
+        }
+      ],
+      "assessment": "Timer bootstrap uses atomic<uint64_t> with weak CAS retries. Keep initialization outside bounded dispatch.",
+      "commit": "74732291bcbc1f95fc9dfd66d72684f18396bedc"
+    },
+    {
+      "repo": "atto-source.rs",
+      "tree": "02049b2b1837b9a5fbf345f934a07ebb552b284c",
+      "truncated": false,
+      "samples": [
+        {
+          "path": "src/checked_const_i64.rs",
+          "blob": "b69069cc2591bae2394b798f7e07aced3bfd02f6",
+          "review_lines": [
+            1,
+            16,
+            28,
+            39,
+            63,
+            64,
+            65
+          ]
+        },
+        {
+          "path": "src/mailbox_receipt_ledger_v1.rs",
+          "blob": "cf0b01a9346e0d9ce30d77d33b223e6e00684820",
+          "review_lines": [
+            7,
+            11,
+            16,
+            19,
+            25,
+            32,
+            38,
+            41,
+            93,
+            127
+          ]
+        },
+        {
+          "path": "src/proxy_mailbox_ticket_v1.rs",
+          "blob": "6108d305cc0d2b4978a877c8d4415b3080a0baf2",
+          "review_lines": [
+            16,
+            19,
+            28,
+            29,
+            31,
+            35,
+            36,
+            37,
+            38,
+            42,
+            43,
+            44,
+            45,
+            55,
+            64,
+            104,
+            143
+          ]
+        },
+        {
+          "path": "tests/proxy_mailbox_ticket_v1.rs",
+          "blob": "77a9b6cdb7425c1ad4b3320cfbc0e9fe4ff40c3e",
+          "review_lines": [
+            9,
+            14,
+            57,
+            124
+          ]
+        }
+      ],
+      "assessment": "Keep generation u64 separate from usize capacities. Check conversions at ingress.",
+      "commit": "5428eae679dc4732df1b4ae7d56b8f83bdde9804"
+    },
+    {
+      "repo": "atto-source.rust",
+      "tree": "6e49b6b19829d5e8ac4006f0fd18988a1dc77ce7",
+      "truncated": false,
+      "samples": [
+        {
+          "path": "src/runtime.rs",
+          "blob": "eb6d79c8bb04a86f2d7d9086302bb4f8d2dbfd99",
+          "review_lines": [
+            4,
+            19,
+            78,
+            84,
+            104,
+            130,
+            135,
+            182,
+            185,
+            217,
+            220,
+            226,
+            265,
+            302,
+            315,
+            347,
+            348,
+            422,
+            441
+          ]
+        }
+      ],
+      "assessment": "Packed owner and generation use AtomicU64. Gate compilation on target_has_atomic=64 or provide synchronization.",
+      "commit": "b7d6d2a29474c95d7200935f1559c44e0330eb76"
+    },
+    {
+      "repo": "atto-source.wasmtime",
+      "tree": "473b545b7fda9b823502efb47a793a46243be08c",
+      "truncated": false,
+      "samples": [
+        {
+          "path": "spikes/tenant-vm-wasmtime/src/main.rs",
+          "blob": "441a561fdf1835aac69904358edd0f2aca656093",
+          "review_lines": [
+            4,
+            12,
+            13,
+            14,
+            15,
+            16,
+            17,
+            19,
+            20,
+            21,
+            24,
+            25,
+            26,
+            37,
+            47,
+            48,
+            67,
+            73,
+            74,
+            76,
+            85,
+            86,
+            93,
+            101,
+            103,
+            105,
+            106,
+            111,
+            127,
+            137,
+            141,
+            142,
+            147
+          ]
+        }
+      ],
+      "assessment": "Tenant VM spike uses host AtomicU64. Qualify host independently of guest memory size.",
+      "commit": "784c756b4cc3ba1b5f2ec17c8e65a45afb1fe87f"
+    },
+    {
+      "repo": "atto-source.zig",
+      "tree": "3f6492bcecf7aef829ad272ada6ef3a3781d451d",
+      "truncated": false,
+      "samples": [
+        {
+          "path": "src/main.zig",
+          "blob": "3a50e53dcc206a61690a3508ad723e77bb1e04a6",
+          "review_lines": []
+        }
+      ],
+      "assessment": "The CLI reports a version and rejects compilation. No target execution evidence.",
+      "commit": "8c9f81b4c17bc9edab508280ab09b1ed211f6117"
+    }
+  ]
+}
