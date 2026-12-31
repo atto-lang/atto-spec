@@ -56,7 +56,7 @@ val Result<int, String | Error> id = trap checked_id(raw)   // checked_id(): Res
 ```
 
 **Historical backend status (2026-11-17; not v2 evidence):**
-- **Java/GraalVM:** implements this contract (oreslang-source.java #3165).
+- **Java/GraalVM:** implements this contract ([atto-source.java@7caf9d59](https://github.com/atto-lang/atto-source.java/commit/7caf9d599bd0002145b9a824421ccf8d3f9d0dd7)).
 - **LLVM:** lowers only pure-integer `trap` operands, still as `Option<int>`.
 - **.NET:** lowers only pure-integer `trap` operands, still as `Option<int>`.
 
