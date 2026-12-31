@@ -222,6 +222,7 @@ Define normative syntax and semantics; document actor isolation, effects, owners
 - [Static imports v2](language/static-imports-v2.md): namespace-default syntax (`namespace`/`ns`), explicit `module` kind, URL dependency sources, scoped identities, alias graphs and offline AOT target; existing v1 profiles are migration-gated.
 - [Default namespace imports and re-exports v1](language/default-namespace-and-reexports-v1.md): `import default as name from pkg '...'`, the `default` manifest entry and `export pub <kind> name from "..."`; target, NOT_EXECUTED.
 - [Import path resolution v1](language/import-path-resolution-v1.md): exact letter case, package boundaries, symlinks and `+` paths, with one answer on every platform; target.
+- [Package names v1](language/package-names-v1.md): `org.foo.project.package` for a proved domain, `@foo.project.package` for a GitHub account, and how every tool splits a name; target, NOT_EXECUTED.
 - [Package dependencies v1](language/package-dependencies-v1.md): the `[dependencies]` table, `.atto.lock`, and which folder a `pkg` import names; target.
 - [Package sources and authority v1](language/package-sources-and-authority-v1.md): `pkg:npm` and named sources, who may publish a name, and what is checked before a download is trusted; target.
 - [ATTO_PATH v1](language/atto-path-v1.md): the environment variable that lists extra package folders; target.

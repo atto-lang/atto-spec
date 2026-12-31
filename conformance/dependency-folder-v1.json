@@ -28,6 +28,20 @@
       "path": "acme/net/http/1.4.2+481337c02a05"
     },
     {
+      "id": "domain",
+      "name": "org.foo.net.http",
+      "version": "1.4.2",
+      "source": "zed",
+      "path": "org.foo/net/http/1.4.2"
+    },
+    {
+      "id": "code-host",
+      "name": "@com.gitlab.foo.net.http",
+      "version": "1.4.2",
+      "source": "zed",
+      "path": "@com.gitlab.foo/net/http/1.4.2"
+    },
+    {
       "id": "dotted-level",
       "name": "@org.'project.1'.foo",
       "version": "2.0.0",

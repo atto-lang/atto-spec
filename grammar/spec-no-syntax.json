@@ -9,6 +9,7 @@
     "decisions/2026-12-26-grammar-tip-sync.md",
     "decisions/2026-12-31-backend-execution-modes.md",
     "decisions/2026-12-31-int-division.md",
+    "decisions/2026-12-31-package-names.md",
     "decisions/README.md",
     "decisions/2026-12-31-equality.md",
     "language/array-slot-replacement-v1.md",

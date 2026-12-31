@@ -15,7 +15,7 @@ The goal is that **packages are stored once per user, are easy to find by name, 
 ~/.atto/deps/acme/net/http/1.4.2  ->  the unpacked files of @acme.net.http 1.4.2 in ~/.zpkg
 ```
 
-- The path is `<org>/<project>/<package>/<version>`. A component with a dot in its name is written without its quotes.
+- The path is `<owner>/<project>/<package>/<version>`. The owner is one folder: `acme` for `@acme`, `org.foo` for `org.foo`, and `@com.gitlab.foo` with its `@` ([package names v1](package-names-v1.md#5-other-spellings)). A component with a dot in its name is written without its quotes.
 - Versions lie side by side, because different projects may use different ones. One build still uses [one version of each name](package-dependencies-v1.md#5-one-graph).
 - A version from the Zed registry never changes, so its folder is just the version. A package from any other source adds `+` and the first 12 digits of its `tree_sha256`: `1.4.2+481337c02a05`. Two sources can then hold different files under one name and version.
 - `ATTO_HOME`, an absolute path, moves `~/.atto`. A relative value is an error.

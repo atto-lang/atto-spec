@@ -11,14 +11,15 @@ zed-pkg is the package manager. It chooses versions, downloads and verifies. A c
 | `from std.http` | A unit of the toolchain's own library |
 | `from './x.atto'`, `from "+src/x.atto"` | One file of this package ([rules](import-path-resolution-v1.md)) |
 | `from path './libs/foo'` | A package folder below this package's root |
-| `from pkg '@org.project.package'` | A declared dependency from Zed |
-| `from pkg:npm '@org.project.package'` | A declared dependency from npm |
-| `from pkg:acme '@org.project.package'` | A declared dependency from the source named `acme` |
+| `from pkg org.foo.project.package` | A declared dependency from Zed, owned by a domain |
+| `from pkg @foo.project.package` | A declared dependency from Zed, owned by a GitHub account |
+| `from pkg:npm '@foo.project.package'` | A declared dependency from npm |
+| `from pkg:acme '@foo.project.package'` | A declared dependency from the source named `acme` |
 | `from www 'https://example.com/x'` | A declared remote file or archive |
 
 - The word after `from` selects the domain. A lookup that fails in one domain never continues in another.
 - `pkg` alone means `pkg:zed`.
-- The name is a quoted string. Unquoted names such as `pkg org.foo.bar` are errors in v1.
+- The name may be a quoted string, or stand without quotes when each of its parts is an identifier ([rules](package-names-v1.md#4-in-source-code)). `pkg org.foo.bar` is still an error, because a domain's package has at least four parts.
 - `www` is the canonical spelling of a [URL dependency](static-imports-v2.md#4-url-dependencies). The earlier spellings, a bare `https://` string and `pkg 'https://...'`, mean the same.
 - A namespace may span files. `import namespace x from './x.atto'` is an error when another file of the package adds to `x`, because it would bind only part of it.
 
@@ -46,36 +47,38 @@ corp = "https://packages.corp.example/zed"
 - **A package from a named source never falls back to a public one.** If `corp` is unreachable or lacks the version, the install fails.
 - Only the root package's `[sources]` table is used. A dependency that needs a source the root does not define is an error that names both.
 
-`pkg:npm` uses npm to transport an Atto package. The package must hold `.atto.pkg.toml` with the dotted name; npm stores it as `@org/project.package`. An npm scope belongs to whoever holds it on npm, which may be someone else, or may not exist. In that case `npm = "@foobar/http.client"` in the dependency gives the exact npm name. The name in the downloaded manifest must still equal the key. It does not import JavaScript.
+`pkg:npm` uses npm to transport an Atto package. The package must hold `.atto.pkg.toml` with the dotted name; npm stores it in [another form](package-names-v1.md#5-other-spellings), such as `@org/project.package`. An npm scope belongs to whoever holds it on npm, which may be someone else, or may not exist. In that case `npm = "@foobar/http.client"` in the dependency gives the exact npm name. The name in the downloaded manifest must still equal the key. It does not import JavaScript.
 
 ## 3. Who may publish
 
 ### Organizations
 
-- The first component of a name is an organization. Names are first come, first served, and have [no dots](package-dependencies-v1.md#1-the-table).
-- A new organization is shown as unverified. Its owner can link a domain, a GitHub account, or both, as proof of who they are. **The proof is shown beside the name; it is never part of the name.** Owning `foobar.org` gives no right to an organization `foobar` that someone else already has.
-- A top-level domain such as `org`, `com` or `io` cannot be an organization. Otherwise `@org.foobar.http` would look like it came from `foobar.org`. The registry also reserves `atto`, `zed`, `core`, `alloc` and `std`.
+- The owner of a name is an organization. **The name says what proves it** ([package names v1](package-names-v1.md#1-three-kinds-of-owner)): `org.foo` needs proof of foo.org, `@foo` of github.com/foo, and `@com.gitlab.foo` of gitlab.com/foo. Nobody can claim a name without its proof.
+- Owning `foobar.org` gives no right to `@foobar`, and the account `foobar` gives none to `org.foobar`.
+- A top-level domain such as `org`, `com` or `io` cannot be claimed as `@org`. Otherwise `@org.foobar.http` would look like it came from `foobar.org`. The registry also reserves `atto`, `zed`, `core`, `alloc` and `std`.
+- An organization shows which domain or account proved it, and when.
 - Two names that differ only by `-` and `_` cannot both be registered, because both become the same Atto identifier. The same holds for projects in one organization and packages in one project. The spelling registered first is the name. Asking for the other spelling is an error that shows the registered one, and zed-pkg never swaps one for the other.
 
-### Linking a domain
+### Proving a domain
 
-1. `zed org claim foobar.org` prints a TXT record for `_zpkg.foobar.org`. Its value is random and belongs to this organization and this claim.
-2. The owner adds the record, then runs `zed org verify foobar.org`. The registry looks it up itself, through several resolvers. The claim expires after seven days without a match.
-3. The registry checks the record again before each publish. If the record is gone, new publishes stop until it is back or the owner unlinks the domain, which makes the organization unverified. If DNS does not answer, a successful check from the last 72 hours still counts.
+1. The person asks for `org.foobar`. The registry gives them a TXT record for `_zpkg.foobar.org`. Its value is random and belongs to this person and this name.
+2. They add the record. The registry looks it up itself, through several resolvers that must agree. The value expires after seven days without a match.
+3. The person can then claim `org.foobar`, and may remove the record.
 
-- Proof of `foobar.org` does not cover `eng.foobar.org`, or the reverse.
-- A name under which the public can register names, such as `co.uk` or `github.io`, cannot be linked. The Public Suffix List decides.
+- The record must be on the registrable domain itself. Proof of `eng.foobar.org` proves nothing.
+- An ending under which the public can register domains, such as `co.uk`, cannot be claimed. The ICANN part of the Public Suffix List decides.
+- [No domain proof](package-names-v1.md#3-code-hosts) gives a name under `com.github`, `com.gitlab` or `org.bitbucket`.
 
-### Linking a GitHub account
+### Proving an account at a code host
 
-- The owner signs in with GitHub, as the user or as an owner of the GitHub organization. The registry records the numeric account ID, so a new holder of an old login gets nothing.
+- The owner signs in at the code host, as the user or as an owner of the organization, group or workspace there. The registry records the permanent account ID, so a new holder of an old login gets nothing.
 - When a package says that it comes from a GitHub repository, the manifest at the published commit must declare exactly that package name. The registry reads it from GitHub, with the numeric repository ID, and checks that the archive matches the commit. One repository may declare several packages.
 - The project name need not equal the repository name. A repository called `socket.io` declares a project name without a dot, such as `socket-io`.
 - **A repository is not an import path.** `pkg` never takes a repository URL, a branch or a folder. Code that no published package exports cannot be imported.
 
 ### Ownership over time
 
-- **A name never moves on its own.** When a domain expires, or an account is renamed or deleted, the organization stays with its recorded owner, and published versions stay available. A transfer needs an explicit, recorded action by the old owner or the registry's operators.
+- **A name never moves on its own.** When a domain expires, or an account is renamed or deleted, the organization stays with its recorded owner, and published versions stay available. The new holder of the domain or account does not get the name. A transfer needs an explicit, recorded action by the old owner or the registry's operators.
 - An owner may let others publish below `@org.project`. The permission covers whole components: `@acme.net` does not include `@acme.network`.
 - Sharing an organization gives no access to another package's private declarations.
 - A private source sets its own rules and needs no domain.
@@ -89,11 +92,11 @@ zed-pkg also installs packages from npm, Cargo, pip, Maven and others. They keep
 
 For every package, `.zpkg.lock` holds the source, name, version, SHA-256 and publisher. The SHA-256 proves that the bytes are the ones that were locked. It does not prove who wrote them; the publisher's signature does.
 
-For a `www` dependency it holds the URL as written, the URL after redirects, whether it is one file or an archive, and the SHA-256. A URL gives no right to an `@org` name, whatever its manifest claims.
+For a `www` dependency it holds the URL as written, the URL after redirects, whether it is one file or an archive, and the SHA-256. A URL gives no right to a package name, whatever its manifest claims.
 
 ## 5. Downloads and the store
 
-Verified files live in `~/.zpkg/store` under their SHA-256. Readable paths such as `~/.zpkg/downloads/<source>/<org>/<project>/<package>/<version>` are links into it.
+Verified files live in `~/.zpkg/store` under their SHA-256. Readable paths such as `~/.zpkg/downloads/<source>/<owner>/<project>/<package>/<version>` are links into it.
 
 - **A folder in the store or in `downloads` proves nothing.** A package exists for a build only if the lock names it and its bytes match.
 - Verification covers every file, with its path and type. Extra files, links that leave the package, absolute paths, `..` and device files are errors.

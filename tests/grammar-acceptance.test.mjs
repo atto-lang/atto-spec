@@ -195,13 +195,19 @@ test("imports follow static imports v2 and its amendments", () => {
     "import foo.* as f from pkg '@org.foo.bar';", "import (interfaces parser), (traits f, a) from pkg '@org.foo.bar';",
     // language/package-sources-and-authority-v1.md
     "import http from pkg:npm '@org.project.package';", "import x from path './libs/foo';",
-    "import x from www 'https://example.com/x';");
+    "import x from www 'https://example.com/x';",
+    // language/package-names-v1.md
+    "import x from pkg org.foo.abc.xyz;", "import fnc a, b as c from pkg @foo.abc.xyz;",
+    "import x from pkg @com.gitlab.foo.abc.xyz;", "import pkg org.foo.abc.xyz as y;",
+    "import x from pkg 'org.my-site.abc.xyz';", "import x from pkg:corp @foo.abc.xyz;");
   reject("import_decl",
     "import class C, fnc f, module x, y, z from pkg '@a.b.c';", "import {A, B} from std.http;",
     "import class (C, D,) from std.http;", "import class () from std.http;", "import fnc a, from std.time;",
     "import default from pkg '@acme.bar.baz';", "import class default as x from pkg '@acme.bar.baz';",
     "import * from pkg '@org.foo.bar';", "import foo.* from pkg '@org.foo.bar';",
-    "import http from pkg org.foo.bar;", "import http from network.http;", "import std::http;",
+    "import http from pkg org.foo.bar;", "import x from pkg @foo.bar;", "import x from pkg org.my-site.abc.xyz;",
+    "import x from pkg org.3m.abc.xyz;", "import x from pkg org.class.abc.xyz;", "import x from pkg org.foo.abc.xyz/net;",
+    "import http from network.http;", "import std::http;",
     "import http from std.http");
   accept("source_file", "export pub[pkg] class Client as HttpClient from './client.atto';");
   reject("source_file", "export pub class Client from pkg '@a.b.c';", "export class Client from './c.atto';");
