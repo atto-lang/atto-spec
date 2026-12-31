@@ -132,7 +132,7 @@ None collides with the documented reserved words. Separately, `gpu`, `quantum`, 
 
 1. **`persistent` or `durable`? DECIDED 2026-12-26: `durable` is runtime-managed storage; `persistent` is developer-supplied hooks.** Applied in #1085, which also adds the missing `durable` modifier to the grammar.
 2. **State machines. DECIDED 2026-12-26: keep `define machine`.** #1023 still has to specify how the three forms relate.
-3. **`shard!` ownership. DECIDED 2026-12-26: `shard! x over mesh` consumes `x`.** Using `x` afterwards is a use-after-move error. `shard! copy!! x over mesh` keeps the original. #1020 should state this, and what happens to `x` if sharding fails. Ownership for `replicate!` is still open.
+3. **`shard!` ownership. DECIDED 2026-12-26: `shard! x over mesh` consumes `x`.** Using `x` afterwards is a use-after-move error. `shard! copy!! x over mesh` keeps the original. #1020 should state this, and what happens to `x` if sharding fails. `replicate!` consumes its operand too (DECIDED 2026-12-31).
 4. **Closing the folded drafts** #1022, #1031, #1037 and #1067. RESOLVED 2026-12-31: all four were merged, and their documents are now marked superseded.
 5. **Parameter order. DECIDED 2026-12-26: `Type name` and `name: Type` are both accepted.** Named arguments likewise accept both `x: y` and `x = y`. Applied in #1088.
 

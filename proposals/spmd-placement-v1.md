@@ -18,11 +18,12 @@ let bias = replicate! bias_tensor over training_mesh;
 
 `as` and `over` are contextual clauses. The `!` marks an intrinsic operator and by itself implies neither mutation nor suspension.
 
-**`shard!` consumes its operand** (owner decision, 2026-12-26). After `shard! x over mesh`, using `x` is a use-after-move error. Write `shard! copy!! x over mesh` to keep the original. Two points are still open: who owns `x` if sharding fails partway, and whether `replicate!` consumes its operand.
+**`shard!` and `replicate!` consume their operand** (owner decisions, 2026-12-26 and 2026-12-31). After `shard! x over mesh` or `replicate! x over mesh`, using `x` is a use-after-move error. Add `copy!!` to keep the original, as in `replicate! copy!! x over mesh`. Still open: who owns `x` if either operation fails partway.
 
 ## Acceptance obligations
 - use of `x` after `shard! x over mesh`: reject
-- `shard! copy!! x over mesh` leaves `x` usable
+- use of `x` after `replicate! x over mesh`: reject
+- `shard! copy!! x over mesh` and `replicate! copy!! x over mesh` leave `x` usable
 - valid row sharding
 - uneven shard without policy: reject
 - partial tensor consumed as complete: reject
