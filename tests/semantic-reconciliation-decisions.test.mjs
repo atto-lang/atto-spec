@@ -36,7 +36,7 @@ test('core reconciled spec examples are present', () => {
  assert.ok(read('spec/16-lexical-and-grammar-reference.md').includes('Integer bitwise XOR'));
  assert.ok(read('spec/07-errors-and-failure.md').includes('caller-trap-parity/v1'));
  assert.ok(read('spec/09-modules-and-aot.md').includes('import namespace math from "+lib/math";'));
- assert.ok(read('spec/17-primitives-and-core-types.md').includes('`int / int` truncates toward zero'));
+ assert.ok(read('spec/17-primitives-and-core-types.md').includes('`int / int` gives a `double`'));
  assert.ok(read('language/bitwise-and-stream-operators-v1.md').includes('checked failure (invalid shift distance)'));
 });
 
@@ -56,6 +56,7 @@ test('operator contract does not regress to the superseded caret, Boolean XOR or
  assert.ok(index.includes('int-only `& | ^^ ~`'));
  assert.ok(decisions.includes('bitwise-backend-status-snapshot-2026-11-20.md'));
  assert.ok(decisions.includes('Superseded by the [November 23 truncating division contract]'));
+ assert.ok(decisions.includes('then restored by the [2026-12-31 decision]'));
  assert.ok(read('language/bitwise-backend-status-snapshot-2026-11-20.md').includes('Historical status report'));
  assert.ok(!index.includes('int-only `& | ^ ~`'));
  assert.ok(!rules.includes('The effective shift count is the low six bits'));
@@ -79,7 +80,7 @@ test('current reconciliation preserves independent actor, task and error contrac
    '`task<T> { ... }` returns `Future<T>`',
    'An existing `Result` passes through with no extra nesting',
    'Raise, panic, cancellation and host-fatal errors bypass the boundary',
-   'Signed `int / int` produces an `int` truncated toward zero'
+   'Signed `int / int` produces a `double` by IEEE division'
  ]) assert.ok(spec.includes(phrase), phrase);
  assert.ok(!spec.includes('Reject bodies that can suspend.'));
 });

@@ -1,0 +1,29 @@
+name: Mailbox atomic handoff bounded model
+on:
+  pull_request:
+    paths:
+      - 'models/mailbox-atomic-handoff-v1.mjs'
+      - '.github/workflows/mailbox-atomic-handoff.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'models/mailbox-atomic-handoff-v1.mjs'
+      - '.github/workflows/mailbox-atomic-handoff.yml'
+permissions:
+  contents: read
+jobs:
+  model:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - name: Execute exact committed model
+        run: |
+          set -euo pipefail
+          git log -1 --format='SOURCE_HEAD_TREE %H %T'
+          git hash-object models/mailbox-atomic-handoff-v1.mjs
+          node models/mailbox-atomic-handoff-v1.mjs
+          git diff --exit-code HEAD --

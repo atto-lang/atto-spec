@@ -1,0 +1,94 @@
+name: Hybrid actor admission reference
+on:
+  pull_request:
+    paths:
+      - 'models/hybrid-actor-admission-v1.mjs'
+      - 'models/hybrid-actor-credit-v1.smt2'
+      - 'models/hybrid-actor-credit-u64-v1.smt2'
+      - 'models/hybrid-actor-competing-producers-v1.mjs'
+      - 'models/hybrid-actor-supervisor-credit-v1.mjs'
+      - 'models/hybrid-actor-physical-turn-v1.mjs'
+      - 'models/hybrid-actor-shared-dedicated-carriers-v1.mjs'
+      - 'models/hybrid-actor-shared-carrier-isolation-v1.mjs'
+      - '.github/workflows/hybrid-actor-admission-v1.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  reference-only:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - name: Verify exact source blob and clean tree
+        shell: bash
+        env:
+          EXPECTED_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$EXPECTED_SHA"
+          test -z "$(git status --porcelain=v1 --untracked-files=all)"
+          test "$(git hash-object --no-filters -- models/hybrid-actor-admission-v1.mjs)" = "$(git rev-parse HEAD:models/hybrid-actor-admission-v1.mjs)"
+          git rev-parse HEAD HEAD:models/hybrid-actor-admission-v1.mjs
+      - name: Explore hybrid actor reference and reject weakened policies
+        run: node models/hybrid-actor-admission-v1.mjs
+      - name: Prove capacity-parametric credit conservation
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git hash-object --no-filters -- models/hybrid-actor-credit-v1.smt2)" = "$(git rev-parse HEAD:models/hybrid-actor-credit-v1.smt2)"
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends z3
+          timeout 30s z3 -smt2 models/hybrid-actor-credit-v1.smt2 > "$RUNNER_TEMP/hybrid-credit.out" 2> "$RUNNER_TEMP/hybrid-credit.err"
+          test ! -s "$RUNNER_TEMP/hybrid-credit.err"
+          printf '%s\n' push unsat reserve_pull unsat settle_pull unsat cancel_pull unsat dispatch_push unsat dispatch_pull unsat stop unsat overbook_mutant sat duplicate_settlement_mutant sat lost_credit_mutant sat > "$RUNNER_TEMP/hybrid-credit.expected"
+          diff -u "$RUNNER_TEMP/hybrid-credit.expected" "$RUNNER_TEMP/hybrid-credit.out"
+          test -z "$(git status --porcelain=v1 --untracked-files=all)"
+      - name: Prove unsigned 64-bit credit range obligations
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git hash-object --no-filters -- models/hybrid-actor-credit-u64-v1.smt2)" = 066acf7c33b942a64463c9e787a663480ff398cf
+          timeout 30s z3 -smt2 models/hybrid-actor-credit-u64-v1.smt2 > "$RUNNER_TEMP/hybrid-u64.out" 2> "$RUNNER_TEMP/hybrid-u64.err"
+          test ! -s "$RUNNER_TEMP/hybrid-u64.err"
+          printf '%s\n' checked_guard_equivalence unsat push unsat reserve_pull unsat settle_pull unsat cancel_pull unsat dispatch_push unsat dispatch_pull unsat stop unsat full_admission_mutant sat duplicate_settlement_mutant sat wrapped_sum_mutant sat > "$RUNNER_TEMP/hybrid-u64.expected"
+          diff -u "$RUNNER_TEMP/hybrid-u64.expected" "$RUNNER_TEMP/hybrid-u64.out"
+          test -z "$(git status --porcelain=v1 --untracked-files=all)"
+      - name: Verify competing producer admission and failure atomicity
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git hash-object --no-filters -- models/hybrid-actor-competing-producers-v1.mjs)" = 822e28e4fd7d0b5ada6de550c41ad800c5303585
+          timeout 60s node models/hybrid-actor-competing-producers-v1.mjs
+          test -z "$(git status --porcelain=v1 --untracked-files=all)"
+      - name: Verify hierarchical supervisor credits and active retention
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git hash-object --no-filters -- models/hybrid-actor-supervisor-credit-v1.mjs)" = 3b5b37a12b3f6f4171f64653343409db0ae3f972
+          timeout 60s node models/hybrid-actor-supervisor-credit-v1.mjs
+          test -z "$(git status --porcelain=v1 --untracked-files=all)"
+      - name: Verify physical turn authority and quiescent restart
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git hash-object --no-filters -- models/hybrid-actor-physical-turn-v1.mjs)" = 5f55b94410c1cf01b8b435a560e845f0610c36d4
+          timeout 60s node models/hybrid-actor-physical-turn-v1.mjs
+          test -z "$(git status --porcelain=v1 --untracked-files=all)"
+      - name: Verify shared carrier exclusivity and sibling isolation
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git hash-object --no-filters -- models/hybrid-actor-shared-carrier-isolation-v1.mjs)" = 311f398e3c0a6adb191c5bf5d30ace9ca1bcdca4
+          timeout 60s node models/hybrid-actor-shared-carrier-isolation-v1.mjs
+          test -z "$(git status --porcelain=v1 --untracked-files=all)"
+      - name: Verify shared and dedicated carrier isolation
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git hash-object --no-filters -- models/hybrid-actor-shared-dedicated-carriers-v1.mjs)" = 5aa155bd7e910b434c443cc6f19a8cb21433637c
+          timeout 60s node models/hybrid-actor-shared-dedicated-carriers-v1.mjs
+          test -z "$(git status --porcelain=v1 --untracked-files=all)"

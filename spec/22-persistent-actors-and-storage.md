@@ -48,6 +48,8 @@ These names are the **AttoLang snake_case contract**. Existing Java host methods
 
 ## Mandatory transaction invariant
 
+> **PROPOSED 2026-12-31, not decided:** a receive that uses `await` would have one transaction per step instead of one per command. See [durable actors: one transaction per step](../proposals/durable-actor-step-transactions-v1.md). Until then this section stands.
+
 For each command handled by a durable actor, the single writer executes:
 
 1. Acquire/verify the actor-wide execution lease, logical identity, active storage fencing epoch and expected committed state version.

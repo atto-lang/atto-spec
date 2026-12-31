@@ -12,9 +12,9 @@ test("arithmetic-v1 obligation file covers the 2026-12-22 arithmetic decision", 
   assert.equal(obligations.contract, "arithmetic-v1");
   assert.equal(obligations.source, "decisions/2026-12-22-arithmetic.md");
   assert.equal(obligations.status, "NOT_EXECUTED");
-  assert.equal(obligations.cases.length, 10);
+  assert.equal(obligations.cases.length, 11);
   const ids = new Set(obligations.cases.map((c) => c.id));
-  for (const id of ["LIT-01", "LIT-02", "LIT-03", "LIT-04", "LIT-05", "LIT-06", "LIT-07", "LIT-08", "LIT-09", "LIT-10"]) {
+  for (const id of ["LIT-01", "LIT-02", "LIT-03", "LIT-04", "LIT-05", "LIT-06", "LIT-07", "LIT-08", "LIT-09", "LIT-10", "LIT-11"]) {
     assert.ok(ids.has(id), `${id} missing`);
   }
   for (const c of obligations.cases) {
@@ -23,7 +23,7 @@ test("arithmetic-v1 obligation file covers the 2026-12-22 arithmetic decision", 
 });
 
 test("litmus source files exist for the runnable cases", () => {
-  for (const file of ["sub-overflow.atto", "mul-overflow.atto", "div-trunc.atto", "rem-sign.atto", "shift-negative.atto", "bitwise-no-overflow.atto"]) {
+  for (const file of ["sub-overflow.atto", "mul-overflow.atto", "div-trunc.atto", "int-div-double.atto", "rem-sign.atto", "shift-negative.atto", "bitwise-no-overflow.atto"]) {
     assert.ok(existsSync(join(root, "conformance/arithmetic-litmus", file)), `${file} missing`);
   }
 });
@@ -41,7 +41,7 @@ test("litmus results record traps and values honestly", () => {
   assert.equal(results.cases["LIT-03"].controls.find((c) => c.arg === "3").exit_code, 254, "LIT-03: -7/3 = -2");
   assert.equal(results.cases["LIT-04"].controls.find((c) => c.arg === "2").exit_code, 255, "LIT-04: -7 rem 2 = -1");
   assert.equal(results.cases["LIT-06"].controls.find((c) => c.arg === "10").exit_code, 6, "LIT-06: 12 ^^ 10 = 6");
-  for (const id of ["LIT-07", "LIT-08", "LIT-09", "LIT-10"]) {
+  for (const id of ["LIT-07", "LIT-08", "LIT-09", "LIT-10", "LIT-11"]) {
     assert.equal(results.cases[id].status, "NOT_EXECUTED", `${id}: must stay NOT_EXECUTED`);
     assert.ok(results.cases[id].reason, `${id}: reason required`);
   }

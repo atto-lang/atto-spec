@@ -64,7 +64,7 @@ define class Session as
 end
 ```
 
-A local binding and class field are distinct syntactic contexts. No implicit assignment is allowed in a condition: `if x = y then` must be rejected; use `eq` or `==` where admitted for comparison (whether both spellings survive, and whether they differ, is S-56).
+A local binding and class field are distinct syntactic contexts. No implicit assignment is allowed in a condition: `if x = y then` must be rejected; use `eq` or `==`, which differ on reference types ([chapter 17](17-primitives-and-core-types.md#equality-and-identity)).
 
 **Parameters accept both orders** (owner decision, 2026-12-26): type first (`int left`, `Failure f`) and name first (`left: int`, `f: Failure`). The two forms mean the same thing, may be mixed in one parameter list, and every compiler MUST accept both; see [chapter 27](27-optional-and-named-arguments.md) for optional and default forms. In a declaration, `name: Type` gives a parameter its type. In a call's argument list, a `:` after a name is a value label ([chapter 03](03-functions-and-effects.md)). Typed locals are written both ways in this specification (`let Task<int> work = ...` in chapter 06, `val box: Box<...>` in chapter 02); which order is canonical for locals is S-46.
 
@@ -129,7 +129,7 @@ A value `match` yields its selected arm's value. Inside a block arm, `return val
 
 The target Boolean forms are `&&`, `||` and `Xor(bool,bool)` with strict bool typing; `^^` is integer XOR. See [Boolean contract](../docs/CANONICAL_BOOLEAN_OPERATORS_V1.md) and [source fixture registry](../contracts/logical-punctuation-v1/contract.json). Historical word/comma/pipe operators are not canonical; effect-preserving migration is required.
 
-Arithmetic, checked comparison, assignment, function call, lambdas and generic arguments have distinct grammar slots. `|>` is the *value/function* pipeline operator. The keyword `pipe` is reserved for actor pipeline connections; neither is a synonym for bitwise `|`. The staged [bang-suffixed alias contract](../language/bang-pipeline-and-stop-aliases-v1.md) defines `pipe!`/`rpipe!`/`stop!` as context-checked semantic aliases of `pipe`/`rpipe`/`stop`, without changing direction, lifecycle effects or stop capabilities; `rpipe` itself is pending the directional pipeline proposal. `?` has context-dependent uses (optional type, parameter omission, postfix propagation, and ternary form) and must not be parsed with a global text replacement. The grammar MUST settle each use with bounded lookahead:
+Arithmetic, checked comparison, assignment, function call, lambdas and generic arguments have distinct grammar slots. `|>` is the *value/function* pipeline operator. The keyword `pipe` is reserved for actor pipeline connections; neither is a synonym for bitwise `|`. The staged [bang-suffixed alias contract](../language/bang-pipeline-and-stop-aliases-v1.md) defines `pipe!`/`rpipe!` as context-checked semantic aliases of `pipe`/`rpipe`, without changing direction, and `stop!` as the only spelling of the graceful stop operation. Bare `stop` is an ordinary identifier; `rpipe` itself is pending the directional pipeline proposal. `?` has context-dependent uses (optional type, parameter omission, postfix propagation, and ternary form) and must not be parsed with a global text replacement. The grammar MUST settle each use with bounded lookahead:
 
 - In a type position, `T?` is `Option<T>`.
 - In a parameter declaration, a `?` directly after the parameter name marks an omittable slot (`T name?`).

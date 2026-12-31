@@ -1,7 +1,7 @@
 # 29 — Dual-form `guard` and flow narrowing
 
-**Status: TARGET contract / NOT VERIFIED.** The scalar boolean subset is being introduced in
-Java and LLVM frontends independently. Optional payload narrowing is **not**
+**Status: TARGET contract.** Java, Rust, LLVM and Cranelift compile the boolean
+form; see [backend status](#backends-effects-and-exact-evidence). Optional payload narrowing is **not**
 certified on any backend by this chapter; it requires type/ownership proof
 before executable admission.
 
@@ -207,14 +207,18 @@ must produce diagnostics rather than runtime panics.
 - Java: boolean guards can lower through a checked inverted `IfStmt`;
   source `throw` does not discharge the guard exit obligation; optional
   narrowing remains closed until independently enabled by effect/type/ownership checking.
-- LLVM: initial source lowering admits scalar-only guard failures
-  ending in `return`, including earlier side-effecting statements and
-  nested exhaustive conditionals with all paths explicitly returning. Other
-  control transfers, including the now-valid `break` and `continue`, and Option
-  payload narrowing remain unimplemented. This is **authored**, not compiler-executed proof.
-- Wasm, .NET and Forge: fail closed until matching implementation and
+- Boolean guards, observed on 2026-12-31 with the compilers' own tests and the
+  `guard-dual-form-v1` fixtures of atto-platform-conformance#2550. Java
+  (interpreter), Rust (atto-source.rs#2466), LLVM (atto-source.llvm#2692) and
+  Cranelift's nominal front end (atto-source.cranelift#1227) accept both
+  spellings, admit `return`, `break` and `continue` under the rules above, and
+  refuse every fixture that must be refused. This is not full conformance:
+  Rust, LLVM and Cranelift each still refuse some accepted fixtures because of
+  other missing features, such as `Option` forms.
+- `is Some` narrowing remains unimplemented in LLVM and Cranelift.
+- Other Wasm, .NET and Forge frontends: fail closed until matching implementation and
   executed backend receipts exist.
-- The new `else ... end` surface form is TARGET only until every
+- The `else ... end` surface form stays TARGET until every
   relevant frontend/parser, formatter and runtime path has separate
   executed conformance receipts; existing guard-v1 fixtures and their
   pinned Git blob IDs MUST remain unchanged. Adding this spelling

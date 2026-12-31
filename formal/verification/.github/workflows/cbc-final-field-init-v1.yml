@@ -1,0 +1,59 @@
+name: Final-field initialization model (MODEL_ONLY)
+on:
+  pull_request:
+    paths:
+      - 'smt/cbc-final-field-init-v1.smt2'
+      - 'smt/final-field-cfg-join-v1.smt2'
+      - 'smt/final-field-reachable-join-v1.smt2'
+      - '.github/workflows/cbc-final-field-init-v1.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  model:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - name: Exact-head model and mutation controls
+        env:
+          EXPECTED_HEAD: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
+          src=smt/cbc-final-field-init-v1.smt2
+          test "$(git hash-object --no-filters "$src")" = 62aef49d8f8c2b75e9cc475239ab9757e8c3cdc1
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends z3
+          z3 --version
+          timeout 60s z3 -smt2 "$src" > "$RUNNER_TEMP/final-field.out" 2> "$RUNNER_TEMP/final-field.err"
+          test ! -s "$RUNNER_TEMP/final-field.err"
+          printf '%s\n' unsat unsat unsat unsat unsat sat sat sat sat sat sat | diff -u - "$RUNNER_TEMP/final-field.out"
+          cat "$RUNNER_TEMP/final-field.out"
+          test -z "$(git status --porcelain)"
+          echo 'MODEL_ONLY: obligations=5 mutation_witnesses=4 positive_controls=2'
+      - name: Definite versus possible initialization at joins
+        run: |
+          set -euo pipefail
+          src=smt/final-field-cfg-join-v1.smt2
+          test "$(git hash-object --no-filters "$src")" = c491edcbef3d8fc7f1a75c915eb4afa56b647f25
+          timeout 60s z3 -smt2 "$src" > "$RUNNER_TEMP/join.out" 2> "$RUNNER_TEMP/join.err"
+          test ! -s "$RUNNER_TEMP/join.err"
+          printf '%s\n' unsat unsat unsat unsat sat sat sat sat sat | diff -u - "$RUNNER_TEMP/join.out"
+          cat "$RUNNER_TEMP/join.out"
+          test -z "$(git status --porcelain)"
+          echo 'MODEL_ONLY: obligations=4 mutation_witnesses=2 positive_controls=3'
+      - name: Verify reachability-aware initialization join
+        run: |
+          set -euo pipefail
+          src=smt/final-field-reachable-join-v1.smt2
+          test "$(git hash-object --no-filters "$src")" = 8060d106f01d19c1add1c3f94d4176fccab3b229
+          timeout 60s z3 -smt2 "$src" > "$RUNNER_TEMP/reachable.out" 2> "$RUNNER_TEMP/reachable.err"
+          test ! -s "$RUNNER_TEMP/reachable.err"
+          printf '%s\n' unsat unsat unsat unsat sat sat sat sat sat sat | diff -u - "$RUNNER_TEMP/reachable.out"
+          cat "$RUNNER_TEMP/reachable.out"
+          test -z "$(git status --porcelain)"
+          echo 'MODEL_ONLY: obligations=4 mutation_witnesses=3 positive_controls=3'

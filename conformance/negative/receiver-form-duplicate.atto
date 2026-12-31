@@ -1,0 +1,6 @@
+// MUST REJECT: E_DUPLICATE_METHOD — the receiver form does not make an overload
+define class Counter as
+  let int count = 0;
+  bump(int n) -> void { set self.count <- n; }
+  bump(mut self)(int n) -> void { set self.count <- n; }
+end

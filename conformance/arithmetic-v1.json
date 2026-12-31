@@ -19,7 +19,7 @@
     },
     {
       "id": "LIT-03",
-      "obligation": "int division truncates toward zero and returns an int",
+      "obligation": "Integer.div_trunc truncates toward zero and returns an int (decisions/2026-12-31-int-division.md)",
       "kind": "positive",
       "status": "NOT_EXECUTED"
     },
@@ -61,8 +61,14 @@
     },
     {
       "id": "LIT-10",
-      "obligation": "INT_MIN / -1 is an ordinary guest error (compile-time rejection on LLVM; runtime-checked elsewhere)",
+      "obligation": "Integer.div_trunc(INT_MIN, -1) is an ordinary guest error (compile-time rejection on LLVM; runtime-checked elsewhere)",
       "kind": "negative",
+      "status": "NOT_EXECUTED"
+    },
+    {
+      "id": "LIT-11",
+      "obligation": "int / int gives a double by IEEE division and never raises an arithmetic error (decisions/2026-12-31-int-division.md)",
+      "kind": "positive",
       "status": "NOT_EXECUTED"
     }
   ]

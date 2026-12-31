@@ -101,6 +101,27 @@ Fixed-size state is straightforward. Heap-backed state is an open problem, becau
 
 A send during a turn reserves mailbox capacity and returns its admission result straight away. The message is published at commit, and a failed turn releases the reservation. Without this, a producer that sends sequence 5 and crashes before saving would restart at 4 and send 5 a second time.
 
+**DECIDED 2026-12-31 (language owner, S-67):** every `await` commits, in ordinary and `serial` actors alike. If a receive fails later, only the work since its last `await` is undone.
+
+- An `await` splits a receive into **steps**. A step runs from the start of the receive, or from the last `await`, to the next `await` or the end of the receive. Each step is one turn in the rule above: its `handle_state` changes and its mail are committed together, or neither is.
+- The commit is in memory, inside the actor's heap. Nothing is written to disk.
+- This includes an `await` whose work has already finished, where the receive does not pause. Otherwise timing would decide what a failure undoes.
+- The end of a `handle_state` block only releases access to the state. It does not commit, so a failure later in the same step undoes the block. A block cannot contain an `await`, so a half-finished block is never committed.
+- A failure still restarts the actor. The failed message is not redelivered, although its finished steps stay. State must therefore make sense at the end of every step.
+- Another receive of an ordinary actor may run during the `await`, so state read before it must be read again after it.
+- Printing to standard output may wait for room, but it is not an `await` and does not commit.
+- A compiler should warn when a receive changes state in more than one step. The usual fix is to work in locals and change state once, after the last `await`.
+
+**How this fits stacks and continuations.** Each live receive has its own logical stack and execution context ([chapter 25](25-receive-invocation-stacks.md)). An `await` is where the receive's state machine can pause. The step commits first. Only then may the continuation resume, or another receive use the state. Locals stay in the receive's frame and are never part of a commit. Actor state stays in the actor's heap, behind `handle_state`.
+
+**WORKING CHOICE (S-70; the language owner can change it):** a receive never sees another receive's uncommitted state. A step that may change state has the state to itself from its first use of it until the step ends. Other steps that need the state wait in line without blocking a thread. Steps that only read may share it, and work that does not touch state can still run in parallel. Inside a step, any wait for another receive, Task or actor must be an `await`, so a waiting step never keeps the state and this rule adds no deadlock ([details](../proposals/await-commit-boundary-v1.md#waiting-and-deadlock)).
+
+The [reasons and details](../proposals/await-commit-boundary-v1.md) cover failure, cancellation, restart, cost and durable actors.
+
+**PROPOSED:** mail from one sender to one mailbox arrives in the order the sender's turns commit, and within a turn in the order it was sent. When one turn starts after another has committed, its mail always arrives later. Turns that overlap may commit in either order. There is no order between senders or across mailboxes.
+
+**PROPOSED:** `mail.sequence` identifies an accepted send to a mailbox. Numbers are never reused. They may have gaps and may arrive out of number order, so a gap does not mean lost mail.
+
 Effects outside the language runtime, such as a network call already made, cannot be undone by this rule.
 
 ### Restart limits and identity

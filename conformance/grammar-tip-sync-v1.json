@@ -10,7 +10,7 @@
     {"id": "GTS-03", "obligation": "a backend parses set self.f <- v, set x += 1, set x++ and set ++x per set_stmt, and rejects set x = 1", "kind": "positive", "status": "NOT_EXECUTED"},
     {"id": "GTS-04", "obligation": "a backend parses f::do a, b; and rejects an unterminated bare call (bare_call_stmt requires a semicolon)", "kind": "positive", "status": "NOT_EXECUTED"},
     {"id": "GTS-05", "obligation": "a backend parses using x as @y and using x as mut @y (using_alias)", "kind": "positive", "status": "NOT_EXECUTED"},
-    {"id": "GTS-06", "obligation": "reserved for owner rule R3 (ownership operators in declarations), which is not settled; no backend is required to reject borrow! T x or take! T x until it is", "kind": "negative", "status": "NOT_EXECUTED"},
+    {"id": "GTS-06", "obligation": "a backend rejects borrow!, take!, share!, copy! and copy!! in a parameter, field or return type (owner rule R3, decisions/2026-12-31-ownership-operators-call-site-only.md), and accepts mut T x, rebind T x, rebind mut T x and byval T x", "kind": "negative", "status": "NOT_EXECUTED"},
     {"id": "GTS-07", "obligation": "a backend parses @Name(args) and #[attr] on the same declaration (decorations)", "kind": "positive", "status": "NOT_EXECUTED"},
     {"id": "GTS-08", "obligation": "a backend parses packet { f: u16be, b: bytes[f], ..rest } and bytes[1, 2 | tail] patterns", "kind": "positive", "status": "NOT_EXECUTED"},
     {"id": "GTS-09", "obligation": "a backend parses match<T> e over on P when g : T -> e, ... end and switch<T> ... case/default, and rejects default in match", "kind": "positive", "status": "NOT_EXECUTED"},

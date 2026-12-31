@@ -1,0 +1,31 @@
+name: Joint generation and version headroom (MODEL_ONLY)
+on:
+  pull_request:
+    paths: ['models/joint-generation-headroom-v1.smt2','.github/workflows/joint-generation-headroom-v1.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  proof:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - name: Exact model and full proof transcript
+        env:
+          EXPECTED: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$EXPECTED"
+          p=models/joint-generation-headroom-v1.smt2
+          test "$(git hash-object "$p")" = c4a6bfe31aa476959aa0de65823e09752e2e44e9
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends z3
+          timeout 60 z3 -smt2 "$p" > "$RUNNER_TEMP/actual"
+          printf '%s\n' inductive-invariant unsat cleanup-begin-enabled unsat cleanup-finish-enabled unsat cleanup-ack-enabled unsat seal-enabled unsat no-version-wrap unsat failure-pins-charge unsat authentic-refund-only-after-reclaim unsat peer-isolation unsat failed-slot-absorbing unsat denial-stutters unsat seal-is-monotone-and-denies-admission unsat settlement-exact unsat no-stale-phase-transition unsat terminal-slot-absorbing unsat generation-changes-only-on-settlement unsat final-generation-cleanup-enabled unsat generations-monotone unsat retired-peer-does-not-block-live-cleanup unsat last-admission-witness sat final-ack-witness sat final-seal-witness sat peer-failure-with-cleanup-witness sat failure-releases-unused-version-witness sat joint-final-version-and-generation-witness sat retired-peer-and-live-reservation-witness sat > "$RUNNER_TEMP/expected"
+          diff -u "$RUNNER_TEMP/expected" "$RUNNER_TEMP/actual"
+          cat "$RUNNER_TEMP/actual"
+          git diff --exit-code HEAD --

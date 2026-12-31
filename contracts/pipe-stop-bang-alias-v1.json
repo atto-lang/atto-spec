@@ -32,12 +32,6 @@
       "bang": "rpipe!",
       "role": "infix_pipeline_reverse",
       "direction": "RIGHT_TO_LEFT"
-    },
-    {
-      "bare": "stop",
-      "bang": "stop!",
-      "role": "recognized_graceful_stop",
-      "direction": null
     }
   ],
   "positive_fixtures": [
@@ -74,8 +68,17 @@
     {
       "id": "stop_statement",
       "input": "stop! actor_ref",
-      "equivalent": "stop actor_ref",
-      "context": "only_if_standalone_stop_already_admitted"
+      "context": "graceful_stop_operation"
+    },
+    {
+      "id": "stop_value_name",
+      "input": "val stop = 1",
+      "context": "ordinary_identifier"
+    },
+    {
+      "id": "stop_parameter_name",
+      "input": "fnc wait(int stop): int { return stop; }",
+      "context": "ordinary_identifier"
     }
   ],
   "negative_fixtures": [
@@ -133,6 +136,16 @@
       "id": "stop_member_missing_space",
       "input": "actor_ref.stop!()",
       "reason": "missing separator"
+    },
+    {
+      "id": "bare_stop_statement",
+      "input": "stop actor_ref;",
+      "reason": "bare stop is a name; write 'stop!'"
     }
-  ]
+  ],
+  "reserved_operation": {
+    "spelling": "stop!",
+    "role": "recognized_graceful_stop",
+    "bare_spelling_is_ordinary_identifier": true
+  }
 }

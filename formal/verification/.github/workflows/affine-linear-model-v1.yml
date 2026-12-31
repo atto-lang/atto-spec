@@ -1,0 +1,36 @@
+name: Affine and linear bounded reference (MODEL_ONLY)
+on:
+  pull_request:
+    paths:
+      - 'models/affine-linear-discipline-v1.mjs'
+      - 'models/language_research_reference.rs'
+      - '.github/workflows/affine-linear-model-v1.yml'
+permissions:
+  contents: read
+jobs:
+  model-only:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Require repository-local source
+        env:
+          SOURCE_REPO: ${{ github.event.pull_request.head.repo.id }}
+          REPO: ${{ github.repository_id }}
+        run: test -n "$SOURCE_REPO" && test "$SOURCE_REPO" = "$REPO"
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - name: Check exact revision and model evidence
+        env:
+          EXPECTED: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$EXPECTED"
+          test -z "$(git status --porcelain)"
+          git log -1 --format='MODEL_ONLY_SOURCE_HEAD_TREE %H %T'
+          node --version
+          node models/affine-linear-discipline-v1.mjs
+          rustc --version
+          rustc --edition=2021 --test models/language_research_reference.rs -o "${RUNNER_TEMP}/language-research-reference"
+          "${RUNNER_TEMP}/language-research-reference"

@@ -23,12 +23,10 @@
       `^ expr`; implicit results only in value conditionals
       (`if c then a else b fi`) and in `::` callable bodies.
    R2 `using expr as @name` (const alias) / `as mut @name` (const mut).
-   R3 NOT SETTLED. The recorded direction keeps ownership operators at
-      call sites (ownership_arg) and out of parameter, field and return
-      types. language/implicit-argument-borrow-v1.md and
-      spec/04-ownership-and-memory.md still define `borrow! T x` and
-      `take! T x` parameters, so this grammar keeps accepting them until
-      the owner decides.
+   R3 ownership operators appear at call sites (ownership_arg) and in
+      other expressions, never in a declaration. Parameters use `mut`,
+      `rebind` and `byval`. Settled 2026-12-31 by
+      decisions/2026-12-31-ownership-operators-call-site-only.md.
    R4 paren-free invocation and callable members: `f::do a, b;`.
    R5 field writes name their receiver: `set self.f <- v`. The decision
       itself is proposed in atto-spec pull request #1095.
@@ -177,12 +175,9 @@ result_type      = "Result" "<" type "," type ">" ;
 function_type    = "(" [ type_list ] ")" "->" type ;
 tuple_type       = "(" type_list ")" ;
 union_type       = type "|" type { "|" type } ;
-ref_type         = "borrow!" type | "take!" type | "share!" type
-                 | "copy!" type | "copy!!" type | "mut" type ;
-(* `borrow! T x` declares the same loan as `T x`, and `take! T x` marks a
-   consuming parameter (language/implicit-argument-borrow-v1.md,
-   spec/04-ownership-and-memory.md). Whether these stay legal in
-   declarations is the open question R3 above. *)
+ref_type         = "mut" type ;
+(* R3: `borrow!`, `take!`, `share!`, `copy!` and `copy!!` are not types and
+   do not appear in signatures. *)
 callable_type    = [ "susp" | "suspends" ] "fnc" "(" [ type_list ] ")" "->" type
                  | "Fnc" "<" type [ "," type_list ] ">" ;
 (* TARGET 2026-12-26: return-first `Fnc<R, Params>` (language/unit-tuple-
@@ -347,15 +342,18 @@ callable_body    = body | "::" { statement } [ expression ] "end"
 
 param_list       = param { "," param } ;
 param            = [ "mut" ] type identifier
-                 | identifier ":" type
+                 | [ "rebind" ] identifier ":" type
                  | [ "mut" ] ref_type identifier
+                 | [ "rebind" ] "byval" type identifier
                  | [ "rebind" ] [ "mut" ] type identifier [ "?" ] [ "=" expression ]
                  | identifier "?" ":" type [ "=" expression ]
                  | "using" ( type identifier | identifier ":" type ) ;
 (* TARGET 2026-12-26: `rebind` formals (language/implicit-argument-
    borrow-v1.md), omittable `T name?` and defaults (spec/27-optional-and-
    named-arguments.md), `using Capability name` (language/capability-
-   declarations-v1.md). R3: no ownership sigil in a formal. *)
+   declarations-v1.md). R3: no ownership operator in a formal; a `mut` or `rebind`
+   formal accepts `take!` from the caller. `byval` passes by value
+   (proposals/byval-byref-terminology-v1.md). *)
 
 body             = "{" { statement } "}" | statement_list "end" ;
 statement_list   = statement { statement } ;
@@ -400,10 +398,18 @@ field_decl       = [ "mut" ] type identifier [ "=" expression ]
                  | [ visibility ] identifier ":" type [ "=" expression ] semicolon ;
 (* TARGET 2026-12-26: `let int count: 0;` state fields and class field
    forms (language/class-field-binding-defaults-v2.md). *)
+inline_receiver  = "(" [ "mut" ] identifier ")" ;
+self_params      = "(" [ "mut" ] "self" [ "," param_list ] ")" ;
+(* TARGET 2026-12-31: decisions/2026-12-31-method-receivers-and-field-
+   writes.md. `x(mut this)(int n)` names the receiver. `x(mut self, int n)`
+   is accepted but not preferred. *)
 actor_method     = [ "pub" ] ( "fnc" | "routine" ) identifier
                    "(" [ param_list ] ")" ( ":" type | "->" type ) body
                  | [ visibility ] [ "external" ] [ effect ] [ "fnc" | "mtd" ] identifier
                    [ generic_params ] "(" [ param_list ] ")" callable_result callable_body
+                 | [ visibility ] [ effect ] [ "mtd" ] identifier [ generic_params ]
+                   ( inline_receiver "(" [ param_list ] ")" | self_params )
+                   callable_result callable_body
                  | [ visibility ] [ effect ] [ "fnc" | "mtd" ] type return_first_mark
                    identifier "(" [ param_list ] ")" { callable_clause } callable_body ;
 actor_handler    = "receive" "(" [ param_list ] ")" body
@@ -457,7 +463,9 @@ interface_decl   = "define" [ visibility ] "interface" identifier
                    [ generic_params ] [ "extends" type_list ] "as"
                    { callable_signature } "end" ;
 callable_signature = [ effect ] [ "fnc" ] identifier "(" [ param_list ] ")"
-                   callable_result semicolon ;
+                   callable_result semicolon
+                 | [ effect ] identifier ( inline_receiver "(" [ param_list ] ")"
+                   | self_params ) callable_result semicolon ;
 member           = field_decl | actor_method
                  | decorations constructor_decl
                  | decorations [ visibility ] [ "static" | "override" ] actor_method
@@ -502,11 +510,14 @@ layout_decl      = "define" [ visibility ] "layout" identifier "for" type "as"
 layout_member    = ( "representation" | "alignment" | "lanes" ) expression
                  | "groups" list_literal ;
 (* TARGET 2026-12-26: language/define-layout-v1.md. *)
+module_decl      = "define" [ visibility ] "module" qualified_name
+                   ( "as" { declaration } "end" | "{" { declaration } "}" ) ;
+(* TARGET 2026-12-31: decisions/2026-12-31-dotted-module-names.md and
+   language/import-selectors-v1.md section 4. The name is one flat logical
+   name of at most eight components, not a path of nested modules. *)
 capability_decl  = "define" [ visibility ] "capability" identifier "for"
                    effect_permission "as" { identifier expression } "end" ;
 annotation_decl  = "define" "annotation" identifier "{" { field_decl } "}" ;
-module_decl      = "define" [ visibility ] "module" identifier
-                   ( "as" { declaration } "end" | "{" { declaration } "}" ) ;
 marker_decl      = "define" [ visibility ] ( "marker" | "brand" ) symbol_literal semicolon ;
 named_block_decl = "define" [ visibility ] [ "static" ] block_kind identifier
                    [ "for" type ] "as" { block_item } "end" ;

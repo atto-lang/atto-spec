@@ -1,0 +1,7 @@
+// MUST REJECT: E_BORROW — a method that writes is called through a read-only borrow
+define class Counter as
+  let int count = 0;
+  bump(int n) -> void { set self.count <- self.count + n; }
+end
+
+fnc touch(Counter c) -> void { c.bump(1); }

@@ -1,0 +1,83 @@
+; Host mailbox, atto-source.rust #27. Aggregate accounting for a single
+; mailbox across admission, dequeue, worker drop and placement handoff.
+; A real removal selects one live item, represented by the residual shape
+; constraints below. Assume serialized changes to the shared charge and
+; unique ownership of non-clonable deliveries. Allocation overhead excluded.
+; Expected: 6 unsat followed by 4 sat. No claim about eventual worker drop.
+(set-logic QF_LIA)
+(declare-const slots Int)
+(declare-const bytes Int)
+(declare-const q Int)
+(declare-const qb Int)
+(declare-const w Int)
+(declare-const wb Int)
+(declare-const charged Int)
+(declare-const retained Int)
+(declare-const n Int)
+(declare-const authorized Bool)
+(assert (and (>= slots 0) (>= bytes 0) (>= n 0)))
+(define-fun shape ((count Int) (size Int)) Bool
+  (and (>= count 0) (>= size 0) (=> (= count 0) (= size 0))))
+(define-fun inv ((a Int) (b Int) (c Int) (d Int) (s Int) (r Int)) Bool
+  (and (shape a b) (shape c d) (= s (+ a c)) (= r (+ b d))
+       (<= s slots) (<= r bytes)))
+(push)
+(assert (not (inv 0 0 0 0 0 0)))
+(check-sat)
+(pop)
+(assert (inv q qb w wb charged retained))
+(define-fun admit () Bool
+  (and authorized (< charged slots) (<= n (- bytes retained))))
+(define-fun take () Bool (shape (- q 1) (- qb n)))
+(define-fun drop () Bool (shape (- w 1) (- wb n)))
+(push)
+(assert admit)
+(assert (not (inv (+ q 1) (+ qb n) w wb (+ charged 1) (+ retained n))))
+(check-sat)
+(pop)
+(push)
+(assert take)
+(assert (not (inv (- q 1) (- qb n) (+ w 1) (+ wb n) charged retained)))
+(check-sat)
+(pop)
+(push)
+(assert drop)
+(assert (not (inv q qb (- w 1) (- wb n) (- charged 1) (- retained n))))
+(check-sat)
+(pop)
+; A new owner receives the same accounting and must respect old work.
+(push)
+(assert (and authorized (> w 0) admit
+             (or (> (+ q w 1) slots) (> (+ qb wb n) bytes))))
+(check-sat)
+(pop)
+; Word safety for arbitrary nonnegative machine maximum bounding capacities.
+(declare-const maxWord Int)
+(push)
+(assert (and (<= slots maxWord) (<= bytes maxWord)
+             (or (> retained bytes)
+                 (and admit (or (> (+ charged 1) maxWord) (> (+ retained n) maxWord)))
+                 (and drop (or (< (- charged 1) 0) (< (- retained n) 0))))))
+(check-sat)
+(pop)
+; Legal zero-byte message and legal worker retaining the entire byte budget.
+(push)
+(assert (and admit (= n 0) (= bytes 0) (= slots 1)))
+(check-sat)
+(pop)
+(push)
+(assert (and authorized (= w 1) (= wb bytes) (> bytes 0) (< charged slots)
+             (= n 1) (not admit)))
+(check-sat)
+(pop)
+; Mutant: count only queued bytes after the worker takes a delivery.
+(push)
+(assert (and authorized (< charged slots) (<= n (- bytes qb))
+             (> (+ retained n) bytes)))
+(check-sat)
+(pop)
+; Mutant: waive the slot check on an empty payload.
+(push)
+(assert (and authorized (= n 0) (= charged slots) (> slots 0) (> (+ charged 1) slots)))
+(check-sat)
+(pop)

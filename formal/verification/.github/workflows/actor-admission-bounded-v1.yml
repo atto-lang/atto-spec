@@ -1,0 +1,32 @@
+# AI-assisted by OpenAI ChatGPT.
+name: Actor admission bounded model (MODEL_ONLY)
+on:
+  pull_request:
+    paths:
+      - 'models/actor-admission-bounded-v1.mjs'
+      - '.github/workflows/actor-admission-bounded-v1.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'models/actor-admission-bounded-v1.mjs'
+      - '.github/workflows/actor-admission-bounded-v1.yml'
+permissions:
+  contents: read
+jobs:
+  model:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - name: Execute exact bounded model
+        env:
+          EXPECTED: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$EXPECTED"
+          test "$(git hash-object --no-filters -- 'models/actor-admission-bounded-v1.mjs')" = "$(git rev-parse 'HEAD:models/actor-admission-bounded-v1.mjs')"
+          node --version
+          timeout 30 node 'models/actor-admission-bounded-v1.mjs'

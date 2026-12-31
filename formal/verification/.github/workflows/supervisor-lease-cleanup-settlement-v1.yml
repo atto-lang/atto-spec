@@ -1,0 +1,28 @@
+name: Supervisor lease cleanup reference
+on:
+  pull_request:
+    paths:
+      - 'models/supervisor-lease-cleanup-settlement-v1.mjs'
+      - '.github/workflows/supervisor-lease-cleanup-settlement-v1.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  bounded-reference:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - name: Run exact bounded reference
+        env:
+          EXPECTED_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$EXPECTED_SHA"
+          test "$(git hash-object --no-filters -- 'models/supervisor-lease-cleanup-settlement-v1.mjs')" = "$(git rev-parse 'HEAD:models/supervisor-lease-cleanup-settlement-v1.mjs')"
+          node --version
+          node 'models/supervisor-lease-cleanup-settlement-v1.mjs'
+          test -z "$(git status --porcelain=v1 --untracked-files=all)"

@@ -1,0 +1,5 @@
+// MUST REJECT: E_BORROW — the receiver is written (self) without mut, and the method writes
+define class Counter as
+  let int count = 0;
+  bump(self)(int n) -> void { set self.count <- self.count + n; }
+end

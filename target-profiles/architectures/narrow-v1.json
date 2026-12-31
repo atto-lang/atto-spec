@@ -1,0 +1,8 @@
+{
+  "schema": "narrow-v1",
+  "guest": "NOT_EXECUTED",
+  "targets": [
+    {"id":"avr-atmega328p","clangTriple":"avr","cpuFlags":["-mmcu=atmega328p"],"gprBits":8,"pointerBits":16,"intBits":16,"pointerAlignmentBytes":1,"i64AlignmentBytes":1,"elfMachine":83},
+    {"id":"msp430-small","clangTriple":"msp430-none-elf","cpuFlags":[],"gprBits":16,"pointerBits":16,"intBits":16,"pointerAlignmentBytes":2,"i64AlignmentBytes":2,"elfMachine":105}
+  ]
+}

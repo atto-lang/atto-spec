@@ -153,8 +153,19 @@ test("integer literals may use single digit separators", () => {
 test("ownership operators at call sites", () => {
   // language/implicit-argument-borrow-v1.md
   accept("expression", "inspect(borrow! foo)", "adjust(borrow! mut foo)", "consume(take! foo)", "f(copy!! x)");
-  accept("function_decl", "fnc adjust(mut Foo f): void { return; }", "fnc inspect(borrow! Foo f): int { return 1; }",
-    "fnc identity(take! Foo owned): Foo { return owned; }");
+  accept("function_decl", "fnc adjust(mut Foo f): void { return; }", "fnc inspect(Foo f): int { return 1; }",
+    "fnc identity(rebind Foo owned): Foo { return owned; }", "fnc swap(rebind mut Foo f): void { return; }",
+    "fnc read_once(rebind owned: Foo): int { return 1; }", "fnc read_x(byval Point p): int { return 1; }",
+    "fnc read_x(rebind byval Point p): int { return 1; }");
+});
+
+test("ownership operators are rejected in signatures", () => {
+  // decisions/2026-12-31-ownership-operators-call-site-only.md
+  for (const op of ["borrow!", "borrow! mut", "take!", "share!", "copy!", "copy!!"]) {
+    reject("function_decl", `fnc f(${op} Foo x): int { return 1; }`, `fnc f(x: ${op} Foo): int { return 1; }`,
+      `fnc f(rebind ${op} Foo x): int { return 1; }`, `fnc f(byval ${op} Foo x): int { return 1; }`,
+      `fnc f(Foo x): ${op} Foo { return x; }`);
+  }
 });
 
 test("Some and None are expressions and patterns", () => {
@@ -268,4 +279,15 @@ test("types close nested generics and name lifetimes, callables and entries", ()
   accept("expression", "a >>> 1", "Channel<Array<int>>.bounded(32)");
   reject("expression", "a > > > 1", "\"a\" => 1 => 2");
   reject("type", "Array<int", "Array<int>>", "|int|. int");
+});
+
+test("module names may be dotted and take either body form", () => {
+  // decisions/2026-12-31-dotted-module-names.md
+  accept("module_decl",
+    "define module foo as end", "define module foo { }",
+    "define module foo.bar.baz as pub fnc one() -> int { return 1; } end",
+    "define pub module foo.bar.baz { pub fnc one() -> int { return 1; } }");
+  reject("module_decl",
+    "define module foo. as end", "define module .foo as end", "define module foo..bar { }",
+    "define module foo.bar { end", "define module foo.bar as }");
 });

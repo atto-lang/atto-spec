@@ -1,0 +1,36 @@
+name: Finite deadline job admission (MODEL_ONLY)
+on:
+  pull_request:
+    paths:
+      - 'models/finite-deadline-job-admission-v1.mjs'
+      - '.github/workflows/finite-deadline-job-admission-v1.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'models/finite-deadline-job-admission-v1.mjs'
+      - '.github/workflows/finite-deadline-job-admission-v1.yml'
+permissions:
+  contents: read
+jobs:
+  model:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - name: Verify model and deterministic execution
+        env:
+          EXPECTED_HEAD: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
+          git log -1 --format='SOURCE_HEAD_TREE %H %T'
+          node --version
+          node models/finite-deadline-job-admission-v1.mjs > "$RUNNER_TEMP/first"
+          node models/finite-deadline-job-admission-v1.mjs > "$RUNNER_TEMP/second"
+          cmp "$RUNNER_TEMP/first" "$RUNNER_TEMP/second"
+          printf '%s\n' '{"scope":"BOUNDED_FINITE_PREEMPTIVE_SINGLE_CORE_MODEL_ONLY","horizon":5,"jobShapes":35,"cases":42875,"accepted":12309,"rejected":30566,"fifoMiss":3862,"replayControls":12309}' | diff -u - "$RUNNER_TEMP/first"
+          cat "$RUNNER_TEMP/first"
+          test -z "$(git status --porcelain)"

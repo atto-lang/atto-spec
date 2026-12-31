@@ -1,0 +1,31 @@
+name: Physical phase version headroom (MODEL_ONLY)
+on:
+  pull_request:
+    paths: ['models/physical-phase-version-headroom-v1.smt2','.github/workflows/physical-phase-version-headroom-v1.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  proof:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - name: Check exact source and execute phase headroom proof
+        env:
+          EXPECTED: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$EXPECTED"
+          p=models/physical-phase-version-headroom-v1.smt2
+          test "$(git hash-object "$p")" = 726a681def71348915a49032dc3f6d9198ba408b
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends z3
+          timeout 60 z3 -smt2 "$p" > "$RUNNER_TEMP/actual"
+          printf '%s\n' inductive-invariant unsat cleanup-begin-enabled unsat cleanup-finish-enabled unsat cleanup-ack-enabled unsat seal-enabled unsat no-version-wrap unsat failure-pins-charge unsat authentic-refund-only-after-reclaim unsat peer-isolation unsat failed-slot-absorbing unsat denial-stutters unsat seal-is-monotone-and-denies-admission unsat settlement-exact unsat last-admission-witness sat final-ack-witness sat final-seal-witness sat peer-failure-with-cleanup-witness sat failure-releases-unused-version-witness sat > "$RUNNER_TEMP/expected"
+          diff -u "$RUNNER_TEMP/expected" "$RUNNER_TEMP/actual"
+          cat "$RUNNER_TEMP/actual"
+          git diff --exit-code HEAD --

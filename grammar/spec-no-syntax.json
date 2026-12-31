@@ -8,7 +8,9 @@
     "decisions/2026-12-22-grammar-parser-generation-deferred.md",
     "decisions/2026-12-26-grammar-tip-sync.md",
     "decisions/2026-12-31-backend-execution-modes.md",
+    "decisions/2026-12-31-int-division.md",
     "decisions/README.md",
+    "decisions/2026-12-31-equality.md",
     "language/array-slot-replacement-v1.md",
     "language/hosted-http-byte-pool-v1.md",
     "language/string-scalar-snapshot-v1.md"

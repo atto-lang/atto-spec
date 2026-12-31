@@ -1,0 +1,29 @@
+name: Ordinary CONTROL dispatch bound (MODEL_ONLY)
+on:
+  pull_request:
+    paths:
+      - 'models/ordinary-control-bound.smt2'
+      - '.github/workflows/ordinary-control-bound.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  prove:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - run: |
+          set -euo pipefail
+          git rev-parse HEAD HEAD^{tree}
+          test "$(git hash-object --no-filters models/ordinary-control-bound.smt2)" = 23b56e33d1212880fd51d350faef224346417b69
+          if ! command -v z3 >/dev/null; then sudo apt-get update && sudo apt-get install -y --no-install-recommends z3; fi
+          z3 --version
+          timeout 60 z3 -smt2 models/ordinary-control-bound.smt2 > "$RUNNER_TEMP/actual" 2> "$RUNNER_TEMP/stderr"
+          test ! -s "$RUNNER_TEMP/stderr"
+          { for i in {1..6}; do echo unsat; done; for i in {1..5}; do echo sat; done; } > "$RUNNER_TEMP/expected"
+          diff -u "$RUNNER_TEMP/expected" "$RUNNER_TEMP/actual"
+          echo 'MODEL_ONLY PASS ordinary-control UNSAT=6 SAT=5'

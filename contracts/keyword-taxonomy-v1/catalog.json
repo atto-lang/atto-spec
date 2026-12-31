@@ -215,7 +215,6 @@
       "lsp_fallback": "keyword",
       "words": [
         "spawn",
-        "stop",
         "rt",
         "await",
         "nb",
@@ -431,10 +430,6 @@
     }
   ],
   "context_sensitive_reserved": [
-    {
-      "spelling": "stop",
-      "admission": "may be callable name, e.g. worker.stop(); cannot be a val name"
-    },
     {
       "spelling": "do",
       "admission": "may be callable name; otherwise structural word"

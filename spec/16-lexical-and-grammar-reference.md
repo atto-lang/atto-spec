@@ -57,7 +57,7 @@ The historical table lists 93 documented Java reserved words. The two additional
 | Bindings | `const` `val` `let` `mut` |
 | Control flow | `if` `ifnot` `unless` `then` `else` `elif` `elseif` `fi` `do` `done` `end` `while` `for` `of` `loop` `block` `break` `continue` `switch` `match` `matches` `over` `default` |
 | Errors | `try` `catch` `finally` `throw` `raise` `panic` `recover` `trap` `defer` |
-| Actors | `actor` `isoactor` `shared` `untrusted` `spawn` `stop` `rt` |
+| Actors | `actor` `isoactor` `shared` `untrusted` `spawn` `rt` |
 | Async and channels | `await` `nb` `cb` `select` `readch` `writech` |
 | Operators | `eq` `neq` `is` `new` |
 | Literals and markers | `true` `false` `null` `void` `obj` `arr` |
@@ -65,7 +65,8 @@ The historical table lists 93 documented Java reserved words. The two additional
 
 Some of these are narrower than the table suggests:
 
-- `stop`, `do` and `done` may also name a callable, so `worker.stop()` is valid. `val stop = 1` is not.
+- `do` and `done` may also name a callable, so `worker.done()` is valid. `val done = 1` is not.
+- `stop!` is the reserved stop operation. Bare `stop` is not reserved, so `val stop = 1`, a parameter named `stop` and `worker.stop()` are all valid. `stop worker;` is not a stop operation: write `stop! worker;`.
 - `critical-read`, `critical-write` and `transform-pipe` are recognized by the parser only in declaration context, so `a-b` stays subtraction. The retired `nb-select` spelling may be recognized only to emit a migration diagnostic.
 - These words are not reserved by the Java lexer: `enum`, `supervisor`, `state`, `pipe`, `final`, `on`, `when`, `case`, `first`, `infer`, `record` and `tuple`. Some have contextual meaning in the grammar, and others are target features that compilers reject with a diagnostic.
 
@@ -94,9 +95,9 @@ not a claim that historical lexers already admit the spelling. See
 | Exclusive mutable loan | `borrow! mut value` | `rt borrow mut value`, `rt mut borrow value` |
 | Share/freeze admission | `share! value` | `rt share value` |
 
-Reject `rt take` in expressions and formal parameters. Use `take! value` and `take! T value` respectively. Match tokens in ownership context only, ignoring occurrences inside comments and strings.
+Reject `rt take` in expressions and formal parameters. Use `take! value` in an expression. A signature carries no ownership operator: reject `borrow!`, `take!`, `share!` and `copy!` there, and mark a parameter that can receive ownership `mut` or `rebind` ([decision](../decisions/2026-12-31-ownership-operators-call-site-only.md)). Match tokens in ownership context only, ignoring occurrences inside comments and strings.
 
-These are parser-contextual **operator forms**, not new reserved words. The parser recognizes adjacent word and `!` only in a valid prefix-expression or parameter-ownership context. No whitespace or comment between verb and `!`; never consume `!=` or `!eq` as a suffix. The operand must be separated from the complete bang suffix by whitespace; formatters emit one separating space. `copy!!` is one deep-copy operator, not shallow copy followed by logical NOT. Legacy aliases have identical typed ownership checks, diagnostics and lowering. Do not add `ref!`, `deref!` or `unref!` as unconditional aliases in this generic ownership grammar. The separate [Pointer<T> v1 profile](../language/pointer-aot-safety-v1.md) admits these contextual operators only with a proven borrowed-local Pointer<T> authority; they then use the same typed effects as `rt ref`, `rt deref` and `rt unref`. Unsupported or ambiguous contexts reject. Keep unary address-of and dereference forbidden; binary arithmetic and bitwise operators remain unchanged.
+These are parser-contextual **operator forms**, not new reserved words. The parser recognizes adjacent word and `!` only in a valid prefix-expression context. No whitespace or comment between verb and `!`; never consume `!=` or `!eq` as a suffix. The operand must be separated from the complete bang suffix by whitespace; formatters emit one separating space. `copy!!` is one deep-copy operator, not shallow copy followed by logical NOT. Legacy aliases have identical typed ownership checks, diagnostics and lowering. Do not add `ref!`, `deref!` or `unref!` as unconditional aliases in this generic ownership grammar. The separate [Pointer<T> v1 profile](../language/pointer-aot-safety-v1.md) admits these contextual operators only with a proven borrowed-local Pointer<T> authority; they then use the same typed effects as `rt ref`, `rt deref` and `rt unref`. Unsupported or ambiguous contexts reject. Keep unary address-of and dereference forbidden; binary arithmetic and bitwise operators remain unchanged.
 
 Ownership prefix operations bind at unary precedence; postfix member/index access binds more tightly (`borrow! foo.bar` borrows that place, while `copy! a + b` copies `a`). The legacy `mut borrow!` normalizes to `borrow! mut`; duplicate qualifiers reject. `borrow!mutfoo` is rejected for missing whitespace; `borrow! mutfoo` borrows the identifier. `block { statements }` is the explicit nested lexical scope; the checked-handle profile requires all-path cleanup and a nonescaping loan. See [checked-handle call-loan profile](../language/checked-handle-call-loans-v1.md).
 
@@ -152,7 +153,7 @@ Historical v0.6 operator table (not current target precedence; see the operator 
 | Unary | `!` `-` `+` `await` `&` `&mut` `readch` `writech` | Prefix |
 | Postfix | call, `.member`, `[index]` | Left |
 
-- `eq` and `neq` are the canonical comparisons; contiguous `!eq` is accepted. The legacy profile accepts `==` and `!=` as value aliases. The Java strict Atto profile rejects both tokens rather than interpreting them as identity. Profile selection is explicit; see the [Java reference baseline](../language/java-reference-baseline-v1.md).
+- `eq` and `neq` compare values; contiguous `!eq` is accepted. `==` and `!=` compare identity on reference types and values on primitives ([decided 2026-12-31](../decisions/2026-12-31-equality.md)). Profiles have not caught up: the legacy profile treats `==` and `!=` as value aliases for every type, and the Java strict Atto profile rejects both tokens. Profile selection is explicit; see the [Java reference baseline](../language/java-reference-baseline-v1.md).
 - `is` tests identity. Type tests use `is type`, as in `if animal is type Dog dog then`.
 - Inside an `if` or `while` condition, `,` means AND and `|` means OR, and comma binds tighter.
 - **SUPERSEDED TARGET (2026-11-14):** the former Boolean `^^` proposal is historical. The 2026-11-20 owner decision reserves `^^` for integer XOR; Boolean XOR uses `Xor(bool,bool)`. Boolean `&&` and `||` retain strict bool operands and left-to-right short circuit. See [operator contract](../language/bitwise-and-stream-operators-v1.md).
