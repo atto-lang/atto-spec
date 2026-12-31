@@ -25,9 +25,9 @@ fnc increment(mut Point p): void { set p.x += 1; }
 | --- | --- |
 | `read_x(p)` or `read_x(borrow! p)` | Returns 4. The caller retains p. |
 | `read_x(copy! p)` | Returns 4 from a loan of a fresh shallow root. |
-| `increment(mut p)` | The caller observes 5 in the original Point. |
+| `increment(borrow! p)` | The caller observes 5 in the original Point. |
 | `increment(p)` | Reject for missing explicit mutable access. |
-| `val q = copy! p;` then `increment(mut q)` | q.x becomes 5 and p.x stays 4. |
+| `val q = copy! p;` then `increment(borrow! q)` | q.x becomes 5 and p.x stays 4. |
 
 `mut` permits writes through the current binding. `rebind` permits
 replacing that local binding with `set p <- replacement;`. Combined as
@@ -40,10 +40,11 @@ Ordinary processing needs no ownership annotation in the signature.
 The caller chooses a compatible action under the
 [ownership vocabulary](../language/ownership-vocabulary-v1.md).
 As in [draft #1012](https://github.com/atto-lang/atto-spec/pull/1012),
-`copy!` and `copy!!` are expressions, never formal modifiers. A shallow
+`copy!` and `copy!!` are expressions, never formal modifiers; the same holds
+for `borrow!`, `take!` and `share!` ([decision](../decisions/2026-12-31-ownership-operators-call-site-only.md)). A shallow
 copy may retain permitted nested aliases. A deep copy requires its own
 proof. Neither implies a particular machine calling convention.
-`take!` still requires a consuming contract in the current profile.
+`take!` requires a parameter marked `mut` or `rebind`.
 `share!` requires compatible shared ownership and cannot confer exclusive
 access. No caller action upgrades a read-only declaration.
 
@@ -77,10 +78,9 @@ argument cannot satisfy this loan by silently discarding its ownership mode.
 1. Recognize one contextual `byval` before a named type-first formal
    on a synchronous function or explicit method parameter. Recognize the
    marker only in a complete modifier, type and name sequence. Preserve identifiers named `byval`. The canonical form is
-   `[rebind] byval [borrow!] T name`. Allow `rebind` only for a local
-   parameter binding in a definition. An explicit read marker has the
-   same signature as the implicit one. Reject reordered or conflicting
-   modifiers, including consuming formals.
+   `[rebind] byval T name`. Allow `rebind` only for a local
+   parameter binding in a definition. Reject reordered or conflicting
+   modifiers and any ownership operator.
    Preserve the marker on formatting. Exclude receiver annotations,
    variadic and asynchronous calls, and unresolved generic layouts.
 2. Admit only a proven fixed-layout, reference-free, identity-free,
@@ -213,3 +213,156 @@ exercised the opt-in compiler path at commit
 rejections and equivalent IR for unused rebinding and explicit read
 borrowing. This evidence is limited to the field-read profile on Linux
 x86-64. General ownership checks and cross-backend parity remain open.
+
+## Parameter combinations and private writes
+
+The ABI request, access authority and binding reassignment are independent.
+For a reference-free Point with x = 4 and a distinct replacement with x = 17,
+the following are the v1 expectations.
+
+| Formal | Field write | Local replacement | Required direct ABI |
+|---|---|---|---|
+| `Point p` | rejected | rejected | no |
+| `rebind Point p` | rejected | allowed | no |
+| `mut Point p` | through the caller's mutable loan | rejected | no |
+| `rebind mut Point p` | through the current mutable loan | allowed with compatible authority | no |
+| `byval Point p` | rejected | rejected | yes |
+| `rebind byval Point p` | rejected | allowed with a compatible live loan | yes |
+| `mut byval Point p` | invalid v1 formal | invalid | invalid |
+| `rebind mut byval Point p` | invalid v1 formal | invalid | invalid |
+
+A conforming implementation rejects both orders of the conflicting
+modifiers in v1. An automatic choice of direct placement must preserve
+observable writes, identity and loan lifetimes. A fixed read loan may be
+forwarded but never returned as an escaping reference to local storage.
+
+```atto
+fnc choose_x(u64 flag, rebind byval Point p, byval Point next): u64 {
+    if flag eq 1 do
+        set p <- next;
+    fi
+    return p.x;
+}
+```
+
+The result is 17 for flag 1 and 4 for flag 4294967297. Neither Point
+changes. The latter guard catches accidental truncation to 32 bits.
+
+### Proposed extension for a future profile
+
+Reserve a decision on `mut byval T p` and `rebind mut byval T p` for
+a separately versioned extension. Under this proposal only a caller's
+explicit independent copy can initialize a private writable root. The
+callee may write its own fields, never write back to the argument, and
+never return an address into the private root. Reassignment would require
+another independent value, with the same lifetime checks. A read borrow,
+a mutable loan, or a shallow copy with shared writable backing cannot
+supply that authority. Exclude handles, references, identity and cleanup
+obligations. A future implementation must demonstrate that changing the
+private x from 4 to 5 leaves the original at 4, including on exceptional
+exit. Until then use the explicit local copy and mutable call shown above.
+
+## Eligibility and automatic placement
+
+For each concrete instantiation, walk all fields after resolving type
+aliases. Reject cycles by value, unresolved type parameters, opaque
+representations and types with identity, references, interior mutation
+or destruction obligations. Reject the entire aggregate on any ineligible
+descendant. Repeated use of a previously checked field type is legal.
+An implementation may bound this walk and must diagnose exhaustion
+before emitting a direct entry point. Check size, offset and alignment
+arithmetic for overflow. Never read padding as a field.
+
+The layout description records every field path, offset, representation
+and alignment. Two paths ending in the same field name can denote
+different locations. Preserve nominal type identity even when these
+descriptions have the same shape. Layout eligibility alone does not
+determine whether the target admits the complete signature.
+
+### Two-word nested witness
+
+```atto
+define struct Cell as
+    u64 n;
+end
+
+define struct Point as
+    Cell x;
+    Cell y;
+end
+
+fnc read_x(Point p): u64 { return p.x.n; }
+fnc read_y(byval Point p): u64 { return p.y.n; }
+
+fnc sum(byval Point p): u64 {
+    return read_x(p) + read_y(p);
+}
+```
+
+For the SysV AMD64 two-word profile, the two leaves are at offsets
+0 and 8 with alignment 8. A missing final projection, an unknown member,
+an unresolved field type or a recursive definition fails admission.
+The LLVM pilot bounds this witness to four nesting edges and 16 structs.
+These are implementation limits. More general layouts need their own
+classification and interoperability evidence.
+
+### Optimization contract
+
+An unmarked read loan can use the same physical operands as an explicit
+direct formal when the target and callable boundary permit it. Elision
+must preserve argument evaluation count and order, alias exclusions,
+checked arithmetic failures, destruction order and exceptional exits.
+A local replacement selects the new loan for subsequent reads. It cannot
+shorten a live loan that a later operand still uses. A compiler may reuse
+a materialized representation across two read-only calls only while its
+value is unchanged and neither call can retain it. Eliding a field or
+rewriting a signature across separately compiled calls requires a matching
+verified boundary on both sides. Keep the published ABI intact.
+
+### Integer aggregates of three through eight words
+
+The extended SysV AMD64 witness accepts one root with two through
+eight contiguous, naturally aligned u64 leaves. Its size is eight times
+the number of leaves. Leaf i has offset 8i in declaration order.
+A second aggregate has the same nominal type. There are zero through
+nine leading integer arguments and no hidden arguments.
+
+* A two-word aggregate takes two available integer registers together
+  or occupies two argument stack slots. Recompute availability for the
+  second aggregate after placing the first.
+* An aggregate with three through eight integer words occupies consecutive
+  argument stack slots even if integer registers are available. Passing an
+  address instead violates the direct contract.
+* Read-only forwarding can reuse a local decomposition when no call
+  can write or retain the incoming root. Rebinding selects a complete
+  root, including its last field.
+
+The [bounded placement model](byval-integer-layout-v2.smt2) compares a
+whole-argument allocator with the two placement predicates. Run
+`z3 proposals/byval-integer-layout-v2.smt2`. Expect
+`sat sat sat unsat sat`. The fourth query searches for a mismatch,
+overlap, split or out-of-bounds slot. Changing either the three-word
+cutoff or the second register threshold must expose a counterexample.
+The independent native C caller checks actual assembly-level behavior.
+Neither result covers mixed floating-point classes, packed fields or
+other calling conventions.
+
+```atto
+define struct Point as
+    u64 x;
+    u64 y;
+end
+
+fnc distance_squared(byval Point p): u64 {
+    return p.x * p.x + p.y * p.y;
+}
+
+fnc calculate(Point p): u64 {
+    return distance_squared(p);
+}
+```
+
+For this checked arithmetic example, (3, 4) gives 25. The first
+multiplication overflows for (4294967296, 0). For (4294967295,
+4294967295), the individual products fit and the addition overflows.
+An optimizer must preserve both failure paths and source evaluation order.

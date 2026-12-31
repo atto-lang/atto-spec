@@ -14,6 +14,8 @@ Here virtual means the compiler supplies the entry for the resolved nominal type
 
 `S::make{e1, ..., en}` initializes the n instance fields of S in declaration order. The delimiter decides the operation before overload resolution. Parentheses always use the constructor path. Braces never select a constructor, including a constructor with exactly the field types. Preserve the delimiter through parsing, formatting and lowering.
 
+The zero-field case follows the same rule. `A::make{}` constructs a fieldless A directly, even if A declares no constructor, requires constructor arguments or has ambiguous zero-argument overloads. `A::make()` requires a unique applicable constructor. If A has a required field, empty braces cannot call a zero-argument constructor to supply it. A fieldless value still has its nominal type and occupies one logical position in an enclosing shape, even when its representation uses no scalar slots.
+
 ```atto
 define struct Abcd {
     int foo;

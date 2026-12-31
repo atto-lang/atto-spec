@@ -1,0 +1,25 @@
+ ; Abstract finite admission model, not compiler refinement proof.
+(set-logic QF_UF)
+(declare-const issued Bool)
+(declare-const bound Bool)
+(declare-const fresh Bool)
+(declare-const constraints Bool)
+(define-fun accept () Bool (and issued bound fresh constraints))
+; Expected UNSAT: acceptance without any required property.
+(push)
+(assert accept)
+(assert (not (and issued bound fresh constraints)))
+(check-sat)
+(pop)
+; Expected SAT: weakened admission allows forged evidence.
+(push)
+(assert (and bound fresh constraints))
+(assert (not issued))
+(check-sat)
+(pop)
+; Expected SAT: weakened freshness allows stale evidence.
+(push)
+(assert (and issued bound constraints))
+(assert (not fresh))
+(check-sat)
+(pop)

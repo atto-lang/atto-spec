@@ -1,6 +1,6 @@
 # Implicit instance calls and explicit callable namespaces — v1
 
-**Status:** Proposed normative lookup contract (2026-11-15). Existing Java drafts #2155, #3010 and #3013 are independent implementations under review. This specification and its host-only oracle do **not** prove a compiler, GraalVM, or Native AOT execution pass.
+**Status:** Proposed normative lookup contract (2026-11-15). The [Java integration](https://github.com/atto-lang/atto-source.java/pull/1260) reconciles the legacy implicit receiver proposal with current ownership and namespace checks. This specification and its host-only oracle do **not** prove a compiler, GraalVM, or Native AOT execution pass.
 
 ## Core rule
 
@@ -57,4 +57,14 @@ A static method, free function, constructor body, field initializer, or closure 
 
 The checked-in `conformance/implicit-receiver-qualified-calls-v1.json` is a host-only resolution oracle and compiler fixture queue. Its `expected_binding` entries are **desired outcomes** and are not evidence that a backend accepts the syntax. For Java, LLVM, Wasm, .NET Native AOT, Forge and Rust, report four distinct statuses: passed, failed, unsupported and not executed, with exact source/tree/compiler SHAs and nonzero guest execution/test steps. In particular the sealed-state intrinsic requires actual owned-state lowering and may remain unsupported while ordinary implicit instance calls pass.
 
-Do not merge overlapping Java drafts #2155, #3010 and #3013 without reconciling their collision precedence and carrying the namespace qualifiers into the selected implementation.
+### Executable direct-call subset
+
+The [shared receiver corpus](https://github.com/atto-lang/atto-platform-conformance/tree/main/fixtures/implicit-receiver-v1) tests eleven programs. Lexical bindings are scoped to the call site. A loop index shadows a same-named instance method in the loop body. It does not shadow an explicit `self` call, a call after the loop, or a call in a sibling scope.
+
+| Expected outcome | Fixture names |
+| --- | --- |
+| Instance method, guest returns 42 | `private-helper`, `arity`, `family-over-free`, `scoped-shadow-does-not-leak`, `sibling-branch-shadow`, `index-binder-does-not-leak` |
+| Noncallable binding, reject before emission | `shadowed-parameter`, `scoped-shadow-in-branch`, `nested-branch-shadow`, `index-binder-shadows-in-loop` |
+| Method arity mismatch, reject before emission | `wrong-arity-no-free-fallback` |
+
+The [compiler matrix](https://github.com/atto-lang/atto-platform-conformance/blob/main/.github/workflows/implicit-receiver-v1.yml) records the tested revisions. A matrix pass applies only to these direct calls and the execution profiles used. It cannot certify general virtual dispatch, namespace selectors, actor state, or NativeAOT packaging. The larger host oracle remains separate.

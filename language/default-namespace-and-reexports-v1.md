@@ -35,7 +35,7 @@ namespace_spec = qualified_name, [ "as", qualified_name ]
 
 ### No fallback
 
-- `import default` fails if the package has no default namespace. The diagnostic lists the namespaces the package does publish.
+- `import default` fails if the manifest has no `default` entry. The diagnostic lists the namespaces the package does publish.
 - `import baz from pkg '...'` selects only a published namespace that matches `baz` under the manifest rules. It never selects the default namespace, **even when `baz` is the package's own name**. This removes the static imports v2 rule that let a natural package basename bind the root tree in a selector import. With that rule, publishing a namespace named `baz` later would silently change what existing imports mean.
 
 ### Compared with whole-package imports
@@ -56,21 +56,17 @@ http = "src/http/namespace.atto"
 
 `default` is a reserved key in `[namespaces]`, valid only in a library manifest (`.atto.pkg.toml`). Its value follows the existing entry-file path rules. An `[exports]` subpath cannot target `default`.
 
-The default namespace **is** the v3 package-root scope. It is not a new kind of scope. The first matching rule decides whether a library has one:
+The default namespace **is** the v3 package-root scope. It is not a new kind of scope.
 
-| Order | Condition | Result |
-| --- | --- | --- |
-| 1 | The manifest has a `default` entry | That file joins the package-root scope |
-| 2 | At least one file joins the package-root scope through its header | That scope is the default namespace |
-| 3 | The library has exactly one source file, and it has no header | That file joins the package-root scope |
-| 4 | Otherwise | The package has no default namespace |
+**It is public only when the manifest has a `default` entry**, like every other namespace. Files that write `use default namespace;` still share the package-root scope inside the package. Without the entry, no other package can import that scope. This also holds for a library with a single source file.
 
-Test sources are not counted for these rules.
+A source file cannot make its namespace public: there is no `use pub namespace foo;` and no `use pub default namespace;`. The manifest is the one place that lists what a package offers. Namespaces that it does not list are private, and need no entry.
 
 - The entry file may omit its header, write `use default namespace;`, or name the package-root namespace explicitly. Any other header contradicts the manifest and is an error.
 - Other files join by writing `use default namespace;`. A headerless file that is not the entry **stays file-local**. This keeps same-named declarations in separate files legal and keeps incremental rebuilds narrow.
-- For a headerless file under rule 1 or 3, the scope key is the package root and not the file. The manifest entry, or the fact that the file is the only one, is therefore part of that unit's interface and cache key. Adding or removing a `default` entry can change the nominal identity of types in that file. That is an ABI change for the package.
-- Adding a second file to a rule-3 library removes its default namespace unless the author adds a `default` entry. The build must report this and suggest the entry.
+- For a headerless entry file, the scope key is the package root and not the file. The manifest entry is therefore part of that unit's interface and cache key. Adding or removing a `default` entry can change the nominal identity of types in that file. That is an ABI change for the package.
+- A library with an empty `[namespaces]` table, or none, offers nothing to import. The build warns, and `zed publish` refuses it. Tools that create a library write a `default` entry.
+- Before it uploads, `zed publish` prints every namespace it found and marks each one public or private.
 
 ## 4. What other packages can reach
 
@@ -135,6 +131,7 @@ Resolution is entirely static. Neither form grants a runtime capability, changes
 - `import default as ...`, the `default` manifest key and `export ... from` were not valid before, so no accepted source changes meaning.
 - An import that relied on the package basename binding the root tree now fails. Write `import default as name from pkg '...';` or `import pkg '...' as name;`.
 - A manifest namespace can no longer be named `default`.
+- **Changed 2026-12-29.** Earlier drafts also made the default namespace public when a file wrote `use default namespace;`, or when the library had one source file. Add a `default` entry instead.
 
 Formatters keep `default as name` and re-export lists in source order.
 

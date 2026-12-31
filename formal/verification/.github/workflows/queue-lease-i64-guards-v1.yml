@@ -1,0 +1,37 @@
+name: Signed i64 queue lease guard equivalence (MODEL_ONLY)
+on:
+  pull_request:
+    paths:
+      - 'models/queue-lease-i64-guards-v1.smt2'
+      - '.github/workflows/queue-lease-i64-guards-v1.yml'
+permissions:
+  contents: read
+jobs:
+  proof:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Require same repository head
+        env:
+          HEAD_REPO: ${{ github.event.pull_request.head.repo.full_name }}
+        run: test "$HEAD_REPO" = "$GITHUB_REPOSITORY"
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - name: Verify exact source and execute solver
+        env:
+          EXPECTED_HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
+          test "$(git hash-object models/queue-lease-i64-guards-v1.smt2)" = 9ea576bfd2a0978fdcb1342f989688d81d8e42e5
+          git log -1 --format='SOURCE_HEAD_TREE %H %T'
+          sudo apt-get update -qq
+          sudo apt-get install -y z3
+          z3 --version
+          timeout 60s z3 -smt2 models/queue-lease-i64-guards-v1.smt2 > "$RUNNER_TEMP/actual"
+          printf '%s\n' clock-equivalence unsat claim-equivalence unsat complete-equivalence unsat renew-equivalence unsat claim-and-complete-exclusive unsat complete-denied-at-deadline unsat renew-implies-complete unsat renew-monotone-proposed unsat settled-denies-all unsat mutant-clock-watermark sat mutant-early-claim sat mutant-late-complete sat mutant-wrong-epoch sat mutant-nonextending-renew sat > "$RUNNER_TEMP/expected"
+          diff -u "$RUNNER_TEMP/expected" "$RUNNER_TEMP/actual"
+          cat "$RUNNER_TEMP/actual"
+          git diff --exit-code HEAD --

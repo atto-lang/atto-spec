@@ -1,0 +1,47 @@
+; MODEL_ONLY: one selected slot plus arbitrary aggregate of other slots.
+(set-logic QF_LIA)
+(declare-const cap Int)
+(declare-const rest Int)
+(declare-const slot Int)
+(declare-const used Int)
+(declare-const n Int)
+(define-fun inv ((s Int) (u Int)) Bool
+  (and (>= cap 0) (>= rest 0) (>= s 0) (= u (+ rest s)) (<= u cap)))
+(assert (and (inv slot used) (> n 0)))
+; Publish new slot or retain orphan after rollback failure.
+(push)
+(assert (= slot 0))
+(assert (<= (+ used n) cap))
+(assert (not (inv n (+ used n))))
+(check-sat)
+(pop)
+; Successful release, after physical reclamation.
+(push)
+(assert (> slot 0))
+(assert (not (inv 0 (- used slot))))
+(check-sat)
+(pop)
+; Denial, successful rollback, or pinned retirement leaves charge unchanged.
+(push)
+(assert (not (inv slot used)))
+(check-sat)
+(pop)
+; Mutant: orphan retained without credit.
+(push)
+(assert (= slot 0))
+(assert (<= (+ used n) cap))
+(assert (not (inv n used)))
+(check-sat)
+(pop)
+; Mutant: return charge without freeing slot.
+(push)
+(assert (> slot 0))
+(assert (not (inv slot (- used slot))))
+(check-sat)
+(pop)
+; Mutant: remove slot without returning charge.
+(push)
+(assert (> slot 0))
+(assert (not (inv 0 used)))
+(check-sat)
+(pop)

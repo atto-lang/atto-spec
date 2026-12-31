@@ -125,8 +125,8 @@ test('retry after rejection, reject stale owner on a legal next edge, finish onc
   assert(!m.step(m.current(),'Cancelled',{...pay,action:'cancel'},true,'checked'));
 });
 
-test('consuming transitions mark both formal and actual with take!', () => {
-  assert(proposal.includes('pay(take! Order<Pending> pending'));
+test('consuming transitions mark the formal rebind and the actual take!', () => {
+  assert(proposal.includes('pay(rebind Order<Pending> pending'));
   assert(proposal.includes('pay(take! pending, receipt)'));
   assert.doesNotMatch(proposal, /\brt\s+take\b/);
 });

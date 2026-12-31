@@ -1,21 +1,31 @@
-name: Architecture IR checks
+name: Architecture IR, verifier, and protocol checks
 on:
   pull_request:
     paths:
       - 'architecture/architecture-*.md'
+      - 'architecture/protocol-*.md'
       - 'architecture/distributed-architecture-declarations-v1.md'
       - 'reference/architecture-ir/**'
+      - 'reference/architecture-verifier/**'
+      - 'reference/protocol-registry/**'
       - 'reference/atto-arch/**'
+      - 'reference/atto-arch-verifier/**'
       - 'tests/architecture-*.test.mjs'
+      - 'tests/protocol-*.test.mjs'
       - '.github/workflows/architecture-ir.yml'
   push:
     branches: [main]
     paths:
       - 'architecture/architecture-*.md'
+      - 'architecture/protocol-*.md'
       - 'architecture/distributed-architecture-declarations-v1.md'
       - 'reference/architecture-ir/**'
+      - 'reference/architecture-verifier/**'
+      - 'reference/protocol-registry/**'
       - 'reference/atto-arch/**'
+      - 'reference/atto-arch-verifier/**'
       - 'tests/architecture-*.test.mjs'
+      - 'tests/protocol-*.test.mjs'
       - '.github/workflows/architecture-ir.yml'
   workflow_dispatch:
 permissions:
@@ -40,17 +50,16 @@ jobs:
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
           node-version: '22'
-      - name: Run Architecture IR Node reference checks
+      - name: Run Architecture IR, verifier, and protocol compatibility Node checks
         run: |
           set -euo pipefail
-          node tests/architecture-ir-v1.test.mjs
-          node tests/architecture-envelope-v1.test.mjs
-          node tests/architecture-common-graph-projection.test.mjs
-          node tests/architecture-envelope-v2.test.mjs
+          node --test tests/architecture-*.test.mjs tests/protocol-*.test.mjs
       - name: Install pinned Rust
         run: rustup toolchain install 1.88.0 --profile minimal
-      - name: Compile and test proposed Rust graph IR
+      - name: Compile and test proposed Rust graph IR and verifier crates
         run: |
           set -euo pipefail
           cargo +1.88.0 test --manifest-path reference/atto-arch/Cargo.toml --all-targets
           cargo +1.88.0 test --manifest-path reference/atto-arch/Cargo.toml --all-targets --release
+          cargo +1.88.0 test --manifest-path reference/atto-arch-verifier/Cargo.toml --all-targets
+          cargo +1.88.0 test --manifest-path reference/atto-arch-verifier/Cargo.toml --all-targets --release

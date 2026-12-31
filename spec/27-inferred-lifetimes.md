@@ -158,7 +158,11 @@ declare a named lifetime parameter using **`lt! a`**. The long form
 `lifetime! a` is a source-compatible alias; formatters emit `lt! a`.
 Reference it by the **named** generic argument `lt=a`, never a positional
 `a`: this prevents silent confusion with type/value generic parameters.
-The `!` must be attached to the declaration keyword (`lt!`, not `lt !`).
+The `!` must be attached to the declaration keyword. Both `lt!` and
+`lifetime!` require at least one ASCII whitespace character immediately
+after the suffix, following the [bang separator rule](../language/bang-pipeline-and-stop-aliases-v1.md).
+A comment alone cannot serve as that separator. For example, `lt! a` and
+`lt! /* origin */ a` are valid. Reject `lt ! a`, `lt!a` and `lt!/* origin */a`.
 
 | Source type | Equivalent full spelling |
 | --- | --- |
@@ -205,6 +209,14 @@ positions; neither an apostrophe spelling nor a positional lifetime argument
 is accepted. A standalone `lt! a;` is a lifetime declaration only in a grammar
 scope that permits lifetime parameters; a runtime statement cannot manufacture
 a valid lifetime.
+
+A binder requires a lifetime identifier. Reject both `lt!(line, result);`
+and `lt! (line, result);` in a function body, including their `lifetime!`
+aliases. Whitespace before `(` cannot turn an argument list into a binder.
+Do not dispatch these forms to macro expansion or rewrite them during
+formatting. [Macro invocations](../language/macro-invocation-expand-bang-v1.md)
+use `expand! macro_name(...)`. For a borrowed return, infer the lifetime
+where possible or connect input and result types with `lt=a` in the signature.
 
 The lifetime parameter namespace is separate from type/value parameters.
 A missing lifetime argument introduces an inference variable; an explicitly
@@ -253,7 +265,7 @@ an object. `Owned<T>` may be considered as an explicit API type qualifier
 only where annotation aids readability. In the new target call model, a bare
 nonprimitive parameter `T x` denotes an **implicit non-owning loan**, not an
 implicit consuming/owned formal; explicit transfer requires `take!` at the call
-site **and** an explicit consuming formal contract in the opt-in profile. Existing
+site **and** a parameter marked `mut` or `rebind` in the opt-in profile. Existing
 compiler code that moves objects into bare `T` formals is legacy behavior and
 must migrate under a versioned compatibility profile. Type aliases, names and
 qualifiers must not
@@ -297,9 +309,9 @@ lowering.
 
 ## Implicit parameter lifetime elision (2026-11-18 reconciliation)
 
-This is a **normative target amendment**, reconciling this pre-existing lifetime proposal with the new [implicit argument borrowing contract](https://github.com/atto-lang/atto-spec/pull/89) and [language amendment #80](https://github.com/ores-truffle-oreslang/attolang-language-spec.md/pull/80).
+This is a **normative target amendment**, reconciling this pre-existing lifetime proposal with the new [implicit argument borrowing contract](https://github.com/atto-lang/atto-spec/pull/89) and [the original chapter 4 borrowing amendment](https://github.com/atto-lang/atto-spec/blob/0f6a3e43f563bac606a820c8e9d3fb381b588440/spec/04-ownership-and-memory.md#implicit-argument-borrowing-target-amendment-2026-11-18).
 
-**A parameter's surface type is not an ownership grant.** A nonprimitive `fnc inspect(Foo foo)` or ordinary method `inspect(Foo foo)` is equivalent, for nonescaping call access, to an explicit read-only `Borrow<Foo>` formal with its lifetime inferred. `inspect(foo)` and `inspect(borrow! foo)` must issue **identical, checked** source-provenance loan facts. `inspect(mut foo)` creates an exclusive borrow only when an exported, proven callee parameter effect requires mutable access. Unverified transitive effects must fail closed. The ordinary spelling must neither move the object nor silently `share!`, copy, or retain it.
+**A parameter's surface type is not an ownership grant.** A nonprimitive `fnc inspect(Foo foo)` or ordinary method `inspect(Foo foo)` is equivalent, for nonescaping call access, to an explicit read-only `Borrow<Foo>` formal with its lifetime inferred. `inspect(foo)` and `inspect(borrow! foo)` must issue **identical, checked** source-provenance loan facts. `update(borrow! foo)` creates an exclusive borrow only for a declared writable parameter with proven effects. Unverified transitive effects must fail closed. The ordinary spelling must neither move the object nor silently `share!`, copy, or retain it.
 
 ### Three lifetime cases
 
@@ -334,7 +346,7 @@ These examples describe target semantics; none of the above new generic/returned
 - `lt! a` and `lt=a` affect compile-time constraints only; they cannot lengthen an owner, coerce a read-only loan to mutable, authorize actor/isolate transport or make a local reference `lt=static`.
 - Borrowed results crossing `await` or actor/critical boundaries require proven pinning, quiescence and generation/authority fences. Until these exist, reject and emit no artifact.
 - A public signature must export a stable, independently checked lifetime/effect contract so separate compilation and AOT can check a call without inspecting the callee implementation. If the source body changes, metadata is revalidated.
-- The migration from implicit owned `Foo` formal to default borrowed `Foo` formal is a **source-breaking target change**. Until an explicit consuming formal grammar and feature/version migration are approved, compilers must not silently switch legacy code without diagnostics.
+- The migration from implicit owned `Foo` formal to default borrowed `Foo` formal is a **source-breaking target change**. Until the feature/version migration is approved, compilers must not silently switch legacy code without diagnostics.
 
 **Implementation boundary:** [Rust compiler #336](https://github.com/atto-lang/atto-source.rs/pull/336) supports only checked `Borrow<Class>` synchronous call loans with named local owners, not bare `Foo` default, result lifetime inference or method/actor/async parity. See [conformance #74](https://github.com/atto-lang/atto-platform-conformance/pull/74) for the target matrix. Keep compiler admission gated until verified guests and the canonical typed checker agree.
 

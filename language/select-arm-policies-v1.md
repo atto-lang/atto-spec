@@ -129,7 +129,7 @@ as a failure without replay. These records describe the receive portion
 of a select site. They do not serialize projection code or confer authority.
 
 The shared corpus lives under fixtures/select-plans/typed-v1 in
-atto-platform-conformance. Its nine positive programs and thirteen negative
+atto-platform-conformance. Its eleven positive programs and sixteen negative
 programs exercise this bounded profile. The experimental JS spelling
 `upon` currently accepts ordinary readiness. Distinct event-trigger
 semantics remain open and are excluded from portable conformance.
@@ -189,3 +189,21 @@ An uncaught edit failure or failed final admission preserves the previous
 generation and subscriptions. Pinned snapshots keep their original arms.
 The transaction covers plan membership only. Host callbacks must avoid
 external side effects and must never retain a borrowed editor.
+
+### Buffered sends and cancellation (experimental copy-only profile)
+
+`p.put_write(key, channel, value)` captures a checked copy at admission.
+The input must match the channel payload. The write competes for one
+logical turn and commits only when the channel can accept it. A closed
+channel is terminal and receives no value. The receipt identifies the
+winning arm and generation. A send has no received payload. Losing,
+withdrawn or cancelled sends leave the queue unchanged. Replacing a
+receive with a send on the same endpoint requires a writable subscription.
+
+In this profile `f.cancel();` requests cancellation of that selection,
+without closing any endpoint or consuming f. The owner must still join
+the Future. Cancellation before commit revokes registrations, skips the
+projection and reports cancellation at await. Repeated requests before
+join are harmless. A request after commit cannot revoke the winner,
+including while its actor continuation is queued. A consumed Future
+cannot be cancelled. A plan wait yields Selection<int>, never bool.

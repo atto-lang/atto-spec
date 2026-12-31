@@ -37,7 +37,8 @@
         "status": "BLOCKED_ENVIRONMENT",
         "exit_code": 1,
         "reason": "GraalVM/polyglot version mismatch (libgraal)"
-      }
+      },
+      "source_note": "Recorded with the earlier `/` source, before decisions/2026-12-31-int-division.md. Not rerun with Integer.div_trunc."
     },
     "arith-shift-count": {
       "backend": "atto-source.llvm",
@@ -66,7 +67,8 @@
         "commit": "215098a50790587eba0771c77dd24009e5d703e6",
         "status": "NOT_APPLICABLE",
         "note": "Compile-time REJECTED-RULE on LLVM; Java --check accepts (runtime-checked)."
-      }
+      },
+      "source_note": "Recorded with the earlier `/` source, before decisions/2026-12-31-int-division.md. Not rerun with Integer.div_trunc."
     }
   }
 }

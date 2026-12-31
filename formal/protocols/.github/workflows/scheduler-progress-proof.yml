@@ -1,0 +1,33 @@
+name: Scheduler progress reference (MODEL_ONLY)
+on:
+  pull_request:
+    paths:
+      - 'models/scheduler-*.smt2'
+      - '.github/workflows/scheduler-progress-proof.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  prove:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - run: |
+          set -euo pipefail
+          git rev-parse HEAD HEAD^{tree}
+          if ! command -v z3 >/dev/null; then sudo apt-get update && sudo apt-get install -y --no-install-recommends z3; fi
+          z3 --version
+          for spec in 'round-robin 6 6 fb47527fd144e2d73222f5f3ad01d6f391fbcbdd' 'drain-budget 7 5 6b4654ae778633ec10311ebb8dc555bbef44b383' 'drain-sticky 5 4 2cda06e2f57be46d798799b1ee2353a98bba9cc8'; do
+            read -r name u s sha <<< "$spec"
+            file="models/scheduler-$name.smt2"
+            test "$(git hash-object --no-filters "$file")" = "$sha"
+            timeout 60 z3 -smt2 "$file" > "$RUNNER_TEMP/actual" 2> "$RUNNER_TEMP/stderr"
+            test ! -s "$RUNNER_TEMP/stderr"
+            { for ((i=0;i<u;i++)); do echo unsat; done; for ((i=0;i<s;i++)); do echo sat; done; } > "$RUNNER_TEMP/expected"
+            diff -u "$RUNNER_TEMP/expected" "$RUNNER_TEMP/actual"
+            echo "MODEL_ONLY PASS $name UNSAT=$u SAT=$s"
+          done

@@ -1,6 +1,6 @@
 # Import path resolution v1
 
-**Status: TARGET, 2026-12-25.** This document says which file an import path names. It covers the relative and project-root sources of [static imports v2](static-imports-v2.md) and the resolver rules of [chapter 9](../spec/09-modules-and-aot.md). It adds no syntax. Where the older text is silent or ambiguous, this document decides; otherwise both stand.
+**Status: TARGET, 2026-12-25.** This document says which file an import path names. It covers the relative and project-root sources of [static imports v2](static-imports-v2.md) and the resolver rules of [chapter 9](../spec/09-modules-and-aot.md). It adds no syntax. Section 7 was added on 2026-12-29. Where the older text is silent or ambiguous, this document decides; otherwise both stand.
 
 The goal is one answer everywhere: **a path resolves to the same file, or fails, on Linux, macOS and Windows, and in every compiler.**
 
@@ -63,12 +63,30 @@ fnc twice(int x): int { return x; }   // twice(...) calls this one
 - An explicit alias is itself a declaration. `import fnc twice as dbl` next to a local `dbl` is an error.
 - The type checker, the evaluator and generated code MUST choose the same declaration. A compiler that has not implemented the ranking rejects the program.
 
-## 7. Open: environment variables in paths
+## 7. A file import may cross namespaces
+
+Inside one package, a namespace never limits a file import. The compiler resolves the path by the rules above and does not compare the two files' namespaces, whatever kind they are: named, default, folder, file-local or none.
+
+```atto
+// src/net/client.atto
+use namespace net;
+import fnc parse from "../text/parse.atto";   // that file says `use namespace text;`
+```
+
+- The importing file stays in its own namespace. The import does not merge the two.
+- Naming a file does not widen what it shows. From another namespace, an importer reaches `pub` and `pub[pkg]` declarations. `internal` and private ones reject, with the same error that a namespace import gives.
+- Two files of one namespace see each other as [namespace modes v2](namespace-modes-v2.md) defines, with or without a file import.
+- A namespace that the manifest does not publish can still be imported this way inside its package. Other packages still cannot reach it.
+- The package boundary of section 3 always applies. Two files that use the same namespace name in different packages are still in different packages.
+
+Moving a file breaks the imports that name its path, but not the ones that name its namespace. A formatter or linter may prefer either form; a compiler accepts both.
+
+## 8. Open: environment variables in paths
 
 Static imports v2 says import strings have no interpolation. Two compilers still expand `${NAME}`. Whether that is removed or kept as a legacy mode is not decided here; see [atto-spec#956](https://github.com/atto-lang/atto-spec/pull/956).
 
-## 8. Evidence
+## 9. Evidence
 
-[conformance/import-path-resolution-v1.json](../conformance/import-path-resolution-v1.json) lists the path cases. `tests/import-path-resolution.test.mjs` runs them through a small reference resolver on two model disks, one case-sensitive and one not, and requires the same answer. That proves the rules are consistent. It is not compiler evidence.
+[conformance/import-path-resolution-v1.json](../conformance/import-path-resolution-v1.json) lists the path cases. `tests/import-path-resolution.test.mjs` runs them through a small reference resolver on two model disks, one case-sensitive and one not, and requires the same answer. Its `namespaceCases` list who may import what across namespaces. That proves the rules are consistent. It is not compiler evidence.
 
 Compiler evidence comes from the import matrix in atto-compilers-parity-testing (`fixtures/import-matrix-v1`), which compiles and runs real guests. A rejection counts there only when the same import form works in a valid program.

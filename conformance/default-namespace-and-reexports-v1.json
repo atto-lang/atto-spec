@@ -97,21 +97,21 @@
       "resolvesTo": "src/conn.atto#connect"
     },
     {
-      "id": "single-headerless-file",
-      "expect": "accept",
+      "id": "single-headerless-file-is-not-public",
+      "expect": "reject",
+      "diagnostic": "no-default-namespace",
       "import": "import default as baz from pkg '@acme.bar.baz';",
       "package": {
         "namespaces": {},
         "files": {
           "src/lib.atto": "pub fnc one(): int { return 1; }\n"
         }
-      },
-      "use": "baz.one",
-      "resolvesTo": "src/lib.atto#one"
+      }
     },
     {
-      "id": "header-declares-default",
-      "expect": "accept",
+      "id": "header-declares-default-is-not-public",
+      "expect": "reject",
+      "diagnostic": "no-default-namespace",
       "import": "import default as baz from pkg '@acme.bar.baz';",
       "package": {
         "namespaces": {},
@@ -119,9 +119,7 @@
           "src/lib.atto": "pub fnc one(): int { return 1; }\n",
           "src/b.atto": "use default namespace;\npub fnc two(): int { return 2; }\n"
         }
-      },
-      "use": "baz.two",
-      "resolvesTo": "src/b.atto#two"
+      }
     },
     {
       "id": "header-file-joins-entry",

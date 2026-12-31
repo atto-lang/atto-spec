@@ -1,0 +1,41 @@
+name: Actor DATA effect closure (MODEL_ONLY)
+on:
+  pull_request:
+    paths:
+      - 'models/check_actor_data_effect_closure.py'
+      - 'smt/actor-data-effect-worklist-v1.smt2'
+      - '.github/workflows/actor-data-effect-closure.yml'
+  push:
+    paths:
+      - 'models/check_actor_data_effect_closure.py'
+      - 'smt/actor-data-effect-worklist-v1.smt2'
+      - '.github/workflows/actor-data-effect-closure.yml'
+permissions:
+  contents: read
+jobs:
+  bounded-model:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Exact model and oracle execution
+        run: |
+          set -euo pipefail
+          test "$(git hash-object --no-filters models/check_actor_data_effect_closure.py)" = fe26e55f6a6c9885412d9a7053f46d20476724ab
+          PYTHONOPTIMIZE=0 timeout 120s python3 models/check_actor_data_effect_closure.py > "$RUNNER_TEMP/actor-data-effect.out"
+          printf '%s\n' 'ACTOR_DATA_EFFECT_MODEL cases=5308416 accepted=483712 denied=4824704 controls=8' | diff -u - "$RUNNER_TEMP/actor-data-effect.out"
+          cat "$RUNNER_TEMP/actor-data-effect.out"
+          test -z "$(git status --porcelain)"
+      - name: Install SMT solver
+        run: sudo apt-get update && sudo apt-get install -y z3
+      - name: Verify pointwise worklist induction lemmas
+        run: |
+          set -euo pipefail
+          test "$(git hash-object --no-filters smt/actor-data-effect-worklist-v1.smt2)" = 2bc5ced6ddad0146fb621c6c77b42f67e5bfd610
+          timeout 60s z3 -smt2 smt/actor-data-effect-worklist-v1.smt2 > "$RUNNER_TEMP/actor-worklist.out" 2> "$RUNNER_TEMP/actor-worklist.err"
+          test ! -s "$RUNNER_TEMP/actor-worklist.err"
+          printf '%s\n' unsat unsat unsat unsat unsat unsat unsat unsat unsat unsat unsat unsat sat sat sat sat | diff -u - "$RUNNER_TEMP/actor-worklist.out"
+          cat "$RUNNER_TEMP/actor-worklist.out"
+          test -z "$(git status --porcelain)"

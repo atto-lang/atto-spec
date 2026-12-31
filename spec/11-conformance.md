@@ -8,7 +8,8 @@ The historical five-family lane and additive six-target semantic-floor lane belo
 
 | Source repository | Role | Required distinction |
 | --- | --- | --- |
-| `atto-source.java` | JVM/GraalVM compiler/runtime | JVM execution is not Native Image or full guest AOT evidence |
+| `atto-source.graal` | Truffle runtime on GraalVM | Truffle execution, on the JVM or in a Native Image, counts as guest execution. It is not full guest AOT evidence |
+| `atto-source.java` | Direct JVM compiler/runtime | JVM execution is not Native Image or full guest AOT evidence |
 | `atto-source.llvm` | Native LLVM compiler/runtime | Native code is not hard-real-time certification |
 | `atto-source.net` | CIL/Native AOT compiler | CIL execution is not native AOT; distinguish OS and ABI |
 | `atto-source.forge` | Independent engine | JIT, interpreter and AOT receipts are distinct |

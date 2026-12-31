@@ -92,6 +92,19 @@ for (const c of registry.cases) {
   });
 }
 
+/** Every case sits in two different namespaces, so only visibility and the package decide. */
+function importAcross({ target, visibility }) {
+  if (target.otherPackage) return { error: 'enters-package' };
+  return visibility === 'pub' || visibility === 'pub[pkg]' ? { allowed: true } : { error: 'not-visible' };
+}
+
+for (const c of registry.namespaceCases) {
+  test(`file import across namespaces: ${c.id}`, () => {
+    if (!c.target.otherPackage) assert.notDeepEqual(c.importer, c.target, 'must cross a namespace');
+    assert.deepEqual(importAcross(c), c.allowed ? { allowed: true } : { error: c.error });
+  });
+}
+
 test('import path registry is well formed', () => {
   assert.equal(new Set(registry.cases.map((c) => c.id)).size, registry.cases.length);
   for (const c of registry.cases) assert.ok((c.resolvesTo === undefined) !== (c.error === undefined), c.id);
@@ -102,5 +115,6 @@ test('import path registry is well formed', () => {
 test('import path spec keeps its load-bearing rules', () => {
   for (const text of ['Every component must equal its directory entry', '`..` folds as text',
     'MUST NOT enter a nested package', 'An import that is never used is still resolved',
-    'A local declaration outranks an unaliased import', 'It is not compiler evidence.']) assert.ok(spec.includes(text), text);
+    'A local declaration outranks an unaliased import', 'a namespace never limits a file import',
+    'Naming a file does not widen what it shows', 'It is not compiler evidence.']) assert.ok(spec.includes(text), text);
 });

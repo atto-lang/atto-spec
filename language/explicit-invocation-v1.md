@@ -56,36 +56,7 @@ through aliases and specialize at statically resolved uses. Resolve overloads
 before querying a signature or arity, transforming a function, or passing it
 to a context requiring a concrete signature. Reject unresolved ambiguity.
 For a resolved binary composition declaration, `Fnc.compose::arity!` is two,
-`Fnc.compose::partial inc, # Explicit invocation and static callable transformations v1
-
-Language target for scoped calls and explicit zero-argument invocation. Additional transformation and alias forms remain draft. This document does not certify any backend. Relates to #903 and #912.
-Read with [qualified lookup](implicit-receiver-qualified-calls-v1.md),
-[ownership vocabulary](ownership-vocabulary-v1.md) and [generic callables](generic-callables-v1.md).
-
-## Callable intrinsic rules
-
-These rules govern every backend and supersede earlier operation-reference examples.
-
-1. Virtual operations are compiler intrinsics resolved on a typed callable.
-2. An intrinsic has no independent callable identity. Reject extraction and
-   transformation, including through grouping, aliases or dotted intrinsic spelling.
-3. `::ref` selects a declared function or a legally bound method without executing it.
-4. A completed partial application, curry stage or composition is a callable.
-   Apply the same rules to its resulting signature, captures and effects.
-5. A single terminal `::do` or `::call` may invoke a selected transformation or
-   metadata query. It belongs to that invocation. Reject stacked markers such
-   as `f::compose::call::do! g`. Ordinary qualified paths retain normal lookup.
-6. A zero-argument virtual invocation requires an attached `!`. Reference
-   formation takes neither arguments nor a bang. A real method named `arity`
-   can be referenced as `obj.arity::ref` if accessible and legally bound.
-7. Every operation must work in a fully ahead-of-time compiled program.
-   Runtime captures may populate typed environments. Execution must never
-   require dynamic code generation, reflection or JIT specialization.
-
-For example, reject `sub::partial::ref` and `sub::partial::curry!`.
-In `const f = sub::partial $, 5; const h = f::ref;`, the first statement
-completes the transformation and the second selects its result.
-`f::arity!` and `(sub::partial $, 5)::arity!` both yield one for binary sub. binds the outer function and
+`Fnc.compose::partial inc, $` binds the outer function and
 `Fnc.compose::curry!` produces two unary stages.
 
 Only the resolved partial application operation or a proven alias of the
@@ -147,7 +118,7 @@ Reject bare `foo::arity` and `foo::signature`. Both require invocation.
 Reject operands supplied to either metadata operation. A real `obj.arity!`
 uses ordinary member lookup. Never rewrite it to scoped introspection.
 
-See the [executable cases](https://github.com/atto-lang/atto-platform-conformance/tree/b6a895061ef1f0dace74f3604ea778b100506fbc/fixtures/callable-virtual-v1)
+See the [executable cases](https://github.com/atto-lang/atto-platform-conformance/tree/main/fixtures/callable-virtual-v1)
 for positive controls, rejected programs and expected results.
 
 ## Explicit callable references

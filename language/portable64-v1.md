@@ -48,7 +48,7 @@ No reference result upgrades a guest outcome.
 
 Compute the mathematical product before deciding representability. Implementations
 may instead prove overflow early from unsigned magnitudes. For truncating division
-apply the quotient sign after magnitude division. A nonzero remainder carries the
+(`Integer.div_trunc`, not `/`) apply the quotient sign after magnitude division. A nonzero remainder carries the
 dividend sign and has magnitude below that of the divisor. Test zero divisors
 before any native divide or remainder instruction. Both operations signal
 DivisionByZeroError in this case. For signed minimum and negative one, division
@@ -83,3 +83,31 @@ together. A lock-based fallback requires one synchronization domain for every
 access, including FFI calls. Reject an unsupported lock-free requirement.
 Unbounded retry loops require separate progress analysis before hard real-time
 use. Host atomics in a WebAssembly engine do not qualify guest shared memory.
+
+## Native byte counts and checked offsets
+
+Fixed-width scalar values keep their declared range on every target. Source
+`int` and `uint` remain 64 bits. A backend ABI byte count is unsigned and
+uses the width of its declared field. A host pointer width cannot determine
+a guest field width. No implicit conversion between an integer and a nominal
+`Pointer<T>` is permitted. See [pointer safety](pointer-aot-safety-v1.md).
+
+For the portable64 native-count fixture, the count field has the target
+pointer width W. Inputs are the nonnegative element index, positive byte
+stride, nonnegative access width and nonnegative region capacity. Reject a
+negative input before converting to unsigned. Require capacity < 2^W.
+Calculate offset = index × stride exactly, or reject overflow before using
+the product. Require offset ≤ capacity and width ≤ capacity − offset.
+Only then may the backend narrow the offset. On failure leave the output
+unchanged. Failure must precede forming or dereferencing any native address.
+
+A zero-width span can sit exactly at the end. This confers no permission to
+dereference it. Element access still requires a valid element index, correct
+alignment, a live region and permission to access it. A wider memory-limit
+field can describe a whole 2^32-byte WASM32 memory. Keep that limit wide
+when checking addresses. It cannot be encoded in this fixture's u32 count.
+
+For example, a 32-bit count accepts index 536870911 with stride 8, width 7
+and capacity 4294967295. Width 8 fails. Index 536870912 must fail even with
+width zero because its byte offset is 4294967296. Truncation to zero would
+incorrectly redirect the access to the beginning of the region.

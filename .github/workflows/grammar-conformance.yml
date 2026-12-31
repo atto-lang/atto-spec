@@ -6,6 +6,14 @@ on:
       - 'grammar/**'
       - 'conformance/backend-grammar-conformance.json'
       - 'conformance/grammar-v1.json'
+      - 'conformance/grammar-tip-sync-v1.json'
+      - 'spec/**'
+      - 'language/**'
+      - 'decisions/**'
+      - 'tools/generate-grammar-coverage.mjs'
+      - 'tests/grammar-spec-coverage.test.mjs'
+      - 'tests/grammar-acceptance.test.mjs'
+      - 'tools/grammar-recognizer.mjs'
       - 'conformance/chapter-*.json'
       - 'docs/backend-supported-subsets.md'
       - 'tools/check-grammar.mjs'
@@ -20,6 +28,14 @@ on:
       - 'grammar/**'
       - 'conformance/backend-grammar-conformance.json'
       - 'conformance/grammar-v1.json'
+      - 'conformance/grammar-tip-sync-v1.json'
+      - 'spec/**'
+      - 'language/**'
+      - 'decisions/**'
+      - 'tools/generate-grammar-coverage.mjs'
+      - 'tests/grammar-spec-coverage.test.mjs'
+      - 'tests/grammar-acceptance.test.mjs'
+      - 'tools/grammar-recognizer.mjs'
       - 'conformance/chapter-*.json'
       - 'docs/backend-supported-subsets.md'
       - 'tools/check-grammar.mjs'
@@ -42,5 +58,9 @@ jobs:
         run: node tools/check-grammar.mjs
       - name: Validate obligations (incl. per-chapter coverage)
         run: node tools/validate-obligations.mjs
+      - name: Grammar spec-coverage map is up to date
+        run: |
+          node tools/generate-grammar-coverage.mjs
+          git diff --exit-code grammar/spec-coverage.json
       - name: Run grammar conformance tests
-        run: node --test tests/grammar-conformance.test.mjs tests/obligation-format.test.mjs
+        run: node --test tests/grammar-conformance.test.mjs tests/grammar-spec-coverage.test.mjs tests/grammar-acceptance.test.mjs tests/obligation-format.test.mjs

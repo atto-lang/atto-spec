@@ -1,0 +1,30 @@
+name: Actor dispatch fenced cleanup model
+on:
+  pull_request:
+    paths:
+      - 'models/actor-dispatch-fenced-cleanup-v1.mjs'
+      - '.github/workflows/actor-dispatch-fenced-cleanup-v1.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'models/actor-dispatch-fenced-cleanup-v1.mjs'
+      - '.github/workflows/actor-dispatch-fenced-cleanup-v1.yml'
+permissions:
+  contents: read
+jobs:
+  model:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - name: Execute exact bounded model
+        env:
+          EXPECTED: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$EXPECTED"
+          test "$(git hash-object --no-filters -- 'models/actor-dispatch-fenced-cleanup-v1.mjs')" = "$(git rev-parse 'HEAD:models/actor-dispatch-fenced-cleanup-v1.mjs')"
+          node 'models/actor-dispatch-fenced-cleanup-v1.mjs'

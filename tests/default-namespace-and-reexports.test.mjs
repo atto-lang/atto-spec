@@ -72,8 +72,6 @@ function buildPackage(pkg, packageName) {
     const scope = scopes.get(entry);
     if (scope !== null && scope !== ROOT) fail('default-entry-header-conflict');
     scopes.set(entry, ROOT);
-  } else if (![...scopes.values()].includes(ROOT) && files.size === 1 && [...scopes.values()][0] === null) {
-    scopes.set([...files.keys()][0], ROOT);
   }
 
   // Resolve one published name of one file to its original declaration.
@@ -107,7 +105,7 @@ function buildPackage(pkg, packageName) {
   };
 
   const published = new Map();
-  if ([...scopes.values()].includes(ROOT)) published.set('default', surface(ROOT));
+  if (entry) published.set('default', surface(ROOT));
   for (const name of Object.keys(pkg.namespaces)) {
     if (name !== 'default') published.set(name, surface(name));
   }

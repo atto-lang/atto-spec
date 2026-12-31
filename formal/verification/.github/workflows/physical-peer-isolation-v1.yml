@@ -1,0 +1,30 @@
+name: Physical peer isolation (MODEL_ONLY)
+on:
+  pull_request:
+    paths: ['models/physical-peer-isolation-v1.smt2','.github/workflows/physical-peer-isolation-v1.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  proof:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - name: Verify exact head and model transcript
+        env:
+          EXPECTED: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$EXPECTED"
+          test "$(git hash-object models/physical-peer-isolation-v1.smt2)" = 5d8f3a8558c18614900e2328a712557226fade68
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends z3
+          timeout 60 z3 -smt2 models/physical-peer-isolation-v1.smt2 > "$RUNNER_TEMP/actual"
+          printf '%s\n' conservation-and-bounds unsat peer-phase-and-charge-unchanged unsat failed-slot-absorbing unsat failed-peer-does-not-block-authentic-ack unsat finish-failure-preserves-debt unsat no-premature-ack unsat sealed-admission-denied unsat failed-obligation-blocks-drain unsat denial-stutter unsat success-witness-peer-failed sat failure-witness-both-cleaning sat mutant-early-refund sat mutant-global-failure-freeze sat mutant-clear-peer-on-failure sat > "$RUNNER_TEMP/expected"
+          diff -u "$RUNNER_TEMP/expected" "$RUNNER_TEMP/actual"
+          cat "$RUNNER_TEMP/actual"
+          git diff --exit-code HEAD --

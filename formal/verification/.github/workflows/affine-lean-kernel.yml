@@ -1,0 +1,30 @@
+name: Affine Lean kernel and mutation gate
+on:
+  pull_request:
+    paths: ['lean/CbcAffineV1.lean', 'ci/check-affine-lean.sh', '.github/workflows/affine-lean-kernel.yml']
+  push:
+    branches: [main]
+    paths: ['lean/CbcAffineV1.lean', 'ci/check-affine-lean.sh', '.github/workflows/affine-lean-kernel.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  affine:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - name: Install fixed Lean and check proof plus negative control
+        env:
+          EXPECTED: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$EXPECTED"
+          git log -1 --format='SOURCE_HEAD_TREE %H %T'
+          curl --fail --location --retry 2 https://github.com/leanprover/lean4/releases/download/v4.19.0/lean-4.19.0-linux.tar.zst -o "$RUNNER_TEMP/lean.tar.zst"
+          tar --zstd -xf "$RUNNER_TEMP/lean.tar.zst" -C "$RUNNER_TEMP"
+          LEAN_BIN="$RUNNER_TEMP/lean-4.19.0-linux/bin/lean" bash ci/check-affine-lean.sh
+          git diff --exit-code HEAD --
