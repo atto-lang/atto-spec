@@ -1,5 +1,7 @@
 # Draft proposal: incremental versioned computation v1
 
+> **Superseded (2026-12-31).** Its requirements are in [`dbsp-incremental-functions-v1.md`](../../docs/proposals/dbsp-incremental-functions-v1.md). This document is kept for history; do not extend it.
+
 AI-authored proposal (OpenAI ChatGPT). Tracks #1063, #1066 and #1065. Not normative until accepted.
 
 ## Semantics

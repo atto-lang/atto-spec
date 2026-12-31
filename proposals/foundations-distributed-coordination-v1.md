@@ -1,5 +1,7 @@
 # P0: Distributed coordination, leases and transaction contracts
 
+> **Superseded (2026-12-31).** Transactions, quorum and resource leases are in [`theatre-transactions-v1.md`](../architecture/theatre-transactions-v1.md), actor ownership leases in [`fleet-ownership-and-actor-storage-profiles-v1.md`](../architecture/fleet-ownership-and-actor-storage-profiles-v1.md), and consistency profiles in [`nonstop-actor-durability-profiles-v1.md`](nonstop-actor-durability-profiles-v1.md). This document is kept for history; do not extend it.
+
 DRAFT / NOT_EXECUTED. Illustrative syntax only; reuse existing canonical constructs and reconcile linked proposals before adoption. Prefer contextual syntax; library APIs where compiler-specific grammar is unnecessary.
 
 ```atto

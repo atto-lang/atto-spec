@@ -1,5 +1,7 @@
 # Verified computation keyword proposal
 
+> **Superseded (2026-12-31).** `requires` and `ensures` are defined in [`design-by-contract-v1.md`](../language/design-by-contract-v1.md). The other words belong to [`semantic-equivalence-v1.md`](semantic-equivalence-v1.md), [`spmd-placement-v1.md`](spmd-placement-v1.md), [`aot-autodiff-v1.md`](aot-autodiff-v1.md), [`distributed-training-v1.md`](distributed-training-v1.md), [`science-collectives-v1.md`](science-collectives-v1.md) and [`bitwise-reproducibility-v1.md`](bitwise-reproducibility-v1.md). This document is kept for history; do not extend it.
+
 Status: DRAFT / NOT_EXECUTED. Extend #1018 and #1019. All spellings proposed, not implemented. Reconcile canonical grammar and legacy proposals before adoption. Preserve full AOT, zero GC, actor isolation, stackless continuations and explicit effects.
 
 | Keyword | Context and obligation |
