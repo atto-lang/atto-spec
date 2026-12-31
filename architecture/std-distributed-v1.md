@@ -204,13 +204,15 @@ the replicated journal:
 4. Wake the old owner. Its append is refused.
 5. Compact the Raft log, restart every voter and replay the full history.
 
-Draft code for steps 1 to 4 on the local profile:
-[atto-eventlog.rs #3](https://github.com/atto-open-infra/atto-eventlog.rs/pull/3)
-is the journal and
-[#4](https://github.com/atto-open-infra/atto-eventlog.rs/pull/4) is the
-account, with `decide` and `apply_event` in Atto compiled by the Cranelift
-backend. A Rust host plays the part of the actor, so no obligation is claimed as
-passed. Step 5 has not been started.
+Code for all five steps is in
+[atto-eventlog.rs](https://github.com/atto-open-infra/atto-eventlog.rs): the
+journal ([#3](https://github.com/atto-open-infra/atto-eventlog.rs/pull/3)), the
+account ([#4](https://github.com/atto-open-infra/atto-eventlog.rs/pull/4)), with
+`decide` and `apply_event` in Atto compiled by the Cranelift backend, and five
+replicas through Raft
+([#5](https://github.com/atto-open-infra/atto-eventlog.rs/pull/5)). A Rust host
+plays the part of the actor, and the replicas run in one process without a
+network, so no obligation is claimed as passed.
 
 Obligations: [`../conformance/std-distributed-v1.json`](../conformance/std-distributed-v1.json).
 

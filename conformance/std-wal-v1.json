@@ -37,7 +37,7 @@
     },
     {
       "id": "WAL-06",
-      "obligation": "recovery after a failed sync writes the recovered records to a new file and syncs it before serving",
+      "obligation": "every open writes the records not proven durable to a new file and syncs it before serving",
       "kind": "positive",
       "status": "NOT_EXECUTED"
     },
@@ -111,6 +111,12 @@
       "id": "WAL-18",
       "obligation": "segment rotation is not reported as surviving power loss on a provider without directory sync",
       "kind": "negative",
+      "status": "NOT_EXECUTED"
+    },
+    {
+      "id": "WAL-19",
+      "obligation": "a stop at any step of recovery, followed by power loss, still opens with every durable batch, and no existing file is shortened or changed",
+      "kind": "positive",
       "status": "NOT_EXECUTED"
     }
   ]

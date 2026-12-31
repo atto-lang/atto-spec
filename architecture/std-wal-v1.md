@@ -79,14 +79,17 @@ damage. It does not detect tampering.
    becomes `OutcomeUnknown`, and later appends return `Failed`. Calling sync
    again and trusting its success is forbidden, because an operating system may
    already have dropped the unwritten data.
-4. **Recovery after a failed sync does not trust the file cache.** It copies the
-   valid records after the last known durable position to a new file and syncs
-   that before serving.
+4. **Opening does not trust the file cache.** A new process cannot know whether
+   the last sync failed. Every open therefore copies the valid records that
+   nothing proves durable to a new file and syncs it before serving.
 
 ### Recovery
 
-5. **Damaged end.** Recovery stops at the first invalid frame, removes it and
-   everything after it, and syncs the removal before accepting appends.
+5. **Damaged end.** Recovery stops at the first invalid frame and never shortens
+   or changes an existing file. If it stops before syncing a shortened file, a
+   power loss can bring the old end back. The new file from rule 4 gets its real
+   name only when it is complete and synced. From its first position on, it
+   replaces what older files hold.
 6. **Damaged middle.** If a later valid frame, or any other durable record,
    shows that the invalid position had been synced, the result is
    `CorruptHistory` and nothing is removed.
@@ -150,11 +153,14 @@ rotation survives power loss.
 
 ## 6. What exists today
 
-Read on 2026-12-31; nothing was run for this page.
+Read on 2026-12-31. Only the first two were run.
 
-- [atto-wal.rs](https://github.com/atto-open-infra/atto-wal.rs) and
-  [atto-eventlog.rs](https://github.com/atto-open-infra/atto-eventlog.rs) have a
-  README and no code.
+- [atto-wal.rs #3](https://github.com/atto-open-infra/atto-wal.rs/pull/3) is a
+  first log in Rust. It has group commit, recovery and trimming on one node. Its
+  calls block, so rule 2 is only partly met. It has no retention limits, and no
+  Raft group or transaction uses it yet.
+- [atto-eventlog.rs](https://github.com/atto-open-infra/atto-eventlog.rs) keeps
+  events in SQLite, on one node or on five replicas through Raft.
 - [atto-transactions.rs](https://github.com/atto-open-infra/atto-transactions.rs)
   keeps its own journal, one file per transaction.
 - [atto-inbox-outbox.rs](https://github.com/atto-open-infra/atto-inbox-outbox.rs)
@@ -167,6 +173,12 @@ SQLite stays the first provider, as
 second, for nodes where many actors and Raft groups should share a disk sync. It
 should replace the others only after it passes the same tests and is measured to
 be faster.
+
+It is not faster so far. When SQLite also puts waiting callers in one transaction,
+SQLite wins every round of the
+[first comparison](https://github.com/atto-open-infra/atto-wal.rs/blob/main/docs/CONTRACT.md#compared-with-sqlite)
+on Linux, and neither is ahead on a Mac. The gain comes from sharing the sync, so
+a SQLite provider should do that first.
 
 ## 7. First proof
 
