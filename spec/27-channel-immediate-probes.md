@@ -62,11 +62,52 @@ Allocation-minimal implementations are desirable, but zero allocation is a perfo
 
 `nb readch ch` registers and returns a `Future<T>`; `readch ch` suspends the logical task when no value is ready.
 
+## Bounded channel observation and closure
+
+**Status: PROPOSED.** This section adds to the approved probe API above and is not part of that approval. General channel semantics stay in [chapter 06](06-async-and-scheduling.md).
+
+### Which read contract applies
+
+This section covers the ordinary channel contract of chapter 06, in which `readch ch` yields `T`, `nb! readch ch` yields `Future<T>` and `try readch ch` yields `Option<T>`. Closure is a failure in that contract, never a value.
+
+Some endpoints have a checked read contract instead, in which a completed read is `Result<Option<T>, IoError>` and `Ok(None)` is EOF. Those are the restricted `Channel<int>` profile of [channel future lifecycle](../language/channel-future-lifecycle-v1.md) and the [stdio endpoints](../language/stdio-channel-endpoints-v1.md). The declared read outcome type selects the contract statically. A backend must apply exactly one of them to a given endpoint and must not turn `Ok(None)` into a closure failure or the reverse. The rules below do not change either checked contract.
+
+### `depth`
+
+`ch.depth` is a read-only `int` snapshot of committed values still buffered in the channel. Pending writes and reads are excluded; a direct rendezvous does not add a buffered value. The observation is linearized under the same arbitration as admission and reads. It grants no reservation and must not be used as a precondition for a later write.
+
+`0 <= ch.depth <= capacity` always holds, because a committed transfer never rolls back (chapter 06): once a read has taken a value, dropping or abandoning its Future disposes of that value with its owner and does not requeue it. The restricted lifecycle profile does requeue the value of an abandoned ticket at the front, even on a full, closed or capacity-zero channel, so this bound and `depth` are not defined for it.
+
+### `close`
+
+`ch.close()` is idempotent and prohibits subsequent admissions at its linearization point. Committed buffered values remain readable in FIFO order. At close, each operation settles exactly once:
+
+| Operation pending or attempted after close | Outcome |
+| --- | --- |
+| `writech` or `nb! writech` not yet committed | Fails with the channel-closed failure; payload ownership as below |
+| `try writech` | `Closed(original)` |
+| `readch`, `nb! readch` or `try readch` while committed values remain | Yields the next value |
+| `readch`, `nb! readch` or `try readch` once drained, including reads already waiting at close | Fails with the channel-closed failure |
+| `select` arm on the channel | Settles as the endpoint operation would, under the existing [select arm policies](../language/select-arm-policies-v1.md) |
+
+A send that fails on close must not lose its payload. Under [channel send ownership](../language/channel-send-ownership-v1.md) the original owned payload is recovered through the typed failure, or disposed of exactly once by owner teardown when no claimant survives. The moved source variable is not restored. A backend that cannot return the payload from a failed `writech` or `nb! writech` must reject a move-only payload in those forms before emission rather than drop it silently; `try writech` remains available there.
+
+Close wakes affected operations through the owning scheduler and does not execute guest continuations inline. Closure is separate from physical channel resource retirement and does not revoke an already-delivered value.
+
+### Open questions
+
+1. **Who may close.** This section does not say whether every holder of a channel may call `close()` or only its creator or a writing endpoint. Until that is decided, a component that relies on being the only closer states an obligation on its callers, not a guarantee.
+2. **Close with a cause.** Only `close()` without a cause is defined. A consumer cannot learn why a channel closed.
+3. **Failure name and payload access.** The channel-closed failure has no portable type name yet, nor a spelling for taking the recovered payload from it. Conformance can check only that the failure occurs.
+
+Conformance must exercise full recovery, close races, drain and scheduler retirement before a backend is certified. Cases CIW-019 to CIW-028 in the contract file cover this section.
+
 ## Migration and implementation status
 
 Java/GraalVM guest `try writech` yields affine `TryWriteResult<T>`
-(`Accepted`, `Full(T)`, `Closed(T)`) in draft
-[Java PR #3109](https://github.com/ores-truffle-oreslang/oreslang-source.java/pull/3109).
+(`Accepted`, `Full(T)`, `Closed(T)`) at
+[Java commit `4ac6f06c`](https://github.com/atto-lang/atto-source.java/commit/4ac6f06ced0132ee6281c03f0ab81bc44275fec9)
+(draft PR #3109 of the predecessor repository).
 Java host `ChannelRuntime.Channel<T>.tryWrite(T)` remains Boolean as
 an explicit *host compatibility method*, not the guest result type.
 
@@ -107,7 +148,7 @@ Actual Native AOT compilation and guest fixtures remain
 **NOT_VERIFIED** until execution evidence is available.
 
 LLVM, Wasm, Forge and .NET Native AOT compiler-backed conformance remain
-**NOT_EXECUTED**. The separate 18-case cross-backend registry stays
+**NOT_EXECUTED**. The separate 28-case cross-backend registry stays
 `DESIGN_ONLY_NOT_EXECUTED` until each case obtains a validated
 per-backend receipt. Focused Java tests cannot automatically promote
 these case statuses. See [chapter 11](11-conformance.md).

@@ -11,8 +11,11 @@ test('every target is explicitly unverified until real guest receipts exist', ()
  assert.equal(c.backend_targets.length,11);
  assert.equal(new Set(c.backend_targets.map(x=>x.repo)).size,11);
  assert.equal(c.no_claim_of_backend_parity,true);
+ // atto-runtime.wasm was renamed from atto-source.wasm: it is a runtime
+ // host, not a compiler, but keeps its target slot.
+ assert.equal(c.backend_targets.filter(x => x.repo === 'atto-lang/atto-runtime.wasm').length, 1);
  for (const x of c.backend_targets) {
-  assert.match(x.repo, /^atto-lang\/atto-source\.[a-z]+$/);
+  assert.ok(x.repo === 'atto-lang/atto-runtime.wasm' || /^atto-lang\/atto-source\.[a-z]+$/.test(x.repo), x.repo);
   assert.equal(x.guest_execution,'NOT_EXECUTED');
  }
 });

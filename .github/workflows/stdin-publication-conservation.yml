@@ -1,0 +1,28 @@
+name: Stdin publication conservation
+on:
+  pull_request:
+    paths:
+      - 'conformance/stdin-publication-conservation.smt2'
+      - '.github/workflows/stdin-publication-conservation.yml'
+permissions:
+  contents: read
+jobs:
+  proof:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - run: sudo apt-get update && sudo apt-get install -y z3
+      - name: Exact-head inductive proof and negative controls
+        env:
+          EXPECTED_HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
+          z3 conformance/stdin-publication-conservation.smt2 > /tmp/proof
+          cat /tmp/proof
+          printf 'unsat\nunsat\nunsat\nunsat\nunsat\nunsat\nunsat\nunsat\nsat\nsat\nsat\n' > /tmp/expected
+          diff -u /tmp/expected /tmp/proof

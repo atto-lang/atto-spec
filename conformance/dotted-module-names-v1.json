@@ -1,0 +1,16 @@
+{
+  "schema_version": 1,
+  "contract": "dotted-module-names-v1",
+  "status": "NOT_EXECUTED",
+  "source": "decisions/2026-12-31-dotted-module-names.md",
+  "cases": [
+    {"id": "DMN-01", "obligation": "define module foo.bar.baz as ... end and define module foo.bar.baz { ... } declare the same module", "kind": "positive", "status": "NOT_EXECUTED"},
+    {"id": "DMN-02", "obligation": "modules foo, foo.bar and foo.bar.baz can be imported into one file, and each qualified call reaches its own module", "kind": "positive", "status": "NOT_EXECUTED"},
+    {"id": "DMN-03", "obligation": "import module foo.bar.baz as baz binds only baz; foo.bar.baz.f() is then rejected", "kind": "negative", "status": "NOT_EXECUTED"},
+    {"id": "DMN-04", "obligation": "a prefix or suffix of a declared dotted name (foo.bar or bar.baz for foo.bar.baz) is not a module unless declared", "kind": "negative", "status": "NOT_EXECUTED"},
+    {"id": "DMN-05", "obligation": "an import whose name differs from the full declared module name is rejected", "kind": "negative", "status": "NOT_EXECUTED"},
+    {"id": "DMN-06", "obligation": "a function that uses foo.bar.f() and also binds a local or parameter foo is rejected with E_MODULE_PATH_AMBIGUOUS", "kind": "negative", "status": "NOT_EXECUTED"},
+    {"id": "DMN-07", "obligation": "a parameter named foo is accepted in a function that does not use the path foo.bar", "kind": "positive", "status": "NOT_EXECUTED"},
+    {"id": "DMN-08", "obligation": "foo., .foo, foo..bar, a name with nine components, and a body whose closer does not match its opener are rejected", "kind": "negative", "status": "NOT_EXECUTED"}
+  ]
+}

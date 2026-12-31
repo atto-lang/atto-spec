@@ -26,7 +26,7 @@
     "atto-source.net",
     "atto-source.realtime",
     "atto-source.rs",
-    "atto-source.wasm"
+    "atto-runtime.wasm"
   ],
   "cases": [
     {

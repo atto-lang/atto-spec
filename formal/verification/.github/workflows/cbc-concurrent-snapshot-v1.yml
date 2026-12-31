@@ -1,0 +1,27 @@
+name: CBC concurrent snapshot model
+on:
+  pull_request:
+    paths:
+      - 'models/cbc-concurrent-snapshot-v1.mjs'
+      - '.github/workflows/cbc-concurrent-snapshot-v1.yml'
+permissions:
+  contents: read
+jobs:
+  model:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - name: Execute exact source
+        env:
+          EXPECTED_HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
+          test "$(git hash-object models/cbc-concurrent-snapshot-v1.mjs)" = 529c356c0bc02bd4d9c543ed7344c86330d364b7
+          node models/cbc-concurrent-snapshot-v1.mjs > "$RUNNER_TEMP/result.json"
+          node -e 'const r=JSON.parse(require("fs").readFileSync(process.argv[1])); const b=r.baseline; if(b.histories!==287370 || b.commits!==862110 || b.admitted!==419088 || b.stale!==332220 || b.capacity!==110802 || r.detected.length!==3) process.exit(1)' "$RUNNER_TEMP/result.json"
+          cat "$RUNNER_TEMP/result.json"

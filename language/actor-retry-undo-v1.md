@@ -1,10 +1,10 @@
 # Native actor retry, rollback, undo and compensation v1
 
-**Status: owner-directed TARGET / NOT_EXECUTED.** This proposal extends [sealed state](../spec/05-actors-and-state.md), [failure effects](../spec/07-errors-and-failure.md) and [persistent actors](../spec/22-persistent-actors-and-storage.md). It does not replace the persistent storage adapter or change supervisor authority. Public syntax and concrete intrinsic ABI remain proposals until compiler/formatter review.
+**Status: owner-directed TARGET / NOT_EXECUTED.** This proposal extends [sealed state](../spec/05-actors-and-state.md), [failure effects](../spec/07-errors-and-failure.md) and [durable actors](../spec/22-persistent-actors-and-storage.md). It does not replace the persistent storage adapter or change supervisor authority. Public syntax and concrete intrinsic ABI remain proposals until compiler/formatter review.
 
 ## Semantic boundaries
 
-Retry re-executes an eligible attempt; rollback discards an uncommitted mutation; undo appends a new committed inverse transition; redo appends a new reapplication; compensation is a forward business operation counteracting an observed effect; replay reconstructs committed state without reissuing effects. No universal exactly-once remote execution or physical reversal is promised. Ordinary actors opt into retry and bounded reversible state independently of persistence; persistent actors additionally retain committed history and pending retry/compensation records through admitted storage.
+Retry re-executes an eligible attempt; rollback discards an uncommitted mutation; undo appends a new committed inverse transition; redo appends a new reapplication; compensation is a forward business operation counteracting an observed effect; replay reconstructs committed state without reissuing effects. No universal exactly-once remote execution or physical reversal is promised. Ordinary actors opt into retry and bounded reversible state independently of persistence; durable actors additionally retain committed history and pending retry/compensation records through admitted storage.
 
 ## Retry state machine
 
@@ -22,7 +22,7 @@ A successful commit advances a checked monotonic version and records the operati
 
 Retain old values (not merely inverse arithmetic), ownership obligations and deferred destruction until no retained history references them. No escaping borrowed pointers, externally transferred unique resources, non-reversible destructors or unsupported mutation shapes in reversible regions. Reject before emission when effect/ownership proof is missing. Bounded actor history, delta bytes, deferred resources and replay work are charged to actor quota before admission; explicit retention policy may prune oldest eligible history but never silently lose a promised undo. Nonparticipating actors need not allocate history.
 
-## Persistent actors and distributed effects
+## Durable actors and distributed effects
 
 Extend the existing atomic commit_turn contract with optional journal/history, consumed command ID, retry/timer state and compensation intent metadata in the same durable transaction as state and outbox. State/version/dedup/outbox/history either all commit or none. Unknown commit outcomes must be reconciled before retry or reply; stale activation epochs cannot commit or settle. Recovery acquires fresh fencing, validates schema and version, reconstructs state and pending operations, then admits messages. Durable records hold serializable owned data, stable Symbol UUIDs and typed operation IDs, never pointers or stale capabilities. Durable replay does not resend already acknowledged effects.
 

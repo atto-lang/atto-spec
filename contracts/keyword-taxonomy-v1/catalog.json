@@ -215,7 +215,6 @@
       "lsp_fallback": "keyword",
       "words": [
         "spawn",
-        "stop",
         "rt",
         "await",
         "nb",
@@ -347,7 +346,7 @@
       "spelling": "nb-select",
       "lexical_status": "documented_lexer_compound",
       "category": "concurrency",
-      "admission": "lexer_recognized_not_general_hyphen_identifier"
+      "admission": "retired_select_migration_diagnostic_only"
     },
     {
       "spelling": "critical-read",
@@ -431,10 +430,6 @@
     }
   ],
   "context_sensitive_reserved": [
-    {
-      "spelling": "stop",
-      "admission": "may be callable name, e.g. worker.stop(); cannot be a val name"
-    },
     {
       "spelling": "do",
       "admission": "may be callable name; otherwise structural word"

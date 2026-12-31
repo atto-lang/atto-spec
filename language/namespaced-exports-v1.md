@@ -82,7 +82,9 @@ an arbitrary candidate.
 rejected. The namespace header is not a value, module, or exportable symbol.
 Explicit re-exports (including rename/alias) require a separately versioned
 grammar and validated provenance; `export pub imported_name;` cannot
-silently re-export an imported declaration.
+silently re-export an imported declaration. That grammar is
+`export pub <kind> name from "...";`, specified in
+[default namespace imports and re-exports v1](default-namespace-and-reexports-v1.md#5-re-exports).
 
 Functions are exported as an overload set by one name, with overload identity
 and call checking preserved. The exported module name is one declaration;

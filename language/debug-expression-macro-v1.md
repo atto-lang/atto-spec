@@ -72,4 +72,4 @@ Cases below are test targets, **not execution receipts**. Test scalar positive g
 
 First gates: Java/JVM and Graal Native Image, LLVM native; then Wasm, .NET Native AOT, Forge, Cranelift, Rust, JS and other applicable target profiles (including realtime, HDL and self-hosted Atto when applicable). Record unsupported/not-executed explicitly, never count a zero-step job or host-only reference as guest support.
 
-Related: [Java macro M1](https://github.com/atto-lang/atto-source.java/issues/421), [Wasm macro semantics](https://github.com/atto-lang/atto-source.wasm/issues/69), [shared macro semantics](https://github.com/atto-lang/atto-common-source/blob/main/docs/MACRO_SEMANTICS_V1.md), [implicit argument borrowing](implicit-argument-borrow-v1.md).
+Related: [Java macro M1](https://github.com/atto-lang/atto-source.java/issues/421), [Wasm macro semantics](https://github.com/atto-lang/atto-runtime.wasm/issues/69), [shared macro semantics](https://github.com/atto-lang/atto-common-source/blob/main/docs/MACRO_SEMANTICS_V1.md), [implicit argument borrowing](implicit-argument-borrow-v1.md).

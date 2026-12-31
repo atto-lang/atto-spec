@@ -1,11 +1,13 @@
-# 22 — Persistent actors, mutable state and storage adapters (v1)
+# 22 — Durable actors, mutable state and storage adapters (v1)
 
-**Status: TARGET (language decision).** The new declaration is `define persistent actor Name as ... state {} ... end`. It is an **actor** modifier, not a separate actor species, superclass requirement, alternate heap model, or permission to bypass ownership checks. This chapter fixes semantics; it does not claim cross-backend executable support. As of 2026-11-10 Java draft PR [#2769](https://github.com/ores-truffle-oreslang/oreslang-source.java/pull/2769) parses this syntax to a distinct protected AST node and adds a real host-side SQLite store. The parser intentionally refuses compiled guest lowering; seven focused SQLite integration tests passed on [private JDK21 carrier run #42904280840](https://github.com/scintilla-run/scintilla-e2e/actions/runs/42904280840).
+> **Owner decision (2026-12-26).** Runtime-managed storage is spelled `define durable actor`. `define persistent actor` means developer-supplied `load_state` and `save_state` hooks, as in [actor persistence v1](../language/actor-persistence-v1.md). Earlier revisions of this chapter used `persistent` for the runtime-managed form. The semantics below are unchanged and apply to `durable` actors. The file name is kept so existing links work.
+
+**Status: TARGET (language decision).** The declaration is `define durable actor Name as ... state {} ... end`. It is an **actor** modifier, not a separate actor species, superclass requirement, alternate heap model, or permission to bypass ownership checks. This chapter fixes semantics; it does not claim cross-backend executable support. Java PR [atto-source.java#1515](https://github.com/atto-lang/atto-source.java/pull/1515) (opened 2026-11-10 in the predecessor repository, merged 2026-11-28) parses the earlier `define persistent actor` spelling to a distinct protected AST node and adds a real host-side SQLite store. The parser intentionally refuses compiled guest lowering; seven focused SQLite integration tests passed on [private JDK21 carrier run #42904280840](https://github.com/scintilla-run/scintilla-e2e/actions/runs/42904280840).
 
 ## Canonical surface
 
 ```atto
-define persistent actor Counter as
+define durable actor Counter as
   state {
     let int count: 0;
   }
@@ -19,9 +21,9 @@ define persistent actor Counter as
 end
 ```
 
-An empty `state {}` is valid; a persistent actor still requires **one** state container. `state {}` is actor-private, **mutable** storage and survives durable deactivation by serialization of its values. It is not an immutable/persistent data collection. Fields are restored **before** normal message handlers run; initializers run only on first provisioning, not on every recovery. The compiler must guarantee no direct references to state escape `critical-read` or `critical-write` loans. Ordinary actors retain their existing non-durable behavior.
+An empty `state {}` is valid; a durable actor still requires **one** state container. `state {}` is actor-private, **mutable** storage and survives durable deactivation by serialization of its values. It is not an immutable/persistent data collection. Fields are restored **before** normal message handlers run; initializers run only on first provisioning, not on every recovery. The compiler must guarantee no direct references to state escape `critical-read` or `critical-write` loans. Ordinary actors retain their existing non-durable behavior.
 
-The `persistent` modifier is contextual in declaration position. It must not reserve the identifier for unrelated value expressions. The canonical modifier order is `define [pub] persistent actor`. Actor methods remain `snake_case`. No general persistence statement or second actor ownership keyword is introduced.
+The `durable` modifier is contextual in declaration position. It must not reserve the identifier for unrelated value expressions. The canonical modifier order is `define [pub] durable actor`. Actor methods remain `snake_case`. No general persistence statement or second actor ownership keyword is introduced.
 
 ## Runtime architecture and standard adapter interface
 
@@ -42,11 +44,13 @@ PersistenceStore
                 receipt_id)                -> Result<Receipt, PersistenceError>
 ```
 
-These names are the **AttoLang snake_case contract**. Existing Java host methods use the equivalent camel-case SPI in `DurableActorStore`. A provider also advertises capabilities (transactions, durable inbox, outbox, snapshot sizes, optional event logs and timers), not guest-authorized mutable connection objects. A provider that cannot implement the mandatory atomic turn transaction cannot advertise support for a persistent actor. A simple `save_snapshot` function is insufficient.
+These names are the **AttoLang snake_case contract**. Existing Java host methods use the equivalent camel-case SPI in `DurableActorStore`. A provider also advertises capabilities (transactions, durable inbox, outbox, snapshot sizes, optional event logs and timers), not guest-authorized mutable connection objects. A provider that cannot implement the mandatory atomic turn transaction cannot advertise support for a durable actor. A simple `save_snapshot` function is insufficient.
 
 ## Mandatory transaction invariant
 
-For each command handled by a persistent actor, the single writer executes:
+> **PROPOSED 2026-12-31, not decided:** a receive that uses `await` would have one transaction per step instead of one per command. See [durable actors: one transaction per step](../proposals/durable-actor-step-transactions-v1.md). Until then this section stands.
+
+For each command handled by a durable actor, the single writer executes:
 
 1. Acquire/verify the actor-wide execution lease, logical identity, active storage fencing epoch and expected committed state version.
 2. Load a private mutable state view and compute the next state and **intent-only** external outputs. No irrevocable external effect may run during a speculative turn.
@@ -74,14 +78,18 @@ Schema or code changes are not automatically accepted. Runtime requires a review
 
 A SQLite provider uses a file selected by the trusted host, WAL, `synchronous=FULL` where power-loss durability is required, parameterized SQL, transactional compare-and-swap of `state_version` and `activation_epoch`, unique per-actor inbox delivery IDs and outbox idempotency keys. A single SQLite writer can be a throughput bottleneck: multiple actors can batch safe transactions through an owner/router, but the per-actor linearization and commit-before-reply invariants remain intact.
 
-The Java `SqliteDurableActorStore` in PR #2769 provides the host-side v0 transaction port, but does not yet supply guest snapshot codecs, event-log append, timer support, scheduler integration, compiled lowering, or native AOT integration.
+The Java `SqliteDurableActorStore` in atto-source.java#1515 provides the host-side v0 transaction port, but does not yet supply guest snapshot codecs, event-log append, timer support, scheduler integration, compiled lowering, or native AOT integration.
 
 ## Conformance gates for every supported backend
 
-- Parse a persistent actor with empty and typed mutable `state {}`, reject missing/duplicate containers and duplicate state fields.
+- Parse a durable actor with empty and typed mutable `state {}`, reject missing/duplicate containers and duplicate state fields.
 - Reject all unguarded external state accesses, state loans across illegal suspension/serialization, and direct guest SQL/file capability spoofing.
 - First-provision initialization, recover without re-initializing, and reject incompatible schema/code versions.
 - Crash before commit leaves delivery pending and state unchanged; crash after commit leaves state advanced exactly once and outbox retryable.
 - Duplicate delivery, out-of-order delivery, duplicate outbox keys, unknown commit outcome, stale epoch, stale supervisor and two-writer races must never double-transition.
 - Corrupt snapshot, wrong tenant, invalid serialization and exhausted resource quotas fail closed.
 - Run actual compiled guest actor tests plus host storage tests under Java/GraalVM, LLVM, .NET, WASM and Forge; no backend can claim parity based solely on host DTO tests.
+
+## Candidate lifecycle barrier extension
+
+[Durable actor lifecycle barriers](durable-lifecycle-barriers-v1.md) defines proposed suspension, cancellation, fork and fenced handoff rules. The transaction and ownership requirements above continue to apply.

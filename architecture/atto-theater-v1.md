@@ -1,7 +1,7 @@
 # Atto Theater v1 — platform naming and component boundaries
 
 **Decision:** Accepted architecture naming (2026-11-21).  
-**Implementation status:** Design/organization contract only. No compiler or guest-runtime support is certified by this document.
+**Implementation status:** Design/organization contract only. No compiler or guest-runtime support is certified by this document. Promoted 2026-12-22 with conformance obligations in [`../conformance/theater-v1.json`](../conformance/theater-v1.json).
 
 AttoLang uses the **Atto Theater** identity for its actor application platform, analogous in *role* to Erlang/OTP, without assuming identical implementation or semantics.
 

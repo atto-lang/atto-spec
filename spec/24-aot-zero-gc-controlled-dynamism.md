@@ -10,7 +10,7 @@
 - **Guest zero tracing-GC:** all **AttoLang guest-owned** allocations have compiler-checked ownership or an explicitly governed reclamation strategy; no guest tracing collector is required for admitted code. This is not zero heap allocation, constant-time deallocation, or guaranteed absence of leaks.
 - **Process zero-GC:** the complete runtime, including host wrappers, dependencies and FFI, performs no GC. This stronger claim needs separate proof; managed Java/.NET and JavaScript/browser hosts may have GC even when guest arenas are deterministically reclaimed.
 
-JIT/interpreter/hybrid profiles remain valid where explicitly selected; never advertise them as full guest AOT. A strict build MUST reject unsupported features *before executable output* rather than silently falling back. Arbitrary values, dynamic allocation sizes and runtime virtual dispatch do not by themselves violate AOT.
+JIT/interpreter/hybrid profiles are valid for `atto-source.graal` and the .NET backend only, under the [2026-12-31 execution-mode decision](../decisions/2026-12-31-backend-execution-modes.md). Every other backend requires full guest AOT. Never advertise the former as full guest AOT. A strict build MUST reject unsupported features *before executable output* rather than silently falling back. Arbitrary values, dynamic allocation sizes and runtime virtual dispatch do not by themselves violate AOT.
 
 ## Dynamic language feature admission
 
@@ -43,8 +43,8 @@ A manually written subclass is permitted, but it is not a substitute for compile
 ## Backend-specific claim boundary
 
 - **LLVM native / Forge / Cranelift:** prove native guest code and non-tracing guest reclamation via real compiled execution, sanitizer/allocator instrumentation and scoped-lifetime tests. An optional JIT does not qualify in sealed full-AOT mode.
-- **Java/GraalVM:** Native Image proves host AOT only until each guest function is lowered and runs without interpreter fallback. Off-heap actor arenas may attain guest zero tracing-GC while Truffle/Java wrappers remain managed; never claim process zero-GC without complete proof.
-- **.NET NativeAOT:** NativeAOT does not remove the managed GC; distinguish host compilation, guest native execution, guest arenas, and process memory. A reflection/trimming workaround that uses runtime code emission is forbidden in strict mode.
+- **Java/GraalVM:** In `atto-source.graal`, Truffle execution on the JVM or in a Native Image counts as guest execution. `atto-source.java` compiles guest code directly. Native Image proves host AOT only until each guest function is lowered and runs without interpreter fallback. Off-heap actor arenas may attain guest zero tracing-GC while Truffle/Java wrappers remain managed; never claim process zero-GC without complete proof.
+- **.NET NativeAOT:** Build-time IL is the current path; the Dynamic Language Runtime is allowed outside sealed builds. NativeAOT does not remove the managed GC; distinguish host compilation, guest native execution, guest arenas, and process memory. A reflection/trimming workaround that uses runtime code emission is forbidden in strict mode.
 - **Wasm:** AOT-produced modules may manage linear memory without guest tracing GC, but JS runtimes, browser Workers and host bindings can still collect. Worker isolation is not an ownership proof.
 - **JavaScript transpiler:** generation of ESM at build time may be a valid transpilation path; the JavaScript engine still executes with its own GC and may JIT. Mark full native guest AOT and process zero-GC **NOT APPLICABLE / UNPROVEN**, not supported.
 - **Rust bootstrap and HDL:** static source lowering and hardware synthesis have profile-specific limits. Do not extrapolate scalar simulation or a Rust host test to full AttoLang guest AOT, actor semantics, or process zero-GC.

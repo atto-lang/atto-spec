@@ -345,15 +345,37 @@ fn chapter_number(file: &str) -> Option<&str> {
 }
 
 fn check_chapters(docs: &BTreeMap<String, String>, findings: &mut Vec<Finding>) {
-    let mut numbers: BTreeMap<&str, &str> = BTreeMap::new();
+    // Existing chapter paths and heading anchors are public references.
+    // The README may assign a stable subchapter ID (e.g. 27a) in its
+    // first column; the two-digit filename group remains unchanged.
+    let mut ids = BTreeMap::new();
+    if let Some(readme) = docs.get("README.md") {
+        for (line_no, line) in prose_lines(readme) {
+            let Some(row) = line.trim_start().strip_prefix('|') else { continue };
+            let Some((first, _)) = row.split_once('|') else { continue };
+            let first = first.trim();
+            let id = first.strip_prefix('[').and_then(|v| v.split_once(']')).map_or(first, |(v, _)| v);
+            for target in link_targets(line) {
+                let Some(num) = chapter_number(&target) else { continue };
+                let valid = id == num || id.strip_prefix(num).is_some_and(|suffix| suffix.len() == 1 && suffix.as_bytes()[0].is_ascii_lowercase());
+                if !valid {
+                    findings.push(Finding { file: "README.md".into(), line: line_no, rule: "chapter", message: format!("invalid chapter ID {id} for {target}") });
+                } else if ids.insert(target.clone(), id.to_string()).is_some() {
+                    findings.push(Finding { file: "README.md".into(), line: line_no, rule: "chapter", message: format!("multiple chapter IDs for {target}") });
+                }
+            }
+        }
+    }
+    let mut numbers: BTreeMap<String, &str> = BTreeMap::new();
     for (file, text) in docs {
         let Some(num) = chapter_number(file) else { continue };
-        if let Some(prev) = numbers.insert(num, file) {
+        let id = ids.get(file).map(String::as_str).unwrap_or(num);
+        if let Some(prev) = numbers.insert(id.to_string(), file) {
             findings.push(Finding {
                 file: file.clone(),
                 line: 1,
                 rule: "chapter",
-                message: format!("chapter number {num} is also used by `{prev}`"),
+                message: format!("chapter ID {id} is also used by `{prev}`"),
             });
         }
         let first = text.lines().next().unwrap_or("");
@@ -484,144 +506,50 @@ fn is_ident_char(c: char) -> bool {
     c.is_ascii_alphanumeric() || c == '_'
 }
 
-/// Find `label=value` items directly inside call parentheses (not inside
-/// generic angle brackets). Value arguments must use `label: value`.
-/// Returns each label with the 0-based line it appears on.
-fn equals_named_args(code: &str) -> Vec<(String, usize)> {
-    let chars: Vec<char> = code.chars().collect();
-    // Open brackets: '(' or a generic '<' (one directly after an identifier).
-    let mut stack: Vec<char> = Vec::new();
-    let mut out = Vec::new();
-    let mut in_str = false;
-    for i in 0..chars.len() {
-        let c = chars[i];
-        if c == '"' {
-            in_str = !in_str;
-            continue;
-        }
-        if in_str {
-            continue;
-        }
-        match c {
-            '(' => stack.push('('),
-            ')' => {
-                while let Some(top) = stack.pop() {
-                    if top == '(' {
-                        break;
-                    }
-                }
-            }
-            '<' if i > 0 && is_ident_char(chars[i - 1]) => stack.push('<'),
-            '>' if stack.last() == Some(&'<') && !(i > 0 && chars[i - 1] == '-') => {
-                stack.pop();
-            }
-            '=' if stack.last() == Some(&'(') => {
-                let next = chars.get(i + 1).copied().unwrap_or(' ');
-                let prev = if i > 0 { chars[i - 1] } else { ' ' };
-                if next == '=' || matches!(prev, '=' | '!' | '<' | '>') {
-                    continue;
-                }
-                // Walk back over the identifier and check that it starts an argument.
-                let mut j = i;
-                while j > 0 && chars[j - 1] == ' ' {
-                    j -= 1;
-                }
-                let end = j;
-                while j > 0 && is_ident_char(chars[j - 1]) {
-                    j -= 1;
-                }
-                let mut k = j;
-                while k > 0 && chars[k - 1] == ' ' {
-                    k -= 1;
-                }
-                let starts_arg = k == 0 || matches!(chars[k - 1], '(' | ',');
-                if end > j && starts_arg {
-                    let line = chars[..i].iter().filter(|&&c| c == '\n').count();
-                    out.push((chars[j..end].iter().collect(), line));
-                }
-            }
-            _ => {}
-        }
-    }
-    out
-}
-
-/// On a callable signature line, find `name: Type` parameters.
-fn colon_typed_params(code: &str) -> Vec<String> {
-    if !(code.contains("->") && code.trim_end().ends_with("::")) {
-        return Vec::new();
-    }
-    let (Some(open), Some(close)) = (code.find('('), code.rfind(')')) else { return Vec::new() };
-    if close <= open {
-        return Vec::new();
-    }
-    code[open + 1..close]
-        .split(',')
-        .filter_map(|p| {
-            let (name, ty) = p.split_once(':')?;
-            let (name, ty) = (name.trim(), ty.trim());
-            let ok_name = !name.is_empty() && name.chars().all(is_ident_char);
-            let ok_ty = ty.chars().next().is_some_and(|c| c.is_ascii_uppercase());
-            (ok_name && ok_ty).then(|| format!("{name}: {ty}"))
-        })
-        .collect()
-}
-
 /// `val|let|const NAME =` with no type annotation, at line start.
-fn untyped_binding(code: &str) -> Option<(usize, String)> {
+fn untyped_binding(code: &str) -> Option<(usize, String, bool)> {
     let indent = code.len() - code.trim_start().len();
     let mut words = code.split_whitespace();
-    if !matches!(words.next()?, "val" | "let" | "const") {
+    let qualifier = words.next()?;
+    if !matches!(qualifier, "val" | "let" | "const") {
         return None;
     }
     let name = words.next()?;
     if words.next()? != "=" || !name.chars().all(is_ident_char) {
         return None;
     }
-    Some((indent, name.to_string()))
+    Some((indent, name.to_string(), qualifier == "let"))
 }
 
 fn check_atto_block(file: &str, block: &CodeBlock, findings: &mut Vec<Finding>) {
-    // Joined text so that multi-line calls are checked as a whole.
-    let mut joined = String::new();
-    for line in &block.lines {
-        joined.push_str(strip_comment(line));
-        joined.push('\n');
-    }
-    for (label, line) in equals_named_args(&joined) {
-        findings.push(Finding {
-            file: file.to_string(),
-            line: block.start_line + line,
-            rule: "example-named-arg",
-            message: format!("value argument `{label}=...` must be written `{label}: ...` (chapter 03)"),
-        });
-    }
-    let mut seen: BTreeMap<(usize, String), usize> = BTreeMap::new();
+    // Chapter 03 and the runtime-label amendment admit both ':' and '='.
+    // A prose linter cannot infer typed call roles; leave malformed mutation,
+    // duplicate labels and argument binding to the compiler and reference tests.
+    let mut seen: BTreeMap<(usize, String), (usize, bool)> = BTreeMap::new();
     for (idx, raw) in block.lines.iter().enumerate() {
         let code = strip_comment(raw);
         let line_no = block.start_line + idx;
-        for param in colon_typed_params(code) {
-            findings.push(Finding {
-                file: file.to_string(),
-                line: line_no,
-                rule: "example-param-order",
-                message: format!("parameter `{param}` must put the type first (chapter 01)"),
-            });
-        }
         // A less-indented line closes inner scopes.
         let indent = code.len() - code.trim_start().len();
         if !code.trim().is_empty() {
             seen.retain(|(ind, _), _| *ind <= indent);
         }
-        if let Some(key) = untyped_binding(code) {
-            if let Some(prev) = seen.insert(key.clone(), line_no) {
-                findings.push(Finding {
-                    file: file.to_string(),
-                    line: line_no,
-                    rule: "example-redeclare",
-                    message: format!("`{}` is redeclared in the same scope (first on line {prev})", key.1),
-                });
+        if let Some((indent, name, is_let)) = untyped_binding(code) {
+            let key = (indent, name);
+            // Repeated let introduces a fresh lexical identity; a fixed
+            // binding or a mixed qualifier collision remains an error.
+            if let Some(&(prev, previous_is_let)) = seen.get(&key) {
+                if !(is_let && previous_is_let) {
+                    findings.push(Finding {
+                        file: file.to_string(),
+                        line: line_no,
+                        rule: "example-redeclare",
+                        message: format!("`{}` is redeclared in the same scope (first on line {prev})", key.1),
+                    });
+                    continue;
+                }
             }
+            seen.insert(key, (line_no, is_let));
         }
     }
 }
@@ -872,11 +800,11 @@ mod tests {
     }
 
     #[test]
-    fn equals_named_argument_is_flagged_on_its_own_line() {
-        assert_eq!(rules("await self.spawn_actor(HttpActor(), restart=#permanent)"), vec!["example-named-arg"]);
-        let f = findings("val g = Actor.pipe(\n  Reader(),\n  Transformer(batch_size=256)\n)");
-        assert_eq!(f.len(), 1);
-        assert_eq!(f[0].line, 3);
+    fn both_runtime_label_spellings_are_admitted() {
+        assert!(rules("await self.spawn_actor(HttpActor(), restart=#permanent)").is_empty());
+        assert!(rules("val g = Actor.pipe(\n  Reader(),\n  Transformer(batch_size=256)\n)").is_empty());
+        assert!(rules("foo(a = 4, b: set x <- 5)").is_empty());
+        assert!(rules("Particle(x=10, y=20)").is_empty());
     }
 
     #[test]
@@ -890,15 +818,23 @@ mod tests {
     }
 
     #[test]
-    fn colon_typed_parameter_is_flagged() {
-        assert_eq!(rules("async on_panic(f: Failure) -> void ::"), vec!["example-param-order"]);
+    fn both_parameter_orders_are_accepted() {
+        // Chapter 01: `Type name` and `name: Type` are equivalent and may be mixed.
+        assert!(rules("async on_panic(f: Failure) -> void ::").is_empty());
         assert!(rules("async on_panic(Failure f) -> void ::").is_empty());
+        assert!(rules("fnc greet(string name, count: int) -> void ::").is_empty());
         assert!(rules("val a = combine(second: 2, first: 1)").is_empty());
     }
 
     #[test]
     fn same_scope_redeclaration_is_flagged() {
         assert_eq!(rules("val g = a()\nval g = b()"), vec!["example-redeclare"]);
+        assert!(rules("let x = 5\nlet x = x + 1\nlet x = x + 2").is_empty());
+        assert_eq!(rules("const x = 5\nconst x = 6"), vec!["example-redeclare"]);
+        assert_eq!(rules("val x = 5\nlet x = 6"), vec!["example-redeclare"]);
+        assert_eq!(rules("let x = 5\nval x = 6"), vec!["example-redeclare"]);
+        assert_eq!(rules("let x = 5\nconst x = 6"), vec!["example-redeclare"]);
+        assert_eq!(rules("const x = 5\nlet x = 6"), vec!["example-redeclare"]);
         assert!(rules("val a = 1\nval b = 2").is_empty());
         assert!(rules("fnc f() -> void ::\n  val x = 1\nend\nfnc g() -> void ::\n  val x = 2\nend").is_empty());
     }

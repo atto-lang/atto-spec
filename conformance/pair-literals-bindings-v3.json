@@ -396,7 +396,7 @@
     {
       "id": "spread-reuse",
       "kind": "reject",
-      "source": "fnc consume(take! Payload a,take! Payload b) {} val p=make_payload(); consume(...(a=p,b=p));",
+      "source": "fnc consume(rebind Payload a,rebind Payload b) {} val p=make_payload(); consume(...(a=take! p,b=take! p));",
       "expect": "reject double consumption under ordinary ownership rules"
     },
     {

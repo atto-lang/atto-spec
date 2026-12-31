@@ -1,0 +1,21 @@
+name: Stdin broker ticket proof
+on:
+  pull_request:
+    paths: ['conformance/stdin-broker-ticket.smt2','.github/workflows/stdin-broker-ticket.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  proof:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - run: |
+          set -euo pipefail
+          sudo apt-get update && sudo apt-get install -y z3
+          z3 conformance/stdin-broker-ticket.smt2 > /tmp/proof
+          cat /tmp/proof
+          printf 'unsat\nunsat\nunsat\nunsat\nunsat\nunsat\nunsat\nunsat\nunsat\nsat\nsat\nsat\nsat\n' > /tmp/expected
+          diff -u /tmp/expected /tmp/proof

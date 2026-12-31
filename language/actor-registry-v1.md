@@ -30,7 +30,7 @@ Unregister MUST compare the exact registration token, including epoch and genera
 - An ActorRef<A> never grants access to sealed state. Typed receives/sends, actor isolation, and take!/copy!! payload semantics apply unchanged.
 - A VirtualActorRef<A> may resolve the current activation after prior passivation/restart, but a retry is NOT an exactly-once message guarantee. Explicit correlation IDs, acknowledgement and deduplication are domain protocols.
 - A stopped actor invalidates its physical refs, mailbox admissions, registration token, settled-message tokens and resource handles. A successor must have a distinct incarnation; old requests must never run on the new owner via a stale physical reference.
-- ActorGroup<A> denotes potentially multiple members and has different semantics from unique keyed registration.
+- ActorGroup<M> is typed by the message its members receive, not by an actor class. It denotes potentially multiple members and has different semantics from unique keyed registration.
 - Distributed placement requires owner fencing, lease/consensus semantics, stale-cache invalidation, partitions and backpressure before production claims. In-memory map uniqueness does not guarantee single-writer queue storage after split brain.
 
 ## Broker applications

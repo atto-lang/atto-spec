@@ -1,0 +1,35 @@
+name: Lazy guard abstract refinement model
+on:
+  pull_request:
+    paths:
+      - models/lazy-guard-v1.smt2
+      - models/lazy-guard-tree-v1.mjs
+      - .github/workflows/lazy-guard-v1.yml
+permissions:
+  contents: read
+jobs:
+  model:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - name: Verify exact source and solver transcript
+        env:
+          EXPECTED_HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
+          test "$(git hash-object models/lazy-guard-v1.smt2)" = ca8dfe27abecac1290c5da8888eb2b7c136770b5
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends z3
+          scratch="$(mktemp -d)"
+          trap 'rm -rf "$scratch"' EXIT
+          printf '%s\n' unsat unsat unsat unsat unsat unsat sat sat sat sat > "$scratch/expected"
+          timeout 60s z3 -smt2 models/lazy-guard-v1.smt2 > "$scratch/actual" 2> "$scratch/err"
+          test ! -s "$scratch/err"
+          diff -u "$scratch/expected" "$scratch/actual"
+          node models/lazy-guard-tree-v1.mjs
+          git diff --exit-code HEAD --

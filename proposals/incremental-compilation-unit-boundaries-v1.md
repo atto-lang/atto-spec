@@ -1,5 +1,7 @@
 # Proposal: compilation unit boundaries and incremental build equivalence v1
 
+> Related draft on [actor ownership, incremental compilation and supervisor upgrades](actor-ownership-and-supervisor-upgrades-v1.md). It proposes a policy replacement extension for ordinary supervisors. Current hot-loading eligibility remains unchanged.
+
 **Status: proposal / draft.** Build semantics only; introduces no new keywords and does not certify backend support.
 
 Related implementation contract: [atto-common-source #133](https://github.com/atto-lang/atto-common-source/pull/133). Implementation tracker: [atto-compilers-parity-testing #53](https://github.com/atto-lang/atto-compilers-parity-testing/issues/53).

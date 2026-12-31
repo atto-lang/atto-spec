@@ -1,0 +1,16 @@
+name: Stdin multi-arm selection transition refinement
+on:
+  pull_request:
+    paths: ['conformance/stdin-multi-select-refinement.mjs','.github/workflows/stdin-multi-select-refinement.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  proof:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - run: timeout 60 node conformance/stdin-multi-select-refinement.mjs

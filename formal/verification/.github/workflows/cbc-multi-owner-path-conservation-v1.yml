@@ -1,0 +1,31 @@
+name: CBC multi-owner path conservation (MODEL_ONLY)
+on:
+  pull_request:
+    paths:
+      - 'models/cbc-multi-owner-path-conservation-v1.smt2'
+      - '.github/workflows/cbc-multi-owner-path-conservation-v1.yml'
+permissions:
+  contents: read
+jobs:
+  proof:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - name: Replay symbolic accounting model
+        env:
+          EXPECTED_HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
+          test "$(git hash-object models/cbc-multi-owner-path-conservation-v1.smt2)" = 89b1f6fb8fcfb0f4e9fd571da1acd143127e4476
+          sudo apt-get update -qq
+          sudo apt-get install -y z3
+          timeout 60 z3 -smt2 models/cbc-multi-owner-path-conservation-v1.smt2 > "$RUNNER_TEMP/actual"
+          printf '%s\n' path-delta-equivalence unsat capacity-gate-equivalence unsat admitted-conservation unsat admitted-bounds unsat denial-atomicity unsat retirement-available unsat retirement-preserves-other-owner unsat mutant-ignore-other-owner sat mutant-refund-shared-ancestor sat mutant-partial-denial-publish sat > "$RUNNER_TEMP/expected"
+          diff -u "$RUNNER_TEMP/expected" "$RUNNER_TEMP/actual"
+          cat "$RUNNER_TEMP/actual"
+          git diff --exit-code HEAD --

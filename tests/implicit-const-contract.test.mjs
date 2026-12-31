@@ -133,3 +133,28 @@ test("spec chapters name the semantic split and do not imply backend parity", ()
   assert.equal(old.status, "DRAFT_TARGET_NOT_VERIFIED");
   assert.equal(old.fixtures.length, 4);
 });
+
+test("owner-approved local v2 aliases supersede historical constexpr-only contract", () => {
+  const chapter = read("spec/27-implicit-const-and-const-mut.md");
+  const heading = "### 2026-12-14 owner-approved const sigil";
+  assert.equal(chapter.split(heading).length, 2, "unique owner amendment");
+  const section = chapter.split(heading)[1].split("### Explicit local replacement and expression boundaries")[0];
+  for (const form of ["@voltage = 12 V;", "@ voltage: Voltage = 12 V;",
+    "@ current = 2 A as Current;", "@ mut buffer = [1, 2, 3];",
+    "@mut other = [1, 2, 3];", "val mut fourth = [1, 2, 3];", "int @ x = 5;"]) {
+    assert.ok(section.includes(form), form);
+  }
+  assert.ok(section.includes("exactly one warning (`redundant_mut`"));
+  assert.ok(section.includes("not a language-level error"));
+  assert.ok(section.includes("no implicit clone, template, allocation, extra authority or constexpr requirement"));
+  assert.ok(section.includes("Root reassignment fails for every fixed-binding alias"));
+  assert.ok(section.includes("Preserve `val mut` in ordinary formatting"));
+  assert.ok(section.includes("`mut @` is a separate proposed ordering"));
+  assert.ok(section.includes("All rows allow a once-only runtime initializer"));
+  const table=section.split("\n").filter(s=>s.startsWith("| `"));
+  assert.equal(table.length,5);
+  assert.ok(table.find(s=>s.startsWith("| `const mut`")).includes("| no | yes, subject to ownership | none |"));
+  assert.ok(table.find(s=>s.startsWith("| `val mut`")).includes("| no | yes, subject to ownership | exactly one `redundant_mut` |"));
+  assert.ok(chapter.includes("Historical v1 context:"));
+  assert.ok(section.includes("full mutable aggregate, quantity, generic, field and cross-backend execution remain unverified"));
+});

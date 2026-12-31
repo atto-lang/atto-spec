@@ -1,0 +1,32 @@
+name: Channel gateway session and worker correlation model
+on:
+  pull_request:
+    paths:
+      - 'models/channel-gateway-session-v1.mjs'
+      - 'models/channel-gateway-pull-dispatch-v1.mjs'
+      - '.github/workflows/channel-gateway-session-v1.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  session-model:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - name: Verify exact source blob and clean tree
+        shell: bash
+        env:
+          EXPECTED_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$EXPECTED_SHA"
+          test -z "$(git status --porcelain=v1 --untracked-files=all)"
+          test "$(git hash-object --no-filters -- models/channel-gateway-session-v1.mjs)" = "$(git rev-parse HEAD:models/channel-gateway-session-v1.mjs)"
+      - name: Run bounded session/worker safety model
+        run: node models/channel-gateway-session-v1.mjs
+      - name: Run bounded Atto resident pull-dispatch safety model
+        run: node models/channel-gateway-pull-dispatch-v1.mjs

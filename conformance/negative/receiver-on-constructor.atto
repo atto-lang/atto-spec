@@ -1,0 +1,5 @@
+// MUST REJECT: E_CONSTRUCTOR_RECEIVER — a constructor takes no receiver
+define class Counter as
+  let int count = 0;
+  constructor(mut self)(int n) { self.count = n; }
+end

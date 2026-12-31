@@ -1,0 +1,24 @@
+name: Temporal range arithmetic model (host only)
+on:
+  pull_request:
+    paths:
+      - 'language/time-series-libraries-v1.md'
+      - 'verification/formal/time-segment-range-v1.*'
+      - '.github/workflows/time-segment-range-v1.yml'
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  proof:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - name: Execute model and nonvacuous controls
+        run: |
+          set -euo pipefail
+          sudo apt-get update && sudo apt-get install -y z3
+          z3 -T:30 verification/formal/time-segment-range-v1.smt2 | diff -u verification/formal/time-segment-range-v1.expected -

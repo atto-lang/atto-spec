@@ -1,16 +1,20 @@
-# Bang-suffixed aliases for `pipe`, `rpipe`, and `stop` (v1)
+# Bang spellings: `pipe!`, `rpipe!` and `stop!` (v1)
 
 **Status: TARGET / normative proposal, not an executable-backend parity claim.**
-This amendment records the language decision to accept `pipe!`, `rpipe!`, and
-`stop!` as exact semantic aliases for the corresponding existing
-constructs. It does **not** introduce new operators, execution effects, or
-privileges. In particular, the directional `rpipe` contract is currently
+This amendment records the language decision to accept `pipe!` and `rpipe!`
+as exact semantic aliases for the corresponding existing constructs.
+
+**Amended 2026-12-31:** `stop!` is reserved and `stop` is not. `stop!` is the
+only spelling of the graceful stop operation. Bare `stop` is an ordinary
+identifier that can name a value, parameter, field, function or method.
+
+The bang spellings do not add privileges. They do **not** introduce new operators or execution effects. In particular, the directional `rpipe` contract is currently
 staged in [atto-spec PR #45](https://github.com/atto-lang/atto-spec/pull/45);
 the new spelling cannot make that unmerged feature executable.
 
 ## Grammar and semantic equivalence
 
-For every grammar position in which a given bare spelling is valid, its bang
+For every grammar position in which bare `pipe` or `rpipe` is valid, its bang
 spelling MUST parse to the same checked operation, with the same operands,
 types, precedence, associativity, evaluation order, diagnostics, effects,
 ownership, capabilities, resource limits, and runtime outcome:
@@ -18,7 +22,7 @@ ownership, capabilities, resource limits, and runtime outcome:
 ```ebnf
 forward_pipe_op = "pipe" | "pipe!" ;
 reverse_pipe_op = "rpipe" | "rpipe!" ;
-stop_op         = "stop" | "stop!" ;
+stop_op         = "stop!" ;
 ```
 
 These productions **extend only the existing corresponding grammar positions**.
@@ -48,24 +52,25 @@ producer pipe! transform pipe! consumer;      // same as all-bare forward
 consumer rpipe transform rpipe! producer;     // same as all-bare reverse
 ```
 
-For a **recognized graceful-stop operation** in an actor/graph lifecycle
-context, `stop!` means exactly what `stop` means. Where the existing
-lifecycle API admits `worker.stop()`, `worker.stop! ()` is a contextual alias
-for that same invocation; it is not a new method declaration, a method named
-`stop!`, or an automatic rewrite of arbitrary user-defined `stop()`
-methods. If a backend supports a standalone `stop target` statement, it
-must admit `stop! target` with identical behavior. Otherwise neither form
-gains that standalone admission from this amendment.
+`stop! target` is the standalone graceful stop operation in an actor/graph
+lifecycle context. A backend that admits the operation MUST accept this
+spelling. `stop target;` is not a stop operation. A compiler SHOULD reject it
+with a diagnostic that suggests `stop!`, and source that uses it must migrate.
+
+Where the existing lifecycle API admits `worker.stop()`, `worker.stop! ()` is a
+contextual alias for that same invocation; it is not a new method declaration,
+a method named `stop!`, or an automatic rewrite of arbitrary user-defined
+`stop()` methods. `worker.stop()` is an ordinary method call by name.
 
 `stop!` MUST NOT imply force termination, panic, cancellation, bypass of
 actor supervision or TenantVM capabilities, stronger privileges, or quicker
 physical retirement. It has the same effect/return type and completion rules
-as the corresponding bare stop. In particular, `stop!` cannot bypass a
+as the lifecycle call `worker.stop()`. In particular, `stop!` cannot bypass a
 missing stop capability or an already-closing actor/graph state.
 
 ## Formatting and compatibility
 
-- Keep both spellings legal. A formatter MUST preserve the authored spelling
+- Keep both pipe spellings legal. A formatter MUST preserve the authored spelling
   and may not rewrite `pipe!` to `pipe`, or vice versa, by default.
 - Round-trip parsing MUST preserve operation identity, source locations,
   pipeline stage ordering, and diagnostics. Only explicit opt-in

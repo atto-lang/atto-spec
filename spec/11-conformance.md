@@ -8,13 +8,14 @@ The historical five-family lane and additive six-target semantic-floor lane belo
 
 | Source repository | Role | Required distinction |
 | --- | --- | --- |
-| `atto-source.java` | JVM/GraalVM compiler/runtime | JVM execution is not Native Image or full guest AOT evidence |
+| `atto-source.graal` | Truffle runtime on GraalVM | Truffle execution, on the JVM or in a Native Image, counts as guest execution. It is not full guest AOT evidence |
+| `atto-source.java` | Direct JVM compiler/runtime | JVM execution is not Native Image or full guest AOT evidence |
 | `atto-source.llvm` | Native LLVM compiler/runtime | Native code is not hard-real-time certification |
 | `atto-source.net` | CIL/Native AOT compiler | CIL execution is not native AOT; distinguish OS and ABI |
 | `atto-source.forge` | Independent engine | JIT, interpreter and AOT receipts are distinct |
 | `atto-source.cranelift` | Native code-generation compiler | Cranelift execution is not LLVM evidence |
 | `atto-source.rs` | Rust-authored compiler | Identify emitted artifact and execution host |
-| `atto-source.wasm` | Wasm runtime/integration | When consuming Rust/LLVM output, do not count as another independent compiler |
+| `atto-runtime.wasm` | Wasm runtime/integration | When consuming Rust/LLVM output, do not count as another independent compiler |
 | `atto-source.js` | JavaScript lowering/runtime | Exact integer, failure and async semantics require guest checks |
 | `atto-source.hdl` | Synthesizable subset | RTL simulation, synthesis, board and silicon evidence differ |
 | `atto-source.realtime` | Planned real-time compiler | Bootstrap scope is not timing or compiler support |

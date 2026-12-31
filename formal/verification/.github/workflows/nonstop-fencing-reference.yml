@@ -1,0 +1,40 @@
+name: NonStop fencing reference oracle
+on:
+  push:
+    paths:
+      - 'models/nonstop-fencing-reference-v1.mjs'
+      - 'models/nonstop-committed-authority-v2.mjs'
+      - 'models/quorum-census.mjs'
+      - '.github/workflows/nonstop-fencing-reference.yml'
+      - 'docs/proposals/nonstop-fault-tolerance-v1.md'
+      - 'docs/proposals/nonstop-security-gates-v1.md'
+      - 'docs/proposals/nonstop-reference-oracle-hardening-audit-v1.md'
+  pull_request:
+    paths:
+      - 'models/nonstop-fencing-reference-v1.mjs'
+      - 'models/nonstop-committed-authority-v2.mjs'
+      - 'models/quorum-census.mjs'
+      - '.github/workflows/nonstop-fencing-reference.yml'
+      - 'docs/proposals/nonstop-fault-tolerance-v1.md'
+      - 'docs/proposals/nonstop-security-gates-v1.md'
+      - 'docs/proposals/nonstop-reference-oracle-hardening-audit-v1.md'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  bounded-reference:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - name: Run bounded election, quorum, fencing and deduplication oracle
+        env:
+          EXPECTED_HEAD: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          set -eu
+          test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
+          node models/nonstop-fencing-reference-v1.mjs
+          node models/quorum-census.mjs

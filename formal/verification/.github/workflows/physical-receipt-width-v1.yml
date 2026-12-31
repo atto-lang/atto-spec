@@ -1,0 +1,35 @@
+name: Physical receipt machine-width census (MODEL_ONLY)
+on:
+  pull_request:
+    paths:
+      - 'models/physical-receipt-width-v1.smt2'
+      - '.github/workflows/physical-receipt-width-v1.yml'
+permissions:
+  contents: read
+jobs:
+  proof:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - env:
+          EXPECTED: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$EXPECTED"
+          test "$(git hash-object models/physical-receipt-width-v1.smt2)" = 732abcc89841ec61e68aa23ebe69bd1f5c403a76
+          sudo apt-get update
+          sudo apt-get install -y z3
+          timeout 60 z3 -smt2 models/physical-receipt-width-v1.smt2 > "$RUNNER_TEMP/proof.log"
+          cat "$RUNNER_TEMP/proof.log"
+          python3 - "$RUNNER_TEMP/proof.log" <<'PY'
+          import sys
+          names = "census_conserved bounded_counters generation_strict cancel_debt_conserved sticky_quarantine failed_matches_quarantine exhaustion_cannot_reenroll exhausted_settlement_not_available last_generation_reachable mutant_wrap mutant_refund_cancel mutant_exhausted_reuse".split()
+          expected = [v for i,n in enumerate(names) for v in (n,'unsat' if i<8 else 'sat')]
+          if open(sys.argv[1]).read().splitlines() != expected:
+              raise SystemExit("unexpected solver transcript")
+          print("PHYSICAL_RECEIPT_WIDTH_PASS unsat=8 sat=4")
+          PY

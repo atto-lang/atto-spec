@@ -56,7 +56,7 @@ define class Calculator as
     fnc subtract(int a, int b): int -> { return a - b; }
     multiply(int a, int b) -> int { return a * b; }
     divide(int a, int b) -> int
-        let int result = a / b,
+        let int result = Integer.div_trunc(a, b),
         result
     end
     square(int x) -> int :: x * x end
@@ -66,7 +66,7 @@ mtd (self: Calculator) add(int a, int b): int { return a + b; }
 mtd (self: Calculator) subtract(int a, int b): int -> { return a - b; }
 mtd (self: Calculator) multiply(int a, int b) -> int { return a * b; }
 mtd (self: Calculator) divide(int a, int b) -> int
-    let int result = a / b,
+    let int result = Integer.div_trunc(a, b),
     result
 end
 mtd (self: Calculator) square(int x) -> int :: x * x end
@@ -97,8 +97,9 @@ These are four **alternative declarations**, not four overloads to co-exist.
 `(Calculator)` and `(Calculator _)` are the implicit-receiver variants.
 The canonical printer normalizes `(Calculator self)` to
 `(self: Calculator)`, and `(Calculator _)` to `(Calculator)`. Explicit
-mutable receivers use `(mut self: Calculator)`; no mutable receiver may be
-silently inferred from a nominal spelling.
+mutable receivers use `(mut self: Calculator)`. The implicit-receiver variants
+may write the object's `let` fields without it, under the
+[method receiver decision](../decisions/2026-12-31-method-receivers-and-field-writes.md).
 
 The formatter must preserve the original **body family** (braces versus
 comma/`end`) unless explicitly asked to convert it; it must not insert

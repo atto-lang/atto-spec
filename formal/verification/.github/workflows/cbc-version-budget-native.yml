@@ -1,0 +1,31 @@
+name: CBC native version budget reference
+on:
+  pull_request:
+    paths:
+      - 'models/version-budget-v1.cpp'
+      - '.github/workflows/cbc-version-budget-native.yml'
+permissions:
+  contents: read
+jobs:
+  native:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - name: Execute exact-head reference under three configurations
+        env:
+          EXPECTED_HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
+          test "$(git hash-object models/version-budget-v1.cpp)" = 27a1680f4651f0f4632f26b97b33a88a16c605b9
+          for mode in O0 O3 ubsan; do
+            flags=("-$mode")
+            if [[ "$mode" == ubsan ]]; then flags=(-O1 -fsanitize=undefined -fno-sanitize-recover=all); fi
+            g++ -std=c++20 -Wall -Wextra -Werror -pedantic -pthread "${flags[@]}" models/version-budget-v1.cpp -o "$RUNNER_TEMP/probe"
+            timeout 120 "$RUNNER_TEMP/probe" | grep -Fx 'CBC_VERSION_BUDGET_PASS cases=1157328 admitted=187218 denied=970110 drain_steps=121716 races=128'
+          done
+          git diff --exit-code HEAD --

@@ -212,9 +212,10 @@ Do not steal record literals, `(:v)` record spread, map Entry arrows,
 pattern type/binding syntax or grouped guard expressions. A guard's postfix
 continuations retain their normal meaning. Parse nested generic closers
 in type context. Preserve pre-existing explicit and shorthand lambda heads:
-parameterized anonymous heads still require pipes; parenthesized parameter
-heads and other brainstormed prefix forms are separate grammar proposals,
-not silently admitted by this amendment.
+unmarked parameterized anonymous heads still require pipes. The separate
+[explicit fnc callable bodies contract](explicit-fnc-callable-bodies-v1.md)
+admits parenthesized heads only after an explicit fnc token or fnc name =;
+other brainstormed prefix forms are not admitted here.
 
 A trailing `as <T>` at the body boundary is static ascription, not an
 unchecked cast. It constrains the full body (e.g. `x + 1 as <int>`),
@@ -396,7 +397,7 @@ Source discussion: https://chatgpt.com/share/6b10b290-a214-83e8-9a05-7466ad9c457
 | Parenthesized named result | `fnc double(int x) (: int) { return x * 2; }` | Named callable header; also `(=> int)`; preserves mandatory result including void/infer. |
 | Whole value match result | `match x over (: int) ... end` | Alternative `match x (=> int) over ... end`; constrain all value arms, not subject. |
 | Whole value select result | `select (: int) over ... end` | Result payload only; existing select carrier, readiness and return scope remain unchanged. |
-| Parenthesized lambda parameters | `(int x) (: int) -> x * 2` | Would amend mandatory pipes; require owner resolution of #393, no implicit adoption. |
+| Unmarked parenthesized lambda parameters | `(int x) (: int) -> x * 2` | Not admitted; explicit fnc-marked colon heads are separately admitted by the [explicit fnc contract](explicit-fnc-callable-bodies-v1.md). |
 | Left-arrow prefix return type | `int <- [pipe head] -> body` | Stream/declaration ambiguity; still a separate proposal. |
 | Pre-arrow angle and arm colon/prefix | `on pattern <int> -> value`, `on pattern: int -> value` | Must not alter typed patterns, bindings or guards. |
 

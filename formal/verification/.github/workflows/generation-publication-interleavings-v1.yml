@@ -1,0 +1,28 @@
+name: Bounded generation publication model (MODEL_ONLY)
+on:
+  pull_request:
+    paths:
+      - 'models/generation-publication-interleavings-v1.mjs'
+      - '.github/workflows/generation-publication-interleavings-v1.yml'
+  push:
+    branches: ['formal/generation-publication-interleavings-v1']
+permissions:
+  contents: read
+jobs:
+  model:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - name: Check model and negative controls
+        env:
+          EXPECTED_HEAD: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
+          test "$(git hash-object models/generation-publication-interleavings-v1.mjs)" = 220f27573991943d90817d9cac123fe45bdbd1ad
+          node --version
+          timeout 30 node models/generation-publication-interleavings-v1.mjs

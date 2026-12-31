@@ -1,0 +1,261 @@
+name: Actor memory budget models (MODEL_ONLY)
+on:
+  pull_request:
+    paths:
+      - 'models/ccsc-durable-custody-v1.smt2'
+      - 'models/actor-memory-budget-conservation-v1.mjs'
+      - 'models/hierarchical-memory-generation-v1.mjs'
+      - 'models/allocation-receipt-lifecycle-v1.mjs'
+      - 'models/temporal-payload-budget-v1.mjs'
+      - 'models/temporal-cached-charge-v1.mjs'
+      - 'models/temporal-cached-charge-v1.smt2'
+      - 'models/hierarchical-payload-v2.smt2'
+      - 'models/generation-fenced-transfer-v1.smt2'
+      - 'models/mailbox-escrow-generation-v1.mjs'
+      - 'models/mailbox-escrow-phase-authority-v2.mjs'
+      - 'models/escrow-restart-authority-v1.mjs'
+      - 'models/physical-receipt-binding-v1.mjs'
+      - 'models/early-drop-commutation.smt2'
+      - 'models/resource-future-use-fixed-point-v1.mjs'
+      - 'models/mailbox-receipt-phase-v2.mjs'
+      - 'models/hierarchical-split-reservation-v1.mjs'
+      - 'models/checked-memory-budget-v1.c'
+      - 'models/heap-reservation-v1.c'
+      - 'models/heap-reservation-v1.smt2'
+      - 'models/checked-memory-budget-v1.smt2'
+      - '.github/workflows/actor-memory-budget-model-v1.yml'
+permissions:
+  contents: read
+jobs:
+  model:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - name: Check immutable source and run models
+        env:
+          EXPECTED_HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
+          test -z "$(git status --porcelain)"
+          node models/actor-memory-budget-conservation-v1.mjs > /tmp/accounting.json
+          node models/hierarchical-memory-generation-v1.mjs > /tmp/hierarchy.json
+          node --input-type=module <<'JS'
+          import fs from 'node:fs';
+          import assert from 'node:assert/strict';
+          const a=JSON.parse(fs.readFileSync('/tmp/accounting.json','utf8'));
+          const b=JSON.parse(fs.readFileSync('/tmp/hierarchy.json','utf8'));
+          assert.deepEqual(a.baseline,{states:328,edges:8528,accepted:1952,denied:6576});
+          assert.deepEqual(b.baseline,{states:657,edges:41391,admit:4728,deny:36663,stale:3726});
+          assert.equal(a.mutations.length,5);
+          assert.equal(b.mutations.length,4);
+          assert.ok([...a.mutations,...b.mutations].every(x=>typeof x.bad==='string'&&x.bad.length>0));
+          console.log('MODEL_ONLY: exact census and negative controls passed');
+          JS
+      - name: Native arithmetic reference (HOST_ONLY)
+        run: |
+          set -euo pipefail
+          gcc -std=c11 -Wall -Wextra -Werror -O0 models/checked-memory-budget-v1.c -o /tmp/budget0
+          /tmp/budget0 | grep -Fx 'PASS cases=269434 churn=1000000'
+          gcc -std=c11 -Wall -Wextra -Werror -O3 models/checked-memory-budget-v1.c -o /tmp/budget3
+          /tmp/budget3 | grep -Fx 'PASS cases=269434 churn=1000000'
+          clang -std=c11 -Wall -Wextra -Werror -O1 -fsanitize=address,undefined models/checked-memory-budget-v1.c -o /tmp/budgetsan
+          /tmp/budgetsan | grep -Fx 'PASS cases=269434 churn=1000000'
+      - name: Execute unsigned bit-vector proof (MODEL_ONLY)
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y z3
+          z3 --version
+          z3 models/checked-memory-budget-v1.smt2 > /tmp/budget-proof.txt
+          printf 'unsat\nunsat\nunsat\nsat\nsat\n' > /tmp/budget-expected.txt
+          diff -u /tmp/budget-expected.txt /tmp/budget-proof.txt
+      - name: Real heap reservation and failure rollback (HOST_ONLY)
+        run: |
+          set -euo pipefail
+          for opt in 0 3; do
+            gcc -std=c11 -Wall -Wextra -Werror -O"$opt" -pthread models/heap-reservation-v1.c -o /tmp/heap
+            /tmp/heap
+          done
+          clang -std=c11 -Wall -Wextra -Werror -O1 -g -pthread -fsanitize=address,undefined models/heap-reservation-v1.c -o /tmp/heap-san
+          ASAN_OPTIONS=detect_leaks=1 /tmp/heap-san
+      - name: Verify heap reservation lifecycle invariant (MODEL_ONLY)
+        run: |
+          set -euo pipefail
+          z3 models/heap-reservation-v1.smt2 > /tmp/heap-proof.txt
+          printf 'unsat\nunsat\nunsat\nunsat\nunsat\nsat\nsat\nsat\n' > /tmp/heap-expected.txt
+          diff -u /tmp/heap-expected.txt /tmp/heap-proof.txt
+      - name: Execute allocation receipt lifecycle model (MODEL_ONLY)
+        run: |
+          set -euo pipefail
+          node models/allocation-receipt-lifecycle-v1.mjs > /tmp/receipt.json
+          node --input-type=module <<'JS'
+          import fs from 'node:fs';
+          import assert from 'node:assert/strict';
+          const r=JSON.parse(fs.readFileSync('/tmp/receipt.json','utf8'));
+          assert.deepEqual(r.baseline,{states:306,edges:8262,admitted:1089,denied:7173,stale:3960});
+          assert.equal(r.mutations.length,5);
+          assert.ok(r.mutations.every(x=>typeof x.bad==='string'&&x.bad.length>0));
+          JS
+      - name: Check temporal payload budget arithmetic (MODEL_ONLY)
+        run: |
+          set -euo pipefail
+          node models/temporal-payload-budget-v1.mjs | grep -Fx '{"total":840,"accepted":280,"denied":560,"retiring":420,"mutants":{"omitRetiring":140,"earlyDebit":140,"loseOrphan":140}}'
+      - name: Verify cached payload conservation (MODEL_ONLY)
+        run: |
+          set -euo pipefail
+          node models/temporal-cached-charge-v1.mjs > /tmp/cached-charge.json
+          node --input-type=module <<'JS'
+          import fs from 'node:fs';
+          import assert from 'node:assert/strict';
+          const r=JSON.parse(fs.readFileSync('/tmp/cached-charge.json','utf8'));
+          assert.deepEqual(r.baseline,{states:421,edges:16840,ok:2479,denied:14361});
+          assert.equal(r.mutations.length,3);
+          assert.ok(r.mutations.every(x=>x.bad==='ledger mismatch'));
+          JS
+          z3 models/temporal-cached-charge-v1.smt2 > /tmp/cached-proof.txt
+          printf 'unsat\nunsat\nunsat\nsat\nsat\nsat\n' > /tmp/cached-expected.txt
+          diff -u /tmp/cached-expected.txt /tmp/cached-proof.txt
+      - name: Verify hierarchical actor supervisor process bounds (MODEL_ONLY)
+        run: |
+          set -euo pipefail
+          z3 models/hierarchical-payload-v2.smt2 > /tmp/hierarchy-proof.txt
+          printf 'unsat\nunsat\nsat\nsat\nsat\nsat\n' > /tmp/hierarchy-expected.txt
+          diff -u /tmp/hierarchy-expected.txt /tmp/hierarchy-proof.txt
+      - name: Verify split hierarchical reservation (MODEL_ONLY)
+        run: |
+          set -euo pipefail
+          node models/hierarchical-split-reservation-v1.mjs > /tmp/split-reservation.json
+          node --input-type=module <<'JS'
+          import fs from 'node:fs';
+          import assert from 'node:assert/strict';
+          const r=JSON.parse(fs.readFileSync('/tmp/split-reservation.json','utf8'));
+          assert.deepEqual(r.baseline,{states:457,transitions:9597,accepted:2288,denied:7309});
+          assert.equal(r.mutations.length,5);
+          assert.ok(r.mutations.every(x=>typeof x.bad==='string'&&x.bad.length>0));
+          JS
+      - name: Verify generation-fenced ownership transfer (MODEL_ONLY)
+        run: |
+          set -euo pipefail
+          z3 models/generation-fenced-transfer-v1.smt2 > /tmp/transfer-proof.txt
+          printf 'unsat\nunsat\nunsat\nunsat\nsat\nsat\nsat\nsat\n' > /tmp/transfer-expected.txt
+          diff -u /tmp/transfer-expected.txt /tmp/transfer-proof.txt
+      - name: Verify mailbox escrow model (MODEL_ONLY)
+        run: |
+          set -euo pipefail
+          node models/mailbox-escrow-generation-v1.mjs > /tmp/mailbox.json
+          node --input-type=module <<'JS'
+          import fs from 'node:fs';
+          import assert from 'node:assert/strict';
+          const r=JSON.parse(fs.readFileSync('/tmp/mailbox.json','utf8'));
+          assert.deepEqual(r.baseline,{states:488,edges:26352,accepted:1680,denied:24672});
+          assert.equal(r.mutations.length,5);
+          assert.ok(r.mutations.every(x=>typeof x.bad==='string'&&x.bad.length>0));
+          JS
+      - name: Verify explicit receipt fields (MODEL_ONLY)
+        run: |
+          set -euo pipefail
+          node models/mailbox-receipt-phase-v2.mjs > /tmp/receipt-phase.json
+          node --input-type=module <<'JS'
+          import fs from 'node:fs';
+          import assert from 'node:assert/strict';
+          const r=JSON.parse(fs.readFileSync('/tmp/receipt-phase.json','utf8'));
+          assert.deepEqual(r.baseline,{states:488,edges:143472,accepted:1680,denied:141792,wrongKind:9984});
+          assert.equal(r.mutations.length,3);
+          assert.ok(r.mutations.every(x=>x.bad==='receipt authority'));
+          JS
+      - name: Verify phase and issuer authority (MODEL_ONLY)
+        run: |
+          set -euo pipefail
+          node models/mailbox-escrow-phase-authority-v2.mjs > /tmp/phase.json
+          node --input-type=module <<'JS'
+          import fs from 'node:fs';
+          import assert from 'node:assert/strict';
+          const r=JSON.parse(fs.readFileSync('/tmp/phase.json','utf8'));
+          assert.deepEqual(r.baseline,{"states":488,"edges":143472,"accepted":1680,"denied":141792,"wrongKind":59904,"wrongIssuer":44928});
+          assert.equal(r.mutations.length,3);
+          assert.ok(r.mutations.every(x=>x.bad==='receipt mismatch'));
+          JS
+      - name: Verify restart and issuer fencing (MODEL_ONLY)
+        run: |
+          set -euo pipefail
+          node models/escrow-restart-authority-v1.mjs > /tmp/restart.json
+          node --input-type=module <<'JS'
+          import fs from 'node:fs';
+          import assert from 'node:assert/strict';
+          const r=JSON.parse(fs.readFileSync('/tmp/restart.json','utf8'));
+          assert.deepEqual(r.baseline,{"states":88,"edges":101816,"accepted":276,"denied":101540,"restart":4});
+          assert.equal(r.mutations.length,5);
+          assert.ok(r.mutations.every(x=>x.bad==='receipt mismatch'));
+          JS
+      - name: Verify physical receipt binding abstraction (MODEL_ONLY)
+        run: |
+          set -euo pipefail
+          node models/physical-receipt-binding-v1.mjs > /tmp/physical-binding.json
+          node --input-type=module <<'JS'
+          import fs from 'node:fs';
+          import assert from 'node:assert/strict';
+          const r=JSON.parse(fs.readFileSync('/tmp/physical-binding.json','utf8'));
+          assert.deepEqual(r.baseline,{"states":20,"edges":220,"accepted":20,"denied":200,"quarantines":10});
+          assert.equal(r.mutations.length,3);
+          assert.ok(r.mutations.every(x=>typeof x.bad==='string'));
+          JS
+      - name: Verify conditional early release and counterexamples (MODEL_ONLY)
+        run: |
+          set -euo pipefail
+          z3 models/early-drop-commutation.smt2 > /tmp/early-drop-proof.txt
+          printf 'unsat\nunsat\nsat\nsat\n' > /tmp/early-drop-expected.txt
+          diff -u /tmp/early-drop-expected.txt /tmp/early-drop-proof.txt
+      - name: Verify future-use least fixed point (MODEL_ONLY)
+        run: |
+          set -euo pipefail
+          node models/resource-future-use-fixed-point-v1.mjs | grep -Fx '{"cases":12288,"cycleGraphs":448,"negative_controls":2}'
+      - name: Verify generator use-def worklist (MODEL_ONLY)
+        run: |
+          set -euo pipefail
+          node models/generator-use-def-worklist-v1.mjs | grep -Fx '{"cases":32768,"controls":98304,"unreachable_cases":16384}'
+      - name: Verify compact generator layout (MODEL_ONLY)
+        run: |
+          set -euo pipefail
+          node models/module-compact-generator-layout-v1.mjs | grep -Fx '{"masks":65536,"offsets":524288,"reuse":65536,"checks":262144}'
+      - name: Verify sequential per-yield generator packing (MODEL_ONLY)
+        run: |
+          set -euo pipefail
+          node models/per-yield-generator-packing-v1.mjs | grep -Fx '{"cases":4096,"valid":2401,"invalid":1695,"staleTail":1264,"negative_controls":["ignore_redefinition","omit_tail_scrub","reverse_restore_mapping"]}'
+      - name: Verify exact class reuse (MODEL_ONLY)
+        run: |
+          set -euo pipefail
+          node models/generator-exact-class-reuse-v1.mjs | grep -Fx '{"baseline":{"states":585,"edges":6954,"admitted":1432,"denied":5522,"reuse":376,"fragmentation":120},"mutants":[{"m":"wrong_class","bad":"cross-class reuse","op":{"op":"alloc","size":2},"edges":30},{"m":"reuse_generation","bad":"generation did not advance","op":{"op":"alloc","size":1},"edges":29},{"m":"refund_backing","bad":"backing conservation","op":{"op":"close","idx":0,"gen":1},"edges":6}]}'
+      - name: Verify best-fit backing conservation (MODEL_ONLY)
+        run: |
+          set -euo pipefail
+          node models/generator-best-fit-backing-v1.mjs | grep -Fx '{"exact":{"states":585,"edges":5026,"accepted":1432,"denied":3594,"larger":0,"retired":482,"fragmented":120,"slack":0},"best":{"states":651,"edges":5516,"accepted":1624,"denied":3892,"larger":43,"retired":577,"fragmented":89,"slack":472}}'
+      - name: Verify tail reclaim and issuance watermark (MODEL_ONLY)
+        run: |
+          set -euo pipefail
+          node models/generator-tail-reclaim-v1.mjs | grep -Fx '{"baseline":{"states":720,"edges":5559,"admit":1328,"deny":4231,"trim":335,"reclaimed":678,"realloc":193,"staleChecks":15196},"mutants":[{"m":"reset_generation","bad":"issuance watermark regressed","edges":30},{"m":"trim_live","bad":"live extent changed","edges":8},{"m":"trim_without_drain","bad":"no physical drain evidence","edges":31}]}'
+      - name: Verify coalescing and splitting (MODEL_ONLY)
+        run: |
+          set -euo pipefail
+          node models/generator-coalesce-split-v1.mjs | grep -Fx '{"cases":17000,"merges":4301,"splits":3233,"denied":8138,"negative_witnesses":["merge_live","reuse_old_generation","undersized_split"]}'
+      - name: Verify generator linear compaction and cached census (MODEL_ONLY)
+        run: |
+          set -euo pipefail
+          node models/generator-linear-compaction-census-v1.mjs | grep -Fx '{"layouts":100000,"merged":48215,"reads":500000,"trace":{"checks":262144,"alloc":43599,"close":43590,"trim":32889,"coalesce":33013,"denied":18}}'
+      - name: Verify stable free index (MODEL_ONLY)
+        run: |
+          set -euo pipefail
+          node models/generator-free-index-v1.mjs | grep -Fx '{"baseline":{"states":106,"edges":2544,"accept":684,"deny":1860},"mutants":[{"m":"omit_backlink","bad":"link invariant","edges":258},{"m":"stale_bit","bad":"bitmap or count invariant","edges":41}]}'
+      - name: Verify durable affine custody and replay invariants (MODEL_ONLY)
+        run: |
+          set -euo pipefail
+          test "$(git hash-object models/ccsc-durable-custody-v1.smt2)" = a2738d441a0491be3d5a91eb4a0fcf58cc609403
+          z3 -smt2 models/ccsc-durable-custody-v1.smt2 > "$RUNNER_TEMP/ccsc-custody.actual"
+          { for i in $(seq 1 11); do echo unsat; done; for i in $(seq 1 6); do echo sat; done; } > "$RUNNER_TEMP/ccsc-custody.expected"
+          diff -u "$RUNNER_TEMP/ccsc-custody.expected" "$RUNNER_TEMP/ccsc-custody.actual"
+          cat "$RUNNER_TEMP/ccsc-custody.actual"
+          git diff --exit-code HEAD --

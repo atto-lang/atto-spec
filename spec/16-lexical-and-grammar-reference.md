@@ -57,7 +57,7 @@ The historical table lists 93 documented Java reserved words. The two additional
 | Bindings | `const` `val` `let` `mut` |
 | Control flow | `if` `ifnot` `unless` `then` `else` `elif` `elseif` `fi` `do` `done` `end` `while` `for` `of` `loop` `block` `break` `continue` `switch` `match` `matches` `over` `default` |
 | Errors | `try` `catch` `finally` `throw` `raise` `panic` `recover` `trap` `defer` |
-| Actors | `actor` `isoactor` `shared` `untrusted` `spawn` `stop` `rt` |
+| Actors | `actor` `isoactor` `shared` `untrusted` `spawn` `rt` |
 | Async and channels | `await` `nb` `cb` `select` `readch` `writech` |
 | Operators | `eq` `neq` `is` `new` |
 | Literals and markers | `true` `false` `null` `void` `obj` `arr` |
@@ -65,21 +65,39 @@ The historical table lists 93 documented Java reserved words. The two additional
 
 Some of these are narrower than the table suggests:
 
-- `stop`, `do` and `done` may also name a callable, so `worker.stop()` is valid. `val stop = 1` is not.
-- `critical-read`, `critical-write` and `transform-pipe` are recognized by the parser only in declaration context, so `a-b` stays subtraction. Only `nb-select` is handled by the lexer.
+- `do` and `done` may also name a callable, so `worker.done()` is valid. `val done = 1` is not.
+- `stop!` is the reserved stop operation. Bare `stop` is not reserved, so `val stop = 1`, a parameter named `stop` and `worker.stop()` are all valid. `stop worker;` is not a stop operation: write `stop! worker;`.
+- `critical-read`, `critical-write` and `transform-pipe` are recognized by the parser only in declaration context, so `a-b` stays subtraction. The retired `nb-select` spelling may be recognized only to emit a migration diagnostic.
 - These words are not reserved by the Java lexer: `enum`, `supervisor`, `state`, `pipe`, `final`, `on`, `when`, `case`, `first`, `infer`, `record` and `tuple`. Some have contextual meaning in the grammar, and others are target features that compilers reject with a diagnostic.
+
+## Non-suspending channel prefix (December 14 target)
+
+`nb!` is a contiguous contextual channel-operation prefix, not Boolean negation
+or an ownership operator. No whitespace or comment between `nb` and `!`.
+Accept `nb! readch ch`, `nb! writech ch, value`, `nb! (<< ch)`,
+`nb! (sink << value)`, and `nb! (value >> sink)`. In an unambiguous
+statement the prefix scopes the complete directional operation:
+`nb! sink << source;` and `nb! source >> sink;`.
+Nested or ambiguous operator expressions require parentheses; do not consume
+`!=` or `!eq` as the suffix. Reject `nb! select`; select is Future-first.
+Bare `nb` channel spelling is a versioned migration form. A captured result
+uses the checked Future type; a discarded statement is void. This is a target,
+not a claim that historical lexers already admit the spelling. See
+[chapter 06](06-async-and-scheduling.md).
 
 ## Contextual ownership prefix operators
 
 | Operation | Canonical spelling | Legacy compatibility spelling |
 | --- | --- | --- |
-| Transfer unique owner | `take! value` | `rt take value` |
+| Transfer unique owner | `take! value` | None |
 | Shallow/value copy | `copy! value` | `rt copy value` |
 | Shared read loan | `borrow! value` | `rt borrow value` |
 | Exclusive mutable loan | `borrow! mut value` | `rt borrow mut value`, `rt mut borrow value` |
 | Share/freeze admission | `share! value` | `rt share value` |
 
-These are parser-contextual **operator forms**, not new reserved words. The parser recognizes adjacent word and `!` only in a valid prefix-expression or parameter-ownership context. No whitespace or comment between verb and `!`; never consume `!=` or `!eq` as a suffix. The operand must be separated from the complete bang suffix by whitespace; formatters emit one separating space. `copy!!` is one deep-copy operator, not shallow copy followed by logical NOT. Legacy aliases have identical typed ownership checks, diagnostics and lowering. Do not add `ref!`, `deref!` or `unref!` as unconditional aliases in this generic ownership grammar. The separate [Pointer<T> v1 profile](../language/pointer-aot-safety-v1.md) admits these contextual operators only with a proven borrowed-local Pointer<T> authority; they then use the same typed effects as `rt ref`, `rt deref` and `rt unref`. Unsupported or ambiguous contexts reject. Keep unary address-of and dereference forbidden; binary arithmetic and bitwise operators remain unchanged.
+Reject `rt take` in expressions and formal parameters. Use `take! value` in an expression. A signature carries no ownership operator: reject `borrow!`, `take!`, `share!` and `copy!` there, and mark a parameter that can receive ownership `mut` or `rebind` ([decision](../decisions/2026-12-31-ownership-operators-call-site-only.md)). Match tokens in ownership context only, ignoring occurrences inside comments and strings.
+
+These are parser-contextual **operator forms**, not new reserved words. The parser recognizes adjacent word and `!` only in a valid prefix-expression context. No whitespace or comment between verb and `!`; never consume `!=` or `!eq` as a suffix. The operand must be separated from the complete bang suffix by whitespace; formatters emit one separating space. `copy!!` is one deep-copy operator, not shallow copy followed by logical NOT. Legacy aliases have identical typed ownership checks, diagnostics and lowering. Do not add `ref!`, `deref!` or `unref!` as unconditional aliases in this generic ownership grammar. The separate [Pointer<T> v1 profile](../language/pointer-aot-safety-v1.md) admits these contextual operators only with a proven borrowed-local Pointer<T> authority; they then use the same typed effects as `rt ref`, `rt deref` and `rt unref`. Unsupported or ambiguous contexts reject. Keep unary address-of and dereference forbidden; binary arithmetic and bitwise operators remain unchanged.
 
 Ownership prefix operations bind at unary precedence; postfix member/index access binds more tightly (`borrow! foo.bar` borrows that place, while `copy! a + b` copies `a`). The legacy `mut borrow!` normalizes to `borrow! mut`; duplicate qualifiers reject. `borrow!mutfoo` is rejected for missing whitespace; `borrow! mutfoo` borrows the identifier. `block { statements }` is the explicit nested lexical scope; the checked-handle profile requires all-path cleanup and a nonescaping loan. See [checked-handle call-loan profile](../language/checked-handle-call-loans-v1.md).
 
@@ -135,15 +153,15 @@ Historical v0.6 operator table (not current target precedence; see the operator 
 | Unary | `!` `-` `+` `await` `&` `&mut` `readch` `writech` | Prefix |
 | Postfix | call, `.member`, `[index]` | Left |
 
-- `eq` and `neq` are the canonical comparisons; contiguous `!eq` is accepted. The legacy profile accepts `==` and `!=` as value aliases. The Java strict Atto profile rejects both tokens rather than interpreting them as identity. Profile selection is explicit; see the [Java reference baseline](../language/java-reference-baseline-v1.md).
+- `eq` and `neq` compare values; contiguous `!eq` is accepted. `==` and `!=` compare identity on reference types and values on primitives ([decided 2026-12-31](../decisions/2026-12-31-equality.md)). Profiles have not caught up: the legacy profile treats `==` and `!=` as value aliases for every type, and the Java strict Atto profile rejects both tokens. Profile selection is explicit; see the [Java reference baseline](../language/java-reference-baseline-v1.md).
 - `is` tests identity. Type tests use `is type`, as in `if animal is type Dog dog then`.
 - Inside an `if` or `while` condition, `,` means AND and `|` means OR, and comma binds tighter.
 - **SUPERSEDED TARGET (2026-11-14):** the former Boolean `^^` proposal is historical. The 2026-11-20 owner decision reserves `^^` for integer XOR; Boolean XOR uses `Xor(bool,bool)`. Boolean `&&` and `||` retain strict bool operands and left-to-right short circuit. See [operator contract](../language/bitwise-and-stream-operators-v1.md).
 - Backend status on 2026-11-14: Java main and LLVM main accept `&&` and `||`. .NET main accepts only the `and`/`or`/`xor` words. All three mains still reject `^^` as reserved. The fixes are oreslang-source.java#3009, oreslang-source.llvm#1728 / #1739 and oreslang-source.net#521, which adds `&&`, `^^` and `||` to the structured frontend.
 - The current target uses statement-leading `^` for return, not infix XOR or exponentiation. Integer `^^`, `&`, `|`, `~`, and checked `<<<`, `>>>`, `ashr` follow the separate operator contract; `<<` and `>>` are typed I/O.
 - Open: whether the condition-only `,` and `|` spellings stay. oreslang-source.java#3009 proposes removing them in favor of `&&` and `||`.
-- Assignment is an expression, but `if x = y then` is rejected.
-- `name = value` in a call is never a named argument. Named value arguments use `name: value` ([chapter 03](03-functions-and-effects.md)).
+- Simple reassignment uses `set place <- value`. Reject `if x = y then` and `set x = y`.
+- At immediate call-item depth, `name: value` (preferred) and `name = value` select the same declared parameter. A call may mix the two separators. Evaluate supplied arguments once in lexical order and check their loans in that order before arranging the values in parameter slots. See the [checked binding plan](03-functions-and-effects.md#named-function-method-and-constructor-arguments-v1-target) and the [runtime label amendment](27-optional-and-named-arguments.md#runtime-labels-and-value-producing-mutation).
 - `++` and `--` exist only in a `for` update clause.
 
 ### Current target bitwise precedence and token boundaries
@@ -154,7 +172,7 @@ Ternary conditions must have static type `bool`. AttoLang has no truthiness conv
 
 ## Canonical match-arm introducer (target)
 
-Every arm after `over` starts with contextual `on`; `on Ok(ack)`, `on Err(err)` and `on _` are examples. `on default`, `default`, `else` and bare patterns are invalid match arms; `case` and `default` are switch forms. Use `->`, not `=>`. In `do match`, `do switch` and blocking `do select`, ordinary callable-body arm returns exit the enclosing callable, with its checked result type and cleanup; fallthrough continues after the construct. This supersedes the historical arm-local void policy. In value match, arm values join the common static result type. The formatter must preserve `on` and `on _`, and must not silently repair invalid bare arms or convert match to switch. Historical accepted spellings in this chapter are evidence only, not normative canonical grammar. Formatter and guest admission require independent proof.
+Every arm after `over` starts with contextual `on`; `on Ok(ack)`, `on Err(err)` and `on _` are examples. `on default`, `default`, `else` and bare patterns are invalid match arms; `case` and `default` are switch forms. Use `->`, not `=>`. In `do match` and `do switch`, ordinary callable-body arm returns exit the enclosing callable, with its checked result type and cleanup; fallthrough continues after the construct. This supersedes the historical arm-local void policy for those two constructs. Under the December 14 select amendment, `do select` is supervised non-suspending work with no caller transfer; `select<T>` yields Future<T>, explicit await waits, and `nb select` / `nb-select` are retired. In value match, arm values join the common static result type. The formatter must preserve `on` and `on _`, and must not silently repair invalid bare arms or convert match to switch. Historical accepted spellings in this chapter are evidence only, not normative canonical grammar. Formatter and guest admission require independent proof.
 
 ## Return-first named callables and explicit `begin`/`end` (target)
 
@@ -175,6 +193,17 @@ Use `do if ... then ... fi` or `if ... { ... }` for imperative code. The bare ke
 Named lifetime parameters use `lt! a` (alias `lifetime! a`), with `lt=a` as a named type argument in supported borrow types. Lifetime names use their own type-level namespace; reject unbound, positional and apostrophe lifetime syntax. These forms do not change checked-handle spelling, ordinary arithmetic or boolean operators. See [lifetime design](27-inferred-lifetimes.md).
 
 ## Function forms
+
+See [scoped invocation and metadata](../language/explicit-invocation-v1.md#scoped-invocation-and-metadata).
+`f::call a, b` and `f::do a, b` take operands directly. Use an attached
+postfix bang for zero arguments (`clock::call!`, `f::arity!`, `f::signature!`).
+Only a complete immediate partial slot can use `::` as a hole in
+`f::partial ::, b`. Preserve qualified names and ordinary dotted calls.
+Use [explicit callable references](../language/explicit-invocation-v1.md#explicit-callable-references)
+such as `f::ref` and `obj.method::ref` to select without invoking.
+Intrinsic operations have no callable identity. Reject `f::arity::ref` and
+`f::compose::curry!`. A completed transformation yields a callable that
+supports the same applicable operations as a declared function.
 
 **TARGET (decided):** `: T` and `-> T` are both valid return spellings, and `::` may be included or omitted. No one form is the only correct one.
 

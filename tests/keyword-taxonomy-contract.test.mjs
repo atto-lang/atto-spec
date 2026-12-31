@@ -45,7 +45,7 @@ test("every documented reserved word is classified once, with no invented reserv
   assert.ok(distinct(ids));
   const words = groups.flatMap(g => g.words);
   assert.ok(distinct(words));
-  assert.equal(words.length, 95, "update audited inventory count if chapter 16 intentionally changes");
+  assert.equal(words.length, 94, "update audited inventory count if chapter 16 intentionally changes");
   assert.deepEqual(sorted(words), sorted(documentedReserved()));
   for (const g of groups) {
     assert.equal(g.lexical_status, "documented_java_reserved");
@@ -82,7 +82,10 @@ test("only enumerated hyphenated compounds are special, with correct handling di
   for (const entry of compounds) {
     assert.match(entry.spelling, /^[a-z]+-[a-z]+$/);
     assert.ok(lexical.includes(tick + entry.spelling + tick));
-    if (entry.spelling !== "nb-select") {
+    if (entry.spelling === "nb-select") {
+      assert.equal(entry.admission, "retired_select_migration_diagnostic_only");
+      assert.match(lexical, /retired `nb-select` spelling/);
+    } else {
       assert.equal(entry.lexical_status, "documented_parser_contextual_compound");
       assert.equal(entry.admission, "parser_context_only_per_chapter_16");
     }
@@ -105,7 +108,7 @@ test("candidate spellings do not get promoted to reserved lexer tokens", () => {
 
 test("callable name escapes are explicit, not globally keyword-highlighted", () => {
   const special = registry.context_sensitive_reserved;
-  assert.deepEqual(sorted(special.map(x => x.spelling)), ["do", "done", "stop"]);
+  assert.deepEqual(sorted(special.map(x => x.spelling)), ["do", "done"]);
   for (const entry of special) {
     assert.ok(documentedReserved().includes(entry.spelling));
     assert.match(entry.admission, /callable name/);
