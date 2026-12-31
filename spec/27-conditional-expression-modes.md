@@ -28,11 +28,46 @@ if ready {
 }
 ```
 
-`if/ifnot/unless condition do ... [elif condition do ...] [else ...] fi` is imperative: no implicit value, ordinary function return and loop transfers. All three imperative forms have identical statement semantics. Existing braced statement if remains self-delimiting and does not consume a following fi. Prefix `do if condition then ... [elif condition then ...] [else ...] fi` is an equally canonical imperative form. Only bare statement-position `if ... then` is migration-only. Do not reinterpret expression-position then as imperative. Preserve legacy parser behavior where necessary for migration.
+`if/ifnot/unless condition do ... [elif condition do ...] [else [do] ...] fi` is imperative: no implicit value, ordinary function return and loop transfers. All three imperative forms have identical statement semantics. Existing braced statement if remains self-delimiting and does not consume a following fi. Prefix `do if condition then ... [elif condition then ...] [else ...] fi` is an equally canonical imperative form. Only bare statement-position `if ... then` is migration-only. Do not reinterpret expression-position then as imperative. Preserve legacy parser behavior where necessary for migration.
+
+The optional `do` after `else` belongs only to the imperative `if ... do` family. Write `else do` together on one line. A nested prefix statement beginning with `do if`, `do ifnot` or `do unless` on one line retains its own `do`. Put a nested ordinary if on the next line after the marker.
+
+```atto
+if first do
+    process();
+elif second do
+    retry();
+else do
+    recover();
+fi
+```
 
 ## Value if
 
 A value if requires else, fi, strict bool predicates and compatible non-void static result types. Optional elif arms use then. The final expression of each selected arm produces its value. A comma-separated expression sequence evaluates left to right, discarding intermediate values. A semicolon-separated statement/expression sequence evaluates left to right in lexical scope; the last expression yields its value even with a trailing semicolon.
+
+### Purity of value conditionals
+
+This target applies in every value context to if, ifnot, unless, each elif and ternary, including their block arms. It applies independently of the destination binding. Imperative conditionals retain ordinary effects, including when their body contains a separately checked value conditional.
+
+Check the entire typed chain before reachability pruning or constant folding. Check each predicate, initializer, discarded prefix, final expression, explicit exit operand and implicit operation (including conversion and destruction). Recursively include resolved callee effects, getters, operator implementations, closures, generic instantiations and every possible dispatch target. Reject unknown effects, including unverified foreign calls. Report the offending operation and the call path where available. Never substitute a runtime purity test.
+
+Immutable lexical bindings, scalar computation and proven pure calls are allowed. Reject explicit mutation even to arm-local storage, ambient mutable reads, I/O, time, randomness, actor creation or messaging, channel operations, suspension and explicit throw, raise or panic. Existing checked arithmetic, cleanup, borrow and move obligations remain in force. Purity does not imply totality. Preserve the explicit exit targets below.
+
+At runtime test predicates once in order until the first true predicate. Evaluate only that arm, or the fallback if none matched. Each arm has its own scope. A trailing semicolon preserves the final expression. The resulting value continues at the use site.
+
+```atto
+const int y = if x > 10 then
+    const int twice = x * 2;
+    twice + 1;
+elif x > 0 then
+    x
+else
+    0
+fi;
+```
+
+For x equal to 11, 4 and 0 the respective results are 23, 4 and 0. Reject an effect even in the fallback of `if true then 1 else io() fi` when io performs output. Reject `if 3 then 4 elif 4 then 5 else 8 fi` because integer conditions have no implicit truth conversion.
 
 ### Terminal values and explicit exits
 

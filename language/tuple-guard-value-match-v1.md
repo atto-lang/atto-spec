@@ -42,7 +42,7 @@ end
    undefined subject names, and misplaced or duplicate `default` with
    diagnostics. No partial Wasm artifact on errors.
 6. For positive int `voters` and `acknowledgements`, strict majority is
-   `acknowledgements > voters / 2` with integer division. Validate
+   `acknowledgements > Integer.div_trunc(voters, 2)`. Validate
    `1 <= acknowledgements <= voters` and `voters >= 1` first.
    Do **not** compute `acknowledgements * 2`: it can overflow signed 64-bit int.
    `4,2` => false; `4,3` => true; `1,1` => true; `0,0` => false;

@@ -284,7 +284,7 @@ pub mtd (Foo) abc(): void {
 }
 ```
 
-The first parenthesis in `constructor (Foo) ()` is an owner selector, not a runtime argument; its omitted result marker is implicitly `: self`. The owner-only receiver `mtd (Foo)` introduces implicit readonly `self` and is equivalent to `mtd (Foo self)`; explicit named and mutable receiver forms retain their existing checked semantics. No implicit exclusive borrow. Method visibility remains independent of owner visibility; public interface obligations need visible matching implementations. Constructors have their own visibility, private by default. Both the compact and explicit forms must round-trip without changing visibility, ownership or body.
+The first parenthesis in `constructor (Foo) ()` is an owner selector, not a runtime argument; its omitted result marker is implicitly `: self`. The owner-only receiver `mtd (Foo)` introduces implicit `self`; under the [method receiver decision](../decisions/2026-12-31-method-receivers-and-field-writes.md) it may write the object's `let` fields, while `mtd (Foo self)` stays read-only. Explicit named and mutable receiver forms retain their existing checked semantics. Method visibility remains independent of owner visibility; public interface obligations need visible matching implementations. Constructors have their own visibility, private by default. Both the compact and explicit forms must round-trip without changing visibility, ownership or body.
 
 ### Closed namespace completion
 

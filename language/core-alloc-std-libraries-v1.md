@@ -32,6 +32,30 @@ general import grammar in that document still applies.
 prelude nominals. `core/option` and `core/result` add helper functions; they do
 not redefine the types.
 
+### The actor layer (amendment, 2026-12-26)
+
+**Status: target, NOT_EXECUTED.** No compiler resolves this root yet.
+
+| Layer   | Requires | May import | Typical units |
+| ------- | -------- | ---------- | ------------- |
+| `actor` | an actor runtime and an explicit allocator provider; no operating system | `core`, `alloc`, `actor` | `deployment`, `code_lease` |
+
+* `actor` is a peer of `std`, not a layer above it. An `actor` unit importing
+  `std/*`, or a `core`, `alloc` or `std` unit importing `actor/*`, is a
+  compile-time error, including through a transitive import.
+* Library code that names actors, supervisors or actor groups, or that needs an
+  actor runtime or hot code loading, belongs in `actor`. `std` may still use
+  tasks and `await`.
+* A compiler without actors (for example `atto-source.mini`, which has only
+  tasks and `await`) ships no `actor` unit. Importing one there is a
+  compile-time error that says the target has no actor runtime. It must not
+  fall back to a file or package.
+* A freestanding target may ship `actor` when it names both an actor runtime
+  and an allocator provider.
+* Selectors follow §2: `"atto.actor/<unit>"`, shorthand `"actor/<unit>"`, and
+  in v2 the dotted `actor.<unit>`. The roots `atto.actor/` and `actor/` are
+  reserved on every compiler, including those that ship no `actor` unit.
+
 ## 2. Selectors
 
 The canonical selector for a library unit uses the AttoLang name:
@@ -40,7 +64,7 @@ The canonical selector for a library unit uses the AttoLang name:
 "atto.<layer>/<unit>"      e.g. "atto.core/num", "atto.alloc/arena", "atto.std/path"
 ```
 
-* `<layer>` is `core`, `alloc` or `std`; `<unit>` is one lowercase identifier
+* `<layer>` is `core`, `alloc`, `std` or `actor`; `<unit>` is one lowercase identifier
   (`[a-z][a-z0-9_]*`, at most 64 bytes). Units are flat: no nesting, dots,
   `..`, `.` or uppercase.
 * Shorthand: `"<layer>/<unit>"` (e.g. `"std/io"`) names the same unit
@@ -173,5 +197,5 @@ The shared guest corpus lives in
 `// expect-exit:`, `// expect-stdout-json:`, `// expect-error:` and `// flags:`
 headers). A backend claims a unit only after it compiles, links and runs the
 positive guests and rejects the negative ones. Required negatives: unknown
-unit, an `ores.*` selector for a v1 unit, traversal (`core/../x`), nested unit (`alloc/x/y`), private export,
+unit, an `actor/*` selector on a compiler without actors, an `ores.*` selector for a v1 unit, traversal (`core/../x`), nested unit (`alloc/x/y`), private export,
 `std/*` on a freestanding target, and a layer violation inside a library unit.

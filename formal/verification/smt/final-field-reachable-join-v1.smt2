@@ -1,0 +1,66 @@
+; MODEL_ONLY: two predecessor CFG join with explicit reachability.
+; One final field; reachability facts must themselves be sound.
+(set-logic QF_UF)
+(declare-const lr Bool)
+(declare-const rr Bool)
+(declare-const li Bool)
+(declare-const ri Bool)
+(declare-const choose-left Bool)
+(define-fun reachable () Bool (or lr rr))
+(define-fun actual () Bool (ite choose-left li ri))
+(define-fun selected-reachable () Bool (ite choose-left lr rr))
+(define-fun must-init () Bool (and reachable (or (not lr) li) (or (not rr) ri)))
+(define-fun may-init () Bool (or (and lr li) (and rr ri)))
+(define-fun read-ok () Bool must-init)
+(define-fun write-ok () Bool (and reachable (not may-init)))
+; Admitted reads cannot read an uninitialized reachable predecessor.
+(push)
+(assert (and selected-reachable read-ok (not actual)))
+(check-sat)
+(pop)
+; Admitted writes cannot repeat initialization on a reachable predecessor.
+(push)
+(assert (and selected-reachable write-ok actual))
+(check-sat)
+(pop)
+; No permission to read or write arises from a wholly unreachable join.
+(push)
+(assert (and (not reachable) (or read-ok write-ok)))
+(check-sat)
+(pop)
+; Must implies may on a reachable join.
+(push)
+(assert (and must-init (not may-init)))
+(check-sat)
+(pop)
+; Mutant: treat any initialized reachable predecessor as sufficient for reading.
+(push)
+(assert (and selected-reachable may-init (not actual)))
+(check-sat)
+(pop)
+; Mutant: use not-must as permission to initialize.
+(push)
+(assert (and selected-reachable (not must-init) actual))
+(check-sat)
+(pop)
+; Mutant: incorrectly discard a reachable uninitialized path.
+(push)
+(assert (and lr rr li (not ri) (not choose-left)))
+(assert (and li (not actual)))
+(check-sat)
+(pop)
+; Positive: dead uninitialized predecessor does not defeat a live proof.
+(push)
+(assert (and lr (not rr) li (not ri) read-ok (not write-ok)))
+(check-sat)
+(pop)
+; Positive: dead initialized predecessor does not forbid a live first write.
+(push)
+(assert (and lr (not rr) (not li) ri write-ok (not read-ok)))
+(check-sat)
+(pop)
+; Positive: both reachable paths disagree, so neither action is admitted.
+(push)
+(assert (and lr rr li (not ri) (not read-ok) (not write-ok)))
+(check-sat)
+(pop)

@@ -26,7 +26,7 @@ Boolean logic uses `&&` and `||` with strict `bool` operands and short-circuit e
 
 The signed 64-bit `int` operations `& | ^^ ~ <<< >>> ashr` act on two's-complement bit patterns. Left shift discards high bits, logical right shift zero-fills, and arithmetic right shift sign-extends. Counts outside `0..63` are checked language failures, not masked. Examples: `12 & 10` gives 8, `12 ^^ 10` gives 6, `-1 >>> 1` gives 9223372036854775807, `-8 ashr 1` gives -4, and `1 <<< 63` gives -9223372036854775808. These are bit operations, not arithmetic overflow or type coercion. Single `^` means return in statement position, `Xor` is Boolean XOR, and `<<`/`>>` are typed I/O. See [chapter 16](16-lexical-and-grammar-reference.md#current-target-bitwise-precedence-and-token-boundaries) and the [operator contract](../language/bitwise-and-stream-operators-v1.md). Backend execution remains separately verified.
 
-The [numerical semantics v1 target](../language/numeric-semantics-v1.md) extends the decided checked-integer and truncating division rules to exact decimal contexts, fixed-point, vector kernels and dimensions. Host reference tests do not establish guest support.
+The [numerical semantics v1 target](../language/numeric-semantics-v1.md) extends the decided checked-integer and division rules to exact decimal contexts, fixed-point, vector kernels and dimensions. Host reference tests do not establish guest support.
 
 ## Integer rules
 
@@ -57,12 +57,15 @@ Backends must emit the checked guest-error path or reject operations whose safet
 
 Outside an actor, unhandled overflow ends the root invocation as described in [chapter 07](07-errors-and-failure.md).
 
-**DECIDED (2026-11-23):** `int / int` truncates toward zero and returns an `int`. Explicit floating operands select floating division. Zero division and signed minimum divided by minus one are distinct ordinary guest errors; see the [numeric reconciliation](../language/cross-backend-semantics-reconciliation-v1.md#numeric-semantics).
+**DECIDED (2026-12-31):** `int / int` gives a `double` and never raises an arithmetic error. `Integer.div_trunc(a, b)` is whole-number division: it truncates toward zero and returns an `int`, and zero division and signed minimum divided by minus one are distinct ordinary guest errors. See the [decision](../decisions/2026-12-31-int-division.md) and the [numeric reconciliation](../language/cross-backend-semantics-reconciliation-v1.md#numeric-semantics).
 
 ## Equality and identity
 
-- `a eq b` compares values, using AttoLang's rules and never host `equals()`. Records, tuples, arrays, `Option` and `Result` compare by content. Class and actor instances compare by identity unless a future protocol says otherwise.
-- `a is b` compares identity. It needs reference or handle values, and scalars are rejected.
+- **Decided 2026-12-31:** `eq` and `neq` always compare values. `==` and `!=` compare identity on types that have it, and values on primitives and other types that do not. See the [decision](../decisions/2026-12-31-equality.md).
+- `a eq b` compares values, using AttoLang's rules and never host `equals()`. Records, tuples, arrays, enums, `Option` and `Result` compare by content. Class instances also compare structurally, field by field. Actor references have no readable content, so they are equal when they refer to the same actor.
+- `a == b` on class instances, arrays, lists, actor references and other handles is true when both operands are the same object. It does not look at content or run user code.
+- `a == b` on primitives, `string`, enums, records, structs, tuples, `Option` and `Result` means the same as `a eq b`.
+- `a is b` always compares identity. Scalars are rejected.
 - `switch` constants and literal `match` patterns use the same value equality as `eq`.
 - Cross-type numeric equality remains profile-dependent: the Java strict Atto profile requires identical statically resolved numeric types; historical legacy behavior is not silently changed. See the `1 eq 1.0` row above and [reference baseline](../language/java-reference-baseline-v1.md).
 

@@ -1,0 +1,33 @@
+name: Composed physical retirement gates (MODEL_ONLY)
+on:
+  pull_request:
+    paths: ['models/composed-physical-retirement.smt2', '.github/workflows/composed-physical-retirement.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  proof:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - env:
+          EXPECTED: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$EXPECTED"
+          sudo apt-get update
+          sudo apt-get install -y z3
+          z3 --version
+          timeout 60 z3 -smt2 models/composed-physical-retirement.smt2 | tee "$RUNNER_TEMP/proof.log"
+          python3 - "$RUNNER_TEMP/proof.log" <<'PY'
+          import sys
+          expected = ['initial','inductive','seal_absorbing','retirement_absorbing','no_enrollment_after_seal','logical_or_storage_drain_not_physical','cancel_retains_debt','quarantine_retains_debt','quarantine_sticky','retirement_requires_all_gates','reachable_tail','mutant_ignore_physical','mutant_ignore_storage','mutant_cancel_refund']
+          want = [v for i, name in enumerate(expected) for v in (name, 'unsat' if i < 10 else 'sat')]
+          actual = open(sys.argv[1]).read().splitlines()
+          if actual != want: raise SystemExit(f"unexpected solver transcript: {actual}")
+          print("COMPOSED_PHYSICAL_RETIREMENT_PASS unsat=10 sat=4")
+          PY

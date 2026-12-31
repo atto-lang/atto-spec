@@ -1,4 +1,4 @@
-// LIT-03: int division truncates toward zero: -7 / 2 = -3, -7 / 3 = -2.
+// LIT-03: Integer.div_trunc truncates toward zero: -7 by 2 = -3, -7 by 3 = -2.
 fnc div(int x) -> int {
-  return -7 / x;
+  return Integer.div_trunc(-7, x);
 }

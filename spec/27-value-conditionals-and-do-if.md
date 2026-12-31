@@ -30,7 +30,7 @@ For either keyword, `true` **does not** execute the first arm; `false` **does**.
 | `if/ifnot/unless condition do ... [else ...] fi` | Statement | No value | `fi` |
 | `if/ifnot/unless condition { ... } [else { ... }]` | Statement | No value | Matching braces only |
 
-Expression-form `if` requires a boolean condition and compatible static value types on both arms. Evaluate its condition exactly once, evaluate only the selected arm, and honor ownership/move/borrow checks when joining branch results. The initial portable implementation supports a single expression per value arm. The revised [v2 arm-block contract](27-conditional-expression-modes.md) is authoritative for comma/semicolon value sequences and explicit ternary arm returns; the base profile does not automatically admit those extensions.
+Apply [conditional purity and else do disambiguation](27-conditional-expression-modes.md) to these forms. Expression-form `if` requires a boolean condition and compatible static value types on both arms. Evaluate its condition exactly once, evaluate only the selected arm, and honor ownership/move/borrow checks when joining branch results. The initial portable implementation supports a single expression per value arm. The revised [v2 arm-block contract](27-conditional-expression-modes.md) is authoritative for comma/semicolon value sequences and explicit ternary arm returns; the base profile does not automatically admit those extensions.
 
 There is no implicit conversion from statement `if` to expression `if`. Bare statement-position then is migration-only; prefix `do if ... then ... fi` is a first-class canonical imperative spelling. The `else` of a value `if` is mandatory; the `else` of a statement `if` is optional.
 
@@ -72,9 +72,9 @@ val int answer = if ready then break else 7 fi;
 
 ```ebnf
 if_head   = "if" | "ifnot" | "unless" ;
-if_expr   = if_head bool_expr "then" expr "else" expr "fi" ;
+if_expr   = if_head bool_expr "then" expr { "elif" bool_expr "then" expr } "else" expr "fi" ;
 if_stmt   = "do" if_head bool_expr "then" { stmt } { "elif" bool_expr "then" { stmt } } [ "else" { stmt } ] "fi"
-          | if_head bool_expr "do" { stmt } { "elif" bool_expr "do" { stmt } } [ "else" { stmt } ] "fi"
+          | if_head bool_expr "do" { stmt } { "elif" bool_expr "do" { stmt } } [ "else" [ "do" ] { stmt } ] "fi"
           | if_head bool_expr "{" { stmt } "}" [ "else" "{" { stmt } "}" ] ;
 ternary   = expr "?" ternary_arm ":" ternary_arm ;
 ternary_arm = explicit_result_block | expr ;

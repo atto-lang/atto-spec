@@ -1,0 +1,37 @@
+name: Rational multiply admission proof (MODEL_ONLY)
+on:
+  pull_request:
+    paths:
+      - 'models/rational-multiply-bound-v1.smt2'
+      - '.github/workflows/rational-multiply-bound-v1.yml'
+permissions:
+  contents: read
+jobs:
+  proof:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Require source-local head
+        env:
+          HEAD_REPO: ${{ github.event.pull_request.head.repo.full_name }}
+        run: test "$HEAD_REPO" = "$GITHUB_REPOSITORY"
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - name: Verify source and execute solver
+        env:
+          EXPECTED_HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
+          test "$(git hash-object models/rational-multiply-bound-v1.smt2)" = f960dc99ba4c9cdda83338244b18ef135930fdad
+          git log -1 --format='SOURCE_HEAD_TREE %H %T'
+          sudo apt-get update -qq
+          sudo apt-get install -y z3
+          z3 --version
+          timeout 150s z3 -smt2 models/rational-multiply-bound-v1.smt2 > "$RUNNER_TEMP/actual"
+          printf '%s\n' integer-bound-sound unsat integer-bound-complete unsat zero-divisor-control sat i64-unsigned-magnitude-bound unsat i64-sign-roundtrip unsat i64-minimum-magnitude unsat u8-division-admission-equivalence unsat u8-admitted-product-no-wrap unsat u8-wrapped-product-counterexample sat > "$RUNNER_TEMP/expected"
+          diff -u "$RUNNER_TEMP/expected" "$RUNNER_TEMP/actual"
+          cat "$RUNNER_TEMP/actual"
+          git diff --exit-code HEAD --

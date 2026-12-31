@@ -1,0 +1,68 @@
+name: Queue lease finite-width model (not guest parity)
+on:
+  pull_request:
+    paths:
+      - 'models/queue-lease-u64-v1.smt2'
+      - 'models/queue-lease-isolation-v1.smt2'
+      - 'models/queue-lease-history-v1.mjs'
+      - 'models/queue-lease-version-fence-v1.smt2'
+      - 'models/queue-lease-version-fence-v1.py'
+      - 'models/queue-lease-durable-fence-v1.py'
+      - 'models/queue-lease-outbox-v1.py'
+      - 'models/queue-lease-outbox-v1.smt2'
+      - '.github/workflows/queue-lease-u64-v1.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  model:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - name: Replay finite-width solver obligations
+        env:
+          EXPECTED: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$EXPECTED"
+          git log -1 --format='SOURCE_HEAD_TREE %H %T'
+          test "$(git hash-object models/queue-lease-u64-v1.smt2)" = 333ac5b09e87c70c028f60f599a96afb461653ac
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends z3
+          z3 --version
+          z3 -smt2 models/queue-lease-u64-v1.smt2 > "$RUNNER_TEMP/verdicts"
+          { for i in $(seq 1 12); do echo unsat; done; for i in $(seq 1 9); do echo sat; done; } > "$RUNNER_TEMP/expected"
+          diff -u "$RUNNER_TEMP/expected" "$RUNNER_TEMP/verdicts"
+          echo 'QUEUE_LEASE_MODEL_PASS unsat=12 sat=9 MODEL_ONLY'
+          test "$(git hash-object models/queue-lease-isolation-v1.smt2)" = 84fff8e9115b566ddb3bd6df13678f257d54e545
+          z3 -smt2 models/queue-lease-isolation-v1.smt2 > "$RUNNER_TEMP/isolation-verdicts"
+          { for i in $(seq 1 10); do echo unsat; done; for i in $(seq 1 5); do echo sat; done; } > "$RUNNER_TEMP/isolation-expected"
+          diff -u "$RUNNER_TEMP/isolation-expected" "$RUNNER_TEMP/isolation-verdicts"
+          echo 'QUEUE_LEASE_ISOLATION_PASS unsat=10 sat=5 MODEL_ONLY'
+          test "$(git hash-object models/queue-lease-history-v1.mjs)" = 779996924b60669ae705db7a34091f21b467e69c
+          node --version
+          node models/queue-lease-history-v1.mjs > "$RUNNER_TEMP/queue-history.json"
+          node -e 'const r=require(process.argv[1]); if(r.scenarios!==1024||r.baseline.histories!==20480||r.baseline.retries!==1056||r.baseline.failures!==0||Object.keys(r.mutants).sort().join(",")!=="identity-blind,inclusive-expiry,stale-publish"||Object.values(r.mutants).some(m=>m.failures!==1||!m.witness)) process.exit(1); console.log("QUEUE_LEASE_HISTORY_PASS scenarios=1024 histories=20480 retry_branches=1056 mutants=3 MODEL_ONLY")' "$RUNNER_TEMP/queue-history.json"
+          test "$(git hash-object models/queue-lease-version-fence-v1.smt2)" = 49c336bc3a988ad884311361dd1df984e1075ad1
+          test "$(git hash-object models/queue-lease-version-fence-v1.py)" = 1f3dbfa6aa0377e78e66899960a8d263ce8bf9ff
+          z3 -smt2 models/queue-lease-version-fence-v1.smt2 > "$RUNNER_TEMP/fence-verdicts"
+          { for i in $(seq 1 12); do echo unsat; done; for i in $(seq 1 7); do echo sat; done; } > "$RUNNER_TEMP/fence-expected"
+          diff -u "$RUNNER_TEMP/fence-expected" "$RUNNER_TEMP/fence-verdicts"
+          python3 models/queue-lease-version-fence-v1.py > "$RUNNER_TEMP/fence-census"
+          grep -Fx "{'transitions': 114688, 'publish': 392, 'recycle': 24576, 'denied': 89720} {'ignore-quiescence': 24576, 'wrap-generation': 4096, 'ignore-generation': 2744, 'ignore-version': 2744, 'wrap-version': 56}" "$RUNNER_TEMP/fence-census"
+          echo 'QUEUE_LEASE_VERSION_FENCE_PASS unsat=12 sat=7 transitions=114688 mutants=5 MODEL_ONLY'
+          test "$(git hash-object models/queue-lease-durable-fence-v1.py)" = 4ac58970f62860878d3bd49566d3a2af6a70cb0c
+          python3 models/queue-lease-durable-fence-v1.py > "$RUNNER_TEMP/durable-fence"
+          grep -E '^SQLITE_DURABLE_FENCE_PASS crash_cases=12 exhaustion=2 stale_peer=1 sqlite=[0-9]+\.[0-9]+\.[0-9]+$' "$RUNNER_TEMP/durable-fence"
+          test "$(git hash-object models/queue-lease-outbox-v1.py)" = a23e1d89d01da0eb9b15ee28928f0fdac90beecc
+          python3 models/queue-lease-outbox-v1.py > "$RUNNER_TEMP/outbox-reference"
+          grep -E '^OUTBOX_REFERENCE_PASS crash=10 contests=16 denials=8 mutants=3 sqlite=[0-9]+\.[0-9]+\.[0-9]+$' "$RUNNER_TEMP/outbox-reference"
+          test "$(git hash-object models/queue-lease-outbox-v1.smt2)" = 79dadfc2b1b124b78af84a292b8a9db76c2f5ce0
+          z3 -smt2 models/queue-lease-outbox-v1.smt2 > "$RUNNER_TEMP/outbox-verdicts"
+          { for i in $(seq 1 8); do echo unsat; done; for i in $(seq 1 5); do echo sat; done; } > "$RUNNER_TEMP/outbox-expected"
+          diff -u "$RUNNER_TEMP/outbox-expected" "$RUNNER_TEMP/outbox-verdicts"
+          echo 'OUTBOX_ATOMIC_MODEL_PASS unsat=8 sat=5 MODEL_ONLY'

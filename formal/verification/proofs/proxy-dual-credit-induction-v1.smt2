@@ -1,0 +1,60 @@
+; One selected stream and the sum of all other streams. Arbitrary integer
+; capacity within signed i64. Logical and physical budgets are separate.
+; Assume serialized updates, authentic ACKs, unique outstanding send receipts,
+; nonzero payloads, and trusted disposal. Control-only pins are out of scope.
+; Expected: six unsat, three sat. This does not model the transport itself.
+(set-logic QF_LIA)
+(declare-const cap Int)
+(declare-const l Int)
+(declare-const p Int)
+(declare-const otherL Int)
+(declare-const otherP Int)
+(declare-const n Int)
+(declare-const stopped Bool)
+(assert (and (>= cap 0) (<= cap 9223372036854775807) (> n 0)
+             (>= otherL 0) (>= otherP 0)))
+(define-fun valid ((x Int) (y Int)) Bool
+ (and (>= x 0) (>= y 0) (<= (+ x otherL) cap) (<= (+ y otherP) cap)))
+(define-fun admit () Bool
+ (and (not stopped) (<= n (- cap l otherL)) (<= n (- cap p otherP))))
+(push)
+(assert (and (= otherL 0) (= otherP 0) (not (valid 0 0))))
+(check-sat)
+(pop)
+(assert (valid l p))
+(push)
+(assert (and admit (not (valid (+ l n) (+ p n)))))
+(check-sat)
+(pop)
+; An ACK releases only the new cumulative difference.
+(push)
+(assert (and (not stopped) (<= n l) (not (valid (- l n) p))))
+(check-sat)
+(pop)
+; A verified completion returns exactly its physical payload, even after poison.
+(push)
+(assert (and (<= n p) (not (valid l (- p n)))))
+(check-sat)
+(pop)
+(push)
+(assert (and stopped (= p 0) (not (valid 0 p))))
+(check-sat)
+(pop)
+(push)
+(assert (and stopped admit))
+(check-sat)
+(pop)
+; A full logical ACK with a physical write outstanding is legal.
+(push)
+(assert (and (= l 0) (= p cap) (> p 0) (not stopped)))
+(check-sat)
+(pop)
+; Mutants omit one of the two checks. Each must violate a different bound.
+(push)
+(assert (and (not stopped) (<= n (- cap l otherL)) (> (+ p n otherP) cap)))
+(check-sat)
+(pop)
+(push)
+(assert (and (not stopped) (<= n (- cap p otherP)) (> (+ l n otherL) cap)))
+(check-sat)
+(pop)

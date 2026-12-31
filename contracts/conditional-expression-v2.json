@@ -2,17 +2,28 @@
   "schema": "attolang.conditional-expression.v2",
   "status": "TARGET_COMPILER_VERIFICATION_PENDING",
   "requires_compiled_guest_for_pass": true,
+  "value_conditional_purity": {
+    "applies_to": [
+      "expression_if",
+      "ternary"
+    ],
+    "check_before_pruning": true,
+    "check_predicates_prefixes_results_and_cleanup": true,
+    "reject_unknown_transitive_effects": true,
+    "reject_local_mutation": true,
+    "evaluation": "first_true_only_else_fallback"
+  },
   "forms": {
     "statement_if": {
       "braced": "if bool { statements } [else { statements }]",
       "terminator": "braced if is self-delimiting; never consumes fi; stray fi rejected",
       "produces_value": false,
       "keyword_legacy": "migration only: bare if bool then statements",
-      "keyword_canonical": "if bool do statements [else statements] fi",
+      "keyword_canonical": "if bool do statements [elif bool do statements]* [else [do] statements] fi",
       "keyword_prefix_canonical": "do if bool then statements [else statements] fi",
       "keyword_canonical_forms": [
         "do if bool then statements [else statements] fi",
-        "if bool do statements [else statements] fi"
+        "if bool do statements [elif bool do statements]* [else [do] statements] fi"
       ]
     },
     "expression_if": {
@@ -103,9 +114,9 @@
     },
     {
       "id": "unselected_arm_effects",
-      "kind": "accept_execute",
+      "kind": "reject_compile",
       "source": "pub fnc main(): int { let int n = 0; const int v = true ? { n = n + 1; return 42; } : { n = n + 10; return 7; }; return v + n; }",
-      "expected_result": 43
+      "expected_diagnostic": "E_IF_EFFECT"
     },
     {
       "id": "if_requires_else",
@@ -218,7 +229,7 @@
     {
       "id": "value_if_lazy_order",
       "kind": "accept_execute",
-      "source": "pub fnc main(): int { let int n = 0; val int v = if true then n = n + 1; n = n * 2; 40; else n = 99; 0; fi; return v + n; }",
+      "source": "pub fnc main(): int { const int x = 0; return if x > 0 then 1 / x elif x eq 0 then const int n = 21; n * 2; else 7 fi; }",
       "expected_result": 42
     },
     {
@@ -442,6 +453,36 @@
       "kind": "accept_execute",
       "source": "pub fnc main(): int { const int x = if true then 21; else 7; fi; return x * 2; }",
       "expected_result": 42
+    },
+    {
+      "id": "reject_arm_mutation",
+      "kind": "reject_compile",
+      "source": "pub fnc main(): int { let int n = 0; val int v = if true then n = n + 1; n = n * 2; 40; else n = 99; 0; fi; return v + n; }",
+      "expected_diagnostic": "E_IF_EFFECT"
+    },
+    {
+      "id": "imperative_else_do",
+      "kind": "accept_execute",
+      "source": "pub fnc main(): int { if false do return 1; elif false do return 2; else do return 42; fi }",
+      "expected_result": 42
+    },
+    {
+      "id": "reject_effect_dead_arm",
+      "kind": "reject_compile",
+      "source": "fnc emit(): int { stdio.println(\"effect\"); return 1; } pub fnc main(): int { const int y = if true then 42 else emit() fi; return y; }",
+      "expected_diagnostic": "E_IF_EFFECT"
+    },
+    {
+      "id": "reject_effect_elif_predicate",
+      "kind": "reject_compile",
+      "source": "fnc emit(): int { stdio.println(\"effect\"); return 1; } pub fnc main(): int { const int y = if true then 42 elif emit() eq 0 then 1 else 0 fi; return y; }",
+      "expected_diagnostic": "E_IF_EFFECT"
+    },
+    {
+      "id": "reject_effect_discarded",
+      "kind": "reject_compile",
+      "source": "fnc emit(): int { stdio.println(\"effect\"); return 1; } pub fnc main(): int { const int y = if true then emit(); 42 else 0 fi; return y; }",
+      "expected_diagnostic": "E_IF_EFFECT"
     }
   ]
 }

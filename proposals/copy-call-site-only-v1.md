@@ -10,7 +10,8 @@ formal mode is introduced.
 ## Decision
 
 `copy!` and `copy!!` are **call-site unary operators only**. They are never
-formal (parameter) qualifiers.
+formal (parameter) qualifiers. The [2026-12-31 owner decision](../decisions/2026-12-31-ownership-operators-call-site-only.md)
+applies the same rule to `borrow!`, `take!` and `share!`.
 
 ```atto
 // REJECTED — not grammar. There is no `copy!` formal.
@@ -34,11 +35,10 @@ The ownership modes already specified are:
 | Formal | Meaning |
 | --- | --- |
 | `Foo f` | Read-only scoped loan (default for nonprimitive formals) |
-| `mut Foo f` / `mut! Foo f` / `borrow! mut Foo f` | Exclusive mutable loan (`mut!` is a spelling alias of `mut`) |
-| `borrow! Foo f` | Read-only scoped loan (explicit spelling) |
-| `take! Foo f` / `move! Foo f` | Consuming formal; ownership transfers at entry (`move!` is a synonym of `take!`) |
+| `mut Foo f` / `mut! Foo f` | Writable loan, or ownership if the caller writes `take!` (`mut!` is a spelling alias of `mut`) |
+| `rebind Foo f` | Read-only loan, or ownership if the caller writes `take!` |
 | `Borrow<T> f` | Read-only, lifetime-constrained loan spelling |
-| `rebind` (with `mut`) | Local binding may be reassigned with `set f <- e;`; grants no referent or caller write-back authority |
+| `rebind mut Foo f` | Both of the above. The local binding may be reassigned with `set f <- e;`; `rebind` alone grants no referent or caller write-back authority |
 
 This table covers ownership modes only. Binding qualifiers
 (`val`/`let`/`const`/`final`) and optionality/omittability (`T?`,
@@ -82,15 +82,15 @@ Exceptions and non-goals:
   (`copy! p`, `copy!! p`); `copy!!` is parsed as one operator by
   maximal munch, never as `copy!` plus logical NOT.
 
-## `take!` formals do not accept bare copies (phase 1)
+## `take!` does not accept bare copies (phase 1)
 
-An explicitly consuming `take! T` formal does not accept bare
+`take!` does not accept bare
 `copy! foo` or `copy!! foo` rvalues. Bind a named owner first, then
 transfer it:
 
 ```atto
 val clone = copy!! p;
-consume(take! clone);   // matching `take! T` formal
+consume(take! clone);   // `mut` or `rebind` formal
 ```
 
 `consume(copy! p)` and `consume(take! (copy! p))` are rejected in
@@ -109,7 +109,7 @@ least two backends, for both `process(copy! p)` and
   observably from `process(p)` (borrow) and `process(borrow! p)`.
 - `copy!` formal declaration rejected as a **grammar** rejection
   (it is not a formal qualifier at all), with no emitted artifact.
-- Bare `copy!` / `copy!!` rvalue passed to a `take!` formal rejected;
+- Bare `copy!` / `copy!!` rvalue rejected where the callee keeps the value;
   named-owner-then-`take!` accepted.
 - Callee attempting to escape, return as owned, move, or retain the
   temporary rejected; temporary root cleaned up exactly once on

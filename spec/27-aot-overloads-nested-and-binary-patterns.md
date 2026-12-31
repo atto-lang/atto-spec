@@ -147,6 +147,27 @@ The corpus limits do not bound language-level hierarchy depth or fan-out.
 
 <!-- nominal-dispatch-v1 sha256=4c55cb940bb554b73f045b61c143c2149fdf69f981e45f3238b23c8a862d4972 -->
 
+### Mutable interface receivers
+
+Check the receiver mode on the selected signature before lowering the call.
+In the integer dispatch corpus, a command such as `bump(mut self)(int n):void;`
+requires a writable receiver and a matching public mutating implementation.
+A query such as `read():int;` requires a read-only implementation. Receiver
+mode cannot distinguish two declarations with the same overload key.
+A command cannot produce an integer result.
+
+An inherited command updates the selected receiver exactly once. The
+interface contract carries no concrete field offset. An implementation must
+preserve all unrelated fields and independent receivers, propagate checked
+arithmetic failure, and stop before executing the next statement on failure.
+These rules do not authorize direct access to a base class's private fields.
+
+The bounded corpus `contracts/mutable-interface-dispatch-v1.json` pairs each
+source with either a rejection category or results for zero and nonzero tags.
+The harness encodes checked overflow as `error 65537`.
+
+<!-- mutable-interface-dispatch-v1 sha256=c3e61913b44a3b2a407b00d2b6803b33d2233fcbee82aa55a457ca5fe279f2a1 -->
+
 ## 2. Nested patterns and head/tail
 
 Nested destructuring works in let/val bindings, match arms, fnc/mtd parameters where admitted, and receiving/message patterns. Patterns may nest tuple, array/list, enum, record, nominal and explicit structural (~) patterns. An as binding names the value matched by a structural/typed subpattern; repeated variable bindings in one pattern are rejected rather than treated as implicit equality.

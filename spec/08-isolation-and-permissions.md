@@ -6,7 +6,7 @@
 
 ## Threat and authority model
 
-Language-level actor confinement is **not** an OS sandbox. Hostile tenants may share one OS process only inside independently verified per-tenant TenantVM/isolate containment boundaries; **a separate OS process is not universally mandatory**. An allocator arena, thread, unchecked cage or user-supplied provenance marker alone is insufficient. A process sandbox remains an optional stronger deployment profile. Actor kind controls runtime policy: trusted shared, private/isolated, or untrusted actors may have different capabilities and transport. Actual memory/CPU fault isolation requires a verified isolate, process, sandbox or platform mechanism.
+Language-level actor confinement is **not** an OS sandbox. **All tenants share the single Atto OS process, on every backend; a tenant is not given its own OS process** ([chapter 18](18-runtime-guarantees.md)). Hostile tenants are admitted to it only inside independently verified per-tenant TenantVM/isolate containment boundaries. An allocator arena, thread, unchecked cage or user-supplied provenance marker alone is insufficient. An operator may additionally sandbox the whole Atto process; that does not separate tenants from each other. Actor kind controls runtime policy: trusted shared, private/isolated, or untrusted actors may have different capabilities and transport. Actual memory/CPU fault isolation requires a verified isolate, process, sandbox or platform mechanism.
 
 **Nested memory-boundary model.** The TenantVM is the tenant-level execution
 boundary; an actor-private heap is a nested actor-level memory-ownership

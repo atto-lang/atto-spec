@@ -29,9 +29,11 @@ NIO/epoll/kqueue/IOCP reactor ownership is a temporary **role on an existing wor
 
 One *active* TenantVM per account/tenant generation is minted by the trusted host, not guest-supplied strings. Fence tenant generations and actor incarnations; enforce per-tenant limits on CPU/time, memory, threads, FD/IO, mailboxes, stack and capabilities. Cross-tenant communication is exclusively broker-authorized, bounded serialization/copy; raw pointers and shared mutable guest graphs are forbidden. Retire old generations before reuse.
 
-- **LLVM:** no tracing GC for native Atto guest heaps. Actor-owned arenas, ownership transfers and deterministic reclamation must account for all loans, callbacks, continuations and I/O pins. A bounded C++ `TenantVM` object or virtual address region alone is *not* hostile native-code confinement. Until reviewed native sandboxing is verified, require a separately sandboxed OS process per untrusted tenant (or reject its admission). A noncooperative tenant can then be killed without killing neighbors.
-- **Java/GraalVM:** JVM/Truffle `Context` and class loaders alone do not provide an independently proven physical memory sandbox. GraalVM Native Image isolates are not interchangeable with normal JVM contexts. Use a verified isolate or sandboxed tenant process and capability-limited imports. Host JVM GC may remain; native arenas or Epsilon smoke tests are not zero-GC proof.
-- **.NET:** NativeAOT still has managed GC. An `AssemblyLoadContext` or a runtime-wide `Untrusted` thread pool is not tenant security isolation. Require a sandboxed process or verified equivalent for each hostile tenant. Explicit unmanaged actor arenas can reduce managed allocation but do not disable CLR GC.
+**The purpose of a TenantVM is to be a security sandbox inside a single OS process, the Atto process.** All TenantVMs of a host share that process, on every backend ([chapter 18](../spec/18-runtime-guarantees.md)). A tenant does not get its own OS process. Until a backend's in-process TenantVM is verified for untrusted code, it MUST refuse to admit untrusted tenants.
+
+- **LLVM:** no tracing GC for native Atto guest heaps. Actor-owned arenas, ownership transfers and deterministic reclamation must account for all loans, callbacks, continuations and I/O pins. A bounded C++ `TenantVM` object or virtual address region alone is *not* hostile native-code confinement. Until reviewed in-process confinement is verified, reject untrusted tenants. That confinement must also be able to stop a noncooperative tenant without stopping its neighbors.
+- **Java/GraalVM:** JVM/Truffle `Context` and class loaders alone do not provide an independently proven physical memory sandbox. GraalVM Native Image isolates are not interchangeable with normal JVM contexts. Use a verified isolate and capability-limited imports. Host JVM GC may remain; native arenas or Epsilon smoke tests are not zero-GC proof.
+- **.NET:** NativeAOT still has managed GC. An `AssemblyLoadContext` or a runtime-wide `Untrusted` thread pool is not tenant security isolation. Require a verified in-process TenantVM for each hostile tenant. Explicit unmanaged actor arenas can reduce managed allocation but do not disable CLR GC.
 
 ## Network-only I/O and per-socket tenant authority
 
@@ -43,7 +45,7 @@ A **trusted SocketBroker** holds physical descriptors and admits operations only
 
 The host validates requested and actual resolved addresses before creating or adopting a socket; numeric address and connected peer checks must remain bound to the granted endpoint. Deny loopback, link-local, cloud metadata and private network targets by default unless deliberately allowed; check DNS rebinding, redirected/proxied destinations, IPv4/IPv6 normalization and port/protocol restrictions. Accepting sockets transfers only explicitly configured listener rights. Cross-tenant socket ownership transfer requires trusted regrant after fencing outstanding I/O; raw descriptor handoff and shared mutable guest buffer aliases are forbidden. Socket operations use validated bounded guest-memory copies or reviewed safe transfer, nonblocking host reactors, byte/connection/request budgets, backpressure and fair scheduling. No host callbacks invoke guest code under the broker's process-wide locks.
 
-Revocation linearizes with broker admission; reject new operations and fence stale completions, cancel pending work where supported, physically unregister/close when quiescent, and account for descriptors while I/O remains outstanding. Already-transmitted bytes cannot be retracted by revocation. Kernel sandbox controls are complementary host/process-level defense-in-depth, not a substitute for per-TenantVM authorization. For unsupported untrusted in-process execution, return `UNSUPPORTED`/`DENIED` or use an explicitly sandboxed process; **never** fall back to native unrestricted execution.
+Revocation linearizes with broker admission; reject new operations and fence stale completions, cancel pending work where supported, physically unregister/close when quiescent, and account for descriptors while I/O remains outstanding. Already-transmitted bytes cannot be retracted by revocation. Kernel sandbox controls are complementary host/process-level defense-in-depth, not a substitute for per-TenantVM authorization. For unsupported untrusted in-process execution, return `UNSUPPORTED`/`DENIED`; **never** fall back to native unrestricted execution.
 
 **Required independent proof:** compile and execute two hostile `.atto` tenants concurrently in the *same measured PID*, grant A a read-only socket X and B a write-only socket Y, and verify allowed operations work while all foreign read/write/close, rights escalation, guessed and stale handles, FD reuse, direct syscalls/filesystem I/O, unauthorized connect/listen, DNS rebinding, quota overflow and racing cancellation fail closed. Tenant B continues after tenant A traps and restarts. Record exact compiler/runtime SHA, artifact hash and actual executed guest receipts. Host-only broker tests are useful but **not** this proof.
 
@@ -103,8 +105,8 @@ context-switch validation, and tenant-specific lifecycle accounting.
 **Admission invariant:** until the backend proves actual, enforceable
 same-process hostile-code confinement, attempting to schedule any untrusted
 guest on a native worker MUST return `UNSUPPORTED` or `DENIED`.
-A sandboxed child process is a separately labeled fallback, not same-PID
-TenantVM proof. A thread pool, `pthread`, `io_uring`, `epoll`, private heap,
+A sandboxed child process is optional extra defense, never the design and
+never TenantVM proof. A thread pool, `pthread`, `io_uring`, `epoll`, private heap,
 or C++ host-side dispatch gate alone cannot cross this admission boundary.
 
 **Adversarial evidence:** compiled .atto hostile guests must attempt forged

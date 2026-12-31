@@ -1,0 +1,39 @@
+name: Scientific rank-two strides (MODEL_ONLY)
+on:
+  pull_request:
+    paths:
+      - 'models/scientific-rank2-strides-v1.smt2'
+      - '.github/workflows/scientific-rank2-strides-v1.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'models/scientific-rank2-strides-v1.smt2'
+      - '.github/workflows/scientific-rank2-strides-v1.yml'
+permissions:
+  contents: read
+jobs:
+  model:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - name: Replay exact model
+        env:
+          EXPECTED_HEAD: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
+          git log -1 --format='SOURCE_HEAD_TREE %H %T'
+          test "$(git hash-object --no-filters models/scientific-rank2-strides-v1.smt2)" = c5fb492d8c72c389fdfd8cfb330a490d4642edbc
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends z3
+          z3 --version
+          timeout 60s z3 -smt2 models/scientific-rank2-strides-v1.smt2 > "$RUNNER_TEMP/rank2.out" 2> "$RUNNER_TEMP/rank2.err"
+          test ! -s "$RUNNER_TEMP/rank2.err"
+          printf '%s\n' unsat unsat unsat sat sat | diff -u - "$RUNNER_TEMP/rank2.out"
+          cat "$RUNNER_TEMP/rank2.out"
+          test -z "$(git status --porcelain)"
+          echo 'MODEL_ONLY: mathematical integers and sufficient injectivity, not compiler refinement'

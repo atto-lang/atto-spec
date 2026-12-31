@@ -110,18 +110,18 @@ A success-conditional ownership argument is not an ordinary eager take! evaluati
 
 The language default for nonprimitive object arguments to fnc and mtd is a scoped readonly borrow; it is not an opt-in language semantics switch. The existing [borrow-default migration profile](implicit-argument-borrow-v1.md) remains a staged implementation mechanism only. Unmigrated compiler paths must not silently move an object under the new contract.
 
-An ordinary Pointer<T> or PointerView<T> formal borrows the existing capability, not its ownership or a fresh capability token. Explicit Borrow<T> and borrow! spellings have equivalent read-loan facts. For a writable formal the caller must request an exclusive loan with mut or borrow! mut; the callee must have a proven write effect. The same rule applies to instance method receivers (including implicit this), static method arguments and synchronous local actor methods; remote actor messages use their separate transfer rules.
+An ordinary Pointer<T> or PointerView<T> formal borrows the existing capability, not its ownership or a fresh capability token. An explicit Borrow<T> formal, or borrow! at the call, has equivalent read-loan facts. For a writable formal the caller must request an exclusive loan with mut or borrow! mut; the callee must have a proven write effect. The same rule applies to instance method receivers (including implicit this), static method arguments and synchronous local actor methods; remote actor messages use their separate transfer rules.
 
 | Call shape | Typed effect |
 | --- | --- |
 | inspect(p) / inspect(borrow! p) | BorrowRead; caller retains unique owner |
-| update(mut p) / update(borrow! mut p) | BorrowWrite; caller retains unique owner |
+| update(borrow! p) for a writable parameter | BorrowWrite; caller retains unique owner |
 | p.read_at(i) / p.len() | BorrowRead receiver; no capability duplication |
 | p.write_at(i, v) | BorrowWrite receiver, subject to existing source rights |
 | p.take_at(i) / p.replace_at(i, v) | exclusive receiver loan plus owner-only element authority; no region-owner transfer |
 | p.slice(i, n) / p.slice_mut(i, n) | readonly/exclusive child loan tied to receiver lifetime |
 | p.close() / unref! p | explicitly consuming receiver/operator; not admitted through a borrowed formal |
-| consume(take! p) | explicit consuming formal and caller move; no automatic move from ordinary call |
+| consume(take! p) | `mut` or `rebind` formal and caller move; no automatic move from ordinary call |
 
 For method calls, the receiver expression is evaluated once; the statically sealed receiver effect determines read, exclusive write or explicit consuming access. No method may upgrade a readonly local ref! lease, and no borrowed formal or view may close, unref, retain or export the underlying owner's token. A borrowed receiver with a proved mutable region loan may mutate elements but owner-only element take/replace require additional authority explicitly carried by the loan; no implicit promotion.
 

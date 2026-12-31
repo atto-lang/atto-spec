@@ -49,4 +49,4 @@ All source domains and grouping forms share this normalization. atto-format.rs m
 
 ## 4. Dotted module names
 
-Support logical dot-qualified module names, e.g. `define module com.example.database { }`. Modules remain non-nested. Prefixes need not exist and confer no visibility or implicit imports. Module identity is scoped by package identity, independent of source paths. Preserve canonical block syntax when integrating grammar.
+Support logical dot-qualified module names, e.g. `define module com.example.database { }`. Modules remain non-nested. Prefixes need not exist and confer no visibility or implicit imports. Module identity is scoped by package identity, independent of source paths. Both body forms, `as ... end` and `{ ... }`, are legal. Use, ambiguity and limits are in [the 2026-12-31 decision](../decisions/2026-12-31-dotted-module-names.md).

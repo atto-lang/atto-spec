@@ -57,7 +57,8 @@
           "ok": true
         }
       ],
-      "status": "EXECUTED"
+      "status": "EXECUTED",
+      "source_note": "Recorded with the earlier `/` source, before decisions/2026-12-31-int-division.md. Not rerun with Integer.div_trunc."
     },
     "LIT-04": {
       "backend": "atto-source.llvm",
@@ -132,6 +133,10 @@
       "commit": "c8340e6f4077995cf0a7e1933d84518c77d48c81",
       "status": "NOT_EXECUTED",
       "reason": "INT_MIN / -1 is compile-time REJECTED-RULE on LLVM (see conformance/negative/guest-results.json)"
+    },
+    "LIT-11": {
+      "status": "NOT_EXECUTED",
+      "reason": "no backend run yet for decisions/2026-12-31-int-division.md; double results are not in the LLVM scalar subset"
     }
   }
 }

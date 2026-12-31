@@ -1,0 +1,39 @@
+name: RK4 exact-real scalar decay obligations (MODEL_ONLY)
+on:
+  pull_request:
+    paths:
+      - models/rk4-decay-v1.smt2
+      - .github/workflows/rk4-decay-formal.yml
+  push:
+    paths:
+      - models/rk4-decay-v1.smt2
+      - .github/workflows/rk4-decay-formal.yml
+permissions:
+  contents: read
+jobs:
+  model:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - name: Verify exact source
+        env:
+          EXPECTED_HEAD: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          set -eu
+          test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
+          test "$(git hash-object --no-filters models/rk4-decay-v1.smt2)" = 7488004592d3a413f6e0c33e74b962919a7c0a58
+      - name: Install Z3 and check all obligations
+        run: |
+          set -eu
+          sudo apt-get update
+          sudo apt-get install -y z3
+          z3 --version
+          timeout 90s z3 -smt2 models/rk4-decay-v1.smt2 > "$RUNNER_TEMP/rk4.out" 2> "$RUNNER_TEMP/rk4.err"
+          test ! -s "$RUNNER_TEMP/rk4.err"
+          printf '%s\n' unsat unsat unsat unsat sat sat sat > "$RUNNER_TEMP/rk4.expected"
+          cat "$RUNNER_TEMP/rk4.out"
+          diff -u "$RUNNER_TEMP/rk4.expected" "$RUNNER_TEMP/rk4.out"

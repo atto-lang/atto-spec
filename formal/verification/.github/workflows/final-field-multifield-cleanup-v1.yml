@@ -1,0 +1,52 @@
+name: Multi-field initialization and cleanup (MODEL_ONLY)
+on:
+  pull_request:
+    paths:
+      - 'smt/final-field-multifield-cleanup-v1.smt2'
+      - 'models/check_final_field_multifield.cpp'
+      - '.github/workflows/final-field-multifield-cleanup-v1.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'smt/final-field-multifield-cleanup-v1.smt2'
+      - 'models/check_final_field_multifield.cpp'
+      - '.github/workflows/final-field-multifield-cleanup-v1.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  model:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - name: Replay exact SMT source and reference checks
+        env:
+          EXPECTED_HEAD: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
+          git log -1 --format='SOURCE_HEAD_TREE %H %T'
+          test "$(git hash-object --no-filters smt/final-field-multifield-cleanup-v1.smt2)" = 80c9fe56ad80c413a7faa6bc434741ae2e529e53
+          test "$(git hash-object --no-filters models/check_final_field_multifield.cpp)" = 172aa61316cd32d080a25cd8ba4dff06f8c1faca
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends z3
+          z3 --version
+          timeout 60s z3 -smt2 smt/final-field-multifield-cleanup-v1.smt2 > "$RUNNER_TEMP/model.out" 2> "$RUNNER_TEMP/model.err"
+          test ! -s "$RUNNER_TEMP/model.err"
+          printf '%s\n' unsat unsat unsat unsat unsat unsat unsat unsat sat sat sat sat sat sat | diff -u - "$RUNNER_TEMP/model.out"
+          cat "$RUNNER_TEMP/model.out"
+          printf '%s\n' 'sets=16 paths=32 read_write_checks=128 rollback_checks=96' 'mutant_witnesses may_publish=17 must_cleanup=19 may_cleanup=19' > "$RUNNER_TEMP/expected.out"
+          g++ --version
+          g++ -std=c++17 -Wall -Wextra -Werror -O2 models/check_final_field_multifield.cpp -o "$RUNNER_TEMP/check"
+          timeout 30s "$RUNNER_TEMP/check" > "$RUNNER_TEMP/check.out"
+          diff -u "$RUNNER_TEMP/expected.out" "$RUNNER_TEMP/check.out"
+          g++ -std=c++17 -Wall -Wextra -Werror -O1 -g -fsanitize=address,undefined -fno-omit-frame-pointer -fno-pie -no-pie models/check_final_field_multifield.cpp -o "$RUNNER_TEMP/check_san"
+          timeout 30s "$RUNNER_TEMP/check_san" > "$RUNNER_TEMP/san.out"
+          diff -u "$RUNNER_TEMP/expected.out" "$RUNNER_TEMP/san.out"
+          cat "$RUNNER_TEMP/check.out"
+          test -z "$(git status --porcelain)"
+          echo 'MODEL_ONLY: obligations=8 sat_controls=6 optimized_and_sanitized_reference_pass'

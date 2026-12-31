@@ -4,6 +4,8 @@
 
 **Amendment (2026-12-17):** `namespace` is the default import kind; `ns` is an exact synonym for `namespace`; `module` is the explicit non-namespace kind. Absolute `https://` URLs are admitted directly as URL dependency sources without `pkg`. These refinements are target syntax, NOT_EXECUTED.
 
+**Amendment (2026-12-26):** `actor` is a fourth built-in library root, defined in [core/alloc/std v1](core-alloc-std-libraries-v1.md#the-actor-layer-amendment-2026-12-26). After `from`, `actor.<unit>` is a built-in selector; before `from`, `actor` remains the import kind for a declared actor. Target syntax, NOT_EXECUTED.
+
 **Amendment (2026-12-25):** [default namespace imports and re-exports v1](default-namespace-and-reexports-v1.md) adds `import default as name from pkg '...';` and removes the package-basename fallback from selector imports. Target syntax, NOT_EXECUTED.
 
 **Clarification (2026-12-25):** [import path resolution v1](import-path-resolution-v1.md) defines which file a relative or project-root source names on every platform.
@@ -117,7 +119,7 @@ export_spec = qualified_name, [ "as", identifier ] ;
 source = builtin_name | string | "pkg", string | project_root_source ;
 project_root_source = "+", project_path ;
 qualified_name = identifier, { ".", identifier } ;
-builtin_name = ("core" | "alloc" | "std"), ".", identifier ;
+builtin_name = ("core" | "alloc" | "std" | "actor"), ".", identifier ;
 ```
 
 `project_path` is a nonempty project-relative path using only ASCII letters, digits, `_`, `-`, `.` and `/`, with no empty, `.` or `..` segments, no leading or trailing slash, no whitespace, control characters, backslash, query or fragment. Its quoted string form carries the same path text after `+` and is the canonical spelling; the unquoted `+...` form is legacy compatibility only. A legacy `+/` spelling is admitted only where separately compatibility-gated. Import strings are static literals: `$` (including `$VAR` and `${VAR}`) is rejected in every import source, because no mainstream language import syntax interpolates environment variables (Go, Rust, Python, JavaScript, Java and C# all use static strings); shell/make `$VAR` expansion is a build-system feature, not a language import. A string starting with `https://` is a direct URL dependency source; other URL schemes and credential-bearing authorities reject (section 4).

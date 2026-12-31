@@ -1,0 +1,35 @@
+name: Multi-link cancellation FIFO model (MODEL_ONLY)
+on:
+  pull_request:
+    paths:
+      - 'models/cancellation-multilink-fifo-v1.mjs'
+      - '.github/workflows/cancellation-multilink-fifo-v1.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  model:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Require source-local candidate
+        env:
+          SOURCE_REPO: ${{ github.event.pull_request.head.repo.full_name || github.repository }}
+          TARGET_REPO: ${{ github.repository }}
+        run: test "$SOURCE_REPO" = "$TARGET_REPO"
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - name: Replay exact model and verify bounded census
+        env:
+          EXPECTED_HEAD: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
+          test "$(git hash-object models/cancellation-multilink-fifo-v1.mjs)" = 8e40570f39b905fecd6e65c053e07b5b3a2295f5
+          git log -1 --format='SOURCE_HEAD_TREE %H %T'
+          node models/cancellation-multilink-fifo-v1.mjs > "$RUNNER_TEMP/result.json"
+          node -e 'const a=require("node:assert/strict");const r=require(process.argv[1]);a.equal(r.scope,"MODEL_ONLY_SINGLE_FIFO_LANE");a.equal(r.baseline.states,10919);a.equal(r.baseline.transitions,207461);a.equal(Object.keys(r.baseline.witnesses).length,8);a.equal(Object.keys(r.mutants).length,9);for(const m of Object.values(r.mutants))a(m.why&&m.witness.length);console.log("MULTILINK_FIFO_MODEL_PASS states=10919 transitions=207461 witnesses=8 mutants=9 MODEL_ONLY")' "$RUNNER_TEMP/result.json"
+          cat "$RUNNER_TEMP/result.json"
+          git diff --exit-code HEAD --

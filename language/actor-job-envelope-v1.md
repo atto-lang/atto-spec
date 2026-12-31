@@ -4,7 +4,7 @@
 
 ## Goals and distinct APIs
 
-A keyed `ActorRegistry` resolves a pre-existing `ActorRef<A>`; an `ActorGroup<A>` selects **one** currently authorized live member for a job. **Neither resolution nor job dispatch implicitly activates an actor or declares a broker entity.** A separate explicit activation API may be invoked by a trusted supervisor. Pub/sub fan-out MUST remain a distinct API, never an alias for one-job assignment.
+A keyed `ActorRegistry` resolves a pre-existing `ActorRef<A>`; an `ActorGroup<M>` selects **one** currently authorized live member for a job, where `M` is the message type every member receives. **Neither resolution nor job dispatch implicitly activates an actor or declares a broker entity.** A separate explicit activation API may be invoked by a trusted supervisor. Pub/sub fan-out MUST remain a distinct API, never an alias for one-job assignment.
 
 Application code may produce a typed immutable job message. The following **conceptual** types/signatures are **NOT** guaranteed to parse in any compiler today:
 
@@ -24,15 +24,15 @@ JobReceipt {
   status: JobStatus
 }
 ActorRegistry.dispatch_existing<T>(key, job: Job<T>) -> Result<AdmissionReceipt, DispatchError>
-ActorGroup.dispatch_one<T>(key, job: Job<T>) -> Result<AdmissionReceipt, DispatchError>
+ActorGroup<Job<T>>.dispatch_one(key, job: Job<T>) -> Result<AdmissionReceipt, DispatchError>
 ```
 
-No new language keyword is proposed. Public operation names use `snake_case`. A typed `ActorRef<Job<T>>` accepts only a compiler-checked message type; target actor type, tenant/domain, and payload type MUST all match. `ActorGroup` dispatch returns the chosen exact physical incarnation, not a virtual reference and not a broadcast count.
+No new language keyword is proposed. Public operation names use `snake_case`. A typed `ActorRef<Job<T>>` accepts only a compiler-checked message type; target actor type, tenant/domain, and payload type MUST all match. An `ActorGroup<Job<T>>` is typed by that message alone, so its members may be different actor classes as long as each declares `receive(ActorMail<Job<T>>)`; joining with any other message type is a compile error. `ActorGroup` dispatch returns the chosen exact physical incarnation, not a virtual reference and not a broadcast count.
 
 ## Identities, authority and format
 
 1. Logical job identity is **(tenant/namespace, job_id)**. Job IDs remain stable through retries; attempt numbers increase but are not part of deduplication identity. Exact bytes/codepoints distinguish IDs (no implicit NFC, case folding, or separators); reject ill-formed strings, empty IDs and budgets above **4,096 UTF-8 bytes** for namespace plus job ID. Use unambiguous length-prefixed/binary encoding, never delimiter concatenation.
-2. A target is a typed actor key `(namespace, actor_type, application_key)` or group key `(namespace, actor_type, group_name)`. The target and typed payload identity are bound to the job ID at first reservation. Reuse of that ID with a different payload or target is a conflict.
+2. A target is a typed actor key `(namespace, actor_type, application_key)` or group key `(namespace, message_type, group_name)`. The target and typed payload identity are bound to the job ID at first reservation. Reuse of that ID with a different payload or target is a conflict.
 3. An admission receipt is an **opaque host-generated capability**, bound to registry epoch, tenant, job ID, attempt, physical actor incarnation and admission number. Guessable job IDs, a forged `ActorRef`, or an arbitrary raw integer slot grant no dispatch or settlement authority. Host verifies tenant permissions at target resolution **and at actual mailbox admission**; revocation between the two must fail closed.
 4. The actor handler receives the **complete typed Job<T> envelope**, including job ID and attempt. The sender MUST NOT infer this from a local JS map. The existing browser `actor_send(i32,i64)` ABI does **not** transport the job ID, so it cannot implement this contract. The eventual ABI needs versioned bounded frames, checked offset/length if using Wasm linear memory, deterministic encoding, copy/take/share ownership checks, and rejection before ownership transfer on invalid frames. Pointer addresses must not cross actor/isolate boundaries.
 5. Physical references do not retarget after death or hot reload. A restarted actor gets a distinct incarnation/registry epoch. Delayed cleanup, ACKs and timeouts for the previous incarnation cannot remove or settle the successor's work without explicit durable recovery ownership.

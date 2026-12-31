@@ -1,0 +1,33 @@
+name: Portable arithmetic registry and object checks
+on:
+  pull_request:
+    paths: ['architectures/**', 'profiles/**', 'src/**', 'bin/**', 'tests/**', '.github/workflows/portable64-registry.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  registry:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22'
+      - name: Validate profiles and execute Clang object probes
+        env:
+          EXPECTED: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$EXPECTED"
+          test "$(git write-tree)" = "$(git rev-parse 'HEAD^{tree}')"
+          export ATTO_CLANG="$(command -v clang)"
+          test -x "$ATTO_CLANG"
+          npm run validate
+          node bin/oreslang-target.mjs targets check
+          node --test --test-reporter=tap | tee "$RUNNER_TEMP/registry.tap"
+          grep -Fx '# skipped 0' "$RUNNER_TEMP/registry.tap"
+          test -z "$(git status --porcelain --untracked-files=all)"

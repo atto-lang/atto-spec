@@ -61,7 +61,9 @@ Resolution, parsing, macro expansion and linked guest execution must each consum
 | Full AOT | All reachable guest application code precompiled with no interpreter/JIT fallback in production |
 | Embedded | Freestanding profile with explicitly bounded runtime/stdlib subset |
 
-A **GraalVM Native Image of a guest-language interpreter is not itself full guest AOT**. LLVM may compile an admitted subset to native code while still lacking general-language AOT coverage. .NET Native AOT, Wasm and Forge require their own proof of static code, linker reachability and supported dynamic features. Unimplemented full-AOT features must fail at build time rather than silently invoke a source evaluator at runtime.
+`atto-source.graal` and the .NET backend may use the first two modes. Every other backend requires full AOT. See the [2026-12-31 execution-mode decision](../decisions/2026-12-31-backend-execution-modes.md).
+
+A **GraalVM Native Image of a guest-language interpreter is not itself full guest AOT**, although `atto-source.graal` supports it as a way to run Atto. LLVM may compile an admitted subset to native code while still lacking general-language AOT coverage. .NET Native AOT, Wasm and Forge require their own proof of static code, linker reachability and supported dynamic features. Unimplemented full-AOT features must fail at build time rather than silently invoke a source evaluator at runtime.
 
 Tree shaking preserves reachable code, types, effect metadata, static reflection registries, actor messages and dynamic dispatch edges. An AOT build must not discard functionality merely because it is reached via a compiler-known registration rather than a literal call.
 

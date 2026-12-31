@@ -17,6 +17,21 @@ IteratorResult<T> is a tagged yielded(T) or done. Never encode exhaustion as nul
 
 Stream<T> is NOT an Iterable<T> collection, rewindable cursor, implicit multicast bus or writable sink. Calling async_iter() acquires one exclusive destructive read lease. To broadcast, a separate explicit tee/multicast adapter MUST specify its subscriber queues, boundedness, ownership and lag policy. Closing a nonowning view cancels its pending receive, not the underlying borrowed Channel<T>. Owned resources close under their owning scope.
 
+### Channel source: Stream.from_ch
+
+`Stream.from_ch(ch: Channel<T>): Stream<T>` is a nonowning view of an existing channel.
+
+- Constructing the Stream or its iterator MUST NOT read, buffer or prefetch. Each `next()` performs at most one channel read, so the channel's own backpressure is unchanged.
+- `async_iter()` while another iterator of the same Stream is active fails with `E_STREAM_LEASE`. Closing that iterator releases the lease, and a new iterator continues with the next unread item.
+- `next()` yields each item as `yielded(T)`. Once the channel is closed and drained it returns `done`, and stays done. A channel closed with a cause fails the pull with that cause, and stays failed.
+- Closing the iterator, leaving `for await` early or cancelling the reading task cancels only the pending read. It MUST NOT close the channel. `next()` after close returns `done`.
+- An item whose read committed before cancellation won may be dropped with the cancelled pull. Delivery is at most once. An uncommitted item stays in the channel.
+- The lease belongs to one Stream value. Direct channel readers, or another Stream over the same channel, share the work. This is never a broadcast.
+- `for await` consumes an `AsyncIterator<T>`. A Stream operand is a type error: call `async_iter()` explicitly.
+- An active iterator is not Sendable. Another task may receive the channel instead.
+
+Java executes this section locally ([atto-source.java#3912](https://github.com/atto-lang/atto-source.java/pull/3912)). The Stream column of the operator table below, `Stream.merge` and `Stream.zip` also run there on an unmerged branch ([atto-source.java#3974](https://github.com/atto-lang/atto-source.java/pull/3974)). Adapters on Iterator and AsyncIterator are not implemented there. Every other backend is NOT_EXECUTED.
+
 ## Typed operations: lazy adapters versus terminal consumers
 
 | Operation | Iterator<T> | AsyncIterator<T> | Stream<T> | Evaluation |
@@ -28,7 +43,7 @@ Stream<T> is NOT an Iterable<T> collection, rewindable cursor, implicit multicas
 | fold(init: U,f) | U | Future<U> | Future<U> | Terminal, sequential left reduction |
 | collect(max_items=n) | Result<List<T>,CollectError> | Future<Result<List<T>,CollectError>> | Future<Result<List<T>,CollectError>> | Terminal, bounded materialization |
 
-All adapters construct their stage descriptors without executing callbacks or obtaining source data. Downstream demand controls upstream pulls. The source is evaluated once, callbacks run in order once per item they inspect, and no stage may reorder user effects. A filter scanning many nonmatching elements must honor scheduler cooperation checkpoints without spawning work for every rejection. No default prefetch, detached pump or unbounded cache is permitted. A synchronous map/filter callback producing a Future must be rejected: a separately named map_async/filter_async would be necessary for async callbacks. No implicit flattening by map or await; flat_map removes exactly one declared iterator layer. The generic APIs do not introduce a Monad, dynamic method operator overloading or runtime reflection.
+All adapters construct their stage descriptors without executing callbacks or obtaining source data. Downstream demand controls upstream pulls. The source is evaluated once, callbacks run in order once per item they inspect, and no stage may reorder user effects. A filter scanning many nonmatching elements must honor scheduler cooperation checkpoints without spawning work for every rejection. No default prefetch, detached pump or unbounded cache is permitted; the only early reads are the bounded open pulls of `Stream.merge` below. A synchronous map/filter callback producing a Future must be rejected: a separately named map_async/filter_async would be necessary for async callbacks. No implicit flattening by map or await; flat_map removes exactly one declared iterator layer. The generic APIs do not introduce a Monad, dynamic method operator overloading or runtime reflection.
 
 Unknown-length iterators and streams require a nonnegative, checked max_items argument to collect. Known finite collections may provide a proved bound. After exactly max_items retained items, collect may pull ONE extra value to detect overflow, but must destroy that overflow value and every retained unpublished element exactly once, close upstream, and return CollectLimitExceeded rather than a silently truncated success. Use take(n).collect(max_items=n) to request truncation explicitly. fold need not allocate proportional to input size and might not terminate on infinite sources without a deadline or take.
 
@@ -48,6 +63,37 @@ await iterator.close();
 
 These are target source examples, not proof that a particular compiler accepts them. A callable with an explicit named nonvoid return still requires return or ^; lambda expression bodies follow their independently established rules. All callable names remain snake_case.
 
+### Stream operator rules
+
+- **Identity.** An operator returns a new descriptor and leaves its receiver usable. Every Stream derived from one source shares that source's single read lease.
+- **Counters.** Each `async_iter()` or terminal starts `take` and `skip` counts afresh.
+- **take.** Once `take(n)` has passed n items, no further upstream pull may occur, and `take(0)` pulls nothing. An open `flat_map` layer after the take still drains.
+- **flat_map.** The callback returns `Stream<U>` or `AsyncIterator<U>`. Each inner source is closed when it is done, before the next outer pull. An async generator is admitted here because calling it only constructs its iterator.
+- **Transit.** At most one item is in transit through the stages of a pipeline. `Stream.merge` and `Stream.zip` hold further items only as described below. Cancelling a pull while a callback holds an item may drop that item. An item that the source has already handed to the pipeline, but that has not entered a stage, is kept for the next pull. If cancellation races the source's own read, the source's rule decides: `Stream.from_ch` may drop an item whose read committed before cancellation won.
+- **Failure.** A callback failure fails the current pull and every later pull until close. In `fold` and `collect` it fails the Future. It is never reported as `CollectLimitExceeded`.
+- **Terminals.** `fold` and `collect` acquire the lease, and close the pipeline before they settle on success, failure or cancellation. A task awaiting one owns it, and retires it before finishing its own unwind. A terminal Future that is stored and never awaited falls under the open question on stored Futures in [std.async composition](std-async-composition-v1.md#map_limit-and-parallel_limit).
+- **Fairness.** A pipeline MUST yield to the scheduler after a fixed, documented number of source items per turn, counting rejected items. Java uses at most 256 steps.
+- **Actors.** Inside an actor turn, reject pipelines with operators, `Stream.merge` and `Stream.zip` with `E_UNSUPPORTED` until actor-scheduler admission is proven.
+
+A backend without named arguments for built-in calls may accept the positional form `collect(n)`.
+
+### Combining Streams
+
+| Constructor | Result | Ends |
+| --- | --- | --- |
+| `Stream.merge([a, b, ...])`, 1 to 64 `Stream<T>` | `Stream<T>` | When every source has ended |
+| `Stream.zip(a, b, ...)`, 2 to 64 Streams | `Stream<(A, B, ...)>` | At the shortest source |
+
+- **Construction** is lazy and starts no work. Iterating acquires every source's lease, or none: if one is refused, those already taken are released. Closing closes every source. Two Streams derived from one source share its lease, so combining them, as in `Stream.zip(s, s.map(f))`, fails with `E_STREAM_LEASE`.
+- **merge order.** Items from one source keep their order. Between sources, a pull takes a ready source, and the search start rotates past the last source used. A source that stays ready is passed over at most `n - 1` times for `n` sources.
+- **merge bound.** A pull checks the sources in rotation order and may open one pull on each source it checks. Such a pull may complete after another source has won, so the merge may hold at most one undelivered item per source. It MUST deliver a held item on a later pull, unless the merge fails or is closed first. Held items are then released exactly once.
+- **zip order.** A row pulls its sources left to right, one at a time. When a source ends, sources to its right MUST NOT be pulled for that row. Items already taken for a row that a source end, a failure or close leaves incomplete are released exactly once.
+- **Failure.** A failure in any source fails the combined Stream, and stays failed until close. In `merge`, a failed source counts as ready: its failure is reported when the rotation reaches it, after all of its own items. Items of other sources that are still held at that moment are not delivered.
+- **Cancellation.** Cancelling the consumer revokes every open pull, so no abandoned reader can take a later item. Held `merge` items and the items already taken for a `zip` row MUST be kept: the next pull continues that row at the source it had reached. Dropping them would pair later items with the wrong partners.
+- **Types.** `merge` requires one element type. It never forms a union implicitly.
+
+`formal/check-stream-combine-v1.mjs` explores `merge` for up to three sources over every order of arrival, end, pull completion and demand, with at most one failing source and at most one cancellation. It checks `zip` for every pair and triple of lengths up to 3, with one cancellation at any pull. Fifteen rule-breaking mutants must be caught, each by the rule it breaks. It does not model leases, close, callbacks, or failure in `zip`.
+
 ## Ownership-safe elements and cleanup
 
 Each stage owns its cursor capability. Normal nonprimitive callback parameters are readonly loans by default under implicit-argument-borrow-v1. Neither a map nor filter callback may leak that loan, move an owned item through a borrowed parameter, or synthesize Shareable/Sendable authority. Move-only transformations require a separately statically proven consuming-callback mode. Unsupported owned callbacks must be rejected; never implicitly clone, share or leak a graph. Existing take!, copy!, copy!!, share!, drop!, freeze! and critical-region checks continue to apply. A borrowed slice iterator cannot outlive its backing store, cross a suspension boundary without a proven lifetime or escape an actor critical-read/write region.
@@ -66,7 +112,7 @@ Functional |> is single-value function application. Directed actor/transport pip
 
 ## Diagnostics and adoption gates
 
-Canonical categories: E_CONCURRENT_PULL, E_ITERATOR_CLOSED, E_ITERATOR_BORROW_ESCAPE, E_ITERATOR_OWNERSHIP, E_STREAM_ISOLATION, E_STREAM_CALLBACK_EFFECT, E_STREAM_UNBOUNDED_COLLECT, E_COLLECT_LIMIT, E_STREAM_CREDIT, E_STREAM_QUOTA and E_UNSUPPORTED. A backend without complete typed lowering must fail closed with a specific diagnostic; accepting syntax does not prove execution.
+Canonical categories: E_CONCURRENT_PULL, E_STREAM_LEASE, E_ITERATOR_CLOSED, E_ITERATOR_BORROW_ESCAPE, E_ITERATOR_OWNERSHIP, E_STREAM_ISOLATION, E_STREAM_CALLBACK_EFFECT, E_STREAM_UNBOUNDED_COLLECT, E_COLLECT_LIMIT, E_STREAM_CREDIT, E_STREAM_QUOTA and E_UNSUPPORTED. A backend without complete typed lowering must fail closed with a specific diagnostic; accepting syntax does not prove execution.
 
 Positive and negative conformance needs: laziness and callback order, fold/collect boundedness and overflow resource release, Option/Result as data, sticky error identity, concurrent pull denial, repeated async close and physical quiescence, close versus pending read, 0/1/N capacity FIFO backpressure, write registration quota, cancellation before/after commit, borrowed-view escape rejection, move-only item transfer and actor restart/generation fencing. Record exact source HEAD/tree, compiler/runtime version, compiled guest artifact, real executed test steps, observed output/errors, high-water buffers, and owner/release counters per backend. Zero-step CI, model-only Node tests, skipped jobs and parser-only acceptance are **not_executed**, not parity evidence.
 

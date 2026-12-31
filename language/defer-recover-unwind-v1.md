@@ -54,6 +54,33 @@ Fail closed for any backend that cannot prove this ownership/lifetime and
 resumption property. This cannot be implemented by installing one ordinary
 Wasm exception handler at each local `recover` site.
 
+## Panic cleanup scope (normative)
+
+Decision 2026-12-27: a panic does not run `defer` or `finally` when it
+happens inside an actor. Outside an actor, it does.
+
+- **Inside an actor** means the panicking execution context belongs to an
+  actor incarnation: a receive invocation, an actor lifecycle hook or
+  constructor, or a Task owned by that incarnation. On such a panic no
+  guest `defer` or `finally` runs, on any frame of that stack. The
+  incarnation is failed and the panic goes to supervisor CONTROL.
+  Runtime-owned retirement still happens: it fences mailbox admission, ends
+  physically outstanding loans, releases compiler-owned guards (critical
+  regions, escrow), and reclaims the incarnation's stacks and heap
+  wholesale. Guest cleanup is skipped, not the runtime's.
+- **Outside an actor** (top-level program code, free functions and Tasks
+  not owned by an actor) a panic runs the remaining registered `defer`s and
+  `finally` blocks exactly once, LIFO, then escalates to the root failure
+  policy.
+- In both cases panic is never caught by `catch`, `trap` or `recover`.
+- Logical stack exhaustion is panic-class and follows the same rule.
+- The rule covers `panic` only. `throw` and `raise` run cleanup as
+  specified elsewhere in this document, inside or outside an actor.
+- Memory: inside an actor a compiler need not emit per-owner drops on panic
+  exits, because the incarnation's heap is reclaimed wholesale. Outside an
+  actor the panic exit must release every live owner (the borrow checker's
+  `drop_plan_v1::panic_drops` gives the LIFO list per panic site).
+
 ## AOT and deterministic memory obligations
 
 These control effects must be representable as statically typed exceptional
@@ -238,9 +265,9 @@ Effects of potential unreachable statements/handlers may still be
 overapproximated until full CFG reachability and effect polymorphism are
 implemented. Panic, forced termination and host traps are not ordinary
 catchable `Error` effects, and this effect-summary hardening adds no cleanup
-guarantee for them beyond the base contract: registered defers still run on
-panic (see the `defer` rule below and chapter 25), while forced termination
-and host traps cannot promise guest cleanup.
+guarantee for them beyond the base contract. Whether guest cleanup runs on
+panic depends on where the panic happens; see "Panic cleanup scope" below.
+Forced termination and host traps cannot promise guest cleanup.
 
 Factory argument failures do not register an incomplete cleanup, but
 previously registered cleanups still unwind. Full cleanup-failure
@@ -309,8 +336,9 @@ fnc load(string id): int {
 
 - A `defer` registers a cleanup **without running it**. Once registered,
   it runs exactly once in reverse registration order on ordinary return,
-  uncaught throw, raise, panic, cancellation or scope exit where the
-  runtime can safely execute guest cleanup. Cleanups run on the owning
+  uncaught throw, raise, cancellation or scope exit where the runtime can
+  safely execute guest cleanup, and on panic only **outside an actor** (see
+  "Panic cleanup scope"). Cleanups run on the owning
   task/actor execution context, never on a foreign mailman or I/O thread.
   VM-corrupting abort and OS kill cannot promise cleanup.
 - A `recover` registers a recovery callback factory. The factory and
@@ -484,7 +512,8 @@ Each row is an **expected future guest trace**, not a passed test.
 | Throw through nested calls with no matching catch | inner finally/defers, outer defers, recover with original Error |
 | Recovery delegates | newest recover calls `c.next()`, then next older recover sees same Error exactly once |
 | Recovery declines all callbacks | original error escapes to parent/task supervisor |
-| Panic in defer or ordinary code | no catch/trap/recover success; supervisor CONTROL with original failure |
+| Panic in defer or ordinary code, outside an actor | remaining defers and finally run LIFO; no catch/trap/recover success; original failure escalates |
+| Panic inside an actor | **no defer or finally runs**; no catch/trap/recover success; runtime-owned retirement; supervisor CONTROL with original failure |
 | Cancel while suspended | no catch/trap/recover success; cleanup/guard retirement once where safe |
 | Cleanup raises during an existing throw | stronger failure wins, weaker cause recorded as suppressed |
 | Raise or throw with non-Error payload | compile-time type error; no Wasm output |

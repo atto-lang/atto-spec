@@ -80,8 +80,8 @@ Two packages may pin different versions of a third one. The graph holds [one ver
 
 - A file may import a package only if **its own package** lists it in `[dependencies]`. A dependency of a dependency is not visible.
 - A package cannot depend on itself. Files of one package use file imports.
-- The dependency folder must hold `.atto.pkg.toml`, and its `[package].name` must equal the key. A different name is an error, never a rename. App, CLI and daemon packages cannot be dependencies.
-- An undeclared package is an error. A compiler MUST NOT look for it in search paths, a home folder, a registry or a folder with a similar name. [`ATTO_PATH`](atto-path-v1.md) can supply a declared package that has no lock entry, never an undeclared one.
+- The dependency's folder must hold `.atto.pkg.toml`, and its `[package].name` must equal the key. A different name is an error, never a rename. App, CLI and daemon packages cannot be dependencies.
+- An undeclared package is an error. A compiler MUST NOT look for it in search paths, a home folder, a registry or a folder with a similar name. The [dependency folder](dependency-folder-v1.md) is read only for packages that the lock names. [`ATTO_PATH`](atto-path-v1.md) can supply a declared package that has no lock entry, never an undeclared one.
 - `core`, `alloc` and `std` are not packages. They need no entry, and an entry cannot replace them.
 
 ## 3. Path dependencies
@@ -130,7 +130,8 @@ zed-pkg is the package manager for AttoLang, and `.zpkg.lock` is the lock it use
 - A lock is accepted only in canonical form: packages sorted by name, `deps` sorted and separated by commas, fixed key order, LF line endings.
 - `root` must equal the root package's name and version. For [several packages in one folder](several-packages-in-one-folder-v1.md#4-locks-builds-and-releases) it lists all of them.
 - `vendor:<folder>` is relative to the root package and follows the path rules above, without `..`.
-- `registry:` names a package that has not been vendored. Compiling never fetches it: the build fails and asks for the package to be vendored first.
+- `deps:<path>` names a link in the user's [dependency folder](dependency-folder-v1.md).
+- `registry:` names a package that has not been installed or vendored. Compiling never fetches it: the build fails and asks for it to be installed first.
 - `tree_sha256` is checked before any file of the package is parsed. It covers **every** file below the folder, so an added file is a mismatch too. A symlink or special file there is an error.
 
 ### Tree digest

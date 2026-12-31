@@ -1,0 +1,5 @@
+// MUST REJECT: E_DUPLICATE_RECEIVER — a method names its receiver once
+define class Counter as
+  let int count = 0;
+  change(mut self)(mut self) -> int { set self.count <- 9; return self.count; }
+end

@@ -294,5 +294,148 @@
       "source": ".//lib.atto",
       "error": "path-syntax"
     }
+  ],
+  "namespaceCases": [
+    {
+      "id": "other-namespace-pub",
+      "importer": {
+        "kind": "named",
+        "name": "net"
+      },
+      "target": {
+        "kind": "named",
+        "name": "text"
+      },
+      "visibility": "pub",
+      "allowed": true
+    },
+    {
+      "id": "other-namespace-pub-pkg",
+      "importer": {
+        "kind": "named",
+        "name": "net"
+      },
+      "target": {
+        "kind": "named",
+        "name": "text"
+      },
+      "visibility": "pub[pkg]",
+      "allowed": true
+    },
+    {
+      "id": "other-namespace-internal",
+      "importer": {
+        "kind": "named",
+        "name": "net"
+      },
+      "target": {
+        "kind": "named",
+        "name": "text"
+      },
+      "visibility": "internal",
+      "error": "not-visible"
+    },
+    {
+      "id": "other-namespace-private",
+      "importer": {
+        "kind": "named",
+        "name": "net"
+      },
+      "target": {
+        "kind": "named",
+        "name": "text"
+      },
+      "visibility": "private",
+      "error": "not-visible"
+    },
+    {
+      "id": "child-namespace-private",
+      "importer": {
+        "kind": "named",
+        "name": "net"
+      },
+      "target": {
+        "kind": "named",
+        "name": "net.http"
+      },
+      "visibility": "private",
+      "error": "not-visible"
+    },
+    {
+      "id": "default-to-named",
+      "importer": {
+        "kind": "default"
+      },
+      "target": {
+        "kind": "named",
+        "name": "text"
+      },
+      "visibility": "pub",
+      "allowed": true
+    },
+    {
+      "id": "named-to-folder",
+      "importer": {
+        "kind": "named",
+        "name": "net"
+      },
+      "target": {
+        "kind": "folder",
+        "name": "src/text"
+      },
+      "visibility": "pub[pkg]",
+      "allowed": true
+    },
+    {
+      "id": "folder-and-named-same-spelling",
+      "importer": {
+        "kind": "named",
+        "name": "text"
+      },
+      "target": {
+        "kind": "folder",
+        "name": "text"
+      },
+      "visibility": "private",
+      "error": "not-visible"
+    },
+    {
+      "id": "named-to-file-local",
+      "importer": {
+        "kind": "named",
+        "name": "net"
+      },
+      "target": {
+        "kind": "file"
+      },
+      "visibility": "pub",
+      "allowed": true
+    },
+    {
+      "id": "named-to-file-local-private",
+      "importer": {
+        "kind": "named",
+        "name": "net"
+      },
+      "target": {
+        "kind": "file"
+      },
+      "visibility": "private",
+      "error": "not-visible"
+    },
+    {
+      "id": "same-name-other-package",
+      "importer": {
+        "kind": "named",
+        "name": "net"
+      },
+      "target": {
+        "kind": "named",
+        "name": "net",
+        "otherPackage": true
+      },
+      "visibility": "pub",
+      "error": "enters-package"
+    }
   ]
 }

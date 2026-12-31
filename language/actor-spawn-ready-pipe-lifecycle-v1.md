@@ -35,7 +35,7 @@ If an actor fails to start, every affected graph must report the startup failure
 
 ## Graceful STOP vs completion
 
-`stop! actor` is a contextual alias of already-admitted graceful `stop actor`, not a force kill. The lifecycle operation fences new DATA admissions, allows previously admitted DATA to drain under the scope's policy, requests `tear_down` and preserves typed failure. It does not resolve `get_done()` until physical quiescence. STOP delivered while STARTING must settle READY correctly (failure/cancellation, never a fabricated READY) and settle DONE only after cleanup.
+`stop! actor` requests a graceful stop, not a force kill. Bare `stop` is an ordinary identifier. The lifecycle operation fences new DATA admissions, allows previously admitted DATA to drain under the scope's policy, requests `tear_down` and preserves typed failure. It does not resolve `get_done()` until physical quiescence. STOP delivered while STARTING must settle READY correctly (failure/cancellation, never a fabricated READY) and settle DONE only after cleanup.
 
 `stop! actor` is **not** a request to generate producer output. Calling it immediately after a pipe is attached can stop a producer before it emits anything. To prove output was delivered, the program must await the producer's work or a pipeline completion receipt and then stop according to the intended end-of-stream policy.
 

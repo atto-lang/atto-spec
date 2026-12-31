@@ -1,0 +1,40 @@
+name: Signed i64 restoring division step (MODEL_ONLY)
+on:
+  pull_request:
+    paths:
+      - 'models/restoring-division-step-v1.smt2'
+      - '.github/workflows/restoring-division-step-v1.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'models/restoring-division-step-v1.smt2'
+      - '.github/workflows/restoring-division-step-v1.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  model:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - name: Replay exact restoring-division induction lemmas
+        env:
+          EXPECTED_HEAD: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
+          git log -1 --format='SOURCE_HEAD_TREE %H %T'
+          test "$(git hash-object --no-filters models/restoring-division-step-v1.smt2)" = 82b036682dbced3a94b8912220c1beeeded1ccf4
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends z3
+          z3 --version
+          timeout 180s z3 -smt2 models/restoring-division-step-v1.smt2 > "$RUNNER_TEMP/division.out" 2> "$RUNNER_TEMP/division.err"
+          test ! -s "$RUNNER_TEMP/division.err"
+          printf '%s\n' unsat unsat unsat unsat unsat unsat sat sat sat sat unsat unsat unsat sat sat | diff -u - "$RUNNER_TEMP/division.out"
+          cat "$RUNNER_TEMP/division.out"
+          test -z "$(git status --porcelain)"
+          echo 'MODEL_ONLY: integer step and signed boundary; no compiler refinement'

@@ -1,0 +1,33 @@
+; MODEL_ONLY: fixed pool membership, close disallows new leases.
+; Counts do not authenticate lease identity or prove backing heap deallocation.
+(set-logic QF_LIA)
+(declare-const C Int)
+(declare-const free Int)
+(declare-const leased Int)
+(declare-const closed Bool)
+(declare-const op Int)
+(define-fun inv ((f Int) (l Int)) Bool (and (>= f 0) (>= l 0) (= (+ f l) C)))
+; acquire, return, close, observation/denial
+(define-fun legal () Bool (or (and (= op 0) (not closed) (> free 0)) (and (= op 1) (> leased 0)) (= op 2) (= op 3)))
+(define-fun fn () Int (+ free (ite (= op 0) (- 1) (ite (= op 1) 1 0))))
+(define-fun ln () Int (- C fn))
+(define-fun cn () Bool (or closed (= op 2)))
+(define-fun drained () Bool (and closed (= leased 0)))
+(define-fun drainedn () Bool (and cn (= ln 0)))
+(assert (and (> C 0) (inv free leased) legal))
+(push) (assert (not (inv fn ln))) (check-sat) (pop)
+(push) (assert closed) (assert (not cn)) (check-sat) (pop)
+(push) (assert closed) (assert (> ln leased)) (check-sat) (pop)
+(push) (assert drained) (assert (not drainedn)) (check-sat) (pop)
+(push) (assert (= op 2)) (assert (distinct ln leased)) (check-sat) (pop)
+(push) (assert (= op 1)) (assert (distinct ln (- leased 1))) (check-sat) (pop)
+(push) (assert (= op 3)) (assert (or (distinct fn free) (distinct ln leased) (distinct cn closed))) (check-sat) (pop)
+(push) (assert drainedn) (assert (distinct fn C)) (check-sat) (pop)
+; Feasible acquisition, close with live lease, final return, denial.
+(push) (assert (= op 0)) (check-sat) (pop)
+(push) (assert (= op 2)) (assert (> leased 0)) (check-sat) (pop)
+(push) (assert (= op 1)) (assert closed) (assert drainedn) (check-sat) (pop)
+(push) (assert (= op 3)) (assert drained) (check-sat) (pop)
+; Counterexample to reporting drain on close alone or permitting acquire after close.
+(push) (assert (= op 2)) (assert (> ln 0)) (check-sat) (pop)
+(push) (assert drained) (assert (> free 0)) (assert (not (and closed (= (+ leased 1) 0)))) (check-sat) (pop)

@@ -1,0 +1,27 @@
+name: ZCP SMT region checks
+on:
+  pull_request:
+    paths:
+      - 'models/zcp/**'
+      - '.github/workflows/zcp-smt.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  smt:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update && sudo apt-get install -y z3
+      - name: Check region queries
+        run: |
+          set -euo pipefail
+          git rev-parse HEAD
+          z3 --version
+          actual="$(z3 models/zcp/regions.smt2)"
+          printf '%s\n' "$actual"
+          expected="$(printf 'unsat\nunsat\nsat')"
+          test "$actual" = "$expected"
+      - name: Check negative control
+        run: test "$(z3 models/zcp/regions-negative.smt2)" = sat

@@ -79,3 +79,16 @@ test('callable return and implicit completion have distinct continuations', () =
     assert.equal(results.get(id),42);
   assert.equal(results.get('initializer_return_exits'),21);
 });
+
+test('value conditionals check effects even in skipped or discarded code', () => {
+  assert.equal(c.value_conditional_purity.check_before_pruning, true);
+  assert.equal(c.value_conditional_purity.reject_unknown_transitive_effects, true);
+  for (const id of ['reject_arm_mutation', 'unselected_arm_effects', 'reject_effect_dead_arm',
+                    'reject_effect_elif_predicate', 'reject_effect_discarded']) {
+    const item = c.cases.find(x => x.id === id);
+    assert.equal(item.kind, 'reject_compile');
+    assert.equal(item.expected_diagnostic, 'E_IF_EFFECT');
+    assert.ok(!('expected_result' in item));
+  }
+  assert.equal(c.cases.find(x => x.id === 'imperative_else_do').expected_result, 42);
+});

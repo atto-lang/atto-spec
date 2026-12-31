@@ -93,3 +93,19 @@ test('actor state authority and imported function values never become generic fa
   imported.as_value = true;
   assert.equal(resolve(imported), 'REJECT_IMPORT_VALUE');
 });
+
+test('receiver lookup uses only the active lexical scope and explicit argument count', () => {
+  const zero = {name:'read', arity:0};
+  const one = {name:'read', arity:1};
+  const base = {instance:true, call:'read', mode:'bare', arity:0, root:[zero]};
+  const local = [{...zero, callable:false}];
+  for (const methods of [[zero, one], [one, zero]]) {
+    const scope = {...base, methods};
+    assert.equal(resolve({...scope, local}), 'REJECT_NONCALLABLE');
+    assert.equal(resolve({...scope, local, mode:'self'}), 'INSTANCE_METHOD');
+    assert.equal(resolve(scope), 'INSTANCE_METHOD');
+    assert.equal(resolve({...scope, arity:1}), 'INSTANCE_METHOD');
+  }
+  assert.equal(resolve({...base, methods:[one]}), 'REJECT_WRONG_ARITY_METHOD');
+  assert.equal(resolve({...base, methods:[zero, zero]}), 'REJECT_AMBIGUOUS_INHERITANCE');
+});

@@ -1,0 +1,30 @@
+name: Actor memory conservation (MODEL_ONLY)
+on:
+  pull_request:
+    paths:
+      - 'models/actor-memory-budget-conservation-v1.*'
+      - '.github/workflows/actor-memory-conservation-v1.yml'
+permissions:
+  contents: read
+jobs:
+  model:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - name: Execute finite conservation and abstract integer induction
+        run: |
+          set -euo pipefail
+          test "$(git hash-object models/actor-memory-budget-conservation-v1.mjs)" = 7a84e4f84b2d474837582c3ea6faf7d1812c1d25
+          test "$(git hash-object models/actor-memory-budget-conservation-v1.smt2)" = 366d4a2c763031b4bbf0943e200780dc9bc9d2e2
+          node models/actor-memory-budget-conservation-v1.mjs > "$RUNNER_TEMP/census.json"
+          node -e 'const a=require(process.argv[1]);const assert=require("node:assert/strict");assert.deepEqual(a.baseline,{states:328,edges:8528,accepted:1952,denied:6576});assert.deepEqual(a.mutations.map(m=>m.bad),["budget","conservation","conservation","retired endpoint","denial stutter"]);console.log(JSON.stringify(a.baseline));console.log("FIVE_MEMORY_MUTANTS_REJECTED")' "$RUNNER_TEMP/census.json"
+          sudo apt-get update -qq
+          sudo apt-get install -y z3
+          timeout 60 z3 models/actor-memory-budget-conservation-v1.smt2 > "$RUNNER_TEMP/actual"
+          printf '%s\n' unsat unsat unsat unsat unsat unsat sat sat sat sat > "$RUNNER_TEMP/expected"
+          diff -u "$RUNNER_TEMP/expected" "$RUNNER_TEMP/actual"
+          cat "$RUNNER_TEMP/actual"
