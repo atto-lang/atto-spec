@@ -18,10 +18,13 @@ let bias = replicate! bias_tensor over training_mesh;
 
 `as` and `over` are contextual clauses. The `!` marks an intrinsic operator and by itself implies neither mutation nor suspension.
 
-**`shard!` and `replicate!` consume their operand** (owner decisions, 2026-12-26 and 2026-12-31). After `shard! x over mesh` or `replicate! x over mesh`, using `x` is a use-after-move error. Add `copy!!` to keep the original, as in `replicate! copy!! x over mesh`. Still open: who owns `x` if either operation fails partway.
+**`shard!` and `replicate!` consume their operand** (owner decisions, 2026-12-26 and 2026-12-31). After `shard! x over mesh` or `replicate! x over mesh`, using `x` is a use-after-move error. Add `copy!!` to keep the original, as in `replicate! copy!! x over mesh`.
+
+**Failure gives the operand back** (owner decision, 2026-12-31). Each operation either completes on every device or returns `x` to the caller unchanged and releases every partial copy. The original must therefore stay allocated until all devices confirm, so budgets must count both during the operation. Partial results are never visible. Cancellation follows the same rule: device buffers are released only after outstanding transfers finish.
 
 ## Acceptance obligations
-- use of `x` after `shard! x over mesh`: reject
+- a device fails partway through `shard!` or `replicate!`: the caller has `x` unchanged and no partial copy remains
+- use of `x` after `shard! x over mesh` succeeds: reject
 - use of `x` after `replicate! x over mesh`: reject
 - `shard! copy!! x over mesh` and `replicate! copy!! x over mesh` leave `x` usable
 - valid row sharding
