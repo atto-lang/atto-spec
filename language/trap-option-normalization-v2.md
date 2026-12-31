@@ -13,12 +13,14 @@ Canonical `trap! e` and migration alias `trap e` have identical semantics. Let F
 | Option<Option<T>> | Result<Option<T>,join_error(N,F)> |
 | Option<Result<T,E>> | Result<Result<T,E>,join_error(N,F)> |
 | Result<T,E> | Result<T,join_error(E,F)> (existing rule) |
-| Result<Option<T>,E> | Result<Option<T>,join_error(E,F)> (existing rule) |
+| Result<Option<T>,E> | Result<T,join_error(join_error(E,F),N)> (owner ruling, 2026-12-31) |
 | void | Result<void,F> |
 
 For the ordinary Error profile, N is an Error subtype and the join is Error. A narrower F must widen losslessly where necessary; a backend unable to represent the join must reject before emitting artifacts. Do not silently coerce user errors to strings or erase nominal payloads.
 
-Only a **direct outer Option** operand is normalized; never recurse through its payload or through an existing Result, collection, Future, or record. Preserve existing Result idempotence, including returned Err identity. This explicitly resolves the interpretation of Result<Option<T>,E> in favor of preserving its intentionally returned payload.
+Exactly one Option layer is normalized: a **direct outer Option** operand, or the Option that is the success type of a direct outer Result. Never recurse further, or through a collection, Future, or record. Preserve existing Result idempotence, including returned Err identity.
+
+**Owner ruling, 2026-12-31.** This section first preserved the Option in Result<Option<T>,E>, against [trap-result-v1](trap-result-v1.md) and the conformance program `option-result-trap/v7/result-option.atto`. The owner chose the normalizing rule.
 
 ## Operational semantics
 
@@ -26,7 +28,7 @@ Only a **direct outer Option** operand is normalized; never recurse through its 
 2. If e completes normally with outer Some(v), return Ok(v) preserving payload ownership, borrow provenance and identity. Consume/move only as allowed by existing typing rules; no copy or allocation of payload is implied.
 3. If e completes normally with outer None, return Err(N). This is a data conversion at the trap boundary, **not** a source Throw: do not invoke catch/recover, unwind again, implicitly roll back effects, or trigger supervision.
 4. If e escapes with an admitted ordinary Throw, return Err(original error) with exact identity and payload. Preserve existing cleanup precedence. Raise, panic, cancellation, forced termination, host fatal and OOM bypass unchanged.
-5. Non-Option operands retain v1 semantics. In particular a pre-existing Result is handled by its existing lossless join, not recursively flattened.
+5. Other operands retain v1 semantics. A pre-existing Result is handled by its existing lossless join. If its success type is an Option, that one layer is normalized by rules 2 and 3.
 6. No hidden GC, boxing, implicit suspension, extra scheduler task, or mandatory heap allocation. Native AOT/zero-GC profiles may use a statically represented discriminant; prove representation and lifetime constraints independently. Unsupported profiles fail closed.
 
 The N error discriminant must be distinct from explicitly thrown errors of unrelated nominal types, including the existing checked-unwrap error. An explicit ordinary throw of N itself need not be distinguishable by origin unless the existing Error contract requires it. Do not assign a numeric ABI code or public constructor before shared registration.
