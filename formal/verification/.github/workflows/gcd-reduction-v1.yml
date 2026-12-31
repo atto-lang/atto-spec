@@ -1,0 +1,56 @@
+name: GCD divisibility certificates (MODEL_ONLY)
+on:
+  pull_request:
+    paths:
+      - 'models/gcd-reduction-v1.smt2'
+      - 'models/gcd-reference-test.c'
+      - 'models/exact-rational-i64-v1.c'
+      - '.github/workflows/gcd-reduction-v1.yml'
+permissions:
+  contents: read
+jobs:
+  proof:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Require same repository head
+        env:
+          HEAD_REPO: ${{ github.event.pull_request.head.repo.full_name }}
+        run: test "$HEAD_REPO" = "$GITHUB_REPOSITORY"
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - name: Verify source and replay integer obligations
+        env:
+          EXPECTED_HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
+          test "$(git hash-object models/gcd-reduction-v1.smt2)" = 440defda14c4b2d35512f2e68584ce90a9fb959b
+          git log -1 --format='SOURCE_HEAD_TREE %H %T'
+          sudo apt-get update -qq
+          sudo apt-get install -y z3
+          z3 --version
+          timeout 60s z3 -smt2 models/gcd-reduction-v1.smt2 > "$RUNNER_TEMP/actual"
+          printf '%s\n' euclid-forward-common-divisor unsat euclid-reverse-common-divisor unsat coprime-divisibility-certificate unsat product-bezout-certificate unsat noncoprime-counterexample sat > "$RUNNER_TEMP/expected"
+          diff -u "$RUNNER_TEMP/expected" "$RUNNER_TEMP/actual"
+          cat "$RUNNER_TEMP/actual"
+          git diff --exit-code HEAD --
+      - name: Compile actual C GCD and independent binary GCD comparison
+        run: |
+          set -euo pipefail
+          test "$(git hash-object models/exact-rational-i64-v1.c)" = e0c36209a9ce0b313d35286aa1285d5c62275ef5
+          test "$(git hash-object models/gcd-reference-test.c)" = 70fef300e2976037e2d6937d98913047a275a8f4
+          cc -std=c11 -O2 -Wall -Wextra -Werror -fsanitize=undefined -fno-sanitize-recover=all models/gcd-reference-test.c -o "$RUNNER_TEMP/gcd-test"
+          "$RUNNER_TEMP/gcd-test" | tee "$RUNNER_TEMP/gcd-result"
+          grep -Fx 'GCD_REFERENCE_PASS pairs=165585' "$RUNNER_TEMP/gcd-result"
+          mkdir "$RUNNER_TEMP/gcd-mutant"
+          cp models/gcd-reference-test.c "$RUNNER_TEMP/gcd-mutant/"
+          sed 's/return a;$/return b;/' models/exact-rational-i64-v1.c > "$RUNNER_TEMP/gcd-mutant/exact-rational-i64-v1.c"
+          cc -std=c11 -O2 -Wall -Wextra -Werror "$RUNNER_TEMP/gcd-mutant/gcd-reference-test.c" -o "$RUNNER_TEMP/gcd-mutant/test"
+          status=0
+          "$RUNNER_TEMP/gcd-mutant/test" > "$RUNNER_TEMP/gcd-mutant/result" 2>&1 || status=$?
+          test "$status" -eq 1
+          grep -Fx 'GCD_MISMATCH a=0 b=1 expected=1 actual=0' "$RUNNER_TEMP/gcd-mutant/result"
+          git diff --exit-code HEAD --

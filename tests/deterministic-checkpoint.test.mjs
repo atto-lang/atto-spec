@@ -68,3 +68,13 @@ test('restart fences timers and releases ownership across restored cuts',()=>{
     }
   }
 });
+
+test('invalid replay inputs cannot silently start a new schedule',()=>{
+  for(const replay of [false,0,'',null,undefined,NaN,[]]){
+    assert.throws(()=>schedule(scenario,{replay}),/invalid replay input/);
+  }
+  const trace=schedule(scenario);
+  assert.deepEqual(schedule(scenario,{replay:trace}),trace);
+  assert.throws(()=>checkpoint(scenario,1,{replay:trace}),/seeded runs only/);
+  assert.throws(()=>checkpoint(scenario,1,{prefix:['step:missing']}),/seeded runs only/);
+});

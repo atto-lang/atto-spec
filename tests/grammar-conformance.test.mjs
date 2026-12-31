@@ -42,3 +42,10 @@ test("grammar-v1 obligation exists and is NOT_EXECUTED", () => {
   assert.equal(doc.status, "NOT_EXECUTED");
   assert.ok(doc.cases.some((c) => c.kind === "negative"));
 });
+
+test("parameters and named arguments accept both owner-approved spellings", () => {
+  const raw = readFileSync(new URL("../grammar/grammar.ebnf", import.meta.url), "utf8")
+    .replace(/\(\*[\s\S]*?\*\)/g, "").replace(/\s+/g, " ");
+  assert.ok(raw.includes('type identifier | identifier ":" type'), "declare: Type name, name: Type");
+  assert.ok(raw.includes('argument = [ identifier ( ":" | "=" ) ] expression ;'), "call: x: v, x = v");
+});

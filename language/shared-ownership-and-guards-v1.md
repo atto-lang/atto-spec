@@ -14,7 +14,7 @@ A shared handle **cannot** directly mutate ordinary fields, even if every reader
 | Operation | Permissions | Effect |
 | --- | --- | --- |
 | `borrow! x` or implicit readonly `fnc f(Foo x)` loan | Temporary readonly, not owning | No clone, owner remains live |
-| `borrow! mut x` or checked `f(mut x)` | Temporary exclusive write loan of writable place | No aliasing writer or reader during loan |
+| `borrow! mut x` or checked `f(borrow! x)` for a writable parameter | Temporary exclusive write loan of writable place | No aliasing writer or reader during loan |
 | `take! x` | Exclusive ownership transfer | Old owned place invalidated |
 | `copy!! x` | Independent deep graph copy, where supported | No nested mutable alias to original |
 | `share! x` / `rt share x` | Shared ownership of frozen view or protected container | No implicit mutable alias and no object deep copy |

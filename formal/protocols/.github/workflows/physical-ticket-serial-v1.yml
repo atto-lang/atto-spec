@@ -1,0 +1,56 @@
+name: Physical ticket serial bounds (MODEL_ONLY)
+on:
+  pull_request:
+    paths:
+      - 'models/physical-receipt-two-slot-v1.smt2'
+      - 'models/physical-receipt-reachability-v1.mjs'
+      - 'models/physical-ticket-serial-v1.smt2'
+      - '.github/workflows/physical-ticket-serial-v1.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  proof:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - env:
+          EXPECTED_HEAD: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
+          model=models/physical-ticket-serial-v1.smt2
+          test "$(git hash-object --no-filters "$model")" = "$(git rev-parse "HEAD:$model")"
+          if ! command -v z3 >/dev/null; then sudo apt-get update && sudo apt-get install -y --no-install-recommends z3; fi
+          z3 --version
+          timeout 30 z3 -smt2 "$model" > "$RUNNER_TEMP/physical.actual" 2> "$RUNNER_TEMP/physical.stderr"
+          test ! -s "$RUNNER_TEMP/physical.stderr"
+          { for i in {1..9}; do echo unsat; done; for i in {1..8}; do echo sat; done; } > "$RUNNER_TEMP/physical.expected"
+          diff -u "$RUNNER_TEMP/physical.expected" "$RUNNER_TEMP/physical.actual"
+          cat "$RUNNER_TEMP/physical.actual"
+          test -z "$(git status --porcelain --untracked-files=all)"
+
+      - name: Verify two-slot receipt identity and independent debt product
+        run: |
+          set -euo pipefail
+          model=models/physical-receipt-two-slot-v1.smt2
+          test "$(git hash-object --no-filters "$model")" = "$(git rev-parse "HEAD:$model")"
+          timeout 30 z3 -smt2 "$model" > "$RUNNER_TEMP/product.actual" 2> "$RUNNER_TEMP/product.stderr"
+          test ! -s "$RUNNER_TEMP/product.stderr"
+          { for i in {1..12}; do echo unsat; done; for i in {1..10}; do echo sat; done; } > "$RUNNER_TEMP/product.expected"
+          diff -u "$RUNNER_TEMP/product.expected" "$RUNNER_TEMP/product.actual"
+          cat "$RUNNER_TEMP/product.actual"
+          test -z "$(git status --porcelain --untracked-files=all)"
+
+      - name: Exhaust bounded reachability and require all five defect controls
+        run: |
+          set -euo pipefail
+          model=models/physical-receipt-reachability-v1.mjs
+          test "$(git hash-object --no-filters "$model")" = "$(git rev-parse "HEAD:$model")"
+          timeout 30 node "$model" | tee "$RUNNER_TEMP/reachability.json"
+          node -e 'const r=JSON.parse(require("fs").readFileSync(process.argv[1],"utf8")); if(r.scope!=="MODEL_ONLY"||r.base.detected||r.base.states!==171||r.base.edges!==430||r.base.retired!==9||r.base.postSeal!==56||r.controls.length!==5||r.controls.some(c=>!c.detected))process.exit(1)' "$RUNNER_TEMP/reachability.json"
+          test -z "$(git status --porcelain --untracked-files=all)"

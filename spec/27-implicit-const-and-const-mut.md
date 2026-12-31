@@ -39,9 +39,9 @@ Alternative declarations of y above are independent examples, not a single scope
 The owner confirms that `val` is exactly `const mut`, and `val mut` is accepted with a redundancy warning, not rejected. This supersedes contradictory historical restrictions below. The local v2 once-only initialization rules above remain authoritative.
 
 ```atto
-@voltage = 12 V;
+Voltage @voltage = 12 V;
 @ voltage: Voltage = 12 V;
-@ current = 2 A as Current;
+Current @ current = 2 A as Current;
 @ mut buffer = [1, 2, 3];
 @mut other = [1, 2, 3];
 val third = [1, 2, 3];
@@ -50,9 +50,9 @@ int @ x = 5;
 ```
 
 - `@` is an independent token in an admitted declaration slot, with optional whitespace before the name or `mut`; it normalizes to `const`. The local forms `@ mut` and `@mut` normalize to `const mut`. `val`, `const mut`, and `val mut` normalize to the same fixed-root, ownership-checked mutable-access qualifier. The redundant `mut` on `val mut` produces exactly one warning (`redundant_mut`, suggested fix: remove only `mut`), not a language-level error; explicitly configured warnings-as-errors policy remains separate.
-- All aliases admit identical inferred, prefix-typed, colon-typed and supported name-first-as annotations. An initializer-level `as` is still a checked conversion. Initializers evaluate once, including runtime expressions permitted by local v2; no implicit clone, template, allocation, extra authority or constexpr requirement. Scalars are fixed and valid even when they have no mutable interior. Root reassignment fails for every fixed-binding alias; interior writes require ordinary ownership, borrow and isolation checks.
+- An immutable `@` declaration requires an explicit type. Accept `int @offset = 1;` and `@offset: int = 1;`. Reject `@offset = 1;` and `@ offset = 1 as int;`. Keyword `const offset = 1;` still infers its type. The `const mut` aliases retain inference. Prefix, colon and supported name-first `as` type annotations remain available. An initializer-level `as` is still a checked conversion. Initializers evaluate once, including runtime expressions permitted by local v2; no implicit clone, template, allocation, extra authority or constexpr requirement. Scalars are fixed and valid even when they have no mutable interior. Root reassignment fails for every fixed-binding alias; interior writes require ordinary ownership, borrow and isolation checks.
 - References use the bare identifier, never `@name`. Do not combine `@` with `const` or `let`; `mut @` is a separate proposed ordering, not required by this amendment. Bare `mut` remains invalid as a local declaration qualifier. No global token rewrite: annotation, module, field, parameter and pattern contexts retain their existing admission boundaries pending explicit reconciliation.
-- Canonical local shorthand formatting uses one space after `@`, e.g. `@ voltage` and `@ mut buffer`; preserve the choice of keyword versus sigil. Preserve `val mut` in ordinary formatting so the warning is not hidden; an explicit diagnostic fix may remove the redundant token. Parse/format/parse must preserve lexical binding, typed IR and semantics; warning behavior is equal except for the intentionally redundant spelling.
+- Canonical local shorthand formatting uses one space after `@`, e.g. `Voltage @ voltage` and `@ mut buffer`; preserve the choice of keyword versus sigil. Preserve `val mut` in ordinary formatting so the warning is not hidden; an explicit diagnostic fix may remove the redundant token. Parse/format/parse must preserve lexical binding, typed IR and semantics; warning behavior is equal except for the intentionally redundant spelling.
 - Required positive/negative compiler vectors include compact/spaced sigils, typed and inferred forms, runtime initializer once-only, scalar and mutable composite aliases, one warning without rejection, fixed-root reassignment, duplicate lexical identities, borrow/isolation violations, and formatter round trips. Existing compiler rejections of `val mut` are migration gaps, not the new language rule. Class-field defaults and contextual captures require their own audited reconciliation; do not silently change class initialization or layout.
 
 #### Local binding capability table (v2)

@@ -45,7 +45,7 @@ test("every documented reserved word is classified once, with no invented reserv
   assert.ok(distinct(ids));
   const words = groups.flatMap(g => g.words);
   assert.ok(distinct(words));
-  assert.equal(words.length, 95, "update audited inventory count if chapter 16 intentionally changes");
+  assert.equal(words.length, 94, "update audited inventory count if chapter 16 intentionally changes");
   assert.deepEqual(sorted(words), sorted(documentedReserved()));
   for (const g of groups) {
     assert.equal(g.lexical_status, "documented_java_reserved");
@@ -108,7 +108,7 @@ test("candidate spellings do not get promoted to reserved lexer tokens", () => {
 
 test("callable name escapes are explicit, not globally keyword-highlighted", () => {
   const special = registry.context_sensitive_reserved;
-  assert.deepEqual(sorted(special.map(x => x.spelling)), ["do", "done", "stop"]);
+  assert.deepEqual(sorted(special.map(x => x.spelling)), ["do", "done"]);
   for (const entry of special) {
     assert.ok(documentedReserved().includes(entry.spelling));
     assert.match(entry.admission, /callable name/);

@@ -1,10 +1,10 @@
 # Struct field equals initializer — disambiguation contract v1
 
-**Status: TARGET / NOT EXECUTED.** This candidate reconciles the existing `StructName{field: expr}` form with a narrowly scoped `StructName(field=expr)` field-initializer shorthand. It **does not** introduce `=` named arguments for general functions, methods, class/actor constructors, lambdas or dynamic calls.
+**Status: TARGET / NOT EXECUTED.** This candidate reconciles the existing `StructName{field: expr}` form with a narrowly scoped `StructName(field=expr)` field-initializer shorthand. It covers generated struct initializers only. Ordinary calls accept both `name: expression` and `name = expression` under [chapter 03](../spec/03-functions-and-effects.md) (owner decision, reaffirmed 2026-12-26), which supersedes the earlier statement here that they do not.
 
 ## Existing contracts and provenance
 
-- [canonical AttoLang language specification](https://github.com/atto-lang/atto-spec) reserves `label: expression` for named callable arguments; `T=Type` belongs to declared named type generics.
+- [canonical AttoLang language specification](https://github.com/atto-lang/atto-spec) accepts `label: expression` and `label = expression` for named callable arguments; `T=Type` belongs to declared named type generics.
 - Rust/Wasm `atto-source.rs` main currently supports a restricted nominal `StructName{field: literal}` form via `src/shape_lower.rs`, lowered to a checked class constructor; its parser's `parse_args` does not accept equals-labeled calls. These facts **do not** imply generalized struct literal or array support.
 - [atto-source.rs PR #300](https://github.com/atto-lang/atto-source.rs/pull/300) proposes ordinary named calls using `label: value` with a restricted scalar-literal reorder until explicit source-order temporaries are implemented.
 - [atto-source.rs PR #281](https://github.com/atto-lang/atto-source.rs/pull/281) changes nominal inference. Equal field sets do not justify guessing a declaration or bypassing scope resolution.
@@ -29,7 +29,7 @@ The tokens `IDENT (` alone must **never** authorize aggregate construction. The 
 
 For a proven field-initializer, accept only comma-delimited `name = expression` pairs, with at least one named pair for nonempty struct (zero-field `Particle()` is a separate, existing-constructor question). Do not mix positional operands, `name:` entries, spreads, calls or destructuring as field selectors inside this spelling. Field names are statically declared identifiers, never runtime strings or arbitrary expressions. No syntactic fallback to assignment expressions (`x = 10`), record field labels, `=>` map entries, equality `eq`/`==`, or named generic arguments.
 
-Ordinary call binding, even for an explicitly declared `constructor`, remains `name: expression` where named calls are supported; `new Particle(x=10)`, `make_particle(x=10)`, `obj.update(x=10)`, `fn_ref(x=10)` and `spawn Worker(x=10)` are **not** new named-argument spellings. If ambiguous or unsupported, reject before invoking any argument or producing guest IR. A parser may preserve an unresolved candidate syntax node, but checker resolution must fail closed. A lexer-token text substitution from `name=` to `name:` is prohibited.
+Ordinary call binding, including an explicitly declared `constructor`, accepts `name: expression` and `name = expression` wherever named calls are supported: `make_particle(x=10)`, `obj.update(x=10)` and `spawn Worker(x=10)` bind parameters, not struct fields. `new Particle(x=10)` stays invalid for a struct because `new` does not construct value structs. If ambiguous or unsupported, reject before invoking any argument or producing guest IR. A parser may preserve an unresolved candidate syntax node, but checker resolution must fail closed. A lexer-token text substitution from `name=` to `name:` is prohibited.
 
 ## Evaluation and type/ownership discipline
 
@@ -46,8 +46,8 @@ Both spellings have identical logical struct values, nominal identity, field vis
 
 Positive targets: known nominal struct `Particle{x:1,y:2}`; `Particle(x=1,y=2)`; reordered fields with side effects evaluated in original order; nesting inside `Array<Particle, layout=soa>` once executable; module-qualified unambiguous struct; formatter token-preserving round trip.
 
-Negative targets: ordinary function/method/class constructor/actor spawn/closure with equals; a local `Particle` value shadowing a nominal type; ambiguous same-name import; `Particle(x=1,x=2)`; unknown/missing/private fields; `Particle(x=1,2)`; `Particle(x:1,y=2)`; `new Particle(x=1)`; `x=1` inside an ordinary call; value `Particle(x=1)` when the name resolves to a nonstruct; duplicate after type aliases; source-expression effect or ownership gate failure.
+Negative targets: a local `Particle` value shadowing a nominal type; ambiguous same-name import; `Particle(x=1,x=2)`; unknown/missing/private fields; `Particle(x=1,2)`; `Particle(x:1,y=2)`; `new Particle(x=1)`; value `Particle(x=1)` when the name resolves to a nonstruct; duplicate after type aliases; source-expression effect or ownership gate failure.
 
-The formatter MUST NOT rewrite `x=1` inside parentheses to `x:1` or vice versa without independently proven semantic equivalence and round trip; default policy is **preserve spelling**. The parser must distinguish the three uses of `=`: assignment/declaration in appropriate grammar slots, **declared** named generic binding, and statically checked struct field shorthand.
+The formatter MUST NOT rewrite `x=1` inside parentheses to `x:1` or vice versa without independently proven semantic equivalence and round trip; default policy is **preserve spelling**. The parser must distinguish the four uses of `=`: assignment/declaration in appropriate grammar slots, **declared** named generic binding, named call arguments, and statically checked struct field shorthand.
 
 Do not claim successful implementation until exact-head real compiler parse/type-negative tests, actual compiled guest execution of the scalar form, original evaluation-order oracle, and independent compatible backend evidence. A test whose runtime is blocked by unimplemented SoA storage is `NOT_EXECUTED`, not `PASS`. No automatic merge or rewriting of the draft named-call PR is authorized by this contract.

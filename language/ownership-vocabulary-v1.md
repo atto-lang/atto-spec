@@ -3,11 +3,13 @@
 **Status: TARGET specification; browser subset and Rust model only.** Syntax
 admission is not proof of complete native guest runtime implementation.
 
-**Canonical spelling:** New code and formatters prefer `borrow!`, `borrow! mut`, `take!`, `share!`, `copy!` and separately gated `copy!!`. `move!` is the owner-approved synonym for `take!` (see the [copy contract](copyable-ownership-v1.md)); normalize both expression spellings to one transfer event. `share!!` has no established semantics in this vocabulary: reject it as unsupported, never split it into `share!` and logical negation or guess a deep-sharing/mutable-sharing meaning pending an explicit language decision. Legacy `rt borrow`, `rt take`, `rt share`, `rt copy` are migration compatibility aliases with identical typed events, ownership proof and lowering; they never bypass borrow checking. `rt ref`, `rt deref`, `rt unref` remain checked-handle operations, not automatically `ref!`, `deref!`, `unref!` aliases. The bare words are not newly reserved. The separate [Pointer<T> v1 profile](pointer-aot-safety-v1.md) defines the explicit borrowed-local exception: `ref!`, `deref!` and `unref!` alias the corresponding rt forms only when proven Pointer<T> authority is present. Other checked-handle families are not automatically admitted.
+**Canonical spelling:** New code and formatters prefer `borrow!`, `borrow! mut`, `take!`, `share!`, `copy!` and separately gated `copy!!`. `move!` is the owner-approved synonym for `take!` (see the [copy contract](copyable-ownership-v1.md)); normalize both expression spellings to one transfer event. `share!!` has no established semantics in this vocabulary: reject it as unsupported, never split it into `share!` and logical negation or guess a deep-sharing/mutable-sharing meaning pending an explicit language decision. Reject `rt take` in expressions and formal parameters. Legacy `rt borrow`, `rt share`, `rt copy` are migration compatibility aliases with identical typed events, ownership proof and lowering; they never bypass borrow checking. `rt ref`, `rt deref`, `rt unref` remain checked-handle operations, not automatically `ref!`, `deref!`, `unref!` aliases. The bare words are not newly reserved. The separate [Pointer<T> v1 profile](pointer-aot-safety-v1.md) defines the explicit borrowed-local exception: `ref!`, `deref!` and `unref!` alias the corresponding rt forms only when proven Pointer<T> authority is present. Other checked-handle families are not automatically admitted.
+
+`borrow!`, `take!`, `share!` and `copy!` are written at call sites and in other expressions, **never in a signature**. Parameters use `mut`, `rebind` and `byval` ([decision](../decisions/2026-12-31-ownership-operators-call-site-only.md)).
 
 | Spelling | Meaning | Proof obligation |
 | --- | --- | --- |
-| borrow! value | Explicit scoped shared read loan | No overlapping mutable loan |
+| borrow! value | Scoped loan, exclusive for a direct argument to a writable formal | Check the place and all overlapping loans |
 | borrow! mut value | Explicit exclusive mutable loan | One writer, no shared readers |
 | take! value / move! value | Transfer unique ownership | Old owner invalidated; no loans; preserve identity |
 | share! value | Shared ownership of transitively frozen data or an explicitly guarded synchronization container | Unique writable capability consumed; no direct shared mutation |
@@ -24,9 +26,9 @@ admission is not proof of complete native guest runtime implementation.
 
 ## Explicit mutable qualifier alias (owner direction 2026-12-14)
 
-`mut!` is a contextual spelling alias of `mut`, not a new ownership operation. Accept either wherever the corresponding `mut` qualifier is already admitted (binding/referent qualifier, receiver/formal, closure parameter or argument), including `borrow! mut! x` wherever `borrow! mut x` is legal. Normalize at the grammar/typed-mode boundary to the existing mutable qualifier; no new IR event, ABI, allocation, permission, overload identity, refcount or runtime dispatch. Preserve the distinction between binding reassignability and mutable referent authority in each context. The canonical ownership and borrowing checks are unchanged; a readonly signature or frozen/shared referent cannot gain write rights from either spelling.
+`mut!` is a contextual spelling alias of `mut`, not a new ownership operation. Accept either wherever the corresponding `mut` qualifier is already admitted (binding/referent qualifier, receiver/formal, closure parameter), including `borrow! mut! x` wherever `borrow! mut x` is legal. Normalize at the grammar/typed-mode boundary to the existing mutable qualifier; no new IR event, ABI, allocation, permission, overload identity, refcount or runtime dispatch. Preserve the distinction between binding reassignability and mutable referent authority in each context. The canonical ownership and borrowing checks are unchanged; a readonly signature or frozen/shared referent cannot gain write rights from either spelling.
 
-`mut!` requires an attached single bang and at least one ASCII whitespace character immediately after it, matching the existing bang operator rule. `mut ! x`, `mut!x`, `mut!! x`, duplicate qualifiers (`mut mut! x`, `mut! mut x`) and `mut!` with no required operand/declaration are not alternate spellings; do not tokenize a separated `!` as the alias or consume a valid logical NOT elsewhere. Ordinary identifier use of `mut` remains contextual. Formatter may preserve either spelling, or normalize to `mut` with checked round-trip equivalence; never remove an unrelated logical NOT. Both `f(mut! x)` and `f.call mut! x` (under the explicit bare invocation profile) use the same checked call plan as `f(mut x)`. Unsupported contexts remain unsupported, not silently widened by the alias.
+`mut!` requires an attached single bang and at least one ASCII whitespace character immediately after it, matching the existing bang operator rule. `mut ! x`, `mut!x`, `mut!! x`, duplicate qualifiers (`mut mut! x`, `mut! mut x`) and `mut!` with no required operand/declaration are not alternate spellings; do not tokenize a separated `!` as the alias or consume a valid logical NOT elsewhere. Ordinary identifier use of `mut` remains contextual. Formatter may preserve either spelling, or normalize to `mut` with checked round-trip equivalence; never remove an unrelated logical NOT. Call items use `borrow! x` with the declared loan mode. Reject argument prefixes `mut` and `mut!` in ordinary and explicit calls. Unsupported contexts remain unsupported, not silently widened by the alias.
 
 ## Deep copy versus shallow copy
 
@@ -85,7 +87,7 @@ fnc read_first<lt! a, T>(Borrow<T, lt=a> value) -> T
 ~~~
 
 For nonprimitive callable arguments, an unadorned parameter implicitly borrows
-at the call site. In the strict target `T x` equals `borrow! T x`, and `mut T x` equals `borrow! mut T x`; writes through a readonly formal are rejected even if the caller supplies `mut`. Infer transitive effects to validate, not upgrade, declared authority. Historical inferred-writer profiles are migration-only. No explicit Borrow<T> or borrow! token is needed in the
+at the call site. In the strict target `T x` is a readonly loan and `mut T x` a writable one; no ownership operator appears in the declaration. Writes through a readonly formal are rejected even if the caller supplies `mut`. Infer transitive effects to validate, not upgrade, declared authority. Historical inferred-writer profiles are migration-only. No explicit Borrow<T> or borrow! token is needed in the
 ordinary case. Explicit borrow! is still useful for disambiguation; mut requests
 an exclusive mutable loan. The compiler must prove the owner outlives each
 loan, track escaped closures/returns, and fence cancellation and suspension.
@@ -137,8 +139,8 @@ methods and backends.
 | --- | --- | --- |
 | Ordinary readonly call | `inspect(owner)` | Implicit `borrow!` for a named live nonprimitive owner, valid for the call only |
 | Disambiguated readonly loan | `inspect(borrow! owner)` | Identical rights and lifetime to the implicit loan, never an escape hatch |
-| Exclusive mutable call | `update(mut owner)` | Unique write authority, no overlapping shared or mutable loans; `borrow! mut owner` is an equivalent explicit spelling |
-| Consuming call | `consume(take! owner)` / `consume(move! owner)` | Formal explicitly declares `take! T`; old owner is invalid and no live loan survives |
+| Exclusive mutable call | `update(borrow! owner)` | Declared writable parameter, unique write authority and no overlapping loans |
+| Consuming call | `consume(take! owner)` / `consume(move! owner)` | Formal is marked `mut` or `rebind`; old owner is invalid and no live loan survives |
 | Frozen sharing | `share! frozen_owner` | Transitive readonly proof or an explicitly verified synchronization guard; no implied mutable sharing |
 | Shallow copy | `copy! owner` | Independent root with no unproved mutable child alias; otherwise reject |
 | Deep graph copy | `copy!! owner` | Independent mutable reachable graph with cycle/identity preservation and rollback on failure |

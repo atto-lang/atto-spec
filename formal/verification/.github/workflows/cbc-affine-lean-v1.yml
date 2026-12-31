@@ -1,0 +1,38 @@
+name: Affine single-resource Lean kernel proof
+on:
+  pull_request:
+    paths:
+      - 'lean/CbcAffineV1.lean'
+      - '.github/workflows/cbc-affine-lean-v1.yml'
+permissions:
+  contents: read
+jobs:
+  proof:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - name: Kernel check and reject a resurrection mutant
+        run: |
+          set -euo pipefail
+          test "$(git hash-object lean/CbcAffineV1.lean)" = 604209fddeb32ca7be630388c631f79ccbbcd763
+          sudo apt-get update -qq
+          sudo apt-get install -y elan
+          elan toolchain install leanprover/lean4:v4.19.0
+          elan run leanprover/lean4:v4.19.0 lean --version
+          elan run leanprover/lean4:v4.19.0 lean -DwarningAsError=true lean/CbcAffineV1.lean
+          python3 - <<'PY'
+          from pathlib import Path
+          s=Path('lean/CbcAffineV1.lean').read_text()
+          anchor='  | _, _ => none'
+          assert s.count(anchor)==1
+          Path('/tmp/CbcAffineMutant.lean').write_text(s.replace(anchor,'  | .consumed, .borrow => some .owned\n'+anchor))
+          PY
+          if elan run leanprover/lean4:v4.19.0 lean -DwarningAsError=true /tmp/CbcAffineMutant.lean > "$RUNNER_TEMP/mutant.log" 2>&1; then
+            echo 'Unexpected mutant acceptance'; exit 1
+          fi
+          grep -E 'error:.*(rfl|unsolved goals|type mismatch)' "$RUNNER_TEMP/mutant.log"
+          echo LEAN_AFFINE_KERNEL_AND_MUTANT_PASS

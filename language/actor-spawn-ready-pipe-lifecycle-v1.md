@@ -2,6 +2,10 @@
 
 **Status:** proposed normative semantics; not a claim of executable compiler/backend parity. Complements the existing [directional pipe contract](https://github.com/atto-lang/atto-spec/pull/45) and [contextual bang aliases](https://github.com/atto-lang/atto-spec/pull/148).
 
+## Explicit supervision amendment (owner-directed TARGET)
+
+[Chapter 13](../spec/13-supervisor-hierarchies.md) requires explicit selection of exactly one authorized owning supervisor for every application actor admission. The examples below/above using bare `spawn` describe lifecycle or option behavior only and are legacy surface illustrations, not valid standalone source under this amendment. They require an explicitly selected supervisor receiver or an explicitly declared, unambiguous supervision scope; the exact general spawn/scope grammar remains open. No implicit caller-owner or root fallback is permitted. Validate supervisor identity, generation, domain, authority and admission state before publishing any actor reference; reserve child edge and terminal CONTROL capacity atomically with other admission resources. On rejection or cancellation before publication, roll back all reservations and settle owned payloads exactly once. A supervisor shutdown racing admission must linearize before admission (reject) or after admission (retire the registered child). READY/DONE semantics and option defaults are unchanged; defaults never supply supervision authority. Backend evidence remains NOT_EXECUTED.
+
 ## Lifecycle API and result boundaries
 
 - `spawn Actor(args)` admits a new actor and returns an opaque, generation-checked `ActorRef<Actor>` **after** its mailbox, typed ports, supervisor owner, TenantVM membership, and lifecycle observer slots are registered. It does not wait for `on_start` or finish running the actor's startup hook. Rejected spawn admission returns a checked error and publishes no actor reference.
@@ -31,7 +35,7 @@ If an actor fails to start, every affected graph must report the startup failure
 
 ## Graceful STOP vs completion
 
-`stop! actor` is a contextual alias of already-admitted graceful `stop actor`, not a force kill. The lifecycle operation fences new DATA admissions, allows previously admitted DATA to drain under the scope's policy, requests `tear_down` and preserves typed failure. It does not resolve `get_done()` until physical quiescence. STOP delivered while STARTING must settle READY correctly (failure/cancellation, never a fabricated READY) and settle DONE only after cleanup.
+`stop! actor` requests a graceful stop, not a force kill. Bare `stop` is an ordinary identifier. The lifecycle operation fences new DATA admissions, allows previously admitted DATA to drain under the scope's policy, requests `tear_down` and preserves typed failure. It does not resolve `get_done()` until physical quiescence. STOP delivered while STARTING must settle READY correctly (failure/cancellation, never a fabricated READY) and settle DONE only after cleanup.
 
 `stop! actor` is **not** a request to generate producer output. Calling it immediately after a pipe is attached can stop a producer before it emits anything. To prove output was delivered, the program must await the producer's work or a pipeline completion receipt and then stop according to the intended end-of-stream policy.
 

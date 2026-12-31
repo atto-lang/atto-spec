@@ -10,7 +10,7 @@ Under [chapter 27](27-implicit-const-and-const-mut.md), `const mut` means an unr
 
 | Intent | Canonical spelling | Legacy compatibility spelling | Intended meaning |
 | --- | --- | --- | --- |
-| Transfer unique ownership | `take! value` / `move! value` | `rt take value` | Move exclusive ownership; subsequent use of the old place is invalid |
+| Transfer unique ownership | `take! value` / `move! value` | None | Move exclusive ownership; subsequent use of the old place is invalid |
 | Shallow/value copy | `copy! value` | `rt copy value` | Fresh root/value; aliasing children requires proved sharing or immutable storage |
 | Deep graph copy | `copy!! value` | none | Distinct maximal-munch operation; preserve internal alias/cycle topology and reject unproved ownership |
 | Shared read loan | `borrow! value` | `rt borrow value` | Acquire a bounded immutable loan |
@@ -27,11 +27,26 @@ val owned = take! packet
 // using packet here is a compile-time use-after-move error
 ```
 
-**Migration and conformance:** New code and formatter output use `take!`, `copy!`, `borrow!`, `borrow! mut` and `share!`. Existing `rt take/copy/borrow/share` source remains accepted only as a compatibility spelling while a versioned migration profile exists. A compiler may warn on legacy source, but MUST NOT silently reinterpret it or allow it to bypass ownership checks. Positive and negative fixtures must exercise both spellings and prove identical typed ownership events.
+**Transfer syntax:** Reject `rt take` in expressions and formal parameters, including migration profiles. Diagnose the obsolete prefix before lowering and suggest `take!` followed by a space. Write `take!` only at the call: `consume(take! value)`. The declaration marks a parameter that can receive ownership with `mut`, `rebind` or both: `fnc consume(rebind T value)`, `fnc consume(mut T value)` or `fnc consume(rebind mut T value)`. No ownership operator (`borrow!`, `take!`, `share!`, `copy!`) may appear in a signature; see the [call-site-only decision](../decisions/2026-12-31-ownership-operators-call-site-only.md). Keep the existing `move!` expression synonym. This spelling change preserves move, loan and use-after-move checks.
 
-Borrow checking is not optional for a native backend. Aliased writes, use-after-take, escaping stack borrows, double-drops, stale actor references, and mutable aliases crossing isolation domains MUST be rejected or safely represented with explicit runtime guards, never silently trusted.
+**Migration and conformance:** New code and formatter output use `take!`, `copy!`, `borrow!`, `borrow! mut` and `share!`. Existing `rt copy/borrow/share` source remains accepted only as a compatibility spelling while a versioned migration profile exists. A compiler may warn on legacy source, but MUST NOT silently reinterpret it or allow it to bypass ownership checks. For operations with a legacy alias, positive and negative fixtures must exercise both spellings and prove identical typed ownership events.
+
+Complete borrow checking is mandatory for every `atto-source.*` compiler. Aliased writes, use-after-take, escaping stack borrows, double-drops, stale actor references, and mutable aliases crossing isolation domains MUST be rejected or safely represented with explicit runtime guards, never silently trusted.
 
 Require at least one ASCII whitespace character after the complete bang suffix; reject compact operands (`copy!value`, `borrow!mut value`), consistently with the ownership vocabulary. `copy!!` is a distinct token; reject undefined `share!!` pending an explicit sharing contract. The historical `mut borrow! value` is a migration alias for `borrow! mut value`. Prefix precedence is unary with postfix member/index expressions binding tighter; evaluate each operand once. Duplicate `mut` qualifiers reject. The [checked-handle call-loan profile](../language/checked-handle-call-loans-v1.md) defines all-path retirement, explicit lexical `block` scopes and versioned borrow-default call proof boundaries.
+
+
+## Compiler enforcement and independent verification
+
+This requirement applies to every current and future `atto-source.*` repository, including managed, native, browser, experimental and self-hosted implementations. Every compiler MUST implement complete borrow checking in its own ordinary type, ownership and control-flow passes. All entry points that check, build or execute code MUST enforce the same rules before lowering to executable code. Debug, optimized, incremental, linked-package and cached builds have the same obligations. Cached decisions require unchanged source, types, dependencies and ownership effects.
+
+A compiler MUST NOT invoke, link, embed or delegate to [atto-borrow-checker.rs](https://github.com/atto-lang/atto-borrow-checker.rs), directly or via a wrapper, service, library or build step. This applies to compilers written in Rust too. Normal compilation MUST work with the standalone checker absent. A separate lint pass or a successful conformance run cannot authorize emission.
+
+The language specification defines the rules. **atto-borrow-checker.rs is the authoritative standalone reference implementation for borrow checking.** Only an independent verifier, such as the [platform conformance runner](https://github.com/atto-lang/atto-platform-conformance), runs that reference against the same inputs and compiler-produced typed ownership facts. Both implementations MUST agree on acceptance and the diagnostic category of rejection. If the reference, compiler and specification differ, qualification fails until the defect or specification ambiguity is resolved and the affected cases are replayed. No majority vote or compiler-specific exception resolves a disagreement.
+
+Complete checking covers every reachable use and exit, including implicit loans, aliases, projections, move and copy authority, reborrows, lifetime origins, escaping views, mutation, partial moves, joins and loop backedges, exceptions, cleanup, suspension, cancellation, captured state, actor transfers, shared ownership and foreign boundaries. Compilers MUST reject unproved safety before emitting usable code. Runtime checks are permitted only where the applicable contract explicitly specifies a dynamic obligation. They cannot replace static proofs.
+
+The conformance runner MUST independently bind source and compiler revisions, compare the actual compilation verdict with the standalone result and check coverage of functions, typed effects, control flow and emission. Accepted guest cases must execute. Rejections must carry the intended diagnostic and produce no usable artifact. A syntax error does not prove a borrow error. Missing coverage, unsupported features, unverified inputs or skipped checks cannot earn complete conformance. A bounded model result applies only to its declared scope.
 
 
 ## Implicit read-only local object binding (target)
@@ -40,13 +55,13 @@ The [versioned implicit local loan profile](../language/implicit-local-borrow-v1
 
 ## Implicit argument borrowing (target)
 
-The [versioned borrow-default profile](../language/implicit-argument-borrow-v1.md) makes ordinary nonprimitive object formals temporary loans. `inspect(foo)` and `inspect(borrow! foo)` have identical read-loan facts for a proven read-only parameter. `update(mut foo)` requires writable owner authority, a nonconflicting exclusive loan and an explicitly mutable callee formal (`mut Foo f` or `borrow! mut Foo f`). Plain `Foo f` and `borrow! Foo f` are identical readonly formals, including rejection of body writes; effect inference validates rather than widens authority. Historical inferred-writer profiles remain migration-only. Frozen data, sealed foreign actor state and ambiguous provenance never gain write rights. Borrow checks include subsequent arguments, exceptional edges, cleanup and all-path returned-loan provenance. Primitive scalars retain value passing. Explicit consuming `take! T` formals and explicit `take! owner` arguments are separate; `copy!!`, `share!` and `rebind` retain their own contracts. Legacy owned-formal behavior requires an explicit migration profile; do not silently switch it. No general compiler or ABI certification is implied.
+The [versioned borrow-default profile](../language/implicit-argument-borrow-v1.md) makes ordinary nonprimitive object formals temporary loans. `inspect(foo)` and `inspect(borrow! foo)` have identical read-loan facts for a proven read-only parameter. At a call site, choose `borrow!` for temporary access, `take!` for transfer, `share!` for sharing and `copy!` for a checked shallow copy. Resolve a direct loan against the parameter declaration. Reject `mut` and `mut!` as argument operators with `E_CALLSITE_MUT_REQUIRES_BORROW`. A stored read loan cannot become exclusive. `update(borrow! foo)` requires writable owner authority, a nonconflicting exclusive loan and an explicitly mutable callee formal (`mut Foo f`). Plain `Foo f` is a readonly formal, including rejection of body writes; effect inference validates rather than widens authority. Historical inferred-writer profiles remain migration-only. Frozen data, sealed foreign actor state and ambiguous provenance never gain write rights. Borrow checks include subsequent arguments, exceptional edges, cleanup and all-path returned-loan provenance. Primitive scalars retain value passing. Ownership moves only when the caller writes `take! owner` and the formal is marked `mut` or `rebind`; `copy!!` and `share!` retain their own contracts. Legacy owned-formal behavior requires an explicit migration profile; do not silently switch it. No general compiler or ABI certification is implied.
 
 ## Explicit capability extensions: `freeze!`, `weak!`, and `pin!` (TARGET)
 
 These are **contextual prefix operations** (the word followed immediately by `!`), not
 permissions that bypass ordinary ownership. They require the same checked
-provenance as `borrow!`, `take!`, and `share!`. Existing `rt` forms remain
+provenance as `borrow!`, `take!`, and `share!`. The remaining listed `rt` forms remain
 historical compatibility spellings; this section does not silently ratify
 `rt freeze` / `rt weak` / `rt pin` as additional aliases.
 
@@ -60,6 +75,13 @@ historical compatibility spellings; this section does not silently ratify
   Graphs with unresolved aliasing or dynamic types MUST fail closed.
 - Once frozen, neither an owning handle nor a borrowed handle may mutate the
   graph. Compatible immutable borrows may continue.
+- **Reclamation (owner decision, 2026-12-25).** The graph produced by one
+  `freeze!` has one lifetime count and is reclaimed as a unit when its last
+  holder releases it. Internal cycles are therefore allowed and need no cycle
+  collection. Holding any part of the graph retains all of it. A frozen graph
+  may hold another only if that one was frozen earlier, so counts between
+  graphs cannot form a cycle. A backend that cannot reclaim the graph as a unit
+  MUST reject the freeze.
 - A later `share!` requires independent Sendable/Sync and tenant-domain
   admission proofs. `freeze!` does not grant cross-tenant access on its own.
 - An immutable scalar is already deeply immutable and may be admitted as an
@@ -192,7 +214,7 @@ NOT VERIFIED until exact source-to-guest tests run.
 
 ## Explicit lifetime relations (target)
 
-The [lifetime design](27-inferred-lifetimes.md) describes named `lt! a` binders and named `lt=a` arguments, inferred default lifetimes and proof requirements for returned `Borrow<T>` / `BorrowMut<T>` views. Elide only with a unique proved origin, including a receiver; multiple possible origins require a verified relationship. No apostrophe or pointer/borrow sigils. The separate candidate checked-handle bang aliases do not amend the existing canonical spelling or grant pointer rights. Preserve explicit consuming formals in the opt-in borrow-default profile and reject unsupported lowering without an artifact.
+The [lifetime design](27-inferred-lifetimes.md) describes named `lt! a` binders and named `lt=a` arguments, inferred default lifetimes and proof requirements for returned `Borrow<T>` / `BorrowMut<T>` views. Elide only with a unique proved origin, including a receiver; multiple possible origins require a verified relationship. No apostrophe or pointer/borrow sigils. The separate candidate checked-handle bang aliases do not amend the existing canonical spelling or grant pointer rights. Preserve explicit `take!` transfer into `mut` and `rebind` formals in the opt-in borrow-default profile and reject unsupported lowering without an artifact.
 
 ## Lifetimes across suspension
 
@@ -200,7 +222,7 @@ The [lifetime design](27-inferred-lifetimes.md) describes named `lt! a` binders 
 
 A `Task<T>` result has an owner and exactly-once completion/drop semantics. Move-only arguments move into the Task at launch; merely capturing a pointer to a caller stack slot is forbidden.
 
-`await task` **consumes** the Task handle, as `rt take` does: a second `await`, or any later use of the same handle, is a compile-time use-after-move error. `Task<T>` is never Copy. A `Future<T>` whose `T` is not Copy also yields its value by move to exactly one awaiter. Observing a settled value from several places requires an explicit `rt share` to a shared/frozen `T` (or a Future type whose contract says it broadcasts), never an implicit duplicate of an owned value.
+`await task` **consumes** the Task handle, as `take!` does: a second `await`, or any later use of the same handle, is a compile-time use-after-move error. `Task<T>` is never Copy. A `Future<T>` whose `T` is not Copy also yields its value by move to exactly one awaiter. Observing a settled value from several places requires an explicit `rt share` to a shared/frozen `T` (or a Future type whose contract says it broadcasts), never an implicit duplicate of an owned value.
 
 ## Memory regions
 
@@ -306,6 +328,8 @@ identity, cleanup, effect and layout proofs after ownership admission.
 | Actor logical stop with outstanding physical pin | No physical reclamation until pin and dependent operations quiesce |
 | Unknown edge in a recursive closure graph | No no-escape or transfer proof; reject strict admission if needed |
 | Stale generation after region reuse | Reject access without touching the new allocation |
+| Frozen graph with an internal cycle, last holder released | Reclaim the whole graph once, without tracing |
+| Frozen graph with a holder of only one interior value | Retain the whole graph until that holder releases it |
 | Reference-counted cycle with no cycle-safe strategy in strict profile | No automatic reclamation claim; reject unsupported lifecycle |
 
 The checker should emit typed CFG/region/projection facts tied to exact source

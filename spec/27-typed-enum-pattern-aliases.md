@@ -15,8 +15,8 @@ define enum WorkerMsg {
 
 declare actor Worker;
 
-mtd (Worker self) receive(msg: WorkerMsg): void {
-    do match msg over
+mtd (Worker self) receive(ActorMail<WorkerMsg> mail): void {
+    do match mail.value over
         on Run { job_id, payload } as r -> {
             self.run_job(r.job_id, r.payload);
         }

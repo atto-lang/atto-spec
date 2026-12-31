@@ -1,0 +1,4 @@
+// LIT-11: int / int gives a double: -7 / 2 = -3.5, -7 / 0 = -infinity.
+fnc div(int x) -> double {
+  return -7 / x;
+}

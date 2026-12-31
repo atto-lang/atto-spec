@@ -1,0 +1,44 @@
+name: External owner debt inductive proof
+on:
+  pull_request:
+    paths:
+      - 'models/external-debt-rank-v1.smt2'
+      - 'models/shared-debt-rank-v1.smt2'
+      - '.github/workflows/external-debt-rank-v1.yml'
+permissions:
+  contents: read
+jobs:
+  proof:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - name: Verify exact proof obligations and counterexamples
+        env:
+          EXPECTED: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$EXPECTED"
+          path=models/external-debt-rank-v1.smt2
+          test "$(git rev-parse "HEAD:$path")" = "$(git hash-object --no-filters "$path")"
+          if ! command -v z3 >/dev/null; then
+            sudo apt-get update
+            sudo apt-get install -y --no-install-recommends z3
+          fi
+          z3 --version
+          actual="$(z3 -smt2 "$path")"
+          printf '%s\n' "$actual"
+          expected="$(printf 'unsat\n%.0s' {1..6}; printf 'sat\n%.0s' {1..10})"
+          test "$actual" = "$expected"
+      - name: Check shared-capacity dynamic admission proof
+        run: |
+          set -euo pipefail
+          path=models/shared-debt-rank-v1.smt2
+          test "$(git rev-parse "HEAD:$path")" = "$(git hash-object --no-filters "$path")"
+          actual="$(z3 -smt2 "$path")"
+          printf '%s\n' "$actual"
+          expected="$(printf 'unsat\n%.0s' {1..6}; printf 'sat\n%.0s' {1..11})"
+          test "$actual" = "$expected"

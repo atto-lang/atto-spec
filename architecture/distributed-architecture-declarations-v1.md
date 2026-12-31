@@ -53,7 +53,13 @@ Examples are candidate source, not executed fixtures.
 
 Resolve component and topic types; reject duplicate names, unresolved endpoints, invalid edge kinds, ambiguous bindings and invalid claim endpoints. Build/startup edges point from consumer to prerequisite, communication from sender to receiver. Build/startup cycles reject in this slice, ordinary DATA communication cycles do not. Declared edges cannot conceal compiler-inferred edges. Unsupported dynamic/foreign routes require a conservative summary or incomplete extraction status; incomplete metadata cannot certify isolation or no-op deployment. Only-through requires a path and no path after deleting the intermediary; it is not proof of the intermediary's authorization implementation. No raw borrow, local pointer or process authority crosses an unqualified remote boundary.
 
-The canonical IR and normalization belong to atto-arch, the independent verifier and certificates to atto-arch-verifier. A complete graph certificate covers the supplied graph, not extraction completeness or runtime refinement. Cross-backend tests must compare normalized output and rejection diagnostics from real compiler execution, with positive controls to distinguish syntax rejection from semantic rejection.
+The canonical Architecture IR candidates, independent graph verifiers, protocol compatibility oracle, and SMT proof models are maintained in-repo (folded from archived `atto-lang/atto-arch`, `atto-lang/atto-arch-verifier`, `atto-lang/atto-protocol-registry`, and `atto-lang/atto-formal-models`):
+- **Architecture IR:** [Architecture IR v1](architecture-ir-v1.md), [Architecture identity envelope v1](architecture-envelope-v1.md), [IR graph projection reconciliation v1](architecture-ir-reconciliation-v1.md), and [Unified architecture envelope v2 candidate](architecture-envelope-v2-candidate.md) (`reference/architecture-ir/`, `reference/atto-arch/`).
+- **Graph verification & certificates:** [Graph verifier v1](architecture-graph-verifier-v1.md), [Closed communication cut certificates](architecture-closed-cut-certificates-v1.md), and [Bound path evidence](architecture-bound-path-evidence-v1.md) (`reference/architecture-verifier/`, `reference/atto-arch-verifier/`).
+- **Directional protocol compatibility:** [Directional record compatibility v1](protocol-directional-compatibility-v1.md) (`reference/protocol-registry/compatibility.mjs`).
+- **Deployment closure & SMT proof replay:** [Deployment build closure and protocol seam review](architecture-deployment-closure-and-seams-v1.md), [Bounded rollout search](architecture-bounded-rollout-search-v1.md), and the 20 SMT-LIB2 obligations under `formal/architecture-models/`.
+
+A complete graph certificate covers the supplied graph, not extraction completeness or runtime refinement. Cross-backend tests must compare normalized output and rejection diagnostics from real compiler execution, with positive controls to distinguish syntax rejection from semantic rejection.
 
 ## GitOps planning
 
@@ -70,4 +76,4 @@ Planning grants no authority. Apply is separately authorized, rechecks live inve
 5. Independently check certificates; record exact commit/tree, compiler artifact, target and actual test execution. Unsupported targets fail explicitly.
 6. Preserve existing explicit suspension, mandatory error obligations, actor ownership, scoped capability and hot-loading rules.
 
-Reference implementation PRs: atto-arch#1, atto-arch-verifier#1, atto-deploy#1, atto-protocol-registry#1, atto-formal-models#1 and atto-platform-conformance#1929. No production provider, parser or compiler is certified by this draft.
+Reference implementation provenance: folded histories and tags from `atto-arch` (`atto-arch/pull/1..2`), `atto-arch-verifier` (`atto-arch-verifier/pull/1..2`), `atto-protocol-registry` (`atto-protocol-registry/pull/1`), and `atto-formal-models` (`atto-formal-models/pull/1..3`), plus `atto-deploy.rs` and `atto-platform-conformance#1929`. No production provider, parser or compiler is certified by this draft.

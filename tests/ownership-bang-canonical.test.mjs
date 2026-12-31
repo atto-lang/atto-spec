@@ -13,9 +13,21 @@ const vocabulary = read("language/ownership-vocabulary-v1.md");
 const sharing = read("language/shared-ownership-and-guards-v1.md");
 const tick = String.fromCharCode(96);
 
+test("take! transfers ownership and the retired prefix has no compatibility slot", () => {
+  for (const text of [chapter04, chapter16, chapter23, vocabulary]) {
+    assert.ok(text.includes("Reject `rt take`"));
+    assert.ok(!text.includes("`rt take value`"));
+  }
+  assert.ok(!chapter04.includes("consume(take! T value)"));
+  for (const formal of ["rebind T value", "mut T value", "rebind mut T value"]) {
+    assert.ok(chapter04.includes(`fnc consume(${formal})`), formal);
+  }
+  assert.ok(chapter04.includes("consume(take! value)"));
+  assert.ok(chapter16.includes("| Transfer unique owner | `take! value` | None |"));
+});
+
 test("bang forms are canonical and rt ownership forms are compatibility-only", () => {
   for (const [canonical, legacy] of [
-    ["take! value", "rt take value"],
     ["copy! value", "rt copy value"],
     ["borrow! value", "rt borrow value"],
     ["borrow! mut value", "rt borrow mut value"],
@@ -59,7 +71,9 @@ test("ordinary pointer arguments borrow and consuming receivers remain explicit"
   assert.match(pointer, /default for nonprimitive object arguments to fnc and mtd is a scoped readonly borrow/);
   assert.match(defaults, /Versioned opt-in modes are migration mechanisms/);
   assert.match(pointer, /inspect\(p\).*inspect\(borrow! p\).*BorrowRead/);
-  assert.match(pointer, /update\(mut p\).*update\(borrow! mut p\).*BorrowWrite/);
+  assert.match(pointer, /update\(borrow! p\) for a writable parameter.*BorrowWrite/);
+  assert.doesNotMatch(pointer, /update\(mut!? p\)/);
+  assert.match(defaults, /Reject `adjust\(mut foo\)` and `adjust\(mut! foo\)` with `E_CALLSITE_MUT_REQUIRES_BORROW`/);
   assert.match(pointer, /explicitly consuming receiver\/operator; not admitted through a borrowed formal/);
   assert.match(pointer, /No heap wrapper, refcount or allocation merely to pass a borrow/);
   assert.match(pointer, /Primitive|primitive value scalars/);

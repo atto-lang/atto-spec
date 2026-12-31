@@ -1,0 +1,35 @@
+name: Cancellation prepare commit refinement (MODEL_ONLY)
+on:
+  pull_request:
+    paths:
+      - 'models/cancellation-prepare-commit-v1.mjs'
+      - '.github/workflows/cancellation-prepare-commit-v1.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  model:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Require source-local candidate
+        env:
+          SOURCE_REPO: ${{ github.event.pull_request.head.repo.full_name || github.repository }}
+          TARGET_REPO: ${{ github.repository }}
+        run: test "$SOURCE_REPO" = "$TARGET_REPO"
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - name: Verify model identity and execute bounded refinement
+        env:
+          EXPECTED_HEAD: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
+          test "$(git hash-object models/cancellation-prepare-commit-v1.mjs)" = "329c20e20016862b3647feb0a060abe2f8da8430"
+          git log -1 --format='SOURCE_HEAD_TREE %H %T'
+          node models/cancellation-prepare-commit-v1.mjs > "$RUNNER_TEMP/result.json"
+          node -e 'const a=require("node:assert/strict");const r=require(process.argv[1]);a.equal(r.scope,"BOUNDED_MODEL_ONLY");a.deepEqual(r.baseline,{states:71,transitions:710,retireBetween:true,cancelBetween:true,contenders:true,staleCommit:true});a.deepEqual(Object.keys(r.mutants).sort(),["drop-on-retire","stale-admission","stale-cancel-snapshot","stale-dispatch"]);for(const m of Object.values(r.mutants))a(m.why&&m.witness.length);console.log("CANCELLATION_PREPARE_COMMIT_PASS states=71 transitions=710 mutants=4 MODEL_ONLY")' "$RUNNER_TEMP/result.json"
+          cat "$RUNNER_TEMP/result.json"
+          git diff --exit-code HEAD --

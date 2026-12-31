@@ -7,7 +7,7 @@
   "cases": [
     {
       "id": "CH22C-01",
-      "obligation": "persistent actors restore state through storage adapters",
+      "obligation": "durable actors restore state through storage adapters",
       "kind": "positive",
       "status": "NOT_EXECUTED"
     },

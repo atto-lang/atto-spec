@@ -1,0 +1,37 @@
+name: Queue lease aggregate soundness (MODEL_ONLY)
+on:
+  pull_request:
+    paths:
+      - 'models/queue-lease-aggregate-v1.smt2'
+      - '.github/workflows/queue-lease-aggregate-v1.yml'
+permissions:
+  contents: read
+jobs:
+  proof:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Require same repository head
+        env:
+          HEAD_REPO: ${{ github.event.pull_request.head.repo.full_name }}
+        run: test "$HEAD_REPO" = "$GITHUB_REPOSITORY"
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - name: Verify source and replay aggregation proof
+        env:
+          EXPECTED_HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
+          test "$(git hash-object models/queue-lease-aggregate-v1.smt2)" = 1bccccfe2094c0583b313597760aa1e9b6f7bcd8
+          git log -1 --format='SOURCE_HEAD_TREE %H %T'
+          sudo apt-get update -qq
+          sudo apt-get install -y z3
+          z3 --version
+          timeout 60s z3 -smt2 models/queue-lease-aggregate-v1.smt2 > "$RUNNER_TEMP/actual"
+          printf '%s\n' boolean-square-range unsat seven-term-sum-range unsat zero-iff-all-match unsat flipped-oracle-detected unsat nonboolean-wrap-counterexample sat exit-status-alias-counterexample sat direct-equality-unconditional-range unsat direct-equality-unconditional-equivalence unsat > "$RUNNER_TEMP/expected"
+          diff -u "$RUNNER_TEMP/expected" "$RUNNER_TEMP/actual"
+          cat "$RUNNER_TEMP/actual"
+          git diff --exit-code HEAD --

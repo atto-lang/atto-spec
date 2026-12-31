@@ -39,7 +39,7 @@ for (const fixture of suite.cases) {
 }
 
 test("all 95 documented reserved words retain lexical status", () => {
-  assert.equal(reserved.length, 95);
+  assert.equal(reserved.length, 94);
   assert.equal(new Set(reserved).size, reserved.length);
   for (const word of reserved) {
     assert.deepEqual(scan(word).map(t => [t.text, t.kind]), [[word, "reserved"]], word);
@@ -95,10 +95,11 @@ test("unterminated strings/comments/Symbols fail closed in the test-only model",
 });
 
 test("context-sensitive callable names cannot be verified by the lexical oracle alone", () => {
-  assert.deepEqual(registry.context_sensitive_reserved.map(x => x.spelling).sort(), ["do", "done", "stop"]);
+  assert.deepEqual(registry.context_sensitive_reserved.map(x => x.spelling).sort(), ["do", "done"]);
   const tokens = scan("worker.stop(); do(); done();");
-  assert.equal(tokens.filter(x => ["stop", "do", "done"].includes(x.text)).length, 3);
-  assert.ok(tokens.filter(x => ["stop", "do", "done"].includes(x.text)).every(x => x.kind === "reserved"));
+  assert.equal(tokens.filter(x => ["do", "done"].includes(x.text)).length, 2);
+  assert.ok(tokens.filter(x => ["do", "done"].includes(x.text)).every(x => x.kind === "reserved"));
+  assert.equal(tokens.find(x => x.text === "stop").kind, "identifier");
   // Parser/LSP tests must ultimately reclassify legal callable positions. Do not claim this scanner does so.
   assert.equal(registry.status, "DRAFT_TOOLING_METADATA_NOT_COMPILER_VERIFIED");
 });

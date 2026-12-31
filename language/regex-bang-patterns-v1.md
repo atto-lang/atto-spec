@@ -11,6 +11,51 @@ const Pattern[] ps = [on 5, is int, regex! digits];
 
 Here digits is an immutable, validated Regex value. The operand is evaluated exactly once and the resulting Pattern owns or safely retains its program under ordinary ownership rules. No implicit stringification, host reflection, execution of user code inside the pattern, or hidden lexical bindings. Non-string subjects do not match. Use the canonical string type and existing pattern-position grammar; literal raw-string spelling and constructor precedence must be reconciled with the grammar before implementation. Constant regex source is compiled at build time; malformed or unsupported constant source is a diagnostic. Runtime source compilation is separately fallible, never an unchecked panic implied by the bang. This is distinct from compile-time-only std.pattern.SeqPart<T>; neither converts implicitly to the other.
 
+## Closed guest constructor profile
+
+This candidate profile records the interoperable subset exercised in
+atto-platform-conformance #2482. It leaves the general raw literal and
+runtime compilation APIs open.
+
+```atto
+const Regex digits = Regex("\\d+");
+const Pattern stored = regex! digits;
+const Pattern[] ps = [on 5, is int, stored];
+
+define pub fnc classify(int n): int {
+  const string s = @|${n}|;
+  return match<int> s over
+    ps[2] -> 42,
+    _ -> 0
+  end;
+}
+```
+
+The initializer is a constant call with exactly one quoted Atto string.
+Decode the string once before parsing its regular expression. Thus the
+two source backslashes above deliver one backslash to the regex parser.
+The digit escape denotes ASCII 0 through 9. The constructor accepts
+neither a second flags argument nor inline mode switches in this subset.
+Multiline mode and line anchors are unavailable. Dot consumes one Unicode
+scalar other than LF or CR. A newline in the input never changes the
+whole-string acceptance rule.
+
+The contiguous contextual constructor `regex!` requires following
+whitespace and a previously declared Regex identifier. It creates one
+descriptor before the surrounding array or arm is formed. An indexed
+constant descriptor retains the selected element's domain and identity.
+The example returns 42 for zero and positive integers, and 0 for negative
+ones, including the signed minimum.
+
+An atom may carry a single repetition operator followed by one optional
+lazy marker. Reject stacked operators such as `a**`, `a???` and `a{1}*`.
+A grouped expression may be repeated, as in `(a*)+`. Empty acceptance
+and ordered alternatives still require checking the end of the subject.
+An invalid constant must prevent artifact emission.
+
+This guest profile provides no evidence for arbitrary descriptor escape,
+function arguments or returns, capture binding, or dynamic construction.
+
 ## Matching
 
 Full-string acceptance is the default, including the empty string where the language admits it. Search, iteration and capture extraction are separate explicit operations. Regex captures never introduce variables without ordinary explicit bindings. Borrowed captures cannot outlive their input; optional groups differ from participating empty groups. Freeze Unicode version, scalar alphabet, flags, character classes, case folding, newline semantics, capture priority and serialized format before claiming backend parity. Reject malformed encodings at admission under canonical string rules; never normalize silently or delegate to host regex defaults.

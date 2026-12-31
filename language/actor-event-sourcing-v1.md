@@ -71,6 +71,8 @@ A single in-flight mutating command per actor state slot is the v1 baseline:
 
 ## Required safety and liveness rules
 
+These IDs belong to this contract. [Event-sourced actors v1](../architecture/event-sourced-actors-v1.md) uses `ES01`–`ES24` for different cases, so cite these as `actor-event-sourcing-v1/ES01`.
+
 - **ES01 — Fenced single writer:** old epoch fails **before** any idempotency lookup; a local mutex is not a distributed fence.
 - **ES02 — Contiguous version:** committed event versions increase by one; batch compare-and-swap against expected version.
 - **ES03 — Commit-before-publish/ack:** no uncommitted state or `#committed` success is observable.

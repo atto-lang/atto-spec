@@ -1,0 +1,29 @@
+name: Mailbox control block retirement model
+on:
+  pull_request:
+    paths:
+      - 'models/mailbox-control-block-retirement-v1.mjs'
+      - '.github/workflows/mailbox-control-block-retirement.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'models/mailbox-control-block-retirement-v1.mjs'
+      - '.github/workflows/mailbox-control-block-retirement.yml'
+permissions:
+  contents: read
+jobs:
+  bounded-reference:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - name: Run model and all negative controls
+        run: |
+          set -euo pipefail
+          git log -1 --format='SOURCE_HEAD_TREE %H %T'
+          git hash-object models/mailbox-control-block-retirement-v1.mjs
+          node models/mailbox-control-block-retirement-v1.mjs
+          git diff --exit-code HEAD --

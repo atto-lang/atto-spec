@@ -1,0 +1,34 @@
+name: Worker nonstart rollback (MODEL_ONLY)
+on:
+  pull_request:
+    paths:
+      - 'models/worker-nonstart.smt2'
+      - '.github/workflows/worker-nonstart.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  proof:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - env:
+          EXPECTED_HEAD: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
+          git log -1 --format='SOURCE_HEAD_TREE %H %T'
+          model=models/worker-nonstart.smt2
+          test "$(git hash-object --no-filters "$model")" = "$(git rev-parse "HEAD:$model")"
+          if ! command -v z3 >/dev/null; then sudo apt-get update && sudo apt-get install -y --no-install-recommends z3; fi
+          z3 --version
+          timeout 30 z3 -smt2 "$model" > "$RUNNER_TEMP/result" 2> "$RUNNER_TEMP/stderr"
+          test ! -s "$RUNNER_TEMP/stderr"
+          { for i in {1..13}; do echo unsat; done; for i in {1..5}; do echo sat; done; } > "$RUNNER_TEMP/expected"
+          diff -u "$RUNNER_TEMP/expected" "$RUNNER_TEMP/result"
+          cat "$RUNNER_TEMP/result"
+          git diff --exit-code HEAD --

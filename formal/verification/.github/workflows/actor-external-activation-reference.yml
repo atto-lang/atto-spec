@@ -1,0 +1,22 @@
+name: Actor external activation finite-state model
+on:
+  pull_request:
+    paths:
+      - 'models/actor-external-activation-v1.mjs'
+      - 'models/actor-activation-outbox-v1.mjs'
+      - '.github/workflows/actor-external-activation-reference.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  activation-model:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - name: Run bounded actor activation and lost-wakeup oracle
+        run: node models/actor-external-activation-v1.mjs
+      - name: Run bounded durable wake-outbox and lease-revision oracle
+        run: node models/actor-activation-outbox-v1.mjs

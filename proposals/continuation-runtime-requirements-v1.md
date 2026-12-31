@@ -1,6 +1,6 @@
 # Proposal: continuation and runtime requirements register v1
 
-**Status: PROPOSED (2026-12-17).** A deduplicated requirements register with re-priced priorities, backend-runtime maintenance pricing, and a host-native continuation delegation policy. Not an implemented feature and not a backend certification.
+**Status: PROPOSED (2026-12-17).** A deduplicated requirements register with re-priced priorities, backend-runtime maintenance pricing, and a host-native continuation delegation policy. Not an implemented feature and not a backend certification. Machine-readable projection: `conformance/continuation-runtime-requirements-v1.json`, kept row-for-row in parity by `tests/continuation-runtime-requirements-v1.test.mjs`.
 
 ## Provenance and authority
 

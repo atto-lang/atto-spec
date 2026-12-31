@@ -5,6 +5,11 @@
 1. Which `atto-source.*` frontends may host guest code in languages other than AttoLang inside an actor heap, and on what substrate?
 2. Can a user write an actor in a non-Atto language and compile it against the Atto API/ABI, and what must that API/ABI guarantee for the result to be a real Atto actor?
 
+Related specification and candidate reference repositories (non-certifying):
+- [Actor extension negotiation and checkpoint interchange v1](actor-extension-negotiation-v1.md) and [atto-actor-abi.c](https://github.com/atto-lang/atto-actor-abi.c): stateless C17 manifest descriptors, 10-bit extension negotiation (`ATTO_ACTOR_POLYGLOT_V1`, `ATTO_ACTOR_PROXY_V1`, `ATTO_ACTOR_HOTLOAD_V1`, `ATTO_ACTOR_DURABLE_V1`), upgrade compatibility, and fenced durable proposal checks.
+- [atto-polyglot-actors](https://github.com/atto-lang/atto-polyglot-actors): candidate C11 reference host (`<atto/actor.h>`) and pull-based in-process FFI bindings (`ATTO_ACTOR_POLYGLOT_V1`) for §4 below.
+- [atto-proxy-workers](https://github.com/atto-lang/atto-proxy-workers) and [Polyglot actor guest contract v1](../architecture/polyglot-actor-guest-contract-v1.md): out-of-process framed IPC actor workers (`ATTO_ACTOR_PROXY_V1`) providing OS process confinement where an embedded in-process runtime cannot satisfy §2 rule 3.
+
 ## 1. The actor contract is language-neutral
 
 An Atto actor is the tuple **(protocol, state schema, capabilities, effects/domain)** — not a source file and not a language:

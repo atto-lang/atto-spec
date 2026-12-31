@@ -12,9 +12,9 @@ define actor Counter as
     let int count: 0
   }
 
-  receive(Increment message) -> void ::
+  receive(ActorMail<Increment> message) -> void ::
     self.handle_state(critical-write |s| -> {
-      s.count = s.count + message.amount
+      s.count = s.count + message.value.amount
     })
   end
 
@@ -27,21 +27,23 @@ val counter = spawn Counter()
 val admitted = counter.send(Increment(1))
 ```
 
+**`receive` takes exactly one `ActorMail<T>`.** `T` is the message type, and `message.value` is the message that was sent. `receive(Increment message)`, or any other parameter type, MUST be rejected at compile time; a compiler MUST NOT wrap or unwrap it silently. Senders still pass the bare message, as in `counter.send(Increment(1))`.
+
 This is the intended **sealed-state target**, not proof that the displayed `state {}` and `handle_state` lowering execute on every backend. API casing/signatures are fixed only after a conformance amendment.
 
-A durable actor opts in explicitly using `define persistent actor Counter as ... state {} ... end`. The state container remains actor-private and mutable; the `persistent` modifier adds a supervisor-selected storage adapter, fenced activation, durable inbox/state/outbox turn commits and commit-before-successful-reply semantics. See [chapter 22 — Persistent actors and storage adapters](22-persistent-actors-and-storage.md).
+A durable actor opts in explicitly using `define durable actor Counter as ... state {} ... end`. The state container remains actor-private and mutable; the `durable` modifier adds a supervisor-selected storage adapter, fenced activation, durable inbox/state/outbox turn commits and commit-before-successful-reply semantics. See [chapter 22 — Durable actors and storage adapters](22-persistent-actors-and-storage.md). The separate `define persistent actor` form supplies its own storage hooks; see [actor persistence v1](../language/actor-persistence-v1.md).
 
 **Who may call an actor method (TARGET, S-57).** A method such as `read_count()` above runs only **inside one of the same actor's own turns** (from `receive`, a lifecycle hook or another method already running in that turn). An `ActorRef` exposes no synchronous method calls: `counter.read_count()` from another actor, a Task or top-level code MUST be rejected at compile time. Code outside the actor interacts only through admitted messages (`send` and typed request/reply). A direct call would run guest code on the caller's carrier, outside the mailbox's serialization, and break the one-turn-at-a-time rule.
 
 ## State confinement
 
-At most one effective persistent guest state schema belongs to one actor. Direct reads/writes of actor state outside compiler-validated scoped callbacks (`handle_state(critical-read|write ...)` or equivalent admitted lexically scoped `using`) MUST fail compilation. The intrinsic is sealed; code cannot override it or forge an actor-state pointer. The restriction applies even inside `receive`, `on_start` and actor methods; separately checked construction-time initialization remains permitted.
+At most one effective persistent guest state schema belongs to one actor. Direct reads/writes of actor state outside compiler-validated scoped callbacks (`handle_state(critical-read|write ...)` or equivalent admitted lexically scoped `using`) MUST fail compilation. The intrinsic is sealed; code cannot override it or forge an actor-state pointer. The restriction applies even inside `receive`, `on_start` and actor methods, except for the plain fields of a serial actor; separately checked construction-time initialization remains permitted.
 
 - **critical-read:** immutable ephemeral loan; concurrent readers may be admitted if the actor/profile supports them.
 - **critical-write:** exclusive mutation; any writer excludes conflicting readers/writers.
 - No state loan may escape its callback, be serialized, be captured by a child task, or cross a suspension without an explicit proven and runtime-enforced safe exception.
 - Ordinary actors permit bounded reentrant DATA receives by default, including when another receive is suspended. `define serial actor Name as ... end` admits at most one live receive across suspension, until retirement. Independently invoked non-`receive` receiver methods remain concurrent and do not consume the DATA receive permit. Concurrent admission never permits conflicting state access: compatible `critical-read` loans may overlap, while `critical-write` excludes readers and writers of the same protected region. Backend scheduling capacity does not replace these proofs.
-- Serial actors retain the same sealed-state and borrow rules; serialization is not permission to leak mutable references into tasks, pipes, singletons or other actors. See the [concurrency and shared-memory amendment](22-concurrency-and-shared-ownership.md) for migration and execution gates.
+- A serial actor may read and write its plain fields directly, because it handles one message at a time. Its `state { }` fields stay sealed ([decision](../decisions/2026-12-31-method-receivers-and-field-writes.md)). It keeps the same borrow rules; serialization is not permission to leak mutable references into tasks, pipes, singletons or other actors. See the [concurrency and shared-memory amendment](22-concurrency-and-shared-ownership.md) for migration and execution gates.
 
 ## Mailboxes and sends
 
