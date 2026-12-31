@@ -163,8 +163,8 @@ messages (atto-source.java#1800).
 **Actor-to-supervisor traffic is not NIO.** NIO means kernel readiness or
 completion. Actor and supervisor messages are runtime-owned memory. The only
 place NIO appears on this path is underneath a mailman that crosses a process
-or host boundary (a sandboxed tenant process, IPC proxy, remote node or
-broker). There the mailman's socket I/O is NIO, and the decoded message is then
+or host boundary (an IPC proxy, remote node or broker). TenantVMs are not such a
+boundary: they all run inside the one Atto OS process. There the mailman's socket I/O is NIO, and the decoded message is then
 admitted to CONTROL or DATA like any in-process message.
 
 Three different things are called `select`, and they must not be confused:

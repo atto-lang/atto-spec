@@ -1,0 +1,30 @@
+name: Durable signer custody reference
+on:
+  push:
+    paths:
+      - 'models/sqlite-authority-v3/**'
+      - '.github/workflows/durable-signer-custody-v1.yml'
+  pull_request:
+    paths:
+      - 'models/sqlite-authority-v3/**'
+      - '.github/workflows/durable-signer-custody-v1.yml'
+permissions:
+  contents: read
+jobs:
+  signer:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - name: Verify candidate and run durable signer fixture
+        env:
+          EXPECTED_HEAD: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          set -eu
+          test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
+          git log -1 --format='%H %T'
+          python3 --version
+          python3 models/sqlite-authority-v3/test_signer.py

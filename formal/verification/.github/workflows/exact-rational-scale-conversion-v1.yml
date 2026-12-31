@@ -1,0 +1,34 @@
+name: Exact rational scale conversion model (MODEL_ONLY)
+on:
+  pull_request:
+    paths:
+      - 'models/exact-rational-scale-conversion-v1.mjs'
+      - '.github/workflows/exact-rational-scale-conversion-v1.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  model:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Require same repository head
+        env:
+          HEAD_REPO: ${{ github.event.pull_request.head.repo.full_name || github.repository }}
+        run: test "$HEAD_REPO" = "$GITHUB_REPOSITORY"
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - name: Verify exact source and replay bounded arithmetic oracle
+        env:
+          EXPECTED_HEAD: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
+          test "$(git hash-object models/exact-rational-scale-conversion-v1.mjs)" = 919bcbadf210477a0663bc64103c61fe656ef7ed
+          git log -1 --format='SOURCE_HEAD_TREE %H %T'
+          node models/exact-rational-scale-conversion-v1.mjs > "$RUNNER_TEMP/result.json"
+          node -e 'const a=require("node:assert/strict"),r=require(process.argv[1]);a.equal(r.scope,"MODEL_ONLY_EXACT_RATIONAL");for(const [k,v] of Object.entries({cases:147456,exact:23984,inexact:105940,range:17532,roundTrips:23984,scaledRatios:147456,edgeVectors:10}))a.equal(r[k],v);a.deepEqual(Object.keys(r.mutants).sort(),["early-product-range","reject-min","truncate","wrap"]);console.log("EXACT_RATIONAL_MODEL_PASS MODEL_ONLY")' "$RUNNER_TEMP/result.json"
+          cat "$RUNNER_TEMP/result.json"
+          git diff --exit-code HEAD --

@@ -1,0 +1,30 @@
+name: CBC cleanup retry and two-owner drainage (MODEL_ONLY)
+on:
+  pull_request:
+    paths:
+      - 'models/cbc-cleanup-retry-v1.smt2'
+      - '.github/workflows/cbc-cleanup-retry-v1.yml'
+permissions:
+  contents: read
+jobs:
+  proof:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - name: Execute exact-head model
+        env:
+          EXPECTED_HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
+          test "$(git hash-object models/cbc-cleanup-retry-v1.smt2)" = be32ca3343c0a0085f822ed191c7088a3012ee2c
+          sudo apt-get update -qq
+          sudo apt-get install -y z3
+          timeout 60 z3 -smt2 models/cbc-cleanup-retry-v1.smt2 > "$RUNNER_TEMP/actual"
+          printf '%s\n' inductive-phases unsat denial-stutters unsat other-owner-preserved unsat exclusive-inflight unsat failure-retryable-no-refund unsat success-cannot-repeat-release unsat refund-only-after-release unsat refund-count-exactly-one unsat nonrefund-preserves-active unsat drain-requires-both-refunded unsat mutant-release-while-inflight sat mutant-refund-while-retryable sat mutant-drain-after-one-refund sat > "$RUNNER_TEMP/expected"
+          diff -u "$RUNNER_TEMP/expected" "$RUNNER_TEMP/actual"
+          cat "$RUNNER_TEMP/actual"

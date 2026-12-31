@@ -1,0 +1,28 @@
+name: Protocol mailbox finite-width accounting
+on:
+  pull_request:
+    paths: ['models/mailbox-u32-charge.smt2','.github/workflows/mailbox-u32-charge.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  proof:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - run: |
+          set -euo pipefail
+          git log -1 --format='SOURCE_HEAD_TREE %H %T'
+          test "$(git hash-object models/mailbox-u32-charge.smt2)" = b8b5d6de7da5b3573ead5115cac463c2c9718d77
+          sudo apt-get update -qq
+          sudo apt-get install -y z3
+          z3 --version
+          timeout 60 z3 -smt2 models/mailbox-u32-charge.smt2 > "$RUNNER_TEMP/actual" 2> "$RUNNER_TEMP/error"
+          test ! -s "$RUNNER_TEMP/error"
+          printf '%s\n' unsat unsat unsat unsat unsat unsat unsat unsat sat sat sat sat sat > "$RUNNER_TEMP/expected"
+          diff -u "$RUNNER_TEMP/expected" "$RUNNER_TEMP/actual"
+          cat "$RUNNER_TEMP/actual"

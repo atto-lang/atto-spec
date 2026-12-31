@@ -2,6 +2,8 @@
 
 **Status: DRAFT.** These are source and runtime semantics; a specific thread topology is a separately verified deployment property.
 
+The deduplicated CONT/FV/HUNGRY/ASYNC requirements register — priorities, backend-runtime maintenance pricing, and the host-native delegation policy — is [proposals/continuation-runtime-requirements-v1.md](../proposals/continuation-runtime-requirements-v1.md), with a machine-readable conformance projection in `conformance/continuation-runtime-requirements-v1.json`.
+
 ## Future, Task and await
 
 A `Future<T>` is an asynchronously settling value/observation; a `Task<T>` is a lightweight structured computation with cancellation, ownership and a result. They are not interchangeable by implicit flattening. `await` suspends the current logical computation; it is **not** permission to block one OS worker per pending operation.
@@ -30,6 +32,10 @@ For a detached `do nb` Task (TARGET, S-51): its parent scope MUST NOT complete (
 ## TaskFuture and inline task target
 
 The [typed task contract](../language/typed-task-payload-sync-v1.md) and [TaskFuture control contract](../language/task-future-control-v1.md) refine historical task spellings: independently scheduled `task<T>` produces `TaskFuture<T>`, with one ownership-consuming result projection to `Future<T>`; `sync task<T>` produces T inline on the caller thread, with no fabricated child. The historical `nb` task spelling above is separately versioned migration syntax. A potentially migrating inline continuation must reject; never park a carrier to implement same-thread execution. All retirement and ownership gates remain mandatory. This is a target, not portable guest evidence.
+
+## Future composition (std.async)
+
+The [std.async composition contract](../language/std-async-composition-v1.md) defines the `Future` namespace operations. Observing operations (`all`, `race`, `all_settled`, `any`) never cancel their inputs. Owning operations (`map_limit`, `parallel_limit`) start lazy work as children, keep at most `limit` of them active, return results in input order, stop admission and cancel siblings on the first failure, and settle only after every admitted child has physically retired. `all_settled` never turns a panic into a value. Given an input and an output channel, `map_limit` is a pipeline stage that preserves order and applies backpressure in both directions. This is a target; only the Java reference executes it.
 
 ## Channels, select and backpressure
 
@@ -123,8 +129,8 @@ See [prefix/postfix read contracts](../language/postfix-channel-read-expression-
 - Record backend-specific fixture and CI run links; parser-only acceptance
   never counts as runtime parity
 
-**Verified Java/JVM baseline (2026-11-17):** `oreslang-source.java`
-PR [#3170](https://github.com/ores-truffle-oreslang/oreslang-source.java/pull/3170)
+**Verified Java/JVM baseline (2026-11-17):** `atto-source.java`
+PR [#3170](https://github.com/atto-lang/atto-source.java/pull/3170)
 at exact head `9ba62afe639e1e431ab4f6d3e34a18c4cb137a8d` admits
 `do readch/writech` via the existing cooperative SourceTask channel path.
 An alternate private token-free CI mirror verified all 315 production-source

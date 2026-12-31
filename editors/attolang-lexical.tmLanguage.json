@@ -164,7 +164,7 @@
         },
         {
           "name": "keyword.concurrency.atto",
-          "match": "(?<![\\p{L}\\p{N}_])(?:writech|readch|await|spawn|stop|cb|nb|rt)(?![\\p{L}\\p{N}_])"
+          "match": "(?<![\\p{L}\\p{N}_])(?:writech|readch|await|spawn|cb|nb|rt)(?![\\p{L}\\p{N}_])"
         },
         {
           "name": "keyword.operator.atto",

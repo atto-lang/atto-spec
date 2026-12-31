@@ -506,27 +506,6 @@ fn is_ident_char(c: char) -> bool {
     c.is_ascii_alphanumeric() || c == '_'
 }
 
-/// On a callable signature line, find `name: Type` parameters.
-fn colon_typed_params(code: &str) -> Vec<String> {
-    if !(code.contains("->") && code.trim_end().ends_with("::")) {
-        return Vec::new();
-    }
-    let (Some(open), Some(close)) = (code.find('('), code.rfind(')')) else { return Vec::new() };
-    if close <= open {
-        return Vec::new();
-    }
-    code[open + 1..close]
-        .split(',')
-        .filter_map(|p| {
-            let (name, ty) = p.split_once(':')?;
-            let (name, ty) = (name.trim(), ty.trim());
-            let ok_name = !name.is_empty() && name.chars().all(is_ident_char);
-            let ok_ty = ty.chars().next().is_some_and(|c| c.is_ascii_uppercase());
-            (ok_name && ok_ty).then(|| format!("{name}: {ty}"))
-        })
-        .collect()
-}
-
 /// `val|let|const NAME =` with no type annotation, at line start.
 fn untyped_binding(code: &str) -> Option<(usize, String, bool)> {
     let indent = code.len() - code.trim_start().len();
@@ -550,14 +529,6 @@ fn check_atto_block(file: &str, block: &CodeBlock, findings: &mut Vec<Finding>) 
     for (idx, raw) in block.lines.iter().enumerate() {
         let code = strip_comment(raw);
         let line_no = block.start_line + idx;
-        for param in colon_typed_params(code) {
-            findings.push(Finding {
-                file: file.to_string(),
-                line: line_no,
-                rule: "example-param-order",
-                message: format!("parameter `{param}` must put the type first (chapter 01)"),
-            });
-        }
         // A less-indented line closes inner scopes.
         let indent = code.len() - code.trim_start().len();
         if !code.trim().is_empty() {
@@ -847,9 +818,11 @@ mod tests {
     }
 
     #[test]
-    fn colon_typed_parameter_is_flagged() {
-        assert_eq!(rules("async on_panic(f: Failure) -> void ::"), vec!["example-param-order"]);
+    fn both_parameter_orders_are_accepted() {
+        // Chapter 01: `Type name` and `name: Type` are equivalent and may be mixed.
+        assert!(rules("async on_panic(f: Failure) -> void ::").is_empty());
         assert!(rules("async on_panic(Failure f) -> void ::").is_empty());
+        assert!(rules("fnc greet(string name, count: int) -> void ::").is_empty());
         assert!(rules("val a = combine(second: 2, first: 1)").is_empty());
     }
 

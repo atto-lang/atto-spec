@@ -1,0 +1,30 @@
+name: Actor proofs
+on:
+  pull_request:
+    paths: ['formal/verification/lean/actors/**', '.github/workflows/actor-proofs.yml']
+  push:
+    branches: [main]
+    paths: ['formal/verification/lean/actors/**', '.github/workflows/actor-proofs.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  lean:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Install Lean
+        run: |
+          set -euo pipefail
+          v=$(sed 's/.*:v//' formal/verification/lean/actors/lean-toolchain)
+          curl --fail --location --retry 2 "https://github.com/leanprover/lean4/releases/download/v$v/lean-$v-linux.tar.zst" -o "$RUNNER_TEMP/lean.tar.zst"
+          echo "dd354d8f12414de3ca9c53290c70c38f4272bd6d6c9b659da24fd3438873bea1  $RUNNER_TEMP/lean.tar.zst" | sha256sum -c
+          tar --zstd -xf "$RUNNER_TEMP/lean.tar.zst" -C "$RUNNER_TEMP"
+          echo "$RUNNER_TEMP/lean-$v-linux/bin" >> "$GITHUB_PATH"
+      - name: Check every proof
+        run: cd formal/verification/lean/actors && lake build
+      - name: Check that each broken rule is caught
+        run: formal/verification/lean/actors/controls.sh

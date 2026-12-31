@@ -4,7 +4,7 @@ Status: owner-directed design candidate; not implemented or normative until inte
 
 ## Boundary
 
-Public candidate: std.theatre.transaction.AttoTransaction; no new grammar. Core holds allocation-free identity/outcome/capability types; alloc holds portable plans and protocol state; std owns capability-checked persistence and networking. Production implementation in existing atto-source.* repos. Director recovers durable coordinator obligations; Stage places replicas across failure domains; Ensemble provides discovery, scoped ActorGroup membership and typed topics. Runtime owns authenticated transport and actor identity. Membership, voter authority, subscriptions and transaction participation are separate. Proxy actors forward typed authenticated requests; they are not independent votes.
+Public candidate: `std.distributed.transaction.AttoTransaction` (proposed 2026-12-31 in [std.distributed v1](std-distributed-v1.md); previously `std.theatre.transaction`); no new grammar. Core holds allocation-free identity/outcome/capability types; alloc holds portable plans and protocol state; std owns capability-checked persistence and networking. Production implementation in existing atto-source.* repos. Director recovers durable coordinator obligations; Stage places replicas across failure domains; Ensemble provides discovery, scoped ActorGroup membership and typed topics. Runtime owns authenticated transport and actor identity. Membership, voter authority, subscriptions and transaction participation are separate. Proxy actors forward typed authenticated requests; they are not independent votes.
 
 ## Rules
 

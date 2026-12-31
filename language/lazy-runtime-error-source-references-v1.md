@@ -353,7 +353,7 @@ The current atto-source.* repository family includes:
 | --- | --- | --- |
 | atto-source.java | Java / GraalVM / Truffle | Preserve Atto source sections and logical origin through AST execution, Truffle compilation, deoptimization and any admitted JIT tier |
 | atto-source.llvm | LLVM native | Carry explicit Atto origin metadata through LLVM IR and native code ranges; LLVM debug metadata is supplementary |
-| atto-source.wasm | Wasm | Preserve source origins in module/custom-section or sidecar mappings; engine JIT behavior is not automatically Atto JIT behavior |
+| atto-runtime.wasm | Wasm | Preserve source origins in module/custom-section or sidecar mappings; engine JIT behavior is not automatically Atto JIT behavior |
 | atto-source.forge | Forge | Carry source origins through Forge IR, optimization and native assembly/code-generation maps |
 | atto-source.net | .NET | Preserve Atto origin in compiler IR, emitted IL/NativeAOT metadata and sequence-point/source-map tables; do not assume dynamic CIL generation |
 | atto-source.cranelift | Cranelift | Preserve Atto origin through Cranelift IR and emitted code maps; SourceLoc alone is not a substitute for the canonical Atto table |
@@ -369,7 +369,7 @@ No backend is required to use the same internal IR or debug format. Each backend
 
 ## 11. Cross-backend conformance requirements
 
-The feature remains NOT VERIFIED until each applicable backend has independently executed positive and negative guest tests against the same source fixtures and semantic expectations. The machine-readable target matrix is [conformance/lazy-runtime-error-source-references-v1.json](../conformance/lazy-runtime-error-source-references-v1.json). Use the same fixtures and versioned manifest in every applicable atto-source.* repository: atto-source.java, atto-source.llvm, atto-source.wasm, atto-source.forge, atto-source.net, atto-source.cranelift, atto-source.rs, atto-source.js, atto-source.hdl, atto-source.realtime, and atto-source.atto. Each repository MUST declare A, B, and C support separately for each actual execution profile. A category marked NOT_APPLICABLE or UNSUPPORTED needs a concrete reason; an untested category is NOT_EXECUTED, not a pass.
+The feature remains NOT VERIFIED until each applicable backend has independently executed positive and negative guest tests against the same source fixtures and semantic expectations. The machine-readable target matrix is [conformance/lazy-runtime-error-source-references-v1.json](../conformance/lazy-runtime-error-source-references-v1.json). Use the same fixtures and versioned manifest in every applicable atto-source.* repository: atto-source.java, atto-source.llvm, atto-runtime.wasm, atto-source.forge, atto-source.net, atto-source.cranelift, atto-source.rs, atto-source.js, atto-source.hdl, atto-source.realtime, and atto-source.atto. Each repository MUST declare A, B, and C support separately for each actual execution profile. A category marked NOT_APPLICABLE or UNSUPPORTED needs a concrete reason; an untested category is NOT_EXECUTED, not a pass.
 
 | Case | Required observation |
 | --- | --- |

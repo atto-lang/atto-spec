@@ -1,6 +1,6 @@
 # 27 — Inverted Structs and Inverted Classes: DOP, AOT and JIT
 
-**Status: TARGET / DRAFT.** This is a semantic and admission contract, not a claim that any backend currently compiles these source forms. New examples use `.atto`; only explicitly migrated fixtures use `.ores`. Read with [DOP](10-dop-and-realtime.md), [ownership](04-ownership-and-memory.md), [concurrency](22-concurrency-and-shared-ownership.md), and [full guest AOT](24-aot-zero-gc-controlled-dynamism.md).
+**Status: TARGET / DRAFT.** This is a semantic and admission contract, not a claim that any backend currently compiles these source forms. New examples use `.atto`; only explicitly migrated fixtures use the legacy extension. Read with [DOP](10-dop-and-realtime.md), [ownership](04-ownership-and-memory.md), [concurrency](22-concurrency-and-shared-ownership.md), and [full guest AOT](24-aot-zero-gc-controlled-dynamism.md).
 
 ## The two kinds of inverted type
 

@@ -8,13 +8,14 @@ The historical five-family lane and additive six-target semantic-floor lane belo
 
 | Source repository | Role | Required distinction |
 | --- | --- | --- |
-| `atto-source.java` | JVM/GraalVM compiler/runtime | JVM execution is not Native Image or full guest AOT evidence |
+| `atto-source.graal` | Truffle runtime on GraalVM | Truffle execution, on the JVM or in a Native Image, counts as guest execution. It is not full guest AOT evidence |
+| `atto-source.java` | Direct JVM compiler/runtime | JVM execution is not Native Image or full guest AOT evidence |
 | `atto-source.llvm` | Native LLVM compiler/runtime | Native code is not hard-real-time certification |
 | `atto-source.net` | CIL/Native AOT compiler | CIL execution is not native AOT; distinguish OS and ABI |
 | `atto-source.forge` | Independent engine | Require a JIT-off AOT baseline. Optional tiers need paired evidence |
 | `atto-source.cranelift` | Native code-generation compiler | Cranelift execution is not LLVM evidence |
 | `atto-source.rs` | Rust-authored compiler | Identify emitted artifact and execution host |
-| `atto-source.wasm` | Wasm runtime/integration | When consuming Rust/LLVM output, do not count as another independent compiler |
+| `atto-runtime.wasm` | Wasm runtime/integration | When consuming Rust/LLVM output, do not count as another independent compiler |
 | `atto-source.js` | JavaScript lowering/runtime | Exact integer, failure and async semantics require guest checks |
 | `atto-source.hdl` | Synthesizable subset | RTL simulation, synthesis, board and silicon evidence differ |
 | `atto-source.realtime` | Planned real-time compiler | Bootstrap scope is not timing or compiler support |
@@ -57,7 +58,7 @@ A source feature is not "five-backend parity" because a parser recognizes it, on
 
 Optional type and omittable formal syntax are independently specified in [chapter 27](27-optional-and-named-arguments.md), with a versioned [source-free reference corpus](../contracts/optional-named-parameters-v1/cases.json). Passing its Node model is **not** native or managed `.atto` guest execution and does not certify optional-argument support.
 
-The normative target is specified in [generics](02-types-and-patterns.md) and [named value calls](03-functions-and-effects.md). The `oreslang-platform-conformance` named-generic-and-call-v1 corpus is a **source-level target and reference-model check only**, not executable guest certification. Every backend starts as `pending` until exact-commit, exact-tree parser/formatter diagnostics, positive and negative guest programs, ownership/effect/source-order checks, and an independent AOT run where applicable are evidenced. `Vector`, `Array` and `ArrayList` names must be resolved against actual exported declarations rather than guessed from other backend standard libraries. Distinguish pre-existing `Vector[int]` shape syntax, named type metadata, generic type binding, and value-call labels in all parser and formatter tests.
+The normative target is specified in [generics](02-types-and-patterns.md) and [named value calls](03-functions-and-effects.md). The `atto-platform-conformance` named-generic-and-call-v1 corpus is a **source-level target and reference-model check only**, not executable guest certification. Every backend starts as `pending` until exact-commit, exact-tree parser/formatter diagnostics, positive and negative guest programs, ownership/effect/source-order checks, and an independent AOT run where applicable are evidenced. `Vector`, `Array` and `ArrayList` names must be resolved against actual exported declarations rather than guessed from other backend standard libraries. Distinguish pre-existing `Vector[int]` shape syntax, named type metadata, generic type binding, and value-call labels in all parser and formatter tests.
 
 Actor factory `Actor.pipe(...)` and existing-actor `Actor.connect(...)` remain **TARGET / NOT_VERIFIED** for Java/GraalVM, LLVM, Wasm, Forge and .NET Native AOT. A host-only Wasm graph planner validates metadata but is not an executable `.atto` compiler/runtime implementation. The [factory contract and denial matrix](14-actor-pipeline-factories.md) require same-source guest execution receipts and cannot be certified by a source-free test. The additional [nested builder hardening gate](15-nested-actor-pipelines.md) requires flat/nested topology equivalence, forward and correlation-bound backward DATA compatibility, scoped capacity and supervisor registration, actor-generation fencing, move-only builder typing, and transactional start/rollback; its host-model tests are likewise not backend evidence.
 
@@ -65,13 +66,13 @@ Actor factory `Actor.pipe(...)` and existing-actor `Actor.connect(...)` remain *
 
 Every normative feature should have:
 
-1. **Parser and formatter**: canonical `.atto` round-trip, spans, diagnostics and legacy `.ores` compatibility where applicable.
+1. **Parser and formatter**: canonical `.atto` round-trip, spans, diagnostics and legacy-extension compatibility where applicable.
 2. **Static positive/negative**: precise typing, effect, visibility, import, macro and borrow admission plus rejection before IR when unsupported.
 3. **Actual guest execution**: compile and execute *equivalent source* and compare typed results, output, exit status and failure class.
 4. **Concurrency**: mailbox admission/closure linearizability, actor isolation, cancellation races, control-notice delivery, channel ordering and fairness.
 5. **Memory/resource safety**: move/drop/lifetime tests, sanitizer runs on native paths, bounded arena and native I/O retirement.
 6. **Security**: permissions, symlink/DNS attacks, isolate capability forgery, untrusted transfer and hot-generation fencing.
-7. **AOT and platform**: full guest AOT in every profile, no interpreter or compulsory JIT; checked static metadata, precise target capability matrix, embedded restrictions.
+7. **AOT and platform**: full guest AOT in every profile except on `atto-source.graal` and .NET, no interpreter or compulsory JIT elsewhere; checked static metadata, precise target capability matrix, embedded restrictions.
 8. **Performance/profile**: measurement where latency, GC-free or real-time is specifically advertised, not as a surrogate for correctness.
 
 ## Evidence manifest
@@ -80,7 +81,7 @@ A useful per-backend execution receipt includes:
 ```json
 {
   "feature": "actor.send.admission.v1",
-  "backend": "oreslang-source.llvm",
+  "backend": "atto-source.llvm",
   "source_commit": "<immutable SHA>",
   "source_tree": "<immutable tree SHA>",
   "fixture_path": "tests/actor_send.atto",
@@ -103,19 +104,19 @@ This JSON is a **non-passing illustrative schema**, deliberately using zero IDs 
 
 A feature matures from `PROPOSED` → `TARGET` → `IMPLEMENTED per backend with exact evidence` → `VERIFIED PARITY`. Changes to ownership, actor isolation, exception effects, wire encoding, imports and AOT require all affected backend owners to agree on the observable contract. Track partial support honestly and fail closed instead of silently choosing a backend-specific dialect.
 
-If the source GitHub organization has no Actions minutes, seek read-only runner status first. Source transfer into another org requires prior governed authorization for the exact private tree/destination and blob/tree verification; available minutes or token-free copying do not grant permission. See the [private-source gate](https://github.com/ores-truffle-oreslang/oreslang-platform-conformance/blob/main/docs/PROTECTED_SOURCE_EXPORT_ADMISSION.md).
+If the source GitHub organization has no Actions minutes, seek read-only runner status first. Source transfer into another org requires prior governed authorization for the exact private tree/destination and blob/tree verification; available minutes or token-free copying do not grant permission. See the [private-source gate](https://github.com/atto-lang/atto-platform-conformance/blob/main/docs/PROTECTED_SOURCE_EXPORT_ADMISSION.md).
 
-The [platform-conformance evidence ledger](https://github.com/ores-truffle-oreslang/oreslang-platform-conformance/blob/main/docs/FIVE_BACKEND_EXECUTION_EVIDENCE.md) distinguishes declaration shape from actual authenticated execution.
+The [platform-conformance evidence ledger](https://github.com/atto-lang/atto-platform-conformance/blob/main/docs/FIVE_BACKEND_EXECUTION_EVIDENCE.md) distinguishes declaration shape from actual authenticated execution.
 
 
 ## Guard v1 — canonical cross-backend acceptance (TARGET, not certified)
 
 The same four files in `contracts/guard-v1/` are now proposed on
-Java [#2517](https://github.com/ores-truffle-oreslang/oreslang-source.java/pull/2517),
-LLVM [#1387](https://github.com/ores-truffle-oreslang/oreslang-source.llvm/pull/1387),
-Wasm [#285](https://github.com/ores-truffle-oreslang/oreslang-source.wasm/pull/285),
-.NET [#353](https://github.com/ores-truffle-oreslang/oreslang-source.net/pull/353),
-and Forge [#181](https://github.com/ores-truffle-oreslang/oreslang-source.forge/pull/181).
+Java predecessor-repository PR 2517,
+LLVM predecessor-repository PR 1387,
+Wasm predecessor-repository PR 285,
+.NET predecessor-repository PR 353,
+and Forge predecessor-repository PR 181.
 Read-back confirms byte-identical Git blob SHAs across all five:
 
 - `canonical-scalar.atto`: `c86ac476e55074031c0bcda02f5eaf3cb1399477`
@@ -138,7 +139,7 @@ draft until appropriate reviews and proof.
 
 ## Semantic floor v1 (additive candidate lane)
 
-The [AttoLang semantic-floor amendment](21-semantic-floor-and-parity.md) and its versioned [machine contract](../contracts/attolang-semantic-floor-v1/contract.json) define six independently required targets, including Cranelift, for the new candidate lane. This corrects any implication above that the five-family table alone is an exhaustive compiler-parity list. The legacy 53-case `.ores` inventory remains separate. All four new `.atto` candidates are `AUTHORED_NOT_EXECUTED`; none can be called verified on a copied fixture, host-only run or zero-step job.
+The [AttoLang semantic-floor amendment](21-semantic-floor-and-parity.md) and its versioned [machine contract](../contracts/attolang-semantic-floor-v1/contract.json) define six independently required targets, including Cranelift, for the new candidate lane. This corrects any implication above that the five-family table alone is an exhaustive compiler-parity list. The legacy 53-case inventory remains separate. All four new `.atto` candidates are `AUTHORED_NOT_EXECUTED`; none can be called verified on a copied fixture, host-only run or zero-step job.
 
 ## Overload and binary pattern target v1 (NOT EXECUTED)
 

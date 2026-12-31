@@ -139,6 +139,66 @@
       "name": "drop_safety",
       "assertion": "move-only payload is neither leaked nor double-dropped across every result branch",
       "verification_status": "NOT_EXECUTED"
+    },
+    {
+      "id": "CIW-019",
+      "name": "depth_counts_committed_only",
+      "assertion": "depth equals committed buffered values and excludes pending writes, pending reads and direct rendezvous",
+      "verification_status": "NOT_EXECUTED"
+    },
+    {
+      "id": "CIW-020",
+      "name": "depth_stays_in_range",
+      "assertion": "depth stays within 0..capacity across racing writes, reads and close, including capacity zero",
+      "verification_status": "NOT_EXECUTED"
+    },
+    {
+      "id": "CIW-021",
+      "name": "depth_after_abandoned_read",
+      "assertion": "dropping a Future that already holds a committed value never requeues it or raises depth",
+      "verification_status": "NOT_EXECUTED"
+    },
+    {
+      "id": "CIW-022",
+      "name": "close_idempotent",
+      "assertion": "a second close changes no outcome, depth or buffered value",
+      "verification_status": "NOT_EXECUTED"
+    },
+    {
+      "id": "CIW-023",
+      "name": "close_drains_fifo_then_fails",
+      "assertion": "committed values stay readable in FIFO order after close, then reads fail with the closed failure",
+      "verification_status": "NOT_EXECUTED"
+    },
+    {
+      "id": "CIW-024",
+      "name": "close_settles_pending_writers",
+      "assertion": "each uncommitted pending send fails exactly once at close and is never admitted later",
+      "verification_status": "NOT_EXECUTED"
+    },
+    {
+      "id": "CIW-025",
+      "name": "close_returns_pending_payload",
+      "assertion": "the payload of a send that fails on close is recovered or disposed exactly once, never silently dropped",
+      "verification_status": "NOT_EXECUTED"
+    },
+    {
+      "id": "CIW-026",
+      "name": "close_settles_pending_readers",
+      "assertion": "each read waiting at close on an empty channel fails exactly once with the closed failure",
+      "verification_status": "NOT_EXECUTED"
+    },
+    {
+      "id": "CIW-027",
+      "name": "close_wakes_through_scheduler",
+      "assertion": "close runs no guest continuation inline before it returns",
+      "verification_status": "NOT_EXECUTED"
+    },
+    {
+      "id": "CIW-028",
+      "name": "unrecoverable_move_only_send_rejected",
+      "assertion": "a backend without payload recovery rejects move-only writech and nb! writech before emission",
+      "verification_status": "NOT_EXECUTED"
     }
   ],
   "acceptance": {

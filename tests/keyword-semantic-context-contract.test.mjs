@@ -47,7 +47,7 @@ test("context-sensitive identifiers are not silently promoted to Java reserved w
   assert.ok(!reserved.has(word),word);
   assert.ok(proposed.has(word),word);
  }
- assert.ok(reserved.has("stop") && reserved.has("do") && reserved.has("done"));
+ assert.ok(!reserved.has("stop") && reserved.has("do") && reserved.has("done"));
  const c=fixtures.cases.find(x=>x.id==="reserved-callable-context");
  assert.deepEqual(c.expected.filter(x=>["stop","do","done"].includes(x.text)).map(x=>x.role),[
   "method_identifier","method_identifier","method_identifier"

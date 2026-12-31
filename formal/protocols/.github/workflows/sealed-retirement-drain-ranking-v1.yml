@@ -1,0 +1,33 @@
+name: Sealed retirement drain ranking (MODEL_ONLY)
+on:
+  pull_request:
+    paths: ['models/sealed-retirement-drain-ranking-v1.smt2', '.github/workflows/sealed-retirement-drain-ranking-v1.yml']
+  push:
+    branches: [main]
+    paths: ['models/sealed-retirement-drain-ranking-v1.smt2', '.github/workflows/sealed-retirement-drain-ranking-v1.yml']
+permissions:
+  contents: read
+jobs:
+  ranking:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Verify ranking obligations and stutter witnesses
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends z3
+          model=models/sealed-retirement-drain-ranking-v1.smt2
+          test "$(git hash-object "$model")" = 53ab3b707f86683603ca2f2e87f08982fd61ad03
+          scratch="$(mktemp -d)"
+          trap 'rm -rf "$scratch"' EXIT
+          { for i in {1..9}; do echo unsat; done; for i in {1..10}; do echo sat; done; } > "$scratch/expected"
+          timeout 60 z3 -smt2 "$model" > "$scratch/actual" 2> "$scratch/err"
+          test ! -s "$scratch/err"
+          diff -u "$scratch/expected" "$scratch/actual"
+          cat "$scratch/actual"
+          git diff --exit-code HEAD --
+          echo SEALED_DRAIN_RANKING_MODEL_ONLY_PASS

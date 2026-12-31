@@ -24,7 +24,7 @@ Status: proposal and PR inventory, not compiler support. Companion to gpu-actor-
 | atto-source.rs | #1618 browser execution-domain diagnostic and canonical Task v2 corpus merged; both Wasm/JS admission tested | Native/browser shared effect contract and actual GPU provider; F1/R0/G0 |
 | atto-source.cranelift | #756 canonical ten-case corpus and CLI audit merged; 30 corpus checks and 18 direct checks exercised across run/IR/object modes | Remove earlier typed-let and void-entry limitations; implement typed lowering before GPU claims; F1/R0 |
 | atto-source.js | #895 canonical ten-case CLI corpus merged; 106 tests passed | WebGPU provider and actual GPU guest; R0/G0/G1 |
-| atto-source.wasm | Canonical unsupported Task v2 contract identity verified | Real LLVM-to-Wasm compilation and host runtime evidence; F0/F1 |
+| atto-runtime.wasm | Canonical unsupported Task v2 contract identity verified | Real LLVM-to-Wasm compilation and host runtime evidence; F0/F1 |
 | atto-source.wasmtime | GPU-specific implementation not verified in this pass | Explicit provider capability and CPU/GPU guest tests; F0/R0 |
 | atto-source.hdl | Typed Boolean reduction RTL work is not GPU actor execution | Explicit hardware capability profile; unsupported GPU profile unless separately specified |
 | atto-source.realtime | GPU execution not verified | Explicit unsupported profile or proven bounded-time device path |

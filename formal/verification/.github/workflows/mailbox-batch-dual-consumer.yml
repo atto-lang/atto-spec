@@ -1,0 +1,31 @@
+name: Bounded mailbox batch and dual-consumer model
+on:
+  pull_request:
+    paths:
+      - 'models/mailbox-batch-dual-consumer-v1.mjs'
+      - '.github/workflows/mailbox-batch-dual-consumer.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'models/mailbox-batch-dual-consumer-v1.mjs'
+      - '.github/workflows/mailbox-batch-dual-consumer.yml'
+permissions:
+  contents: read
+jobs:
+  model:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - name: Exact committed model and census
+        run: |
+          set -euo pipefail
+          test "$(git hash-object models/mailbox-batch-dual-consumer-v1.mjs)" = 6d560936218f2ccd2574eb28c2bcd4e367411548
+          git log -1 --format='SOURCE_HEAD_TREE %H %T'
+          node models/mailbox-batch-dual-consumer-v1.mjs > "$RUNNER_TEMP/model.json"
+          cat "$RUNNER_TEMP/model.json"
+          node -e 'const {baseline:b,mutants:m}=require(process.argv[1]);if(b.states!==4264||b.edges!==102336||b.enabled!==14140||b.dual!==48||b.reversed!==1796||b.quarantine!==2040||b.fullControl!==1452||m.length!==8||m.some(x=>!x.bad))process.exit(1)' "$RUNNER_TEMP/model.json"
+          git diff --exit-code HEAD --

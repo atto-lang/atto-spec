@@ -6,9 +6,9 @@ define serial actor Counter as
     let int count: 0
   }
 
-  receive(int message): void {
+  receive(ActorMail<int> message): void {
     self.handle_state(critical-write |s| -> {
-      s.count = s.count + message;
+      s.count = s.count + message.value;
     });
   }
 

@@ -1,0 +1,54 @@
+name: Architecture model replay
+on:
+  pull_request:
+    paths:
+      - 'formal/architecture-models/**'
+      - 'architecture/architecture-bounded-rollout-search-v1.md'
+      - 'architecture/architecture-deployment-closure-and-seams-v1.md'
+      - '.github/workflows/architecture-proof-replay.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'formal/architecture-models/**'
+      - 'architecture/architecture-bounded-rollout-search-v1.md'
+      - 'architecture/architecture-deployment-closure-and-seams-v1.md'
+      - '.github/workflows/architecture-proof-replay.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  replay:
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - name: Verify exact source head
+        env:
+          EXPECTED: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$EXPECTED"
+          git log -1 --format='SOURCE_HEAD_TREE %H %T'
+      - name: Install and record solver
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y z3
+          z3 --version
+          dpkg-query -W z3
+      - name: Replay all named obligations and controls
+        run: |
+          set -euo pipefail
+          work="$(mktemp -d)"
+          trap 'rm -rf "$work"' EXIT
+          for model in architecture-assurance-v1 closed-cut-induction-v1 record-compatibility-v1 graph-identity-v1 rollout-increment-v1 scoped-path-receipt-v1 mediation-certificate-v1 seam-union-v1 bridge-rollout-v1 reconciliation-fence-v1 durable-cas-v1 shared-graph-projection-v1 shared-cohort-v1 stage-admission-v1 topology-continuity-v1 atomic-completion-v1 continuity-capacity-v1 receipt-binding-v1 capacity-accounting-v1 provider-fence-v1; do
+            git hash-object "formal/architecture-models/$model.smt2" "formal/architecture-models/$model.expected.txt"
+            timeout 120s z3 -smt2 "formal/architecture-models/$model.smt2" > "$work/actual" 2> "$work/stderr"
+            test ! -s "$work/stderr"
+            diff -u "formal/architecture-models/$model.expected.txt" "$work/actual"
+            cat "$work/actual"
+          done

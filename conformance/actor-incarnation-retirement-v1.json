@@ -16,8 +16,7 @@
         "finish tear_down 0.0",
         "reaper fences 0.0",
         "reaper revokes 0.0",
-        "reaper disposes mailbox 0.0",
-        "reaper notifies supervisor 0.0",
+        "reaper detaches mailbox 0.0",
         "reaper physically retires 0.0"
       ],
       "expect": "slot 0 physically retired after clean stop; resource released once by drop glue; one refund"
@@ -31,8 +30,7 @@
         "panic 0.0",
         "reaper fences 0.0",
         "reaper revokes 0.0",
-        "reaper disposes mailbox 0.0",
-        "reaper notifies supervisor 0.0",
+        "reaper detaches mailbox 0.0",
         "reaper releases ledger entry 0.0",
         "reaper physically retires 0.0"
       ],
@@ -47,27 +45,27 @@
         "panic 0.0",
         "reaper fences 0.0",
         "reaper revokes 0.0",
-        "reaper disposes mailbox 0.0",
-        "reaper notifies supervisor 0.0",
-        "deadline quarantines 0.0",
+        "reaper detaches mailbox 0.0",
+        "deadline quarantines and publishes cleanup_incomplete 0.0",
         "external pin release 0.0",
         "reaper physically retires 0.0"
       ],
       "expect": "quarantined while pinned; physically retired only after the external pin release"
     },
     {
-      "id": "restart-after-logical-retirement",
+      "id": "restart-beside-quarantined-predecessor",
       "kind": "accept",
       "budget": 3,
       "actions": [
+        "take pin 0.0",
         "panic 0.0",
         "reaper fences 0.0",
         "reaper revokes 0.0",
-        "reaper disposes mailbox 0.0",
-        "reaper notifies supervisor 0.0",
+        "reaper detaches mailbox 0.0",
+        "deadline quarantines and publishes cleanup_incomplete 0.0",
         "supervisor restarts slot 0"
       ],
-      "expect": "successor admitted while the predecessor is logically retired but still charged"
+      "expect": "successor admitted into a fresh heap after a cleanup_incomplete notice, while the quarantined predecessor stays charged"
     },
     {
       "id": "restart-waits-for-physical-under-tight-budget",
@@ -77,12 +75,44 @@
         "panic 0.0",
         "reaper fences 0.0",
         "reaper revokes 0.0",
-        "reaper disposes mailbox 0.0",
-        "reaper notifies supervisor 0.0",
+        "reaper detaches mailbox 0.0",
         "reaper physically retires 0.0",
+        "runtime publishes complete notice 0.0",
         "supervisor restarts slot 0"
       ],
       "expect": "with budget 2 and a live sibling, the successor is admitted only after the predecessor's refund"
+    },
+    {
+      "id": "queued-mail-carries-over",
+      "kind": "accept",
+      "budget": 3,
+      "actions": [
+        "send to instance 0",
+        "panic 0.0",
+        "reaper fences 0.0",
+        "reaper revokes 0.0",
+        "reaper detaches mailbox 0.0",
+        "reaper physically retires 0.0",
+        "runtime publishes complete notice 0.0",
+        "supervisor restarts slot 0"
+      ],
+      "expect": "mail queued before the crash is held through retirement and delivered to the successor"
+    },
+    {
+      "id": "queued-mail-abandoned-at-end",
+      "kind": "accept",
+      "budget": 3,
+      "actions": [
+        "send to instance 0",
+        "panic 0.0",
+        "reaper fences 0.0",
+        "reaper revokes 0.0",
+        "reaper detaches mailbox 0.0",
+        "reaper physically retires 0.0",
+        "runtime publishes complete notice 0.0",
+        "supervisor ends instance 0"
+      ],
+      "expect": "when the instance ends instead of restarting, held mail is reported abandoned, never silently dropped"
     },
     {
       "id": "dead-supervisor-subtree-retires",
@@ -98,8 +128,7 @@
         "finish tear_down 0.0",
         "reaper fences 0.0",
         "reaper revokes 0.0",
-        "reaper disposes mailbox 0.0",
-        "reaper notifies supervisor 0.0",
+        "reaper detaches mailbox 0.0",
         "reaper physically retires 0.0",
         "runtime cascade stops 1.0",
         "begin tear_down 1.0",
@@ -107,8 +136,7 @@
         "finish tear_down 1.0",
         "reaper fences 1.0",
         "reaper revokes 1.0",
-        "reaper disposes mailbox 1.0",
-        "reaper notifies supervisor 1.0",
+        "reaper detaches mailbox 1.0",
         "reaper physically retires 1.0"
       ],
       "expect": "the supervisor dies first; the runtime cascade stops both children and they are physically retired with no supervisor code"
@@ -124,8 +152,7 @@
         "panic 0.0",
         "reaper fences 0.0",
         "reaper revokes 0.0",
-        "reaper disposes mailbox 0.0",
-        "reaper notifies supervisor 0.0",
+        "reaper detaches mailbox 0.0",
         "reaper releases resource via heap walk 0.0"
       ]
     },
@@ -140,8 +167,7 @@
         "panic 0.0",
         "reaper fences 0.0",
         "reaper revokes 0.0",
-        "reaper disposes mailbox 0.0",
-        "reaper notifies supervisor 0.0",
+        "reaper detaches mailbox 0.0",
         "reaper releases ledger entry 0.0",
         "reaper re-releases ledger entry 0.0"
       ]
@@ -169,8 +195,7 @@
         "panic 0.0",
         "reaper fences 0.0",
         "reaper revokes 0.0",
-        "reaper disposes mailbox 0.0",
-        "reaper notifies supervisor 0.0",
+        "reaper detaches mailbox 0.0",
         "reaper physically retires 0.0"
       ]
     },
@@ -185,20 +210,33 @@
         "panic 0.0",
         "reaper fences 0.0",
         "reaper revokes 0.0",
-        "reaper disposes mailbox 0.0",
-        "reaper notifies supervisor 0.0",
+        "reaper detaches mailbox 0.0",
         "deadline frees pinned memory 0.0"
       ]
     },
     {
-      "id": "negative-notice-before-fence",
+      "id": "negative-notice-before-cleanup",
       "kind": "refuse_last",
-      "expect": "a conforming runtime refuses the final action; otherwise: supervisor notified before fence",
+      "expect": "a conforming runtime refuses the final action; otherwise: complete notice before physical retirement",
       "budget": 2,
-      "rule": "R6: the supervisor is notified before the generation is fenced",
+      "rule": "R6: a complete notice is published before physical retirement",
       "actions": [
         "panic 0.0",
-        "reaper notifies supervisor early 0.0"
+        "runtime publishes complete notice 0.0"
+      ]
+    },
+    {
+      "id": "negative-mail-dropped-at-retirement",
+      "kind": "refuse_last",
+      "expect": "a conforming runtime refuses the final action; otherwise: queued mail silently lost",
+      "budget": 2,
+      "rule": "Q4: retirement drops queued mail instead of holding it for the restart decision",
+      "actions": [
+        "panic 0.0",
+        "reaper fences 0.0",
+        "reaper revokes 0.0",
+        "send to instance 0",
+        "reaper detaches mailbox and drops queued mail 0.0"
       ]
     },
     {
@@ -208,11 +246,12 @@
       "budget": 2,
       "rule": "R6: restart admission ignores bytes still charged to a retiring incarnation",
       "actions": [
+        "take pin 0.0",
         "panic 0.0",
         "reaper fences 0.0",
         "reaper revokes 0.0",
-        "reaper disposes mailbox 0.0",
-        "reaper notifies supervisor 0.0",
+        "reaper detaches mailbox 0.0",
+        "deadline quarantines and publishes cleanup_incomplete 0.0",
         "supervisor restarts slot 0"
       ]
     },
@@ -223,10 +262,10 @@
       "budget": 2,
       "rule": "R1/R8: reaper steps require the supervisor to be alive",
       "actions": [
-        "send via ref 0.0",
         "panic 0.0",
-        "send via ref 1.0",
         "panic 1.0",
+        "send to instance 0",
+        "send to instance 1",
         "supervisor dies"
       ]
     }

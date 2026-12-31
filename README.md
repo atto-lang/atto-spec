@@ -4,7 +4,7 @@
 
 [Guest execution requirements](spec/09-modules-and-aot.md#execution-invariants)
 
-Every supported Atto deployment requires **full guest AOT**, including development, tests and debugging. OresVM hosts compiled code and owns scheduling, isolation and lifecycle. It must never interpret Atto source, AST, IR or bytecode. Every reachable path must work with JIT disabled. Reject unsupported programs before executable output.
+Every Atto deployment requires **full guest AOT**, including development, tests and debugging, except on `atto-source.graal` and the .NET backend, whose modes the [2026-12-31 decision](decisions/2026-12-31-backend-execution-modes.md) sets. The rest of this rule does not apply to those two. Their results are never reported as full guest AOT unless they meet it, and sealed builds still forbid interpreters and JIT everywhere. OresVM hosts compiled code and owns scheduling, isolation and lifecycle. It must never interpret Atto source, AST, IR or bytecode. Every reachable path must work with JIT disabled. Reject unsupported programs before executable output.
 
 Only optional optimization of existing AOT code and authorized instrumentation of side effects (such as logging and tracing) may use JIT. Never use it for initial compilation, missing targets or recovery. Sealed builds disable JIT entirely. Preserve application effects and cleanup when probes are disabled, refused or removed. Qualify zero guest tracing GC and process zero GC independently.
 
@@ -23,8 +23,11 @@ The adopted platform names are **Atto Theater** (OTP-style application platform)
 - [Polyglot actor guest contract v1](architecture/polyglot-actor-guest-contract-v1.md): language-neutral Actor API/ABI/runtime boundary, artifact admission, lifecycle, frames, capabilities, suspension, hibernation, ownership, restart/upgrade, binding profiles and conformance gates; DESIGN TARGET / NOT EXECUTED.
 - [Distributed Theater ingress, routing and admission v1](architecture/distributed-theatre-routing-admission-v1.md): owner-directed target; [42 conformance obligations](conformance/distributed-theatre-routing-admission-v1.json), host-only bounded model, no guest execution.
 - [Event-sourced actors v1 — append-only domain events, deterministic replay, commit/ACK semantics and conformance targets](architecture/event-sourced-actors-v1.md): **draft proposal**; explicitly distinct from durable snapshots/changefeeds and not a claim of implementation or backend support.
+- [std.distributed v1](architecture/std-distributed-v1.md): **proposal**; consensus, fencing, leases, locks, transactions and the event journal, kept separate from Atto Theatre. No implementation claim.
+- [std.wal v1](architecture/std-wal-v1.md): **proposal**; one durable log per node shared by durable actors, Raft storage, transactions, replication and change feeds. No implementation claim.
 
 - [First-class actor hot upgrades and deployment API v1](architecture/actor-deployment-api-v1.md): draft management interface, per-actor provenance, transactional upgrades, canary and rollback semantics; bounded operation model, no guest certification.
+- [Distributed architecture declarations, Architecture IR, graph verification, protocol compatibility and SMT rollout models](architecture/distributed-architecture-declarations-v1.md): `define architecture` / `define arch`, `define deployment`, `define topic`, plus folded `atto-arch` candidates ([IR v1](architecture/architecture-ir-v1.md), [identity envelope v1](architecture/architecture-envelope-v1.md), [graph projection reconciliation](architecture/architecture-ir-reconciliation-v1.md), [unified envelope v2 candidate](architecture/architecture-envelope-v2-candidate.md)), folded `atto-arch-verifier` certificates ([graph verifier v1](architecture/architecture-graph-verifier-v1.md), [closed-cut certificates](architecture/architecture-closed-cut-certificates-v1.md), [bound path evidence](architecture/architecture-bound-path-evidence-v1.md)), folded `atto-protocol-registry` [directional record compatibility](architecture/protocol-directional-compatibility-v1.md), and folded `atto-formal-models` [deployment closure](architecture/architecture-deployment-closure-and-seams-v1.md), [bounded rollout search](architecture/architecture-bounded-rollout-search-v1.md) and 20 Z3 SMT-LIB2 models (`formal/architecture-models/`); proposal and host reference only, no compiler extraction certification.
 
 ## AttoLang 1.0 release acceptance
 
@@ -47,9 +50,10 @@ Define normative syntax and semantics; document actor isolation, effects, owners
 
 ## Language contracts
 
+- [Grouped `impl` methods for classes and structs](language/grouped-impl-receivers-v1.md) — proposed receiver syntax, unchanged nominal and structural checks. Guest execution unverified.
+
 - [Stateful actors and elastic process memory v1](architecture/stateful-large-heaps-v1.md): owner-directed TARGET; preserves 4 GiB private actor heaps, enables large capability-checked external regions and 108 GiB aggregate guest-memory qualification; NOT_EXECUTED.
-- [Actor language host and language-neutral API/ABI v1](language/actor-language-host-abi-v1.md): candidate contract for embedded language-host runtimes (Truffle `Context`, CLR, Wasm instance, JS realm) inside the chapter-27 actor heap — charge, turn scope, fail-closed confinement, no authority, upgrade semantics — plus the per-frontend guest-language matrix and the rules a foreign-language actor must meet to compile against the Atto API/ABI; no backend certification.
-- [Actor language host and language-neutral API/ABI v1](language/actor-language-host-abi-v1.md): candidate contract for embedded language-host runtimes (Truffle `Context`, CLR, Wasm instance, JS realm) inside the chapter-27 actor heap — charge, turn scope, fail-closed confinement, no authority, upgrade semantics — plus the per-frontend guest-language matrix and the rules a foreign-language actor must meet to compile against the Atto API/ABI; no backend certification.
+- [Actor language host and language-neutral API/ABI v1](language/actor-language-host-abi-v1.md) and [Actor extension negotiation and checkpoint interchange v1](language/actor-extension-negotiation-v1.md): candidate contracts for embedded language-host runtimes, synchronous 10-bit extension negotiation (`polyglot`, `proxy`, `hotload`, `durable`), upgrade admission, and foreign-language actors across [atto-actor-abi.c](https://github.com/atto-lang/atto-actor-abi.c), [atto-polyglot-actors](https://github.com/atto-lang/atto-polyglot-actors), and [atto-proxy-workers](https://github.com/atto-lang/atto-proxy-workers); no backend certification.
 
 - [Unified annotations and attributes v1](language/unified-annotations-attributes-v1.md): owner-approved design direction; shared `@`, `#[...]`, `#![...]` semantics, typed retention, conditional compilation, build-only macros, proof and actor policy; [55 target scenarios](conformance/unified-annotations-attributes-v1.json), NOT_EXECUTED.
 
@@ -73,7 +77,9 @@ Define normative syntax and semantics; document actor isolation, effects, owners
 
 - [Runtime control loop v1](language/runtime-control-loop-v1.md): **TARGET** (owner decisions D1–D7 accepted 2026-11-29) consolidated `run()`/`tick()` loop contract: phases, event routing (actor-to-supervisor traffic is CONTROL/DATA/WAKE, not NIO), per-domain keeper PARK with carrier-integrated timers and readiness, wake-ticket sources, single-threaded mode, and serial versus ordinary actor scheduling. The resolved conflicts are in [control-loop owner decisions v1](proposals/control-loop-owner-decisions-v1.md). No backend parity claimed.
 
-- [Actor incarnation retirement v1](proposals/actor-incarnation-retirement-v1.md): proposed draft for reclaiming dead actors without tracing. A runtime reaper in the scheduler's CONTROL/RECLAMATION phases handles clean and unclean terminations through one path; supervisors only set policy; a per-incarnation resource ledger lives outside the actor heap; quiescence counters wake reclamation when they reach zero; logical and physical retirement are separate. A [bounded host model](research/actor-retirement-model-v1.mjs) catches all 8 mutants and generates a [14-trace vector shared by every backend](conformance/actor-incarnation-retirement-v1.json); no backend has executed it.
+- [Actor incarnation retirement v1](proposals/actor-incarnation-retirement-v1.md): proposed draft for reclaiming dead actors without tracing. A runtime reaper in the scheduler's CONTROL/RECLAMATION phases handles clean and unclean terminations through one path; supervisors only set policy; a per-incarnation resource ledger lives outside the actor heap; quiescence counters wake reclamation when they reach zero; supervisors are notified after cleanup or at its deadline (owner decisions of 2026-12-25). A [bounded host model](research/actor-retirement-model-v1.mjs) catches all 9 mutants and generates a [17-trace vector shared by every backend](conformance/actor-incarnation-retirement-v1.json); no backend has executed it.
+
+- [Clocked hardware actors v1](proposals/clocked-hardware-actors-v1.md): proposed draft for compiling a small serial-actor subset to synchronous hardware: one clock and reset per module, declared mailbox capacity, one turn per edge, checked arithmetic, and failure with supervised restart. Bounded host model only; no compiler implements it.
 
 - [Authenticated incremental build cache](proposals/incremental-compilation-unit-boundaries-v1.md): proposed unit identity and provenance, never an authorization to reuse an untrusted artifact.
 
@@ -89,7 +95,11 @@ Define normative syntax and semantics; document actor isolation, effects, owners
 
 - [Hosted asynchronous HTTP and filesystem](language/hosted-async-http-fs-v1.md): target APIs with typed errors, scoped host capabilities, lifetime and backpressure; host-only evidence is not linked guest support.
 
+- [Hosted HTTP byte response and origin pool](language/hosted-http-byte-pool-v1.md): proposed bounded HTTP/1.1 byte stream and per-origin pool; open questions listed, no backend certification.
+
 - [Deep-learning computation proposal](language/deep-learning-computation-v1.md): exploratory model declarations and shape-aware tensor/autodiff contracts, not global grammar ratification or backend support.
+
+- [Implicit-parallel AOT admission and progress model v1](proposals/implicit-parallel-aot-safety-v1.md): host-only admission checker, static manifest and bounded progress explorer for the [Bend-inspired implicit-parallel RFC](research/bend-inspired-implicit-parallel-v1.md); 23 mutation controls and deterministic worker-count checks, with all compiler, scheduler and device execution **NOT_EXECUTED**.
 
 - [Fatal-fault containment evidence](spec/28-fatal-fault-containment-evidence.md): independently scoped claims, physical retirement and safe isolated verification; no backend certification.
 
@@ -146,6 +156,9 @@ Define normative syntax and semantics; document actor isolation, effects, owners
 - [Loops and iteration](spec/27-loops-and-iteration.md): target contract; host reference checks do not establish guest execution.
 
 - [Checked i64 edition and migration](language/checked-i64-arithmetic-v1.md): target contract; host reference checks do not establish guest execution.
+
+- [String scalar snapshots](language/string-scalar-snapshot-v1.md): proposed checked conversion between `String` and Unicode scalar values; no backend certification.
+- [Owned array slot replacement](language/array-slot-replacement-v1.md): proposed `Array.set` ownership contract; negative indexes and the result type are open.
 
 - [Numerical semantics v1](language/numeric-semantics-v1.md): exact integer, decimal, fixed-point, vector and dimension targets; source-free reference checks only.
 
@@ -214,6 +227,15 @@ Define normative syntax and semantics; document actor isolation, effects, owners
 - [Persistent immutable collections v1](language/persistent-immutable-collections-v1.md): constexpr Vector, nonmutating updates, distinct collection identities and explicit ownership proof; backend registry remains NOT_EXECUTED.
 
 - [Static imports v2](language/static-imports-v2.md): namespace-default syntax (`namespace`/`ns`), explicit `module` kind, URL dependency sources, scoped identities, alias graphs and offline AOT target; existing v1 profiles are migration-gated.
+- [Default namespace imports and re-exports v1](language/default-namespace-and-reexports-v1.md): `import default as name from pkg '...'`, the `default` manifest entry and `export pub <kind> name from "..."`; target, NOT_EXECUTED.
+- [Import path resolution v1](language/import-path-resolution-v1.md): exact letter case, package boundaries, symlinks and `+` paths, with one answer on every platform; target.
+- [Package dependencies v1](language/package-dependencies-v1.md): the `[dependencies]` table, `.atto.lock`, and which folder a `pkg` import names; target.
+- [Package sources and authority v1](language/package-sources-and-authority-v1.md): `pkg:npm` and named sources, who may publish a name, and what is checked before a download is trusted; target.
+- [ATTO_PATH v1](language/atto-path-v1.md): the environment variable that lists extra package folders; target.
+- [Dependency folder v1](language/dependency-folder-v1.md): links in `~/.atto/deps` into zed-pkg's store, the `deps:` lock source, and atto-venv environments; target.
+- [Ignore files v1](language/ignore-files-v1.md): `.atto.ignore` and `.atto.ignore.txt`, which list files the tools skip and publishing leaves out; target.
+- [Several packages in one folder v1](language/several-packages-in-one-folder-v1.md): a library, CLI, app and daemon in one repository root, and the `.atto.daemon.toml` manifest; target.
+- [Import selectors v1](language/import-selectors-v1.md) and [named implementation selection v1](language/named-implementation-selection-v1.md): proposals.
 
 - [TenantVM terminology](spec/tenant-vm-terminology.md): canonical per-tenant execution boundary and historical identifier compatibility; target terminology, not sandbox certification.
 
@@ -226,6 +248,8 @@ Define normative syntax and semantics; document actor isolation, effects, owners
 - [Canonical Boolean operators v1](docs/CANONICAL_BOOLEAN_OPERATORS_V1.md): strict bool `&&`, `||`, and `Xor(bool,bool)`; historical spellings require explicit migration.
 
 - [Checked int.parse Result v1](language/int-parse-result-v1.md): signed-i64 parsing to Result<int,Error> with deterministic bounded ASCII admission; target-only until compiled-guest evidence.
+
+- [Virtual hardware v1](proposals/virtual-hardware-v1.md): draft device declarations, typed ports, and simultaneous state updates for a single-clock software simulation target.
 
 - [Keyword roles and syntax highlighting taxonomy](spec/23-keyword-taxonomy-and-highlighting.md) records proposed editor metadata and links the documented lexer inventory.
 
@@ -304,7 +328,7 @@ Chapter IDs with a letter suffix identify existing companion chapters within the
 | 21 | [semantic floor and parity](spec/21-semantic-floor-and-parity.md) |
 | 22 | [canonical removed operators](spec/22-canonical-removed-operators.md) |
 | 22a | [concurrency and shared ownership](spec/22-concurrency-and-shared-ownership.md) |
-| 22b | [persistent actors and storage](spec/22-persistent-actors-and-storage.md) |
+| 22b | [durable actors and storage](spec/22-persistent-actors-and-storage.md) |
 | 23 | [browser compiler profile](spec/23-browser-compiler-profile.md) |
 | 23a | [effects and lifetimes](spec/23-effects-and-lifetimes.md) |
 | 23b | [functors and nested adts](spec/23-functors-and-nested-adts.md) |
@@ -389,6 +413,18 @@ Actual compiler, actor isolation, AOT and multi-backend parity claims require se
 - [Formal refinement obligations](formal/specification-refinement-obligations-v1.md): parse, type/ownership, actor, formatter and compilation proof targets.
 - [Host-only registry tests](tests/specification-framework-v1.test.mjs): checks traceability and negative vectors; does not execute compilers or formatters.
 
-`atto-format` (current AttoLang formatter) and `oreslang-format` (historical Oreslang name; not the recommended tool for new AttoLang projects) are independent consumers of this specification and must separately report parser/semantic round-trip evidence. Runtime/guest results belong in `atto-platform-conformance`, with exact SHA provenance. Do not infer parity from file presence or source-only CI.
+`atto-format` (current AttoLang formatter) and its pre-migration predecessor (not the recommended tool for new AttoLang projects) are independent consumers of this specification and must separately report parser/semantic round-trip evidence. Runtime/guest results belong in `atto-platform-conformance`, with exact SHA provenance. Do not infer parity from file presence or source-only CI.
 
 - [Reference capabilities v1](language/reference-capabilities-v1.md) and [target conformance registry](conformance/reference-capabilities-v1.json): proposed Pony-inspired `iso`/`val`/`ref`/`box`/`trn`/`tag` authority algebra, Atto scoped read/write leases, closure/graph safety, distributed-domain separation, formal invariants and exact-head execution gates. **PROPOSAL / NOT_EXECUTED**; no parser syntax, runtime ABI or backend parity is claimed.
+
+## Consolidated specification domains
+
+The following formerly standalone specification, formal-verification, architecture, CLI-contract, and target-profile repositories are consolidated into `atto-spec` with full Git history and preserved `<repo>/heads/*`, `<repo>/tags/*`, and `<repo>/pull/*` tags:
+
+- [CLI contracts and launcher schemas (`cli/`)](cli/README.md) — consolidated from `atto-cli-spec.md`, [atto-spec CLI contract](cli/spec/atto-spec-cli-v0.md) (`atto-spec.rs`), and [atto-synthesize CLI proposal](cli/proposals/atto-synthesize-cli-v0.md) (`atto-synthesize.rs`).
+- [Target platform and capability profiles (`target-profiles/`)](target-profiles/README.md) — consolidated from `atto-target-profiles`.
+- [Canonical Architecture IR and graph verifier (`reference/atto-arch/`, `reference/atto-arch-verifier/`)](architecture/architecture-ir-v1.md) — consolidated from `atto-arch` and `atto-arch-verifier`.
+- [Formal verification suite (`formal/verification/`)](formal/verification/README.md) — consolidated from `atto-formal-verification`.
+- [Formal SMT/Lean/TLA+ models (`formal/models/`)](formal/models/README.md) — consolidated from `atto-formal-models`.
+- [Multiparty session and protocol verification (`formal/protocols/`)](formal/protocols/README.md) — consolidated from `atto-protocol-verification`.
+- [Operational memory model and litmus references (`formal/memory-model/`)](formal/memory-model/README.md) — consolidated from `atto-memory-model`.

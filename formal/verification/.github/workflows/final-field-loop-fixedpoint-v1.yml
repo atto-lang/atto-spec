@@ -1,0 +1,52 @@
+name: Final-field loop fixed point (MODEL_ONLY)
+on:
+  pull_request:
+    paths:
+      - 'smt/final-field-loop-fixedpoint-v1.smt2'
+      - 'models/check_final_field_loop.py'
+      - '.github/workflows/final-field-loop-fixedpoint-v1.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'smt/final-field-loop-fixedpoint-v1.smt2'
+      - 'models/check_final_field_loop.py'
+      - '.github/workflows/final-field-loop-fixedpoint-v1.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  model:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - name: Exact-head least-fixed-point checks
+        env:
+          EXPECTED_HEAD: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
+          git log -1 --format='SOURCE_HEAD_TREE %H %T'
+          src=smt/final-field-loop-fixedpoint-v1.smt2
+          test "$(git hash-object --no-filters "$src")" = 0528f9b3b102be90fa273e16f49dac034b39dedf
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends z3
+          z3 --version
+          timeout 60s z3 -smt2 "$src" > "$RUNNER_TEMP/loop.out" 2> "$RUNNER_TEMP/loop.err"
+          test ! -s "$RUNNER_TEMP/loop.err"
+          printf '%s\n' unsat unsat unsat unsat unsat unsat sat sat sat sat sat sat sat | diff -u - "$RUNNER_TEMP/loop.out"
+          cat "$RUNNER_TEMP/loop.out"
+          test -z "$(git status --porcelain)"
+          echo 'MODEL_ONLY: obligations=6 weakened_rule_witnesses=3 positive_controls=4'
+      - name: Cross-check all 64 two-state graphs in three host languages
+        run: |
+          set -euo pipefail
+          test "$(git hash-object --no-filters models/check_final_field_loop.py)" = 3d7c01e5836bcc93d7f82a61166889e23338a555
+          javac -version
+          g++ --version
+          node --version
+          python3 models/check_final_field_loop.py
+          test -z "$(git status --porcelain)"

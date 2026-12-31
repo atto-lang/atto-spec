@@ -76,7 +76,7 @@
       "applicability_note": "No capability or non-applicability claim recorded yet; evaluate per actual backend/profile."
     },
     {
-      "repository": "atto-source.wasm",
+      "repository": "atto-runtime.wasm",
       "status": "NOT_EXECUTED",
       "mechanism_A": "NOT_EXECUTED",
       "mechanism_B": "NOT_EXECUTED",

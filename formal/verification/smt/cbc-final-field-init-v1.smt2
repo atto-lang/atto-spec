@@ -1,0 +1,82 @@
+; MODEL_ONLY: two final fields in one constructor, abstract atomic steps.
+; state 0 building, 1 published, 2 failed; bits record initialized fields.
+(set-logic QF_LIA)
+(declare-const phase Int)
+(declare-const a Bool)
+(declare-const b Bool)
+(declare-const op Int)
+; op 0 initialize A, 1 initialize B, 2 publish, 3 fail, 4 read A, 5 read B
+(define-fun inv ((p Int) (x Bool) (y Bool)) Bool
+  (and (<= 0 p 2) (=> (= p 1) (and x y)) (=> (= p 2) (and (not x) (not y)))))
+(define-fun building () Bool (= phase 0))
+(define-fun ia () Bool (and building (= op 0) (not a)))
+(define-fun ib () Bool (and building (= op 1) (not b)))
+(define-fun pub () Bool (and building (= op 2) a b))
+(define-fun fail () Bool (and building (= op 3)))
+(define-fun ra () Bool (and building (= op 4) a))
+(define-fun rb () Bool (and building (= op 5) b))
+(define-fun enabled () Bool (or ia ib pub fail ra rb))
+(define-fun np () Int (ite pub 1 (ite fail 2 phase)))
+(define-fun na () Bool (and (not fail) (or a ia)))
+(define-fun nb () Bool (and (not fail) (or b ib)))
+(assert (inv phase a b))
+(assert (<= 0 op 5))
+; inductive preservation
+(push)
+(assert (not (inv np na nb)))
+(check-sat)
+(pop)
+; no read before initialization
+(push)
+(assert (or (and ra (not a)) (and rb (not b))))
+(check-sat)
+(pop)
+; no double initialization
+(push)
+(assert (or (and ia a) (and ib b)))
+(check-sat)
+(pop)
+; denial leaves state unchanged
+(push)
+(assert (not enabled))
+(assert (or (distinct phase np) (distinct a na) (distinct b nb)))
+(check-sat)
+(pop)
+; failed construction retains no initialized field in the abstract state
+(push)
+(assert fail)
+(assert (or na nb (distinct np 2)))
+(check-sat)
+(pop)
+; mutant: publish with one field missing
+(push)
+(assert (and building (= op 2) (or a b) (not (and a b))))
+(assert (not (inv 1 a b)))
+(check-sat)
+(pop)
+; mutant: read without initialized bit
+(push)
+(assert (and building (= op 4) (not a)))
+(check-sat)
+(pop)
+; mutant: reinitialize already initialized final field
+(push)
+(assert (and building (= op 0) a))
+(check-sat)
+(pop)
+; mutant: failed cleanup retains one field
+(push)
+(assert (and fail a))
+(assert (not (inv 2 a false)))
+(check-sat)
+(pop)
+; positive: both initialized can publish
+(push)
+(assert pub)
+(check-sat)
+(pop)
+; positive: partial constructor can fail and clean initialized field
+(push)
+(assert (and fail a (not b)))
+(check-sat)
+(pop)

@@ -17,6 +17,11 @@ The API is not the ABI. A Rust trait, C# interface, F# module, Java class, or Go
 
 This document is actor implementation interoperability only. It does not define language-to-language calls, arbitrary foreign object sharing, a new source-language grammar, a network protocol, or distributed actor semantics.
 
+Candidate companion specifications and reference repositories (separate by layer and isolation boundary; none certifies a backend):
+- [Actor extension negotiation and checkpoint interchange v1](../language/actor-extension-negotiation-v1.md) & [atto-actor-abi.c](https://github.com/atto-lang/atto-actor-abi.c): stateless C17 actor image/manifest checks, extension negotiation (`ATTO_ACTOR_POLYGLOT_V1`, `ATTO_ACTOR_PROXY_V1`, `ATTO_ACTOR_HOTLOAD_V1`, `ATTO_ACTOR_DURABLE_V1`), upgrade compatibility, and fenced durable proposals.
+- [Actor language host and language-neutral API/ABI v1](../language/actor-language-host-abi-v1.md) & [atto-polyglot-actors](https://github.com/atto-lang/atto-polyglot-actors): in-process C11 host (`<atto/actor.h>`) and pull-based FFI bindings (`ATTO_ACTOR_POLYGLOT_V1`).
+- [atto-proxy-workers](https://github.com/atto-lang/atto-proxy-workers): out-of-process framed IPC actor workers (`ATTO_ACTOR_PROXY_V1`) over `stdio`, `unix-socket`, `tcp`, and `shared-memory` with fenced listener delivery for OS-confined guest runtimes.
+
 ## 2. Artifact admission and identity
 
 Every guest artifact MUST provide a host-validated descriptor, bound to the artifact digest and trusted deployment metadata, containing at least:

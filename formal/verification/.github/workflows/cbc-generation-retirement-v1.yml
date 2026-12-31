@@ -1,0 +1,36 @@
+name: CBC terminal generation retirement proof (MODEL_ONLY)
+on:
+  pull_request:
+    paths:
+      - 'models/cbc-generation-retirement-v1.smt2'
+      - '.github/workflows/cbc-generation-retirement-v1.yml'
+permissions:
+  contents: read
+jobs:
+  proof:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Require same repository head
+        env:
+          HEAD_REPO: ${{ github.event.pull_request.head.repo.full_name }}
+        run: test "$HEAD_REPO" = "$GITHUB_REPOSITORY"
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - name: Execute exact-head SMT obligations
+        env:
+          EXPECTED_HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
+          test "$(git hash-object models/cbc-generation-retirement-v1.smt2)" = 8bb6ca8a062f935d76f3c46247fbd746407db872
+          sudo apt-get update -qq
+          sudo apt-get install -y z3
+          z3 --version
+          timeout 60s z3 -smt2 models/cbc-generation-retirement-v1.smt2 > "$RUNNER_TEMP/actual"
+          printf '%s\n' inductive-occupied-invariant unsat accepted-strict-monotonicity unsat denial-stutters unsat retirement-always-enabled unsat retirement-clears-occupancy unsat terminal-empty-absorbing unsat old-generation-never-reappears unsat unauthenticated-update-denied unsat capacity-gate-preserved unsat legacy-reserve-consumes-terminal-generation sat mutant-retire-requires-room sat mutant-unchecked-increment-wraps sat mutant-transfer-ignores-authentication sat > "$RUNNER_TEMP/expected"
+          diff -u "$RUNNER_TEMP/expected" "$RUNNER_TEMP/actual"
+          cat "$RUNNER_TEMP/actual"
+          git diff --exit-code HEAD --

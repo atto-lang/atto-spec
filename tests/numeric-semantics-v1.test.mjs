@@ -245,3 +245,28 @@ test('numeric ordinary errors are typed throws and trap produces Result without 
   ]);
   assert.equal(contractErrors.guestExecutionEvidence, 'not_executed');
 });
+
+test('native counts check products and spans before narrowing', () => {
+  for (const bits of [16n, 32n, 64n]) {
+    const max = (1n << bits) - 1n;
+    // Compare a bounded lowering to an independent unbounded end calculation.
+    function checked(index, stride, width, capacity, destination) {
+      if (index < 0n || stride <= 0n || width < 0n || capacity < 0n ||
+          capacity > max || index > max / stride) return false;
+      const offset = index * stride;
+      if (offset > capacity || width > capacity - offset) return false;
+      destination.value = offset;
+      return true;
+    }
+    const edges = [-1n, 0n, 1n, 7n, 8n, max / 8n, max / 8n + 1n, max, max + 1n];
+    for (const index of edges) for (const stride of edges)
+      for (const width of edges) for (const capacity of edges) {
+        const out = { value: 123n };
+        const valid = index >= 0n && stride > 0n && width >= 0n &&
+          capacity >= 0n && capacity <= max && index * stride + width <= capacity;
+        assert.equal(checked(index, stride, width, capacity, out), valid);
+        assert.equal(out.value, valid ? index * stride : 123n);
+      }
+    assert.equal(BigInt.asUintN(Number(bits), (max / 8n + 1n) * 8n), 0n);
+  }
+});

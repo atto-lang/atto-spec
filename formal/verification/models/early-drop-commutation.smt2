@@ -1,0 +1,32 @@
+; MODEL_ONLY: abstract release and an independent suspension outcome.
+(set-logic QF_LIA)
+(declare-const cap Int)
+(declare-const used Int)
+(declare-const bytes Int)
+(declare-const request Int)
+(declare-const observe Bool)
+(declare-const external Int)
+(declare-const outcome Int)
+(assert (and (>= cap 0) (>= used bytes) (> bytes 0) (<= used cap) (>= request 0)))
+; Early release preserves bounds and final accounting when suspension does not change it.
+(push)
+(assert (not (and (>= (- used bytes) 0) (<= (- used bytes) cap) (= (- (+ used 0) bytes) (+ (- used bytes) 0)))))
+(check-sat)
+(pop)
+; Observable projection is unchanged under the explicit non-observation assumption.
+(push)
+(assert (not observe))
+(assert (not (= (ite observe (ite (<= request (- cap used)) 1 0) outcome) (ite observe (ite (<= request (- cap (- used bytes))) 1 0) outcome))))
+(check-sat)
+(pop)
+; Mutant: remove non-observation assumption: a concurrent quota admission can differ.
+(push)
+(assert observe)
+(assert (not (= (<= request (- cap used)) (<= request (- cap (- used bytes))))))
+(check-sat)
+(pop)
+; Mutant: perform an observable release effect before the suspension outcome instead of after.
+(push)
+(assert (not (= (+ (* 2 external) outcome) (+ (* 2 outcome) external))))
+(check-sat)
+(pop)

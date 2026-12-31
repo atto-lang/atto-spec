@@ -7,11 +7,11 @@ It applies to the versioned borrow-by-default profile defined in
 
 ## The semantic invariant
 
-For a nonprimitive, nonconsuming parameter, `f(x)` and
-`f(borrow! x)` issue the same readonly loan; `f(mut x)` and
-`f(borrow! mut x)` issue the same exclusive loan when admitted. The
-compiler must produce equivalent observable behavior for either spelling.
-Neither spelling allocates an owned object, performs a deep or shallow copy,
+For a nonprimitive readonly parameter, `f(x)` and `f(borrow! x)`
+issue the same checked read loan. For a declared writable parameter,
+`f(borrow! x)` requires a proven exclusive loan. No elision may
+weaken that check or silently turn a plain owner argument into a writer.
+Neither loan allocates an owned object, performs a deep or shallow copy,
 implicitly shares a capability, or transfers ownership.
 
 **Passing a handle physically is not a semantic object copy.** Ordinary
@@ -63,16 +63,15 @@ proof-gated optimization, not a new `borrow!` variant or new user keyword.
 
 ### BAE-FWD-v1: frame-free forwarding without inlining
 
-An explicit formal `borrow! Data data` declares a readonly nonowning
-parameter; `borrow! mut Data data` declares an exclusive loan. The bang
-is contiguous with the keyword. The notation is contextual in formal
-position and does not allocate a new runtime borrow object.
+A formal `Data data` declares a readonly nonowning parameter; `mut Data data`
+declares a writable one. `borrow!` belongs to the call site and is
+[rejected in a signature](../decisions/2026-12-31-ownership-operators-call-site-only.md). No runtime borrow object is allocated.
 
 ```atto
-fnc calculate(borrow! Data data) -> int {
+fnc calculate(Data data) -> int {
     return data.x + data.y;
 }
-fnc process(borrow! Data data) -> int {
+fnc process(Data data) -> int {
     return calculate(data);
 }
 ```
@@ -81,7 +80,7 @@ Forwarding an already borrowed formal to a resolved synchronous readonly
 formal with compatible type and provenance is a checked reborrow.
 `calculate(data)` and `calculate(borrow! data)` must preserve identical
 owner identity, access rights, lexical argument evaluation and lifetime.
-This explicit-formal forwarding rule is independent of the migration to
+This forwarding rule is independent of the migration to
 plain owner arguments. It grants no implicit mutable escalation, ownership
 transfer, or longer lifetime. Ordinary ownership/type admission remains
 authoritative.

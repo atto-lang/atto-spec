@@ -1,0 +1,35 @@
+name: Two-lane cancellation and retirement model (MODEL_ONLY)
+on:
+  pull_request:
+    paths:
+      - 'models/cancellation-two-lane-retirement-v1.mjs'
+      - '.github/workflows/cancellation-two-lane-retirement-v1.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  model:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Require source-local candidate
+        env:
+          SOURCE_REPO: ${{ github.event.pull_request.head.repo.full_name || github.repository }}
+          TARGET_REPO: ${{ github.repository }}
+        run: test "$SOURCE_REPO" = "$TARGET_REPO"
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - name: Replay exact model and verify census
+        env:
+          EXPECTED_HEAD: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
+          test "$(git hash-object models/cancellation-two-lane-retirement-v1.mjs)" = a1caf689b7c33fbbb1b13acc0ec39dede8344450
+          git log -1 --format='SOURCE_HEAD_TREE %H %T'
+          node models/cancellation-two-lane-retirement-v1.mjs > "$RUNNER_TEMP/result.json"
+          node -e 'const a=require("node:assert/strict");const r=require(process.argv[1]);a.equal(r.scope,"MODEL_ONLY_TWO_LANES");a.equal(r.baseline.states,406);a.equal(r.baseline.transitions,6090);a.equal(Object.keys(r.baseline.witnesses).length,8);a.deepEqual(Object.keys(r.mutants).sort(),["admit-retired","capture-closed","double-invoke","lifo","overwrite-reason","revive-retired","revoke-captured","skip-cleanup"]);for(const m of Object.values(r.mutants))a(m.why&&m.witness.length);console.log("TWO_LANE_CANCELLATION_MODEL_PASS states=406 transitions=6090 witnesses=8 mutants=8 MODEL_ONLY")' "$RUNNER_TEMP/result.json"
+          cat "$RUNNER_TEMP/result.json"
+          git diff --exit-code HEAD --
