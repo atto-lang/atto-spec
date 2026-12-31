@@ -11,7 +11,8 @@ const fixture = (name) => readFileSync(new URL(name, base), "utf8");
 test("canonical do match accepts on variants and whole-value aliases", () => {
   const src = fixture("accept-worker-receive.atto");
   assert.match(src, /define enum WorkerMsg\s*\{/);
-  assert.match(src, /do match msg over/);
+  assert.match(src, /receive\(ActorMail<WorkerMsg> mail\)/);
+  assert.match(src, /do match mail\.value over/);
   assert.match(src, /on Run \{ job_id, payload \} as r ->/);
   assert.match(src, /on Cancel \{ job_id \} as c ->/);
   assert.match(src, /on Stop ->/);

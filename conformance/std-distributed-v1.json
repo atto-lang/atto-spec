@@ -1,0 +1,105 @@
+{
+  "schema_version": 1,
+  "contract": "std-distributed-v1",
+  "status": "NOT_EXECUTED",
+  "note": "Proposed 2026-12-31. Obligations only; no compiler, provider or multi-host support is certified by this file.",
+  "source": "architecture/std-distributed-v1.md",
+  "cases": [
+    {
+      "id": "DIST-01",
+      "obligation": "a std.distributed unit that imports std.theatre or an actor unit, directly or transitively, is rejected at compile time",
+      "kind": "negative",
+      "status": "NOT_EXECUTED"
+    },
+    {
+      "id": "DIST-02",
+      "obligation": "a program with no actor runtime acquires and releases a distributed lock",
+      "kind": "positive",
+      "status": "NOT_EXECUTED"
+    },
+    {
+      "id": "DIST-03",
+      "obligation": "an append carrying a superseded owner_epoch is refused by the journal in the same atomic step as the append",
+      "kind": "negative",
+      "status": "NOT_EXECUTED"
+    },
+    {
+      "id": "DIST-04",
+      "obligation": "a holder of a valid lock or lease without the current owner_epoch cannot append",
+      "kind": "negative",
+      "status": "NOT_EXECUTED"
+    },
+    {
+      "id": "DIST-05",
+      "obligation": "a new owner fences older epochs before reading, so a late write by the old owner is either replayed or refused, never lost",
+      "kind": "positive",
+      "status": "NOT_EXECUTED"
+    },
+    {
+      "id": "DIST-06",
+      "obligation": "compacting the Raft log deletes no event, and full replay after compaction gives the same state",
+      "kind": "positive",
+      "status": "NOT_EXECUTED"
+    },
+    {
+      "id": "DIST-07",
+      "obligation": "events, receipt, outbox entries and applied index from one committed command become durable together or not at all",
+      "kind": "positive",
+      "status": "NOT_EXECUTED"
+    },
+    {
+      "id": "DIST-08",
+      "obligation": "decide or apply_event that acquires a lock, renews a lease, proposes to a group or starts a transaction is rejected",
+      "kind": "negative",
+      "status": "NOT_EXECUTED"
+    },
+    {
+      "id": "DIST-09",
+      "obligation": "after OutcomeUnknown, resolving the same operation_id returns the original receipt and appends no second event",
+      "kind": "positive",
+      "status": "NOT_EXECUTED"
+    },
+    {
+      "id": "DIST-10",
+      "obligation": "reusing an operation_id with a different request digest is a conflict and changes nothing",
+      "kind": "negative",
+      "status": "NOT_EXECUTED"
+    },
+    {
+      "id": "DIST-11",
+      "obligation": "when the declared durability level cannot be reached, no committed reply is sent and no weaker level is used silently",
+      "kind": "negative",
+      "status": "NOT_EXECUTED"
+    },
+    {
+      "id": "DIST-12",
+      "obligation": "the local profile runs an event-sourced actor without any consensus service",
+      "kind": "positive",
+      "status": "NOT_EXECUTED"
+    },
+    {
+      "id": "DIST-13",
+      "obligation": "a change to one stream commits with a single append and starts no transaction protocol",
+      "kind": "positive",
+      "status": "NOT_EXECUTED"
+    },
+    {
+      "id": "DIST-14",
+      "obligation": "a prepared participant that cannot reach the coordinator stays InDoubt and neither commits nor aborts on its own",
+      "kind": "negative",
+      "status": "NOT_EXECUTED"
+    },
+    {
+      "id": "DIST-15",
+      "obligation": "after the coordinator process is lost, a replicated coordinator's recorded decision is recovered and every participant reaches the same outcome",
+      "kind": "positive",
+      "status": "NOT_EXECUTED"
+    },
+    {
+      "id": "DIST-16",
+      "obligation": "an outbox delivery repeated after a crash carries the same ID, so the receiver can drop it",
+      "kind": "positive",
+      "status": "NOT_EXECUTED"
+    }
+  ]
+}

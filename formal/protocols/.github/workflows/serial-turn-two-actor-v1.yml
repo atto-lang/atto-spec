@@ -1,0 +1,49 @@
+name: Serial turn bounded model
+on:
+  pull_request:
+    paths:
+      - 'models/serial-turn-two-actor-v1.mjs'
+      - 'models/serial-turn-rank-v1.smt2'
+      - 'models/serial-turn-generation-epoch-v1.mjs'
+      - '.github/workflows/serial-turn-two-actor-v1.yml'
+permissions:
+  contents: read
+jobs:
+  serial-turn:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - name: Verify exact model and execute positive and mutant cases
+        env:
+          EXPECTED: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$EXPECTED"
+          path=models/serial-turn-two-actor-v1.mjs
+          test "$(git rev-parse "HEAD:$path")" = "$(git hash-object --no-filters "$path")"
+          node --version
+          node "$path"
+      - name: Check inductive rank and counterexample obligations
+        run: |
+          set -euo pipefail
+          path=models/serial-turn-rank-v1.smt2
+          test "$(git rev-parse "HEAD:$path")" = "$(git hash-object --no-filters "$path")"
+          if ! command -v z3 >/dev/null; then
+            sudo apt-get update
+            sudo apt-get install -y --no-install-recommends z3
+          fi
+          z3 --version
+          actual="$(z3 -smt2 "$path")"
+          printf '%s\n' "$actual"
+          expected="$(printf 'unsat\n%.0s' {1..4}; printf 'sat\n%.0s' {1..14})"
+          test "$actual" = "$expected"
+      - name: Verify repeated suspension and generation callback model
+        run: |
+          set -euo pipefail
+          path=models/serial-turn-generation-epoch-v1.mjs
+          test "$(git rev-parse "HEAD:$path")" = "$(git hash-object --no-filters "$path")"
+          node "$path"

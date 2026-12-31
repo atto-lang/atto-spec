@@ -1,0 +1,30 @@
+name: CBC cleanup ordering (MODEL_ONLY)
+on:
+  pull_request:
+    paths:
+      - 'models/cbc-cleanup-order-v1.smt2'
+      - '.github/workflows/cbc-cleanup-order-v1.yml'
+permissions:
+  contents: read
+jobs:
+  proof:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - name: Replay exact-head model
+        env:
+          EXPECTED_HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
+          test "$(git hash-object models/cbc-cleanup-order-v1.smt2)" = 66bd7ada3325d2218c2063734426a5f47c2f349b
+          sudo apt-get update -qq
+          sudo apt-get install -y z3
+          timeout 60 z3 -smt2 models/cbc-cleanup-order-v1.smt2 > "$RUNNER_TEMP/actual"
+          printf '%s\n' inductive-phase-counts unsat release-before-refund unsat claim-before-release unsat at-most-one-refund unsat denial-stutters unsat failed-release-keeps-obligation unsat cancel-is-not-refund unsat closed-monotone unsat drain-implies-refunded unsat mutant-refund-before-release sat mutant-cancel-refunds-live sat mutant-close-implies-drained sat > "$RUNNER_TEMP/expected"
+          diff -u "$RUNNER_TEMP/expected" "$RUNNER_TEMP/actual"
+          cat "$RUNNER_TEMP/actual"

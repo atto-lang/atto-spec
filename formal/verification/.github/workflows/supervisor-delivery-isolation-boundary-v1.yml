@@ -1,0 +1,30 @@
+name: Supervisor delivery isolation boundary reference
+on:
+  pull_request:
+    paths:
+      - 'models/supervisor-delivery-isolation-boundary-v1.mjs'
+      - '.github/workflows/supervisor-delivery-isolation-boundary-v1.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  reference-only:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - name: Verify exact head and execute bounded reference
+        shell: bash
+        env:
+          EXPECTED_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$EXPECTED_SHA"
+          test -z "$(git status --porcelain=v1 --untracked-files=all)"
+          test "$(git hash-object --no-filters -- models/supervisor-delivery-isolation-boundary-v1.mjs)" = "$(git rev-parse HEAD:models/supervisor-delivery-isolation-boundary-v1.mjs)"
+          git rev-parse HEAD HEAD:models/supervisor-delivery-isolation-boundary-v1.mjs
+          timeout 60s node models/supervisor-delivery-isolation-boundary-v1.mjs
+          test -z "$(git status --porcelain=v1 --untracked-files=all)"

@@ -48,6 +48,8 @@ These names are the **AttoLang snake_case contract**. Existing Java host methods
 
 ## Mandatory transaction invariant
 
+> **PROPOSED 2026-12-31, not decided:** a receive that uses `await` would have one transaction per step instead of one per command. See [durable actors: one transaction per step](../proposals/durable-actor-step-transactions-v1.md). Until then this section stands.
+
 For each command handled by a durable actor, the single writer executes:
 
 1. Acquire/verify the actor-wide execution lease, logical identity, active storage fencing epoch and expected committed state version.
@@ -87,3 +89,7 @@ The Java `SqliteDurableActorStore` in atto-source.java#1515 provides the host-si
 - Duplicate delivery, out-of-order delivery, duplicate outbox keys, unknown commit outcome, stale epoch, stale supervisor and two-writer races must never double-transition.
 - Corrupt snapshot, wrong tenant, invalid serialization and exhausted resource quotas fail closed.
 - Run actual compiled guest actor tests plus host storage tests under Java/GraalVM, LLVM, .NET, WASM and Forge; no backend can claim parity based solely on host DTO tests.
+
+## Candidate lifecycle barrier extension
+
+[Durable actor lifecycle barriers](durable-lifecycle-barriers-v1.md) defines proposed suspension, cancellation, fork and fenced handoff rules. The transaction and ownership requirements above continue to apply.

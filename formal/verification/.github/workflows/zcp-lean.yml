@@ -1,0 +1,25 @@
+name: ZCP Lean region proofs
+on:
+  pull_request:
+    paths:
+      - 'models/zcp/**'
+      - '.github/workflows/zcp-lean.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  lean:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install pinned Lean
+        run: |
+          curl --fail --location https://github.com/leanprover/elan/releases/download/v4.1.2/elan-x86_64-unknown-linux-gnu.tar.gz -o "$RUNNER_TEMP/elan.tar.gz"
+          tar -xzf "$RUNNER_TEMP/elan.tar.gz" -C "$RUNNER_TEMP"
+          "$RUNNER_TEMP/elan-init" -y --default-toolchain leanprover/lean4:v4.19.0
+      - name: Check proofs
+        run: |
+          git rev-parse HEAD
+          "$HOME/.elan/bin/lean" --version
+          "$HOME/.elan/bin/lean" models/zcp/RegionsCore.lean

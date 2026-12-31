@@ -31,7 +31,7 @@ define class Point as
 end
 
 define actor Worker as
-  receive(Message message) -> void ::
+  receive(ActorMail<Message> message) -> void ::
     rt cooperate
   end
 end
@@ -64,7 +64,7 @@ define class Session as
 end
 ```
 
-A local binding and class field are distinct syntactic contexts. No implicit assignment is allowed in a condition: `if x = y then` must be rejected; use `eq` or `==` where admitted for comparison (whether both spellings survive, and whether they differ, is S-56).
+A local binding and class field are distinct syntactic contexts. No implicit assignment is allowed in a condition: `if x = y then` must be rejected; use `eq` or `==`, which differ on reference types ([chapter 17](17-primitives-and-core-types.md#equality-and-identity)).
 
 **Parameters accept both orders** (owner decision, 2026-12-26): type first (`int left`, `Failure f`) and name first (`left: int`, `f: Failure`). The two forms mean the same thing, may be mixed in one parameter list, and every compiler MUST accept both; see [chapter 27](27-optional-and-named-arguments.md) for optional and default forms. In a declaration, `name: Type` gives a parameter its type. In a call's argument list, a `:` after a name is a value label ([chapter 03](03-functions-and-effects.md)). Typed locals are written both ways in this specification (`let Task<int> work = ...` in chapter 06, `val box: Box<...>` in chapter 02); which order is canonical for locals is S-46.
 
@@ -106,7 +106,7 @@ val int selected = unless ready then 5 else 6 fi;
 
 Canonical keyword-delimited statement conditionals require `do`; historical bare statement `if` is migration-only. Value conditionals require `else` and a compatible result, and brace statements require no `fi`. See [the base conditional target](27-value-conditionals-and-do-if.md) and [the separately gated v2 arm blocks](27-conditional-expression-modes.md). Preserve positive presence-binding semantics and all guard rules.
 
-The **target** early-exit syntax admits both `guard condition { terminal_failure_path }` and `guard condition else terminal_failure_path end`. The guard condition expresses what must hold to continue; a failing condition runs the failure path, which MUST explicitly return from the enclosing function on every possible path (`return value` or `return;` for void; verified lexical `^` is equivalent). `throw`, `raise`, `panic`, `break`, and `continue` cannot discharge this return requirement. The two forms must lower identically, and the formatter preserves the authored block style. A comma-separated guard list checks each clause once, left to right. The brace form has no owned `else`; the keyword form owns `else ... end`, never `fi`. `guard name is Some` is the proposed explicit `Option<T>` presence narrowing without `name = name`, but this payload variant requires ownership-proof-backed compiler implementation before admission; see [guard contract](29-guard.md).
+The **target** early-exit syntax admits both `guard condition { terminal_failure_path }` and `guard condition else terminal_failure_path end`. The guard condition expresses what must hold to continue; a failing condition runs the failure path, which MUST leave the guard on every possible path: with a return from the enclosing function (`return value` or `return;` for void; verified lexical `^` is equivalent), or with `break` or `continue` acting on a loop that encloses the guard. `throw`, `raise` and `panic` cannot discharge this requirement. The two forms must lower identically, and the formatter preserves the authored block style. A comma-separated guard list checks each clause once, left to right. The brace form has no owned `else`; the keyword form owns `else ... end`, never `fi`. `guard name is Some` is the proposed explicit `Option<T>` presence narrowing without `name = name`, but this payload variant requires ownership-proof-backed compiler implementation before admission; see [guard contract](29-guard.md).
 
 An `if expression as const/let name` binding tests **presence**, not truthiness. Contextual `const` binds the runtime value immutably, without a compile-time evaluation requirement; `let` permits rebinding within ordinary ownership rules. `final` is not a conditional-binding keyword. In this position `const` means an immutable **runtime** binding (the same rights as `val`); it does **not** require a compile-time constant, unlike a statement-level `const` declaration. Whether to respell it `as val` is S-44.
 
@@ -129,7 +129,7 @@ A value `match` yields its selected arm's value. Inside a block arm, `return val
 
 The target Boolean forms are `&&`, `||` and `Xor(bool,bool)` with strict bool typing; `^^` is integer XOR. See [Boolean contract](../docs/CANONICAL_BOOLEAN_OPERATORS_V1.md) and [source fixture registry](../contracts/logical-punctuation-v1/contract.json). Historical word/comma/pipe operators are not canonical; effect-preserving migration is required.
 
-Arithmetic, checked comparison, assignment, function call, lambdas and generic arguments have distinct grammar slots. `|>` is the *value/function* pipeline operator. The keyword `pipe` is reserved for actor pipeline connections; neither is a synonym for bitwise `|`. The staged [bang-suffixed alias contract](../language/bang-pipeline-and-stop-aliases-v1.md) defines `pipe!`/`rpipe!`/`stop!` as context-checked semantic aliases of `pipe`/`rpipe`/`stop`, without changing direction, lifecycle effects or stop capabilities; `rpipe` itself is pending the directional pipeline proposal. `?` has context-dependent uses (optional type, parameter omission, postfix propagation, and ternary form) and must not be parsed with a global text replacement. The grammar MUST settle each use with bounded lookahead:
+Arithmetic, checked comparison, assignment, function call, lambdas and generic arguments have distinct grammar slots. `|>` is the *value/function* pipeline operator. The keyword `pipe` is reserved for actor pipeline connections; neither is a synonym for bitwise `|`. The staged [bang-suffixed alias contract](../language/bang-pipeline-and-stop-aliases-v1.md) defines `pipe!`/`rpipe!` as context-checked semantic aliases of `pipe`/`rpipe`, without changing direction, and `stop!` as the only spelling of the graceful stop operation. Bare `stop` is an ordinary identifier; `rpipe` itself is pending the directional pipeline proposal. `?` has context-dependent uses (optional type, parameter omission, postfix propagation, and ternary form) and must not be parsed with a global text replacement. The grammar MUST settle each use with bounded lookahead:
 
 - In a type position, `T?` is `Option<T>`.
 - In a parameter declaration, a `?` directly after the parameter name marks an omittable slot (`T name?`).

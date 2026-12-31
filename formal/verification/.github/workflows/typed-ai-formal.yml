@@ -1,0 +1,26 @@
+name: Typed AI formal oracles (Rust)
+on:
+  pull_request:
+    paths:
+      - 'tools/typed-ai-formal/**'
+      - 'models/typed-ai/**'
+      - 'docs/TYPED_AI_INFERENCE_OBLIGATIONS_V1.md'
+      - '.github/workflows/typed-ai-formal.yml'
+permissions:
+  contents: read
+jobs:
+  formal:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Install z3
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq z3
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Run Rust formal oracles
+        run: |
+          cd tools/typed-ai-formal
+          cargo test --locked
+          cargo clippy --all-targets -- -D warnings

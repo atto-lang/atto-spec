@@ -2,7 +2,7 @@
 
 **Owner-directed TARGET, 2026-11-29.** This amends [namespace modes v2](namespace-modes-v2.md) and the package model in [stdlib parity v2 §4](stdlib-parity-and-runtime-integration-v2.md#4-phase-1-cross-file-type-checking-and-incremental-compilation). It changes one rule of v2: bare `use default namespace;` now means the **package-root namespace**, not a file-local scope. Everything else in v2 stands unless this document says otherwise.
 
-**Amended 2026-12-25** by [default namespace imports and re-exports v1](default-namespace-and-reexports-v1.md): in a library, a headerless file named by the manifest's `default` entry, or a library's only source file, joins the package-root scope. Every other headerless file stays file-local. This amendment is NOT_EXECUTED on every backend.
+**Amended 2026-12-25** by [default namespace imports and re-exports v1](default-namespace-and-reexports-v1.md): in a library, a headerless file named by the manifest's `default` entry joins the package-root scope. Every other headerless file stays file-local. This amendment is NOT_EXECUTED on every backend.
 
 Java status: implemented on branch `feat/pkg-manifest-kinds-namespace-modes-20261129` (atto-source.java); see [Backend status](#backend-status). Other backends: NOT_EXECUTED.
 

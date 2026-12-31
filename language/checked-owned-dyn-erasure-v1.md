@@ -41,7 +41,7 @@ The unparenthesized explicit-conversion spelling `take! b as Dyn<Printable>` is 
 - `as Dyn<I>` is a **checked, type-directed interface erasure**, not a cast back to the implementing class and not a general runtime type test. Compiler validation must prove the source implements `I` before lowering to any runtime representation.
 - The contextual `val Dyn<I> x = take! owner;` form is accepted only because the *destination explicitly supplies* the interface constraint and the RHS explicitly transfers ownership. Ordinary `val Dyn<I> x = owner;` and implicit widening at arguments/returns are rejected.
 - An erased `Dyn<I>` value permits only methods and operations in the verified `I` interface. Concrete-only methods/fields, downcasts, storage, further narrowing and cross-tenant transport require independent typed runtime proofs. Type-erasure must never silently become the underlying concrete type at source level.
-- Method calls retain their ordinary argument-borrowing behavior. Holding an owned `Dyn<I>` does not mean that passing it to a function silently transfers ownership; any consuming formal still needs the explicit ownership contract.
+- Method calls retain their ordinary argument-borrowing behavior. Holding an owned `Dyn<I>` does not mean that passing it to a function silently transfers ownership; transfer still needs `take!` at the call and a `mut` or `rebind` formal.
 - All three forms must have equivalent ownership and result semantics. If the runtime uses a dispatch tag/table, its provenance, lifetime, authority, and method-table relationship must be authenticated. No fake polymorphic dispatch is permitted.
 
 ## Negative examples

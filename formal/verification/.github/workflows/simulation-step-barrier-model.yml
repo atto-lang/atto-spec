@@ -1,0 +1,33 @@
+name: Simulation transactional step barrier (MODEL_ONLY)
+on:
+  pull_request:
+    paths:
+      - models/simulation-step-barrier-v1.mjs
+      - .github/workflows/simulation-step-barrier-model.yml
+  push:
+    paths:
+      - models/simulation-step-barrier-v1.mjs
+      - .github/workflows/simulation-step-barrier-model.yml
+permissions:
+  contents: read
+jobs:
+  reference:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22'
+      - name: Execute exact reference
+        env:
+          EXPECTED_HEAD: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          set -eu
+          test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
+          test "$(git hash-object --no-filters models/simulation-step-barrier-v1.mjs)" = e862e773b9075de6c7963b275e9a9ec958343219
+          node --version
+          node models/simulation-step-barrier-v1.mjs

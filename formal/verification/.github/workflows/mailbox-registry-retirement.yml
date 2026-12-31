@@ -1,0 +1,29 @@
+name: Bounded mailbox registry retirement
+on:
+  pull_request:
+    paths:
+      - 'models/mailbox-registry-retirement-v1.mjs'
+      - '.github/workflows/mailbox-registry-retirement.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'models/mailbox-registry-retirement-v1.mjs'
+      - '.github/workflows/mailbox-registry-retirement.yml'
+permissions:
+  contents: read
+jobs:
+  model:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - run: |
+          set -euo pipefail
+          git log -1 --format='SOURCE_HEAD_TREE %H %T'
+          node models/mailbox-registry-retirement-v1.mjs > "$RUNNER_TEMP/model.json"
+          cat "$RUNNER_TEMP/model.json"
+          node -e 'const {baseline:b,mutants:m}=require(process.argv[1]);if(b.states!==3435||b.edges!==175185||b.enabled!==13271||b.freed!==11||b.unlinkedPinned!==1157||m.length!==5||m.some(x=>!x.bad))process.exit(1)' "$RUNNER_TEMP/model.json"
+          git diff --exit-code HEAD --

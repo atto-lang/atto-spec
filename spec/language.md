@@ -34,7 +34,7 @@ define pub module telemetry as
 end
 
 define actor Worker as
-  receive(Message message) -> void as
+  receive(ActorMail<Message> message) -> void as
     // implementation
   end
 end

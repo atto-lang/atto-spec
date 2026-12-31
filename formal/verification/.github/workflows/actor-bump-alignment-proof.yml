@@ -1,0 +1,37 @@
+name: Actor bump alignment and capacity arithmetic (MODEL_ONLY)
+on:
+  pull_request:
+    paths:
+      - 'models/actor-bump-*.smt2'
+      - 'models/actor-bump-alignment-budget-v1.mjs'
+      - '.github/workflows/actor-bump-alignment-proof.yml'
+permissions:
+  contents: read
+jobs:
+  model:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - name: Execute exact finite model and symbolic arithmetic
+        run: |
+          set -euo pipefail
+          test "$(git hash-object models/actor-bump-alignment-budget-v1.mjs)" = f95d92989d96bdf5b496cd2222735971b0a72e59
+          test "$(git hash-object models/actor-bump-alignment-budget-v1.smt2)" = 20c9ea9545c678bf4f1ea891aed30a57523df98b
+          test "$(git hash-object models/actor-bump-guard-equivalence-v1.smt2)" = babcd2bf259bb45f49bcc0375c1025271baba579
+          test "$(git hash-object models/actor-bump-wide-u64-v1.smt2)" = 968aab81aa7fadf92fb386ec4e0f48b30b4b964a
+          node models/actor-bump-alignment-budget-v1.mjs > "$RUNNER_TEMP/census.json"
+          node -e 'const a=require(process.argv[1]);const assert=require("node:assert/strict");assert.equal(a.cases,156816);assert.equal(a.accepted,22224);assert.equal(a.denied,134592);assert.deepEqual(Object.keys(a.witnesses).sort(),["deny-write","omit-padding","wrap"]);console.log(JSON.stringify(a))' "$RUNNER_TEMP/census.json"
+          sudo apt-get update -qq
+          sudo apt-get install -y z3
+          z3 --version
+          timeout 90 z3 models/actor-bump-alignment-budget-v1.smt2 > "$RUNNER_TEMP/a"
+          printf '%s\n' unsat unsat sat | diff - "$RUNNER_TEMP/a"
+          timeout 90 z3 models/actor-bump-guard-equivalence-v1.smt2 > "$RUNNER_TEMP/b"
+          printf '%s\n' unsat unsat unsat sat | diff - "$RUNNER_TEMP/b"
+          timeout 90 z3 models/actor-bump-wide-u64-v1.smt2 > "$RUNNER_TEMP/c"
+          printf '%s\n' unsat unsat unsat unsat sat | diff - "$RUNNER_TEMP/c"
+          cat "$RUNNER_TEMP/a" "$RUNNER_TEMP/b" "$RUNNER_TEMP/c"

@@ -1,0 +1,37 @@
+name: Checked LLVM exit observer (MODEL_ONLY)
+on:
+  pull_request:
+    paths:
+      - 'models/llvm-exit-observer-v1.smt2'
+      - '.github/workflows/llvm-exit-observer-v1.yml'
+permissions:
+  contents: read
+jobs:
+  proof:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Require same repository head
+        env:
+          HEAD_REPO: ${{ github.event.pull_request.head.repo.full_name }}
+        run: test "$HEAD_REPO" = "$GITHUB_REPOSITORY"
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - name: Verify exact source and execute solver
+        env:
+          EXPECTED_HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
+          test "$(git hash-object models/llvm-exit-observer-v1.smt2)" = 67bf665a483ffa259e7906107bcf513c86ef59b5
+          git log -1 --format='SOURCE_HEAD_TREE %H %T'
+          sudo apt-get update -qq
+          sudo apt-get install -y z3
+          z3 --version
+          timeout 60s z3 -smt2 models/llvm-exit-observer-v1.smt2 > "$RUNNER_TEMP/actual"
+          printf '%s\n' status42-implies-valid-exact42 unsat valid-status1-implies-exact1 unsat invalid-result-aliases-control sat failed-output-aliases-control sat full-width-rejects-invalid-control-alias unsat unchecked-low-byte-alias sat > "$RUNNER_TEMP/expected"
+          diff -u "$RUNNER_TEMP/expected" "$RUNNER_TEMP/actual"
+          cat "$RUNNER_TEMP/actual"
+          git diff --exit-code HEAD --

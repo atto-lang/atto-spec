@@ -25,7 +25,7 @@ This contract describes *observable semantics* and a recommended high-performanc
 | `String` / collections | Typed value with ownership and storage | Inline descriptor / checked backing | Verified loan by default |
 | `ActorRef<T>`, FFI capability | Revocable authority, not an object address | Versioned opaque handle | Mode-specific capability contract, NOT arbitrary guest pointer |
 
-The proposed default argument contract is atto-spec #89. For nonprimitive `Foo`, an ordinary `fnc inspect(Foo f)` and call `inspect(foo)` establish the same checked read loan as explicit `borrow! foo`; `inspect(mut foo)` requests an exclusive writable loan when verified callee effects require it. Explicit `take!`, `copy!`, `copy!!`, `share!` and `rt share` retain distinct meanings. Unsupported or ambiguous formals fail closed: do NOT silently box, move, clone, retain, deep-copy or promote a loan. Returning an owned aggregate may use a target sret/result buffer or scalar registers; it must not return a dangling borrow.
+The proposed default argument contract is atto-spec #89. For nonprimitive `Foo`, an ordinary `fnc inspect(Foo f)` and call `inspect(foo)` establish the same checked read loan as explicit `borrow! foo`; `update(borrow! foo)` requests an exclusive writable loan for a declared writable parameter with verified effects. Explicit `take!`, `copy!`, `copy!!`, `share!` and `rt share` retain distinct meanings. Unsupported or ambiguous formals fail closed: do NOT silently box, move, clone, retain, deep-copy or promote a loan. Returning an owned aggregate may use a target sret/result buffer or scalar registers; it must not return a dangling borrow.
 
 ## Layout, identity and reference ABI
 

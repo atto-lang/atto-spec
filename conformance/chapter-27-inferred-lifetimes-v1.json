@@ -16,6 +16,18 @@
       "obligation": "an apostrophe lifetime marker is rejected",
       "kind": "negative",
       "status": "NOT_EXECUTED"
+    },
+    {
+      "id": "CH27H-03",
+      "obligation": "lt! a and lifetime! a bind the same named lifetime in equivalent signatures using lt=a",
+      "kind": "positive",
+      "status": "NOT_EXECUTED"
+    },
+    {
+      "id": "CH27H-04",
+      "obligation": "reject lt!(line, result); and lt! (line, result); in a function body, including both lifetime! aliases, before macro expansion",
+      "kind": "negative",
+      "status": "NOT_EXECUTED"
     }
   ]
 }

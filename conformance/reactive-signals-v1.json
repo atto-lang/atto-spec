@@ -217,6 +217,14 @@
         0
       ],
       "status": "NOT_EXECUTED"
+    },
+    {
+      "id": "canonical-main",
+      "scenario": "Compile and run reactive-main.atto through the hosted compiler. Observe the destination of the effect.",
+      "expected": [
+        42
+      ],
+      "status": "NOT_EXECUTED"
     }
   ]
 }

@@ -5,31 +5,31 @@
   "cases": [
     {
       "id": "named",
-      "source": "pub static fnc f(borrow! Html child): Html -> Html.wrap(\"html\", borrow! child);",
+      "source": "pub static fnc f(Html child): Html -> Html.wrap(\"html\", borrow! child);",
       "expected": "named",
       "status": "NOT_EXECUTED"
     },
     {
       "id": "pipe",
-      "source": "pub static fnc f = |borrow! Html child|: Html -> Html.wrap(\"html\", borrow! child);",
+      "source": "pub static fnc f = |Html child|: Html -> Html.wrap(\"html\", borrow! child);",
       "expected": "binding",
       "status": "NOT_EXECUTED"
     },
     {
       "id": "anonymous-fnc",
-      "source": "pub static f = fnc(borrow! Html child): Html -> Html.wrap(\"html\", borrow! child);",
+      "source": "pub static f = fnc(Html child): Html -> Html.wrap(\"html\", borrow! child);",
       "expected": "binding",
       "status": "NOT_EXECUTED"
     },
     {
       "id": "marked-paren",
-      "source": "pub static fnc f = (borrow! Html child): Html -> Html.wrap(\"html\", borrow! child);",
+      "source": "pub static fnc f = (Html child): Html -> Html.wrap(\"html\", borrow! child);",
       "expected": "binding",
       "status": "NOT_EXECUTED"
     },
     {
       "id": "pipe-fat-arrow",
-      "source": "pub static fnc f = |borrow! Html child| => Html -> Html.wrap(\"html\", borrow! child);",
+      "source": "pub static fnc f = |Html child| => Html -> Html.wrap(\"html\", borrow! child);",
       "expected": "binding",
       "status": "NOT_EXECUTED"
     },
@@ -47,7 +47,7 @@
     },
     {
       "id": "nested-type",
-      "source": "pub static fnc f = (borrow! Array<Pair<int,int>> child): int -> 42;",
+      "source": "pub static fnc f = (Array<Pair<int,int>> child): int -> 42;",
       "expected": "binding",
       "status": "NOT_EXECUTED"
     },
@@ -95,7 +95,7 @@
     },
     {
       "id": "escaping-borrow",
-      "source": "pub static fnc f = (borrow! Html child): Html -> child;",
+      "source": "pub static fnc f = (Html child): Html -> child;",
       "expected": "reject-if-owning-result-requires-move",
       "status": "NOT_EXECUTED"
     },

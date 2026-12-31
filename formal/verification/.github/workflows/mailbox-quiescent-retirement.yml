@@ -1,0 +1,38 @@
+name: Mailbox quiescent retirement model
+on:
+  pull_request:
+    paths:
+      - 'models/mailbox-quiescent-retirement-v1.mjs'
+      - '.github/workflows/mailbox-quiescent-retirement.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'models/mailbox-quiescent-retirement-v1.mjs'
+      - '.github/workflows/mailbox-quiescent-retirement.yml'
+permissions:
+  contents: read
+jobs:
+  bounded-model:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - name: Execute exact-head bounded model
+        shell: bash
+        run: |
+          set -euo pipefail
+          git rev-parse HEAD HEAD^{tree}
+          git hash-object models/mailbox-quiescent-retirement-v1.mjs
+          node --version
+          node models/mailbox-quiescent-retirement-v1.mjs > /tmp/mailbox-model.json
+          cat /tmp/mailbox-model.json
+          node -e '
+            const {baseline:b,mutants:m}=require("/tmp/mailbox-model.json");
+            if (b.states!==452 || b.edges!==8136 || b.enabled!==1429 ||
+                b.denied!==6707 || b.donePinned!==41 || b.retired!==9 ||
+                b.quarantined!==9 || m.length!==5 ||
+                m.some(x=>!x.bad || !x.trace.length)) process.exit(1);
+          '

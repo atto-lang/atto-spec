@@ -1,0 +1,44 @@
+name: Exact rational i64 C reference (HOST_REFERENCE_ONLY)
+on:
+  pull_request:
+    paths:
+      - 'models/exact-rational-i64-v1.c'
+      - '.github/workflows/exact-rational-i64-v1.yml'
+permissions:
+  contents: read
+jobs:
+  reference:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Require source-local head
+        env:
+          HEAD_REPO: ${{ github.event.pull_request.head.repo.full_name }}
+        run: test "$HEAD_REPO" = "$GITHUB_REPOSITORY"
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - name: Verify exact source and compile reference
+        env:
+          EXPECTED_HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
+          test "$(git hash-object models/exact-rational-i64-v1.c)" = e0c36209a9ce0b313d35286aa1285d5c62275ef5
+          git log -1 --format='SOURCE_HEAD_TREE %H %T'
+          cc --version
+          cc -std=c11 -O2 -Wall -Wextra -Werror -fsanitize=undefined -fno-sanitize-recover=all models/exact-rational-i64-v1.c -o "$RUNNER_TEMP/reference"
+          "$RUNNER_TEMP/reference" | tee "$RUNNER_TEMP/result"
+          grep -Fx 'RATIONAL_I64_REFERENCE_PASS cases=547897 ok=141631 inexact=306091 range=100058 invalid=117' "$RUNNER_TEMP/result"
+      - name: Require three compiled negative controls
+        run: |
+          set -euo pipefail
+          for m in MUT_TRUNCATE MUT_REJECT_MIN MUT_WRAP; do
+            cc -std=c11 -O2 -Wall -Wextra -Werror -D"$m" models/exact-rational-i64-v1.c -o "$RUNNER_TEMP/mutant"
+            status=0
+            "$RUNNER_TEMP/mutant" > "$RUNNER_TEMP/mutant.log" 2>&1 || status=$?
+            test "$status" -eq 1
+            grep -E '^MISMATCH x=' "$RUNNER_TEMP/mutant.log"
+          done
+          git diff --exit-code HEAD --

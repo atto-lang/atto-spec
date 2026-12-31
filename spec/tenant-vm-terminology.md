@@ -55,8 +55,10 @@ subject to checked state access and scheduling policy.
    CPU limits, bounded resource use, independent termination and adversarial
    execution evidence. Unsupported backends must deny admission, never silently
    downgrade to a generic context, Worker, CLR heap or trusted native callback.
-7. A separate OS process per tenant is **not required** by the shared-process
-   architecture. An optional OS sandbox may add defense in depth; native
+7. All TenantVMs of a host run inside the **one** Atto OS process, on every
+   backend. A tenant is **not** given its own OS process; the only exception is
+   the one [chapter 18](18-runtime-guarantees.md) permits for a suspicious
+   tenant. An OS sandbox around the whole Atto process may add defense in depth; native
    runtime/compiler faults and timing side channels remain shared-process risks.
 
 ## Naming, source API and compatibility

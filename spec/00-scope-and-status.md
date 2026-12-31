@@ -55,7 +55,7 @@ A **language guarantee** must be implementable without assumptions about the hos
 
 ## Temporary behavioral reference
 
-Use atto-source.java as the temporary reference implementation for unsettled semantic disagreements, with exact revision and profile identified. Explicit language-owner decisions and verified full guest AOT and zero guest tracing-GC requirements constrain that reference: incidental Java host behavior, interpreter fallback, managed allocation, and legacy syntax are not portable normative requirements. Record divergences rather than silently importing them. See [reference baseline](../language/java-reference-baseline-v1.md).
+Use atto-source.java as the temporary reference implementation for unsettled semantic disagreements, with exact revision and profile identified. Running on Truffle is supported in `atto-source.graal` under the [2026-12-31 execution-mode decision](../decisions/2026-12-31-backend-execution-modes.md). Explicit language-owner decisions, zero guest tracing-GC requirements, and full guest AOT on the other native backends constrain that reference: incidental Java host behavior, managed allocation, and legacy syntax are not portable normative requirements. Record divergences rather than silently importing them. See [reference baseline](../language/java-reference-baseline-v1.md).
 
 ## Specification process
 
