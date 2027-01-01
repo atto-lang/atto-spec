@@ -28,6 +28,7 @@
     "decisions/2027-01-01-std-fs-and-http-in-tenants.md",
     "decisions/README.md",
     "language/array-slot-replacement-v1.md",
+    "language/execution-boundaries-v1.md",
     "language/hosted-http-byte-pool-v1.md",
     "language/std-async-composition-v1.md",
     "language/string-scalar-snapshot-v1.md"
