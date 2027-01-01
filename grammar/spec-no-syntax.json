@@ -30,7 +30,8 @@
     "language/array-slot-replacement-v1.md",
     "language/hosted-http-byte-pool-v1.md",
     "language/std-async-composition-v1.md",
-    "language/string-scalar-snapshot-v1.md"
+    "language/string-scalar-snapshot-v1.md",
+    "language/visibility-qualification-v2-proposal.md"
   ],
   "unreviewed": [
     "language/actor-attached-state-and-lifecycle-v1.md",
