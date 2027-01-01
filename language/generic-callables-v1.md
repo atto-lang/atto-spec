@@ -128,7 +128,14 @@ serializing it. Those keep their own rules.
 
 **Suspending functions.** An `async fnc` or `susp fnc` that takes or returns a
 value of type `T` needs `T: Sendable`, because its frame may resume on another
-thread.
+thread. The same holds for a suspending lambda that uses the `T` of the function
+around it.
+
+A class and a method cannot state a bound. For a suspending method, the compiler
+proves the type arguments of the receiver and of the call at **each call**
+instead, and rejects it with `E_GENERIC_BOUND`. In `Stream<T>`, `next()` is
+therefore callable on a `Stream<int>` but not on a `Stream<Mutex<int>>`, and a
+generic function that calls it needs `T: Sendable` itself.
 
 **What may be written.** `Sendable` is a compiler witness, not an interface. A
 program cannot declare, implement or assert it. It is the only bound on
