@@ -1,4 +1,4 @@
-# Oreslang Core Language — Editor's Draft
+# AttoLang Core Language — Editor's Draft
 
 **Edition:** 0.1  
 **Updated:** 2026-11-04  
@@ -7,9 +7,9 @@
 
 ## 1. Principles and terminology
 
-Oreslang is an actor-first, statically checked systems language with functional, object-oriented and data-oriented facilities. The language definition is independent of JVM, LLVM, Wasm, Cranelift and .NET implementation choices.
+AttoLang is an actor-first, statically checked systems language with functional, object-oriented and data-oriented facilities. The language definition is independent of JVM, LLVM, Wasm, Cranelift and .NET implementation choices.
 
-A **value** is an Oreslang semantic value, not a raw backend address. An **actor** is an isolated execution and ownership domain with a mailbox, lifecycle, and supervisor relationship. **Observable behavior** includes returned values, language-level errors, permitted event orderings, resource admission, and lifecycle transitions; it excludes addresses, GC timing, compiler internal stack traces, and nondeterministic interleaving choices.
+A **value** is an AttoLang semantic value, not a raw backend address. An **actor** is an isolated execution and ownership domain with a mailbox, lifecycle, and supervisor relationship. **Observable behavior** includes returned values, language-level errors, permitted event orderings, resource admission, and lifecycle transitions; it excludes addresses, GC timing, compiler internal stack traces, and nondeterministic interleaving choices.
 
 The keywords MUST and MUST NOT below describe the **proposed normative contract**, not implemented coverage. Explicitly marked **open questions** have no default behavior.
 
@@ -169,7 +169,7 @@ These are conceptual forms; their operand grammar, expression results and effect
 
 ### 5.2 Boxes, vectors and reference-counted handles
 
-Box-like exclusive heap ownership, Vec-like resizable containers, and Arc-like shared handles must preserve Oreslang's ownership semantics even where the JVM uses GC or the native runtime uses arenas and reference counting. Arc-like shared ownership does not make unsynchronized mutable access legal.
+Box-like exclusive heap ownership, Vec-like resizable containers, and Arc-like shared handles must preserve AttoLang's ownership semantics even where the JVM uses GC or the native runtime uses arenas and reference counting. Arc-like shared ownership does not make unsynchronized mutable access legal.
 
 For cross-actor messages, distinguish **Sendable** (safe to hand off between local actors) from **Serializable** (can be encoded on a wire). Neither implies the other without a stated rule.
 
@@ -260,7 +260,7 @@ Error is a language-level base class; throw, raise and panic accept Error subcla
 | raise | Bypasses ordinary catches, reaches nearest permitted defer/recover; if unrecovered, escalates as panic |
 | panic | Non-recoverable in the failing actor; supervisor receives priority CONTROL notice |
 
-A host Java exception, LLVM landing pad, Wasm trap or .NET exception is not itself the Oreslang error protocol. Every backend must translate or lower to the same language-level outcome.
+A host Java exception, LLVM landing pad, Wasm trap or .NET exception is not itself the AttoLang error protocol. Every backend must translate or lower to the same language-level outcome.
 
 In non-actor main, the default top-level uncaught-error/panic reporting and process-exit mapping require a dedicated contract; no backend may choose and report that mapping as a ratified portable rule.
 
@@ -272,9 +272,9 @@ The trap modifier for a callable indicates it cannot **throw** (although raise/p
 
 ### 8.1 Modules and imports — established direction
 
-- New AttoLang sources, examples, and fixtures use `.atto`; `.ores` is a legacy source extension admitted only by an explicitly declared compatibility profile. An extension change alone MUST NOT change parsing or semantics, and compiler conformance requires the same exact source bytes for each backend within a case.
+- New AttoLang sources, examples, and fixtures use `.atto`. The [legacy extension](09-modules-and-aot.md) requires an explicitly declared compatibility profile. An extension change alone MUST NOT change parsing or semantics, and compiler conformance requires the same exact source bytes for each backend within a case.
 - define module is private by default; define pub module exports a module.
-- A project-root import uses + to refer to the root found by .ores.pkg.toml discovery.
+- A project-root import uses + to refer to the root found by `.atto.pkg.toml` discovery (see [manifest compatibility](09-modules-and-aot.md)).
 - Namespace is the default import kind: omitting the kind is equivalent to `namespace`, and `ns` is an exact synonym for `namespace`. `module` is the explicit non-namespace kind and selects an actual declared public module, never a synthesized namespace. Quoted absolute `https://` URL sources are URL dependency imports under [static imports v2](../language/static-imports-v2.md).
 - ORES_PATHS supplies additional colon-delimited resolution roots where applicable.
 - Symlink targets must be checked against package boundaries; an import cannot escape isolation simply by traversing a symlink.
