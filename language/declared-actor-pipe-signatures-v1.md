@@ -55,7 +55,7 @@ mtd (Foo self) receive(ActorMail<Input> m): void {
 }
 ```
 
-This exact `mtd (Foo self) receive(ActorMail<Input> m)` spelling is valid. The compiler recognizes **the method's owner and sealed `receive` signature together** as a private runtime-only ingress witness. It is NOT an ordinary public `Foo.receive` call or a dynamically dispatchable `ActorRef.receive` method. The earlier Java prototype used `external mtd` as an explicit ingress marker: the intended language-level unmarked form above desugars to the same restricted, runtime-controlled semantic role. Java and other backends must reconcile that spelling before claiming parity. An explicit `external mtd` may remain as a migration spelling if supported, never as a public-facing callable API.
+This exact `mtd (Foo self) receive(ActorMail<Input> m)` spelling is valid. The compiler recognizes **the method's owner and sealed `receive` signature together** as a private runtime-only ingress witness. It is NOT an ordinary public `Foo.receive` call or a dynamically dispatchable `ActorRef.receive` method. The earlier Java prototype used `external mtd` as an explicit ingress marker. That spelling is historical: [Q10 of the open surface forms decision](../decisions/2026-12-31-open-surface-forms.md#q10-older-forms-in-test-fixtures) rejects it, for `init` as well as `receive`, and a backend must reject it (OSF-10). The diagnostic should name the plain `mtd (Foo self) receive(ActorMail<Input> m)` form.
 
 Rules:
 - A declared `receives T` specifies what the linked private handler must accept; `mtd (Foo self) receive(ActorMail<U> m)` satisfies that inbox signature **only when `U` resolves exactly to `T`**, with no implicit coercion, duck typing or invented generic payload.
@@ -67,7 +67,7 @@ Rules:
 
 ## Namespace actor linking
 
-A verified package/namespace may link one `declare actor Foo ...;` to a concrete `define actor Foo ... end` or checked out-of-line private `mtd (Foo f) receive(ActorMail<T> mail)` and, where necessary, trusted activation `init`. The target language adopts the plain `mtd` spelling for the attached receiver, with compiler-controlled sealed ingress semantics; the earlier explicit `external mtd` prototype must be updated or normalized to that contract. The linker must compare `receives`, `emits`, `sends` against actual message handlers, pipeline emission types and transitive send effects. It must reject mismatches and duplicate/ambiguous implementations.
+A verified package/namespace may link one `declare actor Foo ...;` to a concrete `define actor Foo ... end` or checked out-of-line private `mtd (Foo f) receive(ActorMail<T> mail)` and, where necessary, trusted activation `init`. The target language adopts the plain `mtd` spelling for the attached receiver, with compiler-controlled sealed ingress semantics; the earlier `external mtd` prototype is rejected, not normalized. How an activation `init` is attached outside the actor's body is not defined yet; `external mtd` is not that spelling. The linker must compare `receives`, `emits`, `sends` against actual message handlers, pipeline emission types and transitive send effects. It must reject mismatches and duplicate/ambiguous implementations.
 
 ```atto
 use namespace workers;
