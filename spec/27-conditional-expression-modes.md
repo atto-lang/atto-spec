@@ -54,6 +54,14 @@ Check the entire typed chain before reachability pruning or constant folding. Ch
 
 Immutable lexical bindings, scalar computation and proven pure calls are allowed. Reject explicit mutation even to arm-local storage, ambient mutable reads, I/O, time, randomness, actor creation or messaging, channel operations, suspension and explicit throw, raise or panic. Existing checked arithmetic, cleanup, borrow and move obligations remain in force. Purity does not imply totality. Preserve the explicit exit targets below.
 
+`unwrap()` on an `Option` or `Result` is allowed in a value conditional: in the predicate, in any arm, and in a braced arm. Like an array read or a checked division it changes nothing but can fail, and its ordinary throw on `None` or `Err` is not an explicit `throw`. Its receiver must still be pure. `expect(msg)` is not allowed, because its failure is an explicit panic. An arm that is not selected never runs, so its `unwrap()` cannot fail. (Owner decision, 2026-12-31.)
+
+```atto
+fnc read_or_seven(borrow Option<int> item): int {
+    return item.is_some() ? item.unwrap() : 7;
+}
+```
+
 At runtime test predicates once in order until the first true predicate. Evaluate only that arm, or the fallback if none matched. Each arm has its own scope. A trailing semicolon preserves the final expression. The resulting value continues at the use site.
 
 ```atto
