@@ -4,8 +4,8 @@ const read=p=>readFileSync(new URL('../'+p,import.meta.url),'utf8');
 const catalog=read('language/core-alloc-std-libraries-v1.md');
 const prelude=read('language/automatic-prelude-v1.md');
 const semantics=read('docs/CANONICAL_BOOLEAN_OPERATORS_V1.md');
-const entry=catalog.split('\n').find(s=>s.startsWith('* `core/bool`:'));
-assert.ok(entry,'core/bool must be catalogued');
+const entry=catalog.split('\n').find(s=>s.startsWith('* `core.bool`:'));
+assert.ok(entry,'core.bool must be catalogued');
 for(const gate of ['And','Or','Xor']){
   assert.ok(entry.includes('`'+gate+'`'),gate);
   assert.ok(prelude.includes('`'+gate+'`'),gate);
