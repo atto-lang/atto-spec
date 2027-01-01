@@ -30,6 +30,7 @@
     "language/array-slot-replacement-v1.md",
     "language/hosted-http-byte-pool-v1.md",
     "language/std-async-composition-v1.md",
+    "language/string-builder-v1.md",
     "language/string-scalar-snapshot-v1.md"
   ],
   "unreviewed": [
