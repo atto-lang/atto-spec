@@ -26,6 +26,7 @@
     "decisions/2027-01-01-std-async-is-shared-library-code.md",
     "decisions/README.md",
     "language/array-slot-replacement-v1.md",
+    "language/borrowed-string-extraction-v1.md",
     "language/hosted-http-byte-pool-v1.md",
     "language/std-async-composition-v1.md",
     "language/string-scalar-snapshot-v1.md"
