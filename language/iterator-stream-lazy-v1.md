@@ -65,6 +65,14 @@ These are target source examples, not proof that a particular compiler accepts t
 
 ### Stream operator rules
 
+> **Open difference.** `std/stream` in atto-common-source is written in Atto, and
+> its operators are functions that take over the stream they read:
+> `stream.map<int, int>(take! source, f)`. They follow
+> [Objects in lambdas](../decisions/2027-01-01-objects-in-lambdas.md), under which
+> a lambda that outlives its function owns the source. The **Identity** rule below
+> describes a Stream that the runtime provides, whose operators share one read
+> lease. The library function `stream.merge` takes two channels for the same reason.
+
 - **Identity.** An operator returns a new descriptor and leaves its receiver usable. Every Stream derived from one source shares that source's single read lease.
 - **Counters.** Each `async_iter()` or terminal starts `take` and `skip` counts afresh.
 - **take.** Once `take(n)` has passed n items, no further upstream pull may occur, and `take(0)` pulls nothing. An open `flat_map` layer after the take still drains.

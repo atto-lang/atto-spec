@@ -45,6 +45,9 @@ May a lambda that outlives the function that made it keep an object?
    The body may therefore read and lend what the lambda keeps across an `await`.
    Until then the lambda cannot be dropped or moved. It cannot be called again
    either, unless everything that it keeps is copyable and nothing sets it.
+   This is not an exception to the [loan fence](2026-12-22-suspension.md): the
+   object cannot be dropped or reached in another way while the call waits, so
+   the target of the loan stays valid.
 
 ```atto
 fnc titles(rebind Shelf shelf): fnc(int) => string {
@@ -76,7 +79,7 @@ A name used after the move is a compile error, so the move cannot go unnoticed.
   ordinary loop takes the place of the chained futures:
 
   ```atto
-  fnc filter_stream<T>(rebind Stream<T> source, rebind (fnc(T) => bool) keep): Stream<T> {
+  fnc filter_stream<T: Sendable>(rebind Stream<T> source, rebind (fnc(T) => bool) keep): Stream<T> {
       return new Stream<T>(susp || : Step<T> -> {
           while true {
               val step = await source.next();
