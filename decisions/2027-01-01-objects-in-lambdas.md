@@ -80,7 +80,7 @@ A name used after the move is a compile error, so the move cannot go unnoticed.
       return new Stream<T>(susp || : Step<T> -> {
           while true {
               val step = await source.next();
-              match step.item over
+              match take! step.item over
                   on Some(v) -> { if keep(v); do return yielded<T>(v); fi }
                   on None -> { return ended<T>(); }
               end
