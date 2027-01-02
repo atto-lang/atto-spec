@@ -289,6 +289,8 @@ See [chapter 27](27-aot-overloads-nested-and-binary-patterns.md#31-byte-sequence
 
 Semicolons are the formatter's canonical output. They may be omitted only where the parser has a clear structural boundary, such as just before `}`, `fi` or `end`. There is no JavaScript-style automatic insertion. Imports and `namespace` declarations always need one.
 
+**Target.** A complete [single-line named call](../language/unparenthesized-invocation-v1.md#single-line-named-calls) may end at a line break or EOF. Parse at most one positional expression before the first whitespace-separated label. A nested bare call requires a group. This local grammar rule does not insert semicolons into other expressions.
+
 ## Accepted spellings today
 
 Each row was compiled and, where possible, run. See [chapter 19](19-observed-status-2026-11-03.md) for the exact test programs.

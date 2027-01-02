@@ -32,6 +32,10 @@ Statically typed callable values expose `.call(args...)` and `.apply(product)` t
 
 ### Explicit parenthesis-free call/apply (2026-12-14 target)
 
+[Single-line named calls](../language/unparenthesized-invocation-v1.md#single-line-named-calls) also accept `connect host: "api.com" port: 443`, `connect host="api.com" port=443`, `connect :host port: 443` and `connect :host :port` without commas or a final semicolon.
+A leading positional expression can supply the first parameter, as in `connect hostname port=443` and `connect getHost() :port`.
+Group a nested bare invocation, as in `connect host: (resolve domain: "api.com") port: 443`.
+
 `f.call a, b` and `f.apply product` are explicit aliases of `f.call(a, b)` and `f.apply(product)` in the standalone grammar regions defined by the [intrinsic contract](../language/callable-invocation-intrinsics-v1.md#parenthesis-free-explicit-invocation-owner-direction-2026-12-14). The [2026-12-15 amendment](../language/unparenthesized-invocation-v1.md) additionally targets `f a, b;` and `obj.method a, b;` without a special marker, requiring an explicit statement semicolon or a grouped call boundary. Bare `f.call` / `f.apply` without operands remain references; zero-argument invocation uses parentheses. Require explicit grouping when surrounding comma-separated syntax could compete. Neither spelling creates runtime methods, copied method bodies, fields, per-call dispatch layers or per-instance metadata; lower to the ordinary checked call plan with static product projections. The owner-directed extension is a target, not a claim of executed compiler support or measured zero overhead.
 
 ## Flexible inline callable contracts

@@ -172,6 +172,149 @@
       "id": "literal-only",
       "source": "let text = \"foo 4, 5\";",
       "expected": "unchanged"
+    },
+    {
+      "id": "line-explicit",
+      "source": "connect host: \"api.com\" port: 443",
+      "expected": "accept",
+      "equivalent": "connect(host: \"api.com\", port: 443)"
+    },
+    {
+      "id": "line-mixed",
+      "source": "connect :host port: 443",
+      "expected": "accept",
+      "equivalent": "connect(:host, port: 443)"
+    },
+    {
+      "id": "line-puns",
+      "source": "connect :host :port",
+      "expected": "accept",
+      "equivalent": "connect(:host, :port)"
+    },
+    {
+      "id": "line-scalar",
+      "source": "f a: 4 b: 2",
+      "expected": "accept",
+      "equivalent": "f(a: 4, b: 2)"
+    },
+    {
+      "id": "line-reverse",
+      "source": "f :b :a",
+      "expected": "accept",
+      "equivalent": "f(:b, :a)"
+    },
+    {
+      "id": "line-mixed-reverse",
+      "source": "f :b a: 4",
+      "expected": "accept",
+      "equivalent": "f(:b, a: 4)"
+    },
+    {
+      "id": "line-expression",
+      "source": "f a: f(0, 1) + 3 :b",
+      "expected": "accept",
+      "equivalent": "f(a: f(0, 1) + 3, :b)"
+    },
+    {
+      "id": "line-pair",
+      "source": "f :y :x",
+      "expected": "accept",
+      "equivalent": "f(:y, :x)"
+    },
+    {
+      "id": "line-prefix-value",
+      "source": "f :a 4 :b",
+      "expected": "reject"
+    },
+    {
+      "id": "line-missing",
+      "source": "f :a b:",
+      "expected": "reject"
+    },
+    {
+      "id": "line-duplicate",
+      "source": "f :a a: 2 :b",
+      "expected": "reject"
+    },
+    {
+      "id": "line-unknown",
+      "source": "f :a :b c: 2",
+      "expected": "reject"
+    },
+    {
+      "id": "line-unbound",
+      "source": "f :a :missing",
+      "expected": "reject"
+    },
+    {
+      "id": "line-positional",
+      "source": "f a: 4 2",
+      "expected": "reject"
+    },
+    {
+      "id": "line-joined",
+      "source": "f a: 4:b",
+      "expected": "reject"
+    },
+    {
+      "id": "line-empty",
+      "source": "f :a :",
+      "expected": "reject"
+    },
+    {
+      "id": "line-mixed-separators",
+      "source": "f a: 4, b: 2 c: 1;",
+      "expected": "reject"
+    },
+    {
+      "id": "line-comma-newline",
+      "source": "f :a, :b",
+      "expected": "reject"
+    },
+    {
+      "id": "line-equals",
+      "source": "connect host=\"api.com\" port=443",
+      "expected": "accept",
+      "equivalent": "connect(host=\"api.com\", port=443)"
+    },
+    {
+      "id": "line-colon-equals",
+      "source": "connect host: \"api.com\" port=443",
+      "expected": "accept",
+      "equivalent": "connect(host: \"api.com\", port=443)"
+    },
+    {
+      "id": "line-pun-equals",
+      "source": "connect :host port=443",
+      "expected": "accept",
+      "equivalent": "connect(:host, port=443)"
+    },
+    {
+      "id": "line-equals-reverse",
+      "source": "f b = 2 a=4",
+      "expected": "accept",
+      "equivalent": "f(b = 2, a=4)"
+    },
+    {
+      "id": "line-equals-pun",
+      "source": "f a=4 :b",
+      "expected": "accept",
+      "equivalent": "f(a=4, :b)"
+    },
+    {
+      "id": "line-equals-duplicate",
+      "source": "f a: 4 a=2 :b",
+      "expected": "reject"
+    },
+    {
+      "id": "line-equals-missing",
+      "source": "f :a b=",
+      "expected": "reject"
+    },
+    {
+      "id": "line-equality-label",
+      "source": "f :a b==2",
+      "expected": "reject"
     }
   ]
 }

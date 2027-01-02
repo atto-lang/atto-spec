@@ -4,6 +4,8 @@ Status: TARGET / backend and formatter execution not established by this documen
 
 ## Surface
 
+The same pun rules apply to [single-line named calls](unparenthesized-invocation-v1.md#single-line-named-calls) such as `connect :host port: 443`.
+
 At an immediate argument-list item boundary, `:identifier` is an explicit name-bearing argument expansion. Resolve the lexical value in the caller's scope. For an ordinary non-Pair operand it is shorthand for `identifier: identifier`; for the authenticated nominal `Pair<V>` it uses the Pair's statically proven key as the argument label and its value as the actual. It is not positional syntax, a Record, an omission marker or a general unary expression. See [Pair-key named argument expansion](pair-key-named-pun-v1.md).
 
 ```atto
