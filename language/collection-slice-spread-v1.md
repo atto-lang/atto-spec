@@ -95,3 +95,73 @@ In-flight `atto-source.rs` array PRs #111 and #112 are independent draft impleme
 
 
 The checked-in host reference suite `tests/collection-slice-spread-reference.test.mjs` exercises selected semantic invariants only; it does not compile Atto source or certify backend parity.
+
+## 8. Contiguous collection conformance
+
+The contiguous subset uses the grammar and normalization rules above. The
+colon marks an exclusive upper endpoint. It never denotes capacity. For a
+four-element receiver, these examples fix the relationship between the
+postfix forms and the methods.
+
+| Source | Selected positions in the owner |
+| --- | --- |
+| `a[1:3]` or `a.slice(1,3)` | 1, 2 |
+| `a[:2]` | 0, 1 |
+| `a[2:]` | 2, 3 |
+| `a[:]` | 0, 1, 2, 3 |
+| `a[-2:]` | 2, 3 |
+| `a[4:]` or `a[3:1]` | empty |
+| `a[1:][1:2]` | 2 |
+| `a[1:2][1]` | checked failure |
+| `a[4:5]` | checked failure |
+
+### Types and operations
+
+* `Array<T>` denotes indexed storage. `FixedArray<T,N>` denotes storage with
+  static length N. A `Vector<T>` is an owned, resizable sequence with
+  `push(value)` and `pop() -> Option<T>`. A view never gains resizing authority.
+* A contiguous `Slice<T>` borrows a range. Its descriptor needs the backing
+  storage identity, relative origin, length and access mode. An optimizer may
+  erase the descriptor. Taking a slice, including a nested slice, must neither
+  allocate backing storage nor copy elements. Check both endpoints against
+  the immediate parent before composing offsets. Report bounds errors even
+  if only the resulting length is used.
+* Every finite sequence has `len() -> int` and `is_empty() -> bool`. For
+  homogeneous Copy elements, `get(i)`, `get_copy(i)`, `first()` and `last()`
+  yield `Option<T>`. Absence is distinct from any element value. A checked
+  subscript produces the element or a checked failure. A compiler that
+  supports only scalar-returning legacy get must report that gap.
+* Tuple arity and field types are static. Constant indexing selects the
+  exact field type. Runtime indexing requires a homogeneous product.
+  A homogeneous tuple supports the same read-only views as an array.
+  A heterogeneous tuple has statically typed first and last fields when
+  nonempty. Reject a dynamic range that would erase its field types.
+* `for x in a[lo:hi]` borrows the selected elements in order without a
+  temporary array. `to_array()` materializes independent owned storage and
+  requires allocation authority. Non-Copy elements require explicit clone
+  or transfer under section 4.
+
+### Scope and invalidation
+
+A view remains tied to its original owner through bindings, calls and
+re-slicing. A result may borrow only from an input whose lifetime covers
+the result. Reject returning a view into local storage. A shared loan
+prevents writes, resizing, moving and destroying the owner. An exclusive
+loan also prevents competing reads. A writable subview temporarily
+restricts the parent to disjoint regions proven by the compiler. If
+disjointness cannot be proven, reject the competing loan. A failed
+mutation must leave storage unchanged. Releasing the last live loan
+restores the owner's original permissions.
+
+### Library boundary and evidence
+
+The [core borrowing decision](../decisions/2026-12-31-core-borrowed-arrays.md)
+governs use of caller storage in core. The [automatic prelude](automatic-prelude-v1.md)
+governs unqualified names. No import confers allocation or mutation authority.
+
+Use identical source bytes and expected values for all compiler runs.
+Record the compiler revision, source digest, accepted or rejected status,
+diagnostic and actual result. An unimplemented receiver cannot satisfy a
+negative ownership test. Require a positive control on that same receiver
+and an ownership diagnostic. A host model, successful parsing and a
+backend-specific rewrite cannot establish execution of a portable guest.
