@@ -139,6 +139,8 @@ Confirmed by the language owner on 2026-12-31.
 | Java | merged, atto-source.java #4117 | merged for int, bool and String fields, #4117, and enum fields, #4170. `ActorRef` fields: open as #4192 |
 | .NET | merged, atto-source.net #1365 | merged, atto-source.net #1383 |
 
+Arrays in the state (`Array<T>` of plain values and `InvertedArray<Row>`) may be taken, copied, started empty or dropped as a whole in a block: atto-source.llvm #3106, atto-source.cranelift #1494, atto-source.net #1604, atto-source.java #4528 and atto-source.graal #208. Without a block they are carried by name and type, in any order. A change of the class `Row` itself is still refused.
+
 The conformance registry stays `NOT_EXECUTED`. The [evidence file](https://github.com/atto-lang/atto-platform-conformance/blob/main/contracts/cbc21-verified-hot-upgrade-v1-evidence.json) records runs of HU05 to HU08 and HU15 with these blocks on LLVM and .NET.
 
 Not covered yet:
