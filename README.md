@@ -52,7 +52,7 @@ Define normative syntax and semantics; document actor isolation, effects, owners
 
 - [Unified annotations and attributes v1](language/unified-annotations-attributes-v1.md): owner-approved design direction; shared `@`, `#[...]`, `#![...]` semantics, typed retention, conditional compilation, build-only macros, proof and actor policy; [55 target scenarios](conformance/unified-annotations-attributes-v1.json), NOT_EXECUTED.
 
-- [Portable select arms v1](language/select-arms-portable-v1.md): experimental bounded profile behind `--select-arms-v1`; one closed `main` with local channels, identical results and diagnostics in eleven compilers, no loops, actors or concurrent producers.
+- [Portable select arms v1](language/select-arms-portable-v1.md): experimental bounded profile behind `--select-arms-v1`; one closed `main` with local channels, including loops, with identical results and diagnostics in eleven compilers; no actors or concurrent producers. For an introduction with examples, see the [guide](https://github.com/atto-lang/atto-common-source/blob/main/shared/select_arms_v1/GUIDE.md).
 - [Stateful select arm policies and event combinations v1](language/select-arm-policies-v1.md): owner-directed TARGET for contextual ready/once/case/when, bounded rolling rate limits and atomic all/any/quorum; bounded host oracle only, guest/compiler parity NOT_EXECUTED.
 
 - [First-class schemas, contracts, generation and declarative migration v1](language/schema-contracts-migrations-v1.md): owner-directed design target; `define schema`, `implements`, `extends`, `conforms`, TypeSpec/JSON Schema interoperability, `atto gen`, `atto migrate`; [38 target cases](conformance/schema-contracts-migrations-v1.json), NOT_EXECUTED.
@@ -94,6 +94,7 @@ Define normative syntax and semantics; document actor isolation, effects, owners
 - [Hosted asynchronous HTTP and filesystem](language/hosted-async-http-fs-v1.md): target APIs with typed errors, scoped host capabilities, lifetime and backpressure; host-only evidence is not linked guest support.
 
 - [Hosted HTTP byte response and origin pool](language/hosted-http-byte-pool-v1.md): proposed bounded HTTP/1.1 byte stream and per-origin pool; open questions listed, no backend certification.
+- [Hosted HTTP proxy operations](language/hosted-http-proxy-v1.md): proposed `client.forward`, `relay_response`, `relay`, `tunnel` and `http.listen_proxy` for reverse, forward and CONNECT proxies; no backend certification.
 
 - [Deep-learning computation proposal](language/deep-learning-computation-v1.md): exploratory model declarations and shape-aware tensor/autodiff contracts, not global grammar ratification or backend support.
 

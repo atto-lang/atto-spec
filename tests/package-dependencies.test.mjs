@@ -44,7 +44,7 @@ function dependency(name, value, sources = {}, ranges = false) {
   return table;
 }
 
-/** Returns package names, dependencies first. */
+/** Returns package names, dependencies first, and the ways from a package back to itself. */
 function graph(c) {
   for (const [key, url] of Object.entries(c.sources ?? {})) {
     if (['zed', 'npm'].includes(key) || !/^[a-z][a-z0-9-]{0,31}$/.test(key) || !/^https:\/\/[^\s@?#\\]+$/.test(url)) fail('E_PACKAGE_MANIFEST', key);
@@ -60,19 +60,20 @@ function graph(c) {
   const kind = c.manifest ?? '.atto.pkg.toml', overrides = c.overrides ?? {};
   if ((c.overrides && kind === '.atto.pkg.toml') || Object.values(overrides).some((v) => !VERSION.test(v))) fail('E_PACKAGE_MANIFEST', 'overrides');
   const isApp = ['.atto.toml', '.atto.app.toml'].includes(kind);
-  const chosen = new Map(), used = new Set(), order = [], open = new Set();
+  const chosen = new Map(), used = new Set(), order = [], open = [], cycles = [];
 
   const visit = (folder, name, version, entry, source) => {
     const known = chosen.get(name);
     if (known && (known.source !== source || known.folder !== folder || (version && !accepts(version, known.version)))) fail('E_PACKAGE_CONFLICT', name);
-    if (open.has(name)) fail('E_PACKAGE_CYCLE', name);
+    if (open.at(-1) === name) fail('E_PACKAGE_CYCLE', name);
+    if (open.includes(name)) cycles.push([...open.slice(open.indexOf(name)), name]);
     if (known) return;
     const found = c.packages[folder];
     if (!found) fail('E_PACKAGE_MISSING', folder);
     if (entry?.digestMatches === false) fail('E_PACKAGE_DIGEST', name);
     if (found.name !== name || (version && !accepts(version, found.version))) fail('E_PACKAGE_IDENTITY', found.name);
     chosen.set(name, { folder, version: found.version, source });
-    open.add(name);
+    open.push(name);
     const wanted = Object.entries(found.dependencies).map(([n, v]) => [n, dependency(n, v, c.sources, isApp && folder === registry.root)]).sort((a, b) => byName(a[0], b[0]));
     if (entry) {
       if (wanted.some(([, t]) => 'path' in t)) fail('E_PACKAGE_LOCK', 'path in a locked package');
@@ -88,13 +89,13 @@ function graph(c) {
       used.add(n);
       visit(posix.join(registry.root, vendor[1]), n, version, pin, t.source ?? 'zed');
     }
-    open.delete(name);
+    open.pop();
     order.push(name);
   };
   visit(registry.root, root.name, root.version);
   for (const name of locked.keys()) if (!used.has(name)) fail('E_PACKAGE_LOCK', `unused ${name}`);
   for (const name of Object.keys(overrides)) if (!chosen.has(name)) fail('E_PACKAGE_MANIFEST', `unused override ${name}`);
-  return order;
+  return { graph: order, cycles };
 }
 
 function select(c) {
@@ -120,7 +121,7 @@ const attempt = (f) => { try { return { value: f() }; } catch (e) { if (!e.code)
 for (const c of registry.graphs) {
   test(`graph: ${c.id}`, () => {
     const got = attempt(() => graph(c));
-    assert.deepEqual(got, c.error ? { error: c.error } : { value: c.graph });
+    assert.deepEqual(got, c.error ? { error: c.error } : { value: { graph: c.graph, cycles: c.cycles ?? [] } });
     // The order of tables and lock entries must not matter.
     const flipped = structuredClone(c);
     for (const p of Object.values(flipped.packages)) p.dependencies = Object.fromEntries(Object.entries(p.dependencies).reverse());

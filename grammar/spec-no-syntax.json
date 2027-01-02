@@ -59,6 +59,7 @@
     "language/array-slot-replacement-v1.md",
     "language/control-and-actor-unmanaged-memory-v1.md",
     "language/hosted-http-byte-pool-v1.md",
+    "language/hosted-http-proxy-v1.md",
     "language/hybrid-actor-memory-v1.md",
     "language/immutable-versioned-actor-state-v1.md",
     "language/int-parse-result-v1.md",

@@ -43,6 +43,9 @@ and `Future.parallel_limit` before it emits an artifact.
 | `future.map_limit(items, limit, worker)` | library | own | values and a callable |
 | `future.map_limit(input, limit, worker, output)` | library | own | two channels and a callable |
 | `future.parallel_limit(steps, limit)` | library | own | zero-argument callables |
+| `timer.within(limit, step)` | library | own | one zero-argument callable |
+| `timer.retry(attempts, first_wait, longest_wait, step)` | library | own | one zero-argument callable |
+| `timer.retry(attempts, first_wait, longest_wait, again, step)` | library | own | the same, and a test for failures |
 
 An empty list literal has no element type, so name it: `future.all_settled<int>([])`.
 
@@ -248,9 +251,52 @@ stage closes `output` and then completes with the number of items written.
 ends once the stage has closed `output` and it is drained.
 Because `output` carries no error, `await` the stage as well to observe failure.
 
+## Time limits and retries
+
+```atto
+import module timer from std.timer;
+
+val page = await timer.within<Page>(two_seconds, susp || : Page -> fetch(url));
+val sure = await timer.retry<Page>(4, first_wait, longest_wait, susp || : Page ->
+  await timer.within<Page>(two_seconds, susp || : Page -> fetch(url)));
+```
+
+Both are library functions of the module `std.timer`. They take a callable and not
+a started Future, because they cancel the work or run it again.
+
+**`within(limit, step): Future<T>`**
+
+- It completes with the value of `step`, or fails with the error of `step`.
+- If `limit` passes first, it cancels `step`, waits for it to retire, and then fails
+  with an ordinary error whose message starts with `E_TIMEOUT`. It MUST NOT settle
+  while `step` is still running.
+- Cancellation is cooperative. A step that never suspends cannot be stopped early,
+  so the result settles later than `limit`.
+- A value that `step` returns after `limit` is dropped, and the result still fails
+  with `E_TIMEOUT`. An error that `step` throws after `limit` MAY come out instead.
+- Cancelling the result cancels `step`.
+
+**`retry(attempts, first_wait, longest_wait, [again,] step): Future<T>`**
+
+- It runs `step` at most `attempts` times, one run after the other, and completes
+  with the first value.
+- After an ordinary failure it waits and runs `step` again. A panic or a
+  cancellation ends it at once.
+- After the last attempt, or a failure for which `again(error)` is `false`, it fails
+  with that error unchanged.
+- The wait after failure *n* is `first_wait`, doubled *n* - 1 times, and at most
+  `longest_wait`. An implementation MAY shorten a wait by up to half, so that callers
+  that failed together do not all come back together. It MUST NOT make one longer.
+- Fewer than one attempt, or a `longest_wait` below `first_wait`, fails the result
+  with a message that starts with `E_RETRY_POLICY`, before `step` runs.
+- Cancelling the result cancels the run or the wait in progress.
+- `retry` cannot know whether a failed step had an effect. The caller MUST use it only
+  for a step that may safely run twice. Retrying a command to an actor or a saga step
+  follows [actor-retry-undo-v1](actor-retry-undo-v1.md) instead.
+
 ## Effects
 
-Worker slots in `map_limit` and `parallel_limit` have the type
+Worker slots in `map_limit`, `parallel_limit`, `within` and `retry` have the type
 [`Sendable<fnc(...) -> U>`](generic-callables-v1.md#sendable-functions-owner-decision-2026-12-31).
 They accept suspending and non-suspending callables. The ordinary-callable rules of the
 [std.async proposal](../proposals/std-async-composability-v1.md) (EFFECT-001..012)
@@ -321,7 +367,7 @@ source-free models, not compiled AttoLang conformance.
 The executable fixtures are in
 [atto-platform-conformance](https://github.com/atto-lang/atto-platform-conformance)
 `fixtures/std-async-composition-v1/`, covering plan IDs A02–A05, A08, A18,
-the `any`/`parallel_limit` cases and the channel stage (A14, A15). A backend claim requires the following,
+the `any`/`parallel_limit` cases, the channel stage (A14, A15), `WITHIN` and `RETRY`. A backend claim requires the following,
 recorded for the exact compiler head:
 
 - Each positive fixture produces its expected stdout.

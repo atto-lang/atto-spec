@@ -79,7 +79,7 @@ Two packages may pin different versions of a third one. The graph holds [one ver
 ## 2. Who may import what
 
 - A file may import a package only if **its own package** lists it in `[dependencies]`. A dependency of a dependency is not visible.
-- A package cannot depend on itself. Files of one package use file imports.
+- A package cannot depend on itself (`E_PACKAGE_CYCLE`). Files of one package use file imports.
 - The dependency's folder must hold `.atto.pkg.toml`, and its `[package].name` must equal the key. A different name is an error, never a rename. App, CLI and daemon packages cannot be dependencies.
 - An undeclared package is an error. A compiler MUST NOT look for it in search paths, a home folder, a registry or a folder with a similar name. The [dependency folder](dependency-folder-v1.md) is read only for packages that the lock names. [`ATTO_PATH`](atto-path-v1.md) can supply a declared package that has no lock entry, never an undeclared one.
 - `core`, `alloc` and `std` are not packages. They need no entry, and an entry cannot replace them.
@@ -156,9 +156,26 @@ A lock proves that the files are the ones that were locked. It does not prove wh
 
 - The whole graph is checked before any source is parsed, including dependencies that no import uses.
 - A name has one version and one folder in the whole graph. Two versions, or two folders for one name, are an error that names both sides. A compiler never picks one.
-- Cycles between packages are an error.
+- Packages may [depend on each other](#packages-that-depend-on-each-other) in a cycle. A compiler accepts it and warns.
 - Order in the table, in the lock and on disk never changes the result.
 - A compiler may limit the graph. It MUST support at least 64 packages.
+
+### Packages that depend on each other
+
+Packages that are developed together may need each other: `@acme.bar.a` uses `@acme.bar.b`, and `b` uses `a`. This works on one computer or in one repository, but not in a registry.
+
+| Step | What happens |
+| --- | --- |
+| Compile | Works, with the warning `W_PACKAGE_CYCLE` |
+| Install | Works, with a warning |
+| Publish | Refused, by zed-pkg before the upload and by the registry again |
+
+- The warning shows a whole way round, such as `@acme.bar.a -> @acme.bar.b -> @acme.bar.a`. Every dependency that leads back to a package above it in the walk of the graph gets one line. The walk starts at the root package and takes dependencies in the order of their names, so the same graph always gives the same lines. The same way round started at another package, `b -> a -> b`, is the same cycle and not a second line.
+- Not every cycle has a line of its own. The walk visits each package once, so a second way round through a package that it has left is not listed: with `m -> n -> m` and also `m -> o -> n`, the cycle `m -> o -> n -> m` has no line. A graph that has a cycle always gives at least one. Compilers list these lines and no others.
+- All other rules stay. Each package of the cycle has one version and one folder, and it may import only what its own manifest lists.
+- A cycle through the root package needs path dependencies. A locked copy of the root would be a second folder for its name, which is `E_PACKAGE_CONFLICT`.
+- A cycle cannot be published, because no package of it can be released or checked without the others. The check follows all dependencies, also those of dependencies, and refuses when it finds any cycle, even one that the new package is not part of. The refusal shows the whole way round for cycles that it found, but not for every possible one, because there can be very many. When the graph is too large to follow completely, that is a refusal too, never a pass.
+- To publish such packages, move what both need into a third package, or make them one.
 
 ## 6. From package to file
 
@@ -185,7 +202,8 @@ An error names the package that asked, the package it asked for and the manifest
 | `E_PACKAGE_MISSING` | No library manifest in the dependency's folder |
 | `E_PACKAGE_IDENTITY` | Name or version differs from the one declared |
 | `E_PACKAGE_CONFLICT` | Two folders or two sources for one name |
-| `E_PACKAGE_CYCLE` | Packages depend on each other |
+| `E_PACKAGE_CYCLE` | A package depends on itself, or packages that depend on each other are published |
+| `W_PACKAGE_CYCLE` | Warning only: packages depend on each other |
 | `E_PACKAGE_LOCK` | Lock missing, not canonical, out of date, different from the `.zpkg.lock` it names, not vendored, or without the version asked for |
 | `E_PACKAGE_DIGEST` | Files differ from `tree_sha256` |
 | `E_PACKAGE_NAMESPACE` | No such namespace, subpath or default namespace |

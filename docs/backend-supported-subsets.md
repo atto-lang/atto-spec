@@ -12,7 +12,8 @@ diagnose).
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | LLVM | `atto-source.llvm` | Full target grammar (precision-first) | Yes | Checked, arena-based | Yes | Sealed full guest AOT; guest zero tracing-GC | NOT_VERIFIED |
 | Cranelift | `atto-source.cranelift` | Core subset (rapid compilation) | Yes | Checked | Yes | Full guest AOT; guest zero tracing-GC | NOT_VERIFIED |
-| Java / GraalVM | `atto-source.java` | Full target grammar | Yes | Checked | Yes | Host AOT only (Native Image); guest zero tracing-GC | NOT_VERIFIED |
+| Java direct | `atto-source.java` | Full target grammar | Yes | Checked | Yes | Direct JVM bytecode. Native Image requires separate execution evidence | NOT_VERIFIED |
+| Graal / Truffle | `atto-source.graal` | Full target grammar | Yes | Checked | Yes | Interpreter and optimizing JIT. A runtime image alone does not prove guest AOT | NOT_VERIFIED |
 | .NET | `atto-source.net` | Core subset | Yes | Checked | Yes | Native AOT; guest zero tracing-GC | NOT_VERIFIED |
 | Forge | `atto-source.forge` | Adaptive production subset | Yes | Checked | Yes | Governed precompiled-module AOT | NOT_VERIFIED |
 | Rust / Wasm | `atto-source.rs` | Admitted subset (see its README table) | Limited | Checked | Limited | Wasm AOT; guest zero tracing-GC | NOT_VERIFIED |

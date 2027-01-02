@@ -275,6 +275,15 @@ The following are independent alternatives, not a single source file:
 | `import core.num as core.num;` | `core.num` only |
 | `import core.num;` | `num`, `core.num` |
 
+The bare name is the name of the unit, not of a module inside it. A unit may call its module something else, and the import still binds the unit under its own name. `std.task` declares `define module task_api`:
+
+```atto
+import task from std.task;             // task.can_admit(0, 4)
+import module task_api from std.task;  // task_api.can_admit(0, 4)
+```
+
+`task` is a contextual name. `task {`, `task<T> {` and `task scope` start tasks, and `task.name` reads the library. Starting a task needs no import.
+
 All resolve the same registered compiler-owned identity; aliases do not change identity or acquire new privileges. Explicit `as` replaces automatic candidate names even when the alias equals a natural or canonical name. `import namespace core.num;` and `import ns core.num;` are the explicit qualified-only namespace forms. The natural/full binding pair is automatic for unaliased short-from and direct namespace imports. Quoting the builtin source after from does not change semantics. `namespace` and `ns` and an omitted namespace kind are equivalent; `module` remains a distinct declaration kind and is never an alias for namespace. The full static export graph determines collision and shadowing behavior under sections 5–6. No first-class namespace values, runtime reflection or implicit alias leakage from lowering are permitted. Legacy module syntax retains its distinct module-kind semantics.
 
 Acceptance tests must prove both allowed and denied binding paths for every form, plus duplicate/ambiguous imports, alias conflicts with lexical declarations, private/missing members, wrong kinds and identical nominal identities across equivalent spellings. For executable direct calls, compile real guests and check results, not only token acceptance. Bounded backend subsets must reject unresolved cases without generating artifacts.

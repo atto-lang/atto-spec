@@ -19,7 +19,8 @@ test("grammar/grammar.ebnf is well-formed", () => {
 test("every backend claim names a production that exists in the grammar", () => {
   const productions = grammarProductions();
   const doc = JSON.parse(readFileSync(new URL("../conformance/backend-grammar-conformance.json", import.meta.url), "utf8"));
-  assert.equal(doc.backends.length, 11);
+  assert.equal(doc.backends.length, 12);
+  assert.equal(new Set(doc.backends.map(b => b.repo)).size, doc.backends.length);
   for (const backend of doc.backends) {
     assert.equal(backend.status, "NOT_VERIFIED", `${backend.repo} must not overclaim`);
     for (const p of backend.productions) {

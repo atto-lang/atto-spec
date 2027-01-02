@@ -6,6 +6,8 @@ backend can run without a channel runtime. Compilers admit it only behind
 `--select-arms-v1`. It changes no default grammar and certifies no concurrent,
 actor or scheduler behavior.
 
+For an introduction with examples, see the [guide](https://github.com/atto-lang/atto-common-source/blob/main/shared/select_arms_v1/GUIDE.md).
+
 ## Programs
 
 A program is one `pub susp fnc main(): int` whose statements run in order:

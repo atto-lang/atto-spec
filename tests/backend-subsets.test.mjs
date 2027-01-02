@@ -6,7 +6,7 @@ const root = new URL("..", import.meta.url).pathname;
 const doc = readFileSync(new URL("../docs/backend-supported-subsets.md", import.meta.url), "utf8");
 
 const REQUIRED = [
-  "atto-source.llvm", "atto-source.cranelift", "atto-source.java",
+  "atto-source.llvm", "atto-source.cranelift", "atto-source.java", "atto-source.graal",
   "atto-source.net", "atto-source.forge", "atto-source.rs",
   "atto-source.wasm", "atto-source.js", "atto-source.hdl",
   "atto-source.realtime", "atto-source.atto",
