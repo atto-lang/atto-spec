@@ -39,15 +39,17 @@ on 2027-01-01; Claude wrote the details in rules 2, 3, 5 and 6.
 - Floating-point operations must not be fused or reordered, because every backend has to
   give the same bits.
 
-## Support on 2027-01-01
+## Support on 2027-01-02
 
 | Compiler | Text | `int` next to `double` |
 | --- | --- | --- |
 | Cranelift, LLVM | yes | yes |
-| .NET | in review ([#1496](https://github.com/atto-lang/atto-source.net/pull/1496)) | in review (same pull request) |
-| Java, Graal | no, `to_string` of a `double` is rejected | no, rejected |
+| .NET | yes ([#1496](https://github.com/atto-lang/atto-source.net/pull/1496)) | yes |
+| Java | yes ([#4408](https://github.com/atto-lang/atto-source.java/pull/4408)) | yes |
+| Graal | yes ([#186](https://github.com/atto-lang/atto-source.graal/pull/186)) | yes |
 
-Rejecting is allowed for text, but it does not meet rule 4.
+Rule 5 leaves a choice, and the compilers differ: Java and Graal compare an `int` variable
+with a `double` exactly, and Cranelift, LLVM and .NET reject it.
 
 ## What this leaves open
 
