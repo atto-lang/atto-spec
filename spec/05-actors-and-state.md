@@ -2,6 +2,10 @@
 
 **Status: DRAFT; TARGET unless evidence is explicitly linked.**
 
+## Actor ingress
+
+Every application receive handler declares a single explicit `ActorMail<M>` parameter. The sender supplies M. A handler reads the payload through `mail.value` when the parameter is named `mail`. Reject payload-only declarations in either parameter order, including on unary actors. Markers such as `mtd` and `suspends` retain the same sealed handler, envelope and visibility checks. A handler cannot also be an ordinary method. The [API refinement draft](../proposals/actor-and-supervisor-api-refinement.md) covers typed replies and observation.
+
 ## Actor identity
 
 An actor is a **special nominal class** with identity, runtime-owned inbox, lifecycle, supervisor, and actor-local persistent allocation domain. Each actor owns a guest heap/allocation arena and logical stack domain; this does not require a dedicated OS thread, separate host address space, or OS process. A normal class cannot become an actor via an unapproved cast or inheritance trick.
@@ -23,7 +27,7 @@ define actor Counter as
   end
 end
 
-val counter = spawn Counter()
+val counter = spawn Counter() under owner
 val admitted = counter.send(Increment(1))
 ```
 

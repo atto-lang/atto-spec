@@ -194,7 +194,7 @@ export class Grammar {
     const {tokens, error} = this.tokenize(source);
     if (error) return {accepted: false, reached: tokens.length, tokens, error};
     const matches = (symbol, token) => {
-      if (symbol.text !== undefined) return ["word", "punct"].includes(token.kind) && token.text === symbol.text
+      if (symbol.text !== undefined) return ["word", "punct", "symbol"].includes(token.kind) && token.text === symbol.text
         && (!symbol.glued || token.glued);
       return !token.commits && LEXICAL[symbol.ref](token, this);
     };

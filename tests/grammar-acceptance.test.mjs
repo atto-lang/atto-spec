@@ -190,7 +190,7 @@ test("fnc, routine and mtd take type-first and name-first parameters", () => {
     accept("out_of_line_method", `mtd (X self) hi(${params}) -> void {}`, `mtd (self: X) hi(${params}) -> void {}`);
     accept("actor_method", `hi(${params}) -> void {}`, `mtd hi(${params}) -> void {}`);
     accept("constructor_decl", `constructor(${params}) {}`);
-    accept("actor_handler", `receive(${params}) -> void {}`);
+    reject("actor_handler", `receive(${params}) -> void {}`);
     accept("lambda_expr", `|${params}| -> { return; }`);
   }
   reject("function_decl", "fnc hi(a) -> void {}", "fnc hi(int a: int) -> void {}", "routine hi(a: int b: bool) -> void {}");
@@ -707,4 +707,33 @@ test("anonymous actors, actor groups, symbols and namespaces", () => {
   accept("expression", "actor.group(\"payments\")", "actor.group(\"payments\").topic<String>(\"payment.completed\")");
   accept("declaration", "define pub symbol #ready;");
   accept("top_level", "use namespace network.http;");
+});
+
+test("sealed actor ingress and brace-delimited supervisor policies", () => {
+  accept("actor_handler", "receive(ActorMail<int> m) -> void {}");
+  reject("actor_handler", "receive(int m) -> void {}", "receive(m: int) -> void {}", "receive() -> void {}");
+  const fields = "strategy: #one_for_one, max_restarts: 3, within_ms: 10000";
+  accept("supervisor_decl", `define supervisor Workers as policy{${fields}} end`);
+  reject("restart_strategy", "#invalid", "#one_for_one_extra", '#"one_for_one"');
+  reject("supervisor_decl", `define supervisor Workers as policy(${fields}) end`);
+});
+
+test("nested supervisor startup and bounded panic decision", () => {
+  accept("source_file", `
+    define supervisor Workers as
+      policy{strategy: #one_for_one, max_restarts: 1, within_ms: 10000}
+      async on_start() -> void {
+        await self.spawn_actor(Worker(), restart: #permanent);
+      }
+      on_panic(ActorFailure f) -> Decision {
+        if (f.kind == #failure) { return #escalate; }
+        return #default;
+      }
+    end
+    define supervisor Root as
+      policy{strategy: #rest_for_one, max_restarts: 3, within_ms: 10000}
+      async on_start() -> void {
+        await self.spawn_supervisor(Workers(), restart: #permanent);
+      }
+    end`);
 });

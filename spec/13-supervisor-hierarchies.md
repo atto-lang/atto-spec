@@ -12,17 +12,31 @@ Supervisor definitions are declared at module scope, not nested inside actors, c
 
 The single reserved declaration keyword is `supervisor` (including the existing `define` grammar); supervision operations are **methods/intrinsics** rather than introducing a second set of effect keywords. Canonical exported spelling is `define pub supervisor`, subject to parser/formatter conformance. Runtime-minted `SupervisorRef<S>` is an opaque, generation-bound management reference, never interchangeable with `ActorRef<A>`. Only the owning supervisor or explicit trusted root authority may operate on its direct children.
 
+### Declarative restart policy (target)
+
+A supervisor may declare one immutable `policy` block. The fields are required exactly once in any order. A trailing comma is allowed. Reject unknown fields, unknown strategies, duplicate blocks, actor policy blocks and parenthesized policy declarations.
+
+The [canonical grammar](../grammar/grammar.ebnf) defines `supervisor_policy`. Fields use a colon. The named argument alias `=` applies to calls such as `self.spawn_actor(Worker(), restart = #temporary)` only. Supply the child first and specify at most one restart mode on an authorized spawn call.
+
+Use integer literals in the nonnegative signed 64-bit range. A zero restart limit escalates on the first required restart. The rolling window must be positive. The [API refinement draft](../proposals/actor-and-supervisor-api-refinement.md) describes accounting and shutdown races.
+
 ### Illustrative proposed source (not yet executable parity)
 
 ~~~atto
 define supervisor ApiSupervisor as
+  policy{
+    strategy: #one_for_one,
+    max_restarts: 3,
+    within_ms: 10000
+  }
+
   async on_start() -> void ::
     await self.spawn_actor(HttpActor(), restart: #permanent)
     await self.spawn_actor(AuthActor(), restart: #transient)
   end
 
-  async on_panic(Failure f) -> void ::
-    await self.restart(f.child)
+  on_panic(ActorFailure f) -> Decision ::
+    return #default
   end
 end
 
@@ -32,8 +46,8 @@ define supervisor DataSupervisor as
     await self.spawn_actor(DbActor(), restart: #permanent)
   end
 
-  async on_panic(Failure f) -> void ::
-    await self.escalate(f)
+  on_panic(ActorFailure f) -> Decision ::
+    return #escalate
   end
 end
 
@@ -43,15 +57,19 @@ define supervisor RootSupervisor as
     await self.spawn_supervisor(DataSupervisor(), restart: #permanent)
   end
 
-  async on_panic(Failure f) -> void ::
-    await self.restart(f.child)
+  on_panic(ActorFailure f) -> Decision ::
+    return #default
   end
 end
 ~~~
 
-This example writes named arguments as `label: value` and parameters type first. The equivalent spellings `restart = #permanent` ([chapter 03](03-functions-and-effects.md)) and `f: Failure` ([chapter 01](01-source-and-syntax.md)) are also accepted.
+This example writes named arguments as `label: value` and parameters type first. The equivalent spellings `restart = #permanent` ([chapter 03](03-functions-and-effects.md)) and `f: ActorFailure` ([chapter 01](01-source-and-syntax.md)) are also accepted.
 
-The `self.spawn_actor`, `self.spawn_supervisor`, `self.restart` and `self.escalate` forms above are **proposed intrinsics**, not shipped library methods. Their admission/results, hook suspension and strategy configuration require typed compiler lowering; current restricted STOP-only Java lowering must continue to reject unsupported forms. A failed spawn/restart is never silently accepted; it fails the hook/operation and follows the enclosing supervisor's policy. **Owner-directed amendment (TARGET, pending integration):** ordinary actor creation MUST explicitly select an authorized owning supervisor. Bare `spawn Worker()` without an explicitly selected supervision scope is rejected; the spawning actor's owner is not silently inherited. A compiler-recognized supervisor receiver such as `self.spawn_actor(...)` explicitly selects that supervisor. A future explicit lexical scope may satisfy this requirement if its owner is unambiguous and authority is checked; exact syntax remains open. No guest may mint a supervisor reference or select a foreign parent. The runtime alone bootstraps the parentless root per independently governed domain; application creation never falls back to that root. Existing implicit-inheritance examples and implementations require migration.
+The `self.spawn_actor` and `self.spawn_supervisor` forms above are **proposed intrinsics**, not shipped library methods. Their admission/results, hook suspension and strategy configuration require typed compiler lowering; current restricted STOP-only Java lowering must continue to reject unsupported forms. A failed spawn/restart is never silently accepted; it fails the hook/operation and follows the enclosing supervisor's policy. **Owner-directed amendment (TARGET, pending integration):** ordinary actor creation MUST explicitly select an authorized owning supervisor. Bare `spawn Worker()` without an explicitly selected supervision scope is rejected; the spawning actor's owner is not silently inherited. A compiler-recognized supervisor receiver such as `self.spawn_actor(...)` explicitly selects that supervisor. A future explicit lexical scope may satisfy this requirement if its owner is unambiguous and authority is checked; exact syntax remains open. No guest may mint a supervisor reference or select a foreign parent. The runtime alone bootstraps the parentless root per independently governed domain; application creation never falls back to that root. Existing implicit-inheritance examples and implementations require migration.
+
+## Ordered startup
+
+Each awaited child spawn must reach READY before the next startup statement can register a child. A nested supervisor reaches READY after its own startup completes. A failed startup aborts the remaining registrations, unwinds the children already admitted and fails the waiting parent operation. The same ordering applies when a recovery strategy recreates several children. Waiting for readiness or a retry deadline must leave the carrier available to run other actors.
 
 ## Tree and membership invariants
 
@@ -66,9 +84,11 @@ The `self.spawn_actor`, `self.spawn_supervisor`, `self.restart` and `self.escala
 
 A failed actor completes its terminal cleanup/physical-done barrier, then publishes an authenticated, immutable `Failure` on **its immediate supervisor's** reserved CONTROL lane. That barrier is **bounded**: if cleanup has not finished within the supervisor's declared cleanup deadline, the runtime MUST still publish the `Failure`, marked `cleanup_incomplete`, and keep the unretired resources quarantined. The supervisor MUST NOT restart that child's logical identity into the quarantined resources, and the runtime MUST NOT report them as retired. A hung `tear_down` or a native I/O loan that never completes may delay restart, but it can never hide the failure from the supervisor. It never executes supervisor guest hooks on the failed actor's carrier. Ordinary handled throws and recovered raises do not generate terminal panic notices. Unhandled throw/raise becomes terminal panic with preserved origin. Cancellation is tracked distinctly from panic.
 
-Only the direct supervising parent may act on a child failure. A supervisor can resolve it through STOP, RESTART, or ESCALATE. **Escalation is not forwarding an unverified raw grandchild notice**: the local supervisor fences its subtree and publishes one parent-facing terminal/escalation receipt for its *own* exact generation, with bounded sanitized cause/origin. The parent's policy treats that supervisor as one logical child. A grandparent cannot manipulate a living grandchild by forging or reinterpreting a descendant ID.
+Only the direct supervising parent may act on a child failure. The optional, bounded, non-suspending `on_panic` hook receives an immutable `ActorFailure` view and returns one decision. `#default` applies the child policy and strategy, `#stop` retires the child, and `#escalate` propagates the failure. An absent hook selects `#default`. Reject imperative restart or stop operations inside this hook. The runtime applies the decision once. **Escalation is not forwarding an unverified raw grandchild notice**: the local supervisor fences its subtree and publishes one parent-facing terminal/escalation receipt for its *own* exact generation, with bounded sanitized cause/origin. The parent's policy treats that supervisor as one logical child. A grandparent cannot manipulate a living grandchild by forging or reinterpreting a descendant ID.
 
 The policy options are `#one_for_one` (one failed direct child), `#one_for_all` (all applicable direct children), and `#rest_for_one` (the failed direct child and later registered siblings). A nested supervisor is a single child for span selection; restarting it entails stopping its entire old subtree and admitting a new instance with its own new descendants. Sibling order is an explicit immutable registration order, not hash iteration order. An admitted `#permanent` child restarts on normal or abnormal terminal exit; `#transient` only on abnormal exit; `#temporary` never automatically restarts. A deliberate shutdown never triggers automatic restart, regardless of child policy.
+
+The budget counts one attempt for the selected span, including a failed attempt. For an attempt at monotonic time t, discard prior attempts whose elapsed time is at least `within_ms`. If the remaining count is already at `max_restarts`, escalate before admitting replacements. Charge each retry separately. A duplicate notification for the same failure never starts another attempt. For example, with a limit of one per 10000 ms, a prior attempt at 0 still counts at 9999 ms and expires at 10000 ms.
 
 A supervisor's restart-intensity budget is **local** and bounded by an explicit rolling duration and attempt count. Failed/stale/duplicate terminal notices do not charge restart budget twice. Once its budget is exceeded, the supervisor transitions into escalation/shutdown rather than retrying forever; the parent applies **its own** budget to its failed supervisor child. Backoff must use overflow-safe monotonic elapsed time, not a signed absolute deadline. The root has an explicit terminal failure/exit policy; it cannot escalate to an imaginary parent.
 
@@ -106,4 +126,4 @@ The checked-in `tests/supervisor-hierarchy-model.test.mjs` is a **source-free re
 
 ## Still PROPOSED / open for grammar review
 
-The exact typed `spawn_*` signature/Result and Future effects; how immutable supervisor strategy/intensity is configured (manifest vs declaration annotation vs static hook); on_start/on_panic async suspension ABI; hook availability and default action (the [runtime guarantees chapter](18-runtime-guarantees.md) decides that a failed actor restarts by default, and proposes the rest); public versus module-local supervisor reference visibility; default root exit status; and depth/resource default limits. These require compiler-owner review and separate conformance decisions; **do not silently freeze them from this illustrative syntax**.
+Compiler owners still need to settle the typed `spawn_*` result and Future effects, the hook calling convention, supervisor reference visibility, default root exit status and resource limits. The examples illustrate the proposed surface syntax. Backend support requires separate conformance evidence.

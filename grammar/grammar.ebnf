@@ -498,9 +498,9 @@ actor_method     = [ "pub" ] ( "fnc" | "routine" ) callable_name
                  | [ visibility ] [ effect ] [ "fnc" | "mtd" ] type return_first_mark
                    callable_name "(" [ param_list ] ")" { callable_clause } callable_body ;
 (* decisions/2026-12-31-method-receivers-and-field-writes.md. *)
-actor_handler    = "receive" "(" [ param_list ] ")" body
+actor_handler    = [ effect ] [ "mtd" ] receive_stmt
                  | "on_start" body | "on_stop" body
-                 | [ effect ] ( "receive" | "on_start" | "on_stop" | "on_panic" )
+                 | [ effect ] ( "on_start" | "on_stop" )
                    "(" [ param_list ] ")" ( callable_result | { callable_clause } )
                    callable_body ;
 (* TARGET 2026-12-26: one typed receive per actor over a union
@@ -508,9 +508,19 @@ actor_handler    = "receive" "(" [ param_list ] ")" body
    `using state.read, state.write` (decisions/2026-12-22-actor-hop-
    fences.md). *)
 
-supervisor_decl  = "define" [ "pub" ] "supervisor" identifier
-                   { actor_contract } "as" actor_members "end" ;
-(* TARGET 2026-12-26: spec/13-supervisor-hierarchies.md. *)
+(* TARGET: chapter 13. Each policy field occurs exactly once in any order.
+   A supervisor may contain at most one policy and one of each hook. *)
+supervisor_decl  = "define" [ "pub" ] "supervisor" identifier "as"
+                   { supervisor_policy | supervisor_hook } "end" ;
+supervisor_policy = "policy" "{" policy_field "," policy_field "," policy_field [ "," ] "}" ;
+policy_field     = "strategy" ":" restart_strategy
+                 | "max_restarts" ":" integer_literal
+                 | "within_ms" ":" integer_literal ;
+restart_strategy = "#one_for_one" | "#one_for_all" | "#rest_for_one" ;
+supervisor_hook  = [ suspend_effect ] "on_start" "(" ")" ( ":" | "->" ) "void" callable_body
+                 | "on_panic" "(" ( "ActorFailure" identifier | identifier ":" "ActorFailure" ) ")"
+                   ( ":" | "->" ) "Decision" callable_body
+                 | [ suspend_effect ] "tear_down" "(" ")" ( ":" | "->" ) "void" callable_body ;
 
 class_decl       = "define" [ "pub" ] "class" identifier
                    [ generic_params ] [ "extends" named_type ]
@@ -606,7 +616,7 @@ state_container_decl = "define" [ "pub" ] "state" "container" identifier
    actor (spec/language.md section 2.3). *)
 virtual_actor_decl   = "define" [ "pub" ] "virtual" "actor" identifier
                    [ generic_params ] [ "implements" type_list ]
-                   "as" { member } "end" ;
+                   "as" { member | state_decl | actor_handler } "end" ;
 protocol_decl    = "define" [ visibility ] "protocol" identifier "as"
                    "initial" identifier { protocol_state } "end" ;
 protocol_state   = [ "terminal" ] "state" identifier
@@ -665,7 +675,7 @@ statement        = let_decl | val_decl | const_local | return_stmt
                  | expression_stmt | if_stmt | match_stmt | guard_stmt
                  | while_stmt | for_stmt | defer_stmt | drop_stmt
                  | try_stmt | await_stmt | spawn_stmt | send_stmt
-                 | receive_stmt | block_stmt
+                 | block_stmt
                  | set_stmt | caret_return | loop_stmt
                  | using_stmt | with_stmt | select_stmt | yield_stmt
                  | failure_stmt | lifecycle_stmt | io_stmt
@@ -859,7 +869,7 @@ do_channel_stmt  = "do" ( "readch" expression | "writech" expression "," express
 await_stmt       = "await" expression ;
 spawn_stmt       = "spawn" expression ;
 send_stmt        = "send" expression "to" expression ;
-receive_stmt     = "receive" "(" [ param_list ] ")" body ;
+receive_stmt     = "receive" "(" "ActorMail" "<" type ">" identifier ")" callable_result callable_body ;
 block_stmt       = "{" { statement } "}" ;
 set_stmt         = set_expr [ semicolon ]
                  | "set!" place "=" expression [ semicolon ] ;
