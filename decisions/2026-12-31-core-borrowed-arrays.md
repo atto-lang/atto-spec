@@ -13,7 +13,7 @@ allocates nothing.
 define pub module array_ops as
   pub fnc sum(Array<int> values): int {
     let int total = 0;
-    for (let int i = 0; i < values.size; i = i + 1) { total = total + values[i]; }
+    for (let int i = 0; i < values.size; set i <- i + 1) { set total <- total + values[i]; }
     return total;
   }
 end

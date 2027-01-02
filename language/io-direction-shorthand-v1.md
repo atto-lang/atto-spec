@@ -322,11 +322,12 @@ foo << "hi";
 val pending = nb writech foo, "hi";
 nb foo >> val read_future; // Future<actual checked read outcome>
 
-// Detached, supervised operation: no future is returned to caller.
+// As a statement: waits like the plain form and gives nothing.
 do writech foo, "hi";
 do foo << "hi";
 
-// Optional completion callback (no args = success-only).
+// Detached, supervised operation with a completion callback (no args = success-only).
+// No future is returned to the caller.
 do writech foo, "hi", || -> void { log_success(); };
 
 // Recommended typed outcome callback (success and failure).
@@ -342,19 +343,19 @@ do readch foo, |outcome| -> void {
 
 `log_success` and `handle_*_outcome` are placeholders for user-defined functions. A successful *channel write* means admission according to the channel protocol; it does **not** promise OS flush, persistence or delivery to an external peer. Stream APIs must define what their own write completion means.
 
-`do readch foo;` with no callback waits for one message, takes it and drops it (owner decision 2027-01-01, which replaces the earlier text here that called it invalid). It is an ordinary read whose result is not used, as in [chapter 6](../spec/06-async-and-scheduling.md): it runs in the calling task and is not detached. Only the form with a callback is the supervised operation of this section. `do foo >> val x` is invalid: a detached task cannot bind a local value in the caller's now-ended scope. The first version does not add a direction-only detached-read alternative.
+`do readch foo;` with no callback waits for one message, takes it and drops it (owner decision 2027-01-01, which replaces the earlier text here that called it invalid). It is an ordinary read whose result is not used, as in [chapter 6](../spec/06-async-and-scheduling.md): it runs in the calling task and is not detached. The same holds for `do writech foo, "hi";` ([decision 2027-01-02](../decisions/2027-01-02-channel-words.md)). Only the form with a callback is the supervised operation of this section. `do foo >> val x` is invalid: a detached task cannot bind a local value in the caller's now-ended scope. The first version does not add a direction-only detached-read alternative.
 
 ### Detached operation lifecycle
 
-1. `do writech` schedules a *supervised child I/O task*, with exactly one operation owner and a bounded runtime admission mechanism; it never calls a blocking OS I/O primitive on the caller/carrier. It must not imply an unlimited number of pending tasks. Registration/allocation/quota failures must be delivered synchronously as a declared error or to the supervisor, never silently dropped.
+1. `do writech` with a callback schedules a *supervised child I/O task*, with exactly one operation owner and a bounded runtime admission mechanism; it never calls a blocking OS I/O primitive on the caller/carrier. It must not imply an unlimited number of pending tasks. Registration/allocation/quota failures must be delivered synchronously as a declared error or to the supervisor, never silently dropped.
 2. A detached operation can be queued when the underlying bounded channel is not ready, but it may eventually fail (closed, cancelled, quota, timeout, shutdown). The scheduler retains an owned payload until exactly one admission/terminal transition. The owner must not reuse a moved buffer; an uncommitted payload must be returned/cleaned up under the declared contract. No duplicate admission.
 3. The child belongs to the invoking actor/task group. On teardown it must either complete under an explicit join policy or be cancelled and report the cancellation. Detached is **not** orphaned; it does not permit use-after-free of borrowed stack/actor-state data or cross critical-read/write suspension boundaries.
-4. **With no callback**, terminal failures are delivered to the supervisor's dedicated control/error path. A runtime with no error sink/supervisor must reject unobservable `do` I/O or require an explicit error handler.
+4. **Terminal failures that the callback does not take** are delivered to the supervisor's dedicated control/error path. A runtime with no error sink/supervisor must reject unobservable `do` I/O or require an explicit error handler.
 5. A callback accepting the typed completion outcome receives exactly one terminal event. A zero-argument `|| -> void { ... }` callback is invoked on **success only**; failure is still delivered to supervisor. Callbacks cannot erase checked failures merely by omitting parameters. A callback that explicitly handles an error may avoid escalation according to the ordinary actor error policy; panic cannot be swallowed.
 6. Callback execution uses the owning task/actor scheduler, not a reactor/carrier thread holding I/O locks. `-> void` callbacks are non-suspending unless explicitly marked/effect-checked; no direct access to sealed actor state outside critical callbacks. Callback lifetime, capture move/borrow and cancellation have the same checks as other async closures.
 7. The language's `using io` permission is required for direct, `nb`, and `do`. `pure` forbids them all. A `do` registration does not itself require `suspends` if guaranteed nonparking, but the child operation may suspend under the runtime's own authorization; effect-check callback and task body independently. `await` still needs suspension authority in the executing callable.
-8. Bare `nb writech foo, "hi";` returns a Future which must be observed, transferred or explicitly detached. A strict profile should reject discarding a checked pending Future; use `val pending = nb writech ...` or `do writech ...`. This prevents mistakenly treating `nb` as fire-and-forget.
-9. Prefix `do sink << value;` may be accepted as the same supervised write as `do writech sink, value;` with the same source-level expression ownership and error routing. `do` does not modify `<<`/`>>` semantics generally and does not add the proposed glyph operators `<<!`, `!>>`, `<<:` or `:>>` to v1: explicit mode prefixes are clearer, avoid shift/annotation token conflicts, and preserve existing parser rules.
+8. Bare `nb writech foo, "hi";` returns a Future which must be observed, transferred or explicitly detached. A strict profile should reject discarding a checked pending Future; use `val pending = nb writech ...`, or `writech ...` to wait for it. This prevents mistakenly treating `nb` as fire-and-forget.
+9. Prefix `do sink << value;` may be accepted as the same write as `do writech sink, value;` with the same source-level expression ownership and error routing. `do` does not modify `<<`/`>>` semantics generally and does not add the proposed glyph operators `<<!`, `!>>`, `<<:` or `:>>` to v1: explicit mode prefixes are clearer, avoid shift/annotation token conflicts, and preserve existing parser rules.
 
 ### Proposed extension: typed read–await continuations
 
@@ -465,7 +466,7 @@ future_type_slot = "Future", "<", complete_type_ref, ">" ;
 ### Required conformance gates
 
 - Direct / `nb` / `do` / `try` I/O and explicit `readch`/`writech` must have **distinct AST modes** with no confusion with `do select` or `do nb select`.
-- Runtime checks: admission of bounded writes, credit exhaustion and quota failure; supervisor error path when there is no callback; callback once on terminal success/failure; cancel vs commit; no payload duplication; no callback after owner destruction; no stack loan escaping the caller.
+- Runtime checks: admission of bounded writes, credit exhaustion and quota failure; supervisor error path when the callback takes no failures; callback once on terminal success/failure; cancel vs commit; no payload duplication; no callback after owner destruction; no stack loan escaping the caller.
 - A bare `do readch ch;` takes exactly one message and drops it, and the next read gets the following one.
 - Negative parse/type tests for detached local read binders, `nb readch foo >> Future<string> foo`, a standalone `await Future<string>` expression outside the contextual nb-read continuation production, `do` under `pure`, missing I/O capability, and bare discarded checked Futures.
 - A Rust host model or syntax-only preflight must be reported separately from actual compiled `.atto` guest runtime/driver evidence. **No claims of executable support** until each backend runs a real channel and stream fixture from an exact SHA-pinned artifact.

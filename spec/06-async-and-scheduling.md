@@ -46,6 +46,8 @@ waiting mode and successful result disposition are independent. Plain reads and
 writes may cooperatively suspend the logical caller, never park a carrier.
 The contiguous token `nb!` explicitly admits a non-suspending asynchronous
 channel operation; it may remain pending. It is not a one-shot `try` operation.
+`nb` without the mark means the same, and every form has
+[one meaning for reads and writes](../decisions/2027-01-02-channel-words.md) (2027-01-02).
 
 | Form | Consumed result | Discarded statement |
 | --- | --- | --- |
@@ -73,7 +75,7 @@ cancellation, and may not dequeue a source value then lose it on a full sink.
 Closing the source does not close the sink. Preserve the historical directional
 binding grammar and distinguish a channel-valued payload from a transfer:
 ambiguous overloads must diagnose rather than guess. Bare `nb` channel
-operations are legacy migration spellings, not the new canonical grammar.
+operations mean the same as `nb!`, and both are accepted.
 `nb! select` is not an alias for Future-first select.
 
 For `task` and `nb!`, a discarded standalone expression has type void and

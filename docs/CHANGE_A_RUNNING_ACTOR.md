@@ -135,6 +135,6 @@ On 2027-01-01, for actors with `receive(ActorMail<T>)`:
 |---|---|---|---|
 | New code, new fields with literals | Yes | Yes | Yes |
 | Blocks for `int`, `bool`, `String` and enums | Yes | Yes | Yes, except in programs compiled ahead of time |
-| `cancel` when the time is over | Yes | Yes | Yes, from a host program |
+| `cancel` when the time is over | Yes | Yes | Yes |
 
 The Rust and WebAssembly compiler checks upgrades but cannot change a live actor.

@@ -1061,7 +1061,7 @@ loop_expr        = "loop" "(" loop_binding { "," loop_binding } ")" block_stmt ;
 loop_binding     = [ binding_kind ] identifier [ ":" type ] "=" expression ;
 (* spec/27-loops-and-iteration.md: `break value;` ends it, `recur(...)`
    starts the next round. *)
-channel_probe    = ( "try" | "nb" ) ( "writech" expression "," expression
+channel_probe    = ( "try" | "nb" | "nb!" ) ( "writech" expression "," expression
                  | "readch" expression ) ;
 (* spec/27-channel-immediate-probes.md,
    language/io-direction-shorthand-v1.md. *)

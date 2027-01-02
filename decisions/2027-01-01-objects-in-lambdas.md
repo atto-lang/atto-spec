@@ -1,8 +1,8 @@
 # Decision 2027-01-01 — What a lambda does with an object from outside
 
 **Status:** Normative from 2027-01-01. Claude proposed the rule, and the language
-owner told Claude to settle the question; the owner can change it. No backend has
-been verified against it.
+owner told Claude to settle the question; the owner can change it. What each
+compiler does is in [Support](#support).
 
 ## The question
 
@@ -89,8 +89,8 @@ A name used after the move is a compile error, so the move cannot go unnoticed.
   }
   ```
 
-- These programs pass on Java and Graal as they are now. They have to change
-  before those compilers can enforce rules 2 and 3.
+- The shared library is written this way since 2027-01-01, so a compiler can
+  enforce rules 2 and 3 without refusing it.
 
 ## Alternatives not chosen
 
@@ -127,3 +127,30 @@ the model also covers a call that waits (rule 5), with one call at a time. The m
 Programs are needed for each row of the table, for a lambda called twice, for the
 three errors in rule 3, and for a count of drops after the lambda is returned,
 replaced and never called.
+
+## Support
+
+Checked on 2027-01-01 with the suite
+[`objects-in-lambdas-v1`](https://github.com/atto-lang/atto-platform-conformance/tree/main/fixtures/objects-in-lambdas-v1).
+It has 10 programs that must run and 14 that must be refused.
+
+| Case | Java and Graal | .NET |
+| --- | --- | --- |
+| Rule 2: a copied value, an owned object and a variable that the lambda sets | Works | Compiles; not run |
+| Rule 2: the old name used afterwards | Refused, `E_MOVED` | Refused |
+| Rule 2: an object that is only lent | Refused, `E_BORROW` | Refused |
+| Rule 3: `take!`, return, `throw!`, or a move into a lambda inside | Refused, `E_BORROW` | Refused |
+| Rule 3: the same through `match` on an `Option` that the lambda keeps | Refused, `E_BORROW` | Refused |
+
+The suite also checks places that are not lambdas, because the object has an owner
+there too:
+
+- An object that `match` reads out of a field cannot be taken or thrown while
+  something else holds the object around the field: `self`, a caller that lent it,
+  or a lambda that keeps it. An `Error` that is only lent cannot be thrown. Java,
+  Graal and .NET refuse these.
+- If the function owns the whole object around the field, it may take the value
+  out. That uses up the whole object, so a second take is `E_MOVED`. Java and
+  Graal do this. .NET refuses every such take.
+
+Not checked: how often an object is dropped, rule 5, and the other compilers.

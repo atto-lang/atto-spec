@@ -182,8 +182,22 @@ A supported actor hot upgrade MUST satisfy the remaining drain, generation, migr
     carries `(incarnation, code generation)` and resumes only with that generation.
 12. The drain, including the old mail of rule 19, has one deadline. When it expires, the upgrade policy decides:
     - **cancel:** cancel the remaining generation-N invocations at their next
-      safepoint; defers run within the unwind reserve; or
+      safepoint; defers run within the unwind reserve. This cleanup has a time limit too
+      (see below); or
     - **roll back:** abandon the upgrade, keep generation N and resume admission.
+
+    After a **cancel**, the cancelled invocations finish their cleanup on generation N. They
+    get the same time once more, counted from the cancel:
+    - when they have ended, the upgrade goes on. What their cleanup wrote to the state is
+      part of the state that moves;
+    - if the time runs out first, the upgrade is abandoned as under **roll back**, and this
+      is reported. What was cancelled stays cancelled, and its cleanup runs to its end on
+      generation N, which handles mail again as before the upgrade;
+    - nothing is cancelled a second time. So under either policy, an upgrade waits for
+      generation N at most twice its deadline.
+
+    Generation N handles no more mail between the cancel and the switch. Old mail that is
+    left stays in the mailbox until then (rule 19).
 
     The supervisor chooses the policy. Waiting never blocks a carrier.
 13. Generation-N and generation-N+1 invocations never run at the same time on one
@@ -256,8 +270,12 @@ A supported actor hot upgrade MUST satisfy the remaining drain, generation, migr
     takes a request also answers it. A caller therefore gets one answer or an error, and
     never an answer of another type.
 
-    If the deadline expires with policy **cancel**, old mail that is left is a counted,
-    reported loss. With policy **roll back**, generation N keeps all of it.
+    If the deadline expires with policy **cancel**, old mail that is left is lost when
+    generation N+1 is installed, and not before. The loss is counted and reported. If the
+    upgrade is abandoned instead, because the cleanup runs out of time or the migration
+    fails, generation N keeps all of it
+    ([decision](../decisions/2027-01-01-cancelled-upgrade-keeps-old-mail.md)). With policy
+    **roll back**, generation N always keeps all of it.
 
     A restart does not weaken this rule. A message sent while the actor restarts gets the same
     check, against the generation that will run. Old mail that was given up under **cancel** never
@@ -312,6 +330,9 @@ These rules are numbered after rule 20, so that existing references stay valid.
     under rules 22 and 23, like a canary that failed, and starts again with an empty
     restart count. If it already runs the code of the kept state, that state is
     installed and the trial is over. If the code then fails for good again, the actor ends.
+    A third version that was already published for the actor comes first: the actor takes
+    it up with its last committed state (rule 16), and the trial goes on. If that
+    migration fails, it goes back as above.
 25. **Losses.** Whenever the kept state is installed, the number of committed turns that
     had changed the state since is reported. If an actor goes back by itself, mail that
     its earlier code cannot read is a counted, reported loss. Mail that it has sent and
@@ -375,6 +396,11 @@ types: [one release plan](../proposals/actor-release-plan-v1.md).
    in order. Mail behind it runs on generation N+1. If the deadline expires first under
    the roll-back policy, generation N stays and no mail is lost. A later send of such a
    message returns a typed error.
+
+   Under the cancel policy, generation N+1 starts only after the cleanup of every cancelled
+   invocation has ended. If that takes longer than the deadline once more, generation N
+   stays, the cleanup still finishes, and the actor handles all of its mail, old mail
+   included. The same holds if the migration fails after a cancel.
 8. A restart's new incarnation cannot be reached through handles, tickets or
    continuations bound to the old one. A `spawn` reference reaches the new incarnation.
 9. Actor B cannot read or write actor A's heap using a reference captured
@@ -418,11 +444,11 @@ scalar actor profiles of those compilers are not covered by its column.
 | u32 offsets | yes | yes, at most 64 MiB (1 MiB on 32-bit hosts) | yes (int32, at most 64 MiB) | yes (native) |
 | Turn-scoped access | yes | by scheduling: only the actor's own turns reach its heap, and an access is not checked | yes | host only |
 | Frames charged to the actor | quota only; suspended receives are JVM objects | **yes**: saved frames and what receives create (#2684, #2750) | suspended receives of general actors (#1375); running ones per serial actor | depth quota |
-| Hot upgrade drain + migrate | **yes** for host Behaviors (legacy Java runtime, `ActorHotUpgradeTest`) and for compiled serial actors with scalar, enum and `ActorRef` state (atto-source.java #4170, #4192); other compiled actors fail closed | **yes** for general actors: derived, `upgrade from` and `downgrade to` | **yes** for general actors: derived, `upgrade from` and `downgrade to` | no |
+| Hot upgrade drain + migrate | **yes** for host Behaviors (legacy Java runtime, `ActorHotUpgradeTest`) and for compiled serial actors with scalar, enum and `ActorRef` state (atto-source.java #4170, #4192), and for actors of programs compiled ahead of time, with scalar state: derived (atto-source.java #4346); other compiled actors fail closed | **yes** for general actors: derived, `upgrade from` and `downgrade to` | **yes** for general actors: derived, `upgrade from` and `downgrade to` | no |
 | Restart = new incarnation + new heap | **yes** (`SupervisorStrategy`, #3174) | **yes** for general actors, with the last committed state | **yes** for general actors, with the last committed state | no |
-| Drain deadline policy (rule 12) | **yes**: ROLL_BACK, and CANCEL (cancels owned Futures; cleanup runs on N; rolls back after a second deadline) | **yes** for general actors: ROLL_BACK, and CANCEL, chosen for one deploy with `atto-deploy stage --drain-policy` or for the whole program with `--actor-drain-policy` (cancels receives and their tasks; cleanup runs on N; old mail that is left is counted as lost; rolls back after a second deadline) (atto-source.llvm #2875, #2887) | ROLL_BACK only | no |
+| Drain deadline policy (rule 12) | **yes**: ROLL_BACK, and CANCEL (cancels owned Futures; cleanup runs on N; rolls back after a second deadline; old mail that is left is counted as lost at the switch). In programs compiled ahead of time it is chosen like on Native, and cancels receives (atto-source.java #4346) | **yes** for general actors: ROLL_BACK, and CANCEL, chosen for one deploy with `atto-deploy stage --drain-policy` or for the whole program with `--actor-drain-policy` (cancels receives and their tasks; cleanup runs on N; rolls back after a second deadline) (atto-source.llvm #2875, #2887). **Gap:** old mail that is left is dropped at the cancel already, so it is lost even if generation N stays | **yes** for general actors: ROLL_BACK, and CANCEL as in the native runtime and with the same gap, chosen for a single upgrade, for one deploy or for the whole program (atto-source.net #1489) | no |
 | Old mail finishes first (rule 19) | **yes** for host Behaviors and for compiled actors whose message types can be compared (atto-source.java #4223); a directly compiled actor and a saved actor must keep their message type | **yes** for general actors (atto-source.llvm #2749) | **yes** for general actors, atto-source.net #1409 | no |
-| Trial of an upgrade (section 3.5) | no | in review for general actors (atto-source.llvm #2907); until it is merged, the old state is released at the switch | no | no |
+| Trial of an upgrade (section 3.5) | no | **yes** for general actors (atto-source.llvm #2907), tested with programs from LLVM and from Cranelift (atto-source.cranelift #1347). **Gap:** if failing code makes way for a third version (rule 24) and that migration fails, mail that the third version cannot read has been dropped already, although the actor stays on code that may read it (fix in review: atto-source.llvm #2997) | no | no |
 
 ### Actors inside a tenant VM
 

@@ -70,7 +70,7 @@ test("implicit and explicit constants carry the same positive and negative deman
     assert.match(read(f.path), /runtime_value\(\)/);
     assert.match(read(f.path), /stdio\.println\(0\)/);
   }
-  assert.match(read(byId.get("val-let-runtime-positive").path), /mutable_name = immutable_name \+ 2;/);
+  assert.match(read(byId.get("val-let-runtime-positive").path), /set mutable_name <- immutable_name \+ 2;/);
 });
 
 test("type-right const annotation is explicit const, not runtime val", () => {

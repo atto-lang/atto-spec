@@ -110,7 +110,7 @@ end
 pub fnc main(): int {
     val particles: Array<Particle> = [new Particle(1), new Particle(2)];
     let sum = 0;
-    for (Particle p : particles) { sum = sum + p.value(); }
+    for (Particle p : particles) { set sum <- sum + p.value(); }
     return sum; // 3
 }
 ```

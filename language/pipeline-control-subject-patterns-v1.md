@@ -204,14 +204,14 @@ Examples (target syntax):
 ```atto
 match (x + 5) over
     on foo(x) as int z -> {}
-    on bar(x) as rebind int z -> { z = z + 1; }
+    on bar(x) as rebind int z -> { set z <- z + 1; }
     on baz(x) as mut z -> {}
     on qux(x) as rebind mut z -> {}
 end
 
 do select {
     when readch foo: z -> {}
-    when readch bar: rebind int z -> { z = z + 1; }
+    when readch bar: rebind int z -> { set z <- z + 1; }
     when readch baz: mut Foo z -> {}
     when readch qux: rebind mut Foo z -> {}
 }

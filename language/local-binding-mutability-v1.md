@@ -41,9 +41,9 @@ pub fnc example(): int {
     let mut Cell replaceable_writable = new Cell();
 
     writable_fixed_name.value = 2;  // OK
-    replaceable_view = new Cell();   // OK
+    set replaceable_view <- new Cell();   // OK
     replaceable_writable.value = 3;  // OK
-    replaceable_writable = new Cell(); // OK
+    set replaceable_writable <- new Cell(); // OK
 
     // Invalid:
     // frozen_view.value = 4;        // No mut

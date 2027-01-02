@@ -52,8 +52,8 @@ fnc and_case(bool run): int {
     let int count = 0;
     let Option<int> state = None;
     val bool result = run && sync task<bool> {
-        count = count + 2;
-        state = Some(40);
+        set count <- count + 2;
+        set state <- Some(40);
         return true;
     };
     if run do
@@ -71,7 +71,7 @@ Both calls return 42, but also use separate observable counters to establish tha
 fnc unwrap_case(bool present): Result<int, Error> {
     let Option<int> state = None;
     if present do
-        state = Some(42);
+        set state <- Some(42);
     fi
     return trap! state.unwrap();
 }

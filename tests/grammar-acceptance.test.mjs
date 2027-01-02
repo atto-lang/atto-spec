@@ -557,7 +557,11 @@ test("try as a value, do try as a statement (language/try-value-form-v1.md)", ()
     "try { save(order); } catch (Error e) { report(e); }");
   reject("try_stmt", "do try { save(order); } catch (Error e) { report(e); }", "do try save(order); end");
   accept("do_channel_stmt", "do readch ch;", "do writech ch, 1;");
-  reject("do_channel_stmt", "do readch ch", "do nb readch ch;");
+  reject("do_channel_stmt", "do readch ch", "do nb readch ch;", "do try readch ch;");
+  // decisions/2027-01-02-channel-words.md
+  accept("channel_probe", "nb readch ch", "nb writech ch, 1", "nb! readch ch", "nb! writech ch, 1",
+    "try readch ch", "try writech ch, 1");
+  reject("channel_probe", "nb ! readch ch", "nb try readch ch", "try nb writech ch, 1", "nb writech ch");
 });
 
 test("generic defaults and named type arguments", () => {

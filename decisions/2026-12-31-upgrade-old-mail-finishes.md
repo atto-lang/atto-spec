@@ -19,7 +19,8 @@ owner's ruling; rules 2 to 4 are its consequences.
 3. While the actor waits, a send is admitted only if both versions can read the message.
    Otherwise the sender gets a typed `SendError` at once.
 4. An operator may choose the **cancel** policy of chapter 27, rule 12. Old mail that is
-   left at the deadline is then a counted, reported loss.
+   left at the deadline is then a counted, reported loss. Since 2027-01-01 it is lost
+   [only if the actor then switches](2027-01-01-cancelled-upgrade-keeps-old-mail.md).
 
 ## Why
 

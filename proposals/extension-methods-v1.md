@@ -190,7 +190,7 @@ These settle those two points only; the rest of the proposal remains PROPOSED.
 
 ## 15. Implementation status
 
-As of 2027-01-01. This records what compilers do. It does not ratify the rules above.
+As of 2027-01-02. This records what compilers do. It does not ratify the rules above.
 
 | Receiver | Rust/Wasm | LLVM | Java |
 | --- | --- | --- | --- |
@@ -202,6 +202,6 @@ As of 2027-01-01. This records what compilers do. It does not ratify the rules a
 
 Shared executable cases are in [atto-platform-conformance](https://github.com/atto-lang/atto-platform-conformance/tree/main/fixtures/extension-methods-v1). Its README records the results for each backend.
 
-**Known gap, D2.** In package mode, Rust rejects an extension on a class or struct of the file's own namespace with `E_EXTENSION_OWNED`, also when another file declares the type. LLVM does so only when both files have a `use namespace` header. It still accepts the extension between two files without a header that share a folder, although they share that folder's namespace.
+**D2 across files.** In package mode, Rust rejects an extension on a class or struct of the file's own namespace with `E_EXTENSION_OWNED`, also when another file declares the type. LLVM does too since [#2973](https://github.com/atto-lang/atto-source.llvm/pull/2973). Two files without a header that share a folder count as one namespace in both. The shared cases `struct-owned-by-folder` and `class-owned-by-folder` check this.
 
 Re-exports, imports from another package, and the incremental-build rule in section 9 have no execution evidence.

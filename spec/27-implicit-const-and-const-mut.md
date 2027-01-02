@@ -71,14 +71,15 @@ Status: owner-approved local contract. Bounded evidence: JS #1306 (40 focused co
 
 ### Explicit local replacement and expression boundaries
 
-Owner-confirmed syntax: a repeated same-scope `let` is fresh lexical shadowing, not a write to the previous binding; duplicate same-scope `const` is rejected. Ordinary `x = e;` is invalid as a local assignment, while `set x = e;` and `set! x = e;` explicitly replace the existing reassignable binding. Resolve the nearest lexical identity first; do not skip a fixed binding to find an outer writable name. An unknown target or incompatible replacement type is rejected; neither form widens referent write permission.
+Owner-confirmed syntax: a repeated same-scope `let` is fresh lexical shadowing, not a write to the previous binding; duplicate same-scope `const` is rejected. Ordinary `x = e;` is invalid as a local assignment, while `set x <- e;` explicitly replaces the existing reassignable binding. `set x = e;` is a syntax error (2026-12-14; on 2027-01-01 the owner approved refusing both forms in every compiler). `set! x = e;` is a separate provisional form, described below. Resolve the nearest lexical identity first; do not skip a fixed binding to find an outer writable name. An unknown target or incompatible replacement type is rejected; neither form widens referent write permission.
 
 ```atto
 let x = 5;
 let x = x + 1; // new lexical identity, previous x visible in initializer
-set x = 7;
-set! x = 8;
-// x = 9; // rejected
+set x <- 7;
+set! x = 8;     // provisional form, see below
+// x = 9;     // rejected
+// set x = 9; // rejected
 let Record r = {x = 4};
 foo(x = 4, y = 8);   // two named arguments
 foo({x = 4, y = 8}); // one positional Record

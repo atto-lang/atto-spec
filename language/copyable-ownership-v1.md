@@ -642,7 +642,7 @@ describes the arrow as a transfer, read it as covering `take!` only.
 | `let a = b;` | Fresh binding or lexical shadow | Ordinary initialization |
 | `let a <- b;` | Fresh binding or lexical shadow | A `string` or scalar is duplicated; otherwise a read-only loan of `b` |
 | `let a <- take! b;` | Fresh binding or lexical shadow | Explicit transfer |
-| `set a = b;` | Existing writable binding only | Ordinary assignment |
+| `a = b;`, `set a = b;` | None: a syntax error for a local binding | Write `set a <- b;` |
 | `set a <- b;` | Existing writable binding only | A `string` or scalar is duplicated; otherwise a read-only loan of `b` |
 | `set a <- take! b;` | Existing writable binding only | Explicit transfer |
 
