@@ -2,6 +2,11 @@ name: Actor READY pipe lifecycle contract (source only)
 on:
   pull_request:
     paths:
+      - 'language/actor-spawn-options-v1.md'
+      - 'language/actor-failure-supervision-v1.md'
+      - 'spec/18-runtime-guarantees.md'
+      - 'conformance/actor-init/**'
+      - 'tests/actor-init-contract.test.mjs'
       - 'language/actor-spawn-ready-pipe-lifecycle-v1.md'
       - 'contracts/actor-spawn-ready-pipeline-lifecycle-v1.json'
       - 'tests/actor-spawn-ready-pipeline-lifecycle-v1.test.mjs'
@@ -23,4 +28,4 @@ jobs:
         with:
           node-version: '22'
       - name: Validate proposed source-only contract (not guest execution)
-        run: node --test tests/actor-spawn-ready-pipeline-lifecycle-v1.test.mjs
+        run: node --test tests/actor-spawn-ready-pipeline-lifecycle-v1.test.mjs tests/actor-init-contract.test.mjs

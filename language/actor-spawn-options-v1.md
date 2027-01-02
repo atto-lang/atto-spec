@@ -6,6 +6,20 @@ Status: user-approved surface 2026-11-26; semantic details below are proposed fo
 
 [Chapter 13](../spec/13-supervisor-hierarchies.md) requires explicit selection of exactly one authorized owning supervisor for every application actor admission. The examples below/above using bare `spawn` describe lifecycle or option behavior only and are legacy surface illustrations, not valid standalone source under this amendment. They require an explicitly selected supervisor receiver or an explicitly declared, unambiguous supervision scope; the exact general spawn/scope grammar remains open. No implicit caller-owner or root fallback is permitted. Validate supervisor identity, generation, domain, authority and admission state before publishing any actor reference; reserve child edge and terminal CONTROL capacity atomically with other admission resources. On rejection or cancellation before publication, roll back all reservations and settle owned payloads exactly once. A supervisor shutdown racing admission must linearize before admission (reject) or after admission (retire the registered child). READY/DONE semantics and option defaults are unchanged; defaults never supply supervision authority. Backend evidence remains NOT_EXECUTED.
 
+### Selecting the supervisor
+
+[The interim syntax accepted in Q7](../decisions/2026-12-31-open-surface-forms.md) allows a supervisor to attach the same closed set of options to its own `self.spawn_actor(...)` call. Inside an authorized supervisor, the receiver selects the owner explicitly.
+
+```atto
+val worker = await self.spawn_actor(Worker(), restart: #permanent) with {
+    init { seed = 40; step = 2; }
+};
+```
+
+The compiler must preserve that selection through typed lowering. Neither an ordinary actor method with a similar name nor an `init` value can supply supervision authority. Reject a missing or ambiguous selection. Reject stale, foreign or unauthorized supervision before publishing the child. The general syntax for selecting an owner outside a supervisor remains open.
+
+The [Java source worker test](https://github.com/atto-lang/atto-source.java/blob/f45fba622be31802b5d8f4dfa9be258031a29c69/src/test/java/dev/oreslang/ExplicitSourceWorkersGuestTest.java) uses `spawn Worker() with { supervisor = workers; init { seed = 40; step = 2; } }`. This is a Java-specific owner selector. It does not add a portable `supervisor` setting to the grammar below, and it cannot be supplied as an initialization key to authorize a spawn.
+
 ## Canonical example
 
 ```atto
@@ -85,7 +99,7 @@ The schema is compile-time nominal metadata attached to the actor descriptor, no
 
 `self.take_init()` is a proposed compiler-owned, statically resolved intrinsic, available only to the authenticated `on_start()` body for that actor and incarnation. It consumes a linear startup slot and yields a nominal actor-private owned aggregate with no borrowed caller storage. It may not be overridden, referenced as a method value, or called from a helper, receive, task, supervisor, foreign actor, constructor or after initialization. Reject paths that can consume it twice, including loops and conditional merges; if never consumed, dispose of it on exit. A schema is not automatically installed into state; explicit guarded state initialization is required. Noncopyable fields must use existing explicit move semantics, not implicit shallow aliasing. Ownership and destructor checks apply to the aggregate and its fields. The compiler may eliminate the aggregate allocation when observationally equivalent.
 
-The admission boundary is transactional: (1) evaluate arguments and options once left to right; (2) check schema, transfer and authority before reservation; (3) reserve all charges atomically; (4) construct private actor heap, stack and startup slot; (5) run `on_start()` under a generation-bound permit; (6) publish readiness only after successful init, retire startup slot; (7) on failure fence first, clean up exactly once, and settle the readiness observation. A provisional reference is not ready authority. No DATA execution before ready, and no raw heap pointer or mutable host capability in any message. Already-moved values are not magically restored to caller on an admission failure; the runtime must dispose of owned values on its failure path. Cleanup errors cannot replace the original failure or suppress quota release; use existing panic/cleanup contracts.
+The admission boundary is transactional: (1) evaluate arguments and options once left to right; (2) check schema, transfer and authority before reservation; (3) reserve all charges atomically; (4) construct private actor heap, stack and startup slot; (5) run `on_start()` under a generation-bound permit; (6) retire the startup slot and publish readiness only after initialization and any required state restoration succeed; (7) on failure fence first, clean up exactly once, and settle the readiness observation. A provisional reference is not ready authority. No DATA execution before ready, and no raw heap pointer or mutable host capability in any message. Already-moved values are not magically restored to caller on an admission failure; the runtime must dispose of owned values on its failure path. Cleanup errors cannot replace the original failure or suppress quota release; use existing panic/cleanup contracts.
 
 Failure categories to encode in the existing spawn ABI: invalid request, quota/authority denial, unsupported profile, allocation failure, init failure, cancellation/stop. Do not invent a new public error type until existing spawn/await and error contracts are reconciled. Bare spawn and await spawn keep their existing result/effect types; a readiness failure must never be represented as a successfully initialized ActorRef. Explicitly test races between initialization, cancellation, publication and generation reuse. No new suspension permission follows from the accessor.
 
@@ -93,11 +107,27 @@ Failure categories to encode in the existing spawn ABI: invalid request, quota/a
 
 The first executable profile supports local trusted generic-transport actors with no type parameters or base classes. Declare one nonempty schema of at most 256 distinct required `int` fields. The first statement of `on_start()` must bind `const data = self.take_init();` or an equivalent immutable `val` binding. This stricter rule proves single consumption without control-flow analysis. The binding provides read-only, named scalar projections. Reject missing takes, nested takes and later attempts. No dynamic spreading or name-based assignment into actor state is allowed. Unsupported profiles must diagnose the request.
 
-The caller transfers a snapshot once per spawn attempt in expression order. Apply field initializers before `on_start()`. Retire the startup slot on consumption or failed startup. The slot belongs to one incarnation, never to a carrier, actor reference or shared code image. No task bindings or ambient parent state are automatically inherited.
+### Startup inputs, actor state and configuration
 
-For a restartable child the authorized supervisor retains a separate immutable snapshot in its child specification and accounts for that retention until retirement. Recheck policy on each admission. A replacement receives the same inputs through a fresh slot, even when the original caller is gone. Never evaluate the original caller expressions again or carry over failed mutable state. Reject replay of unique resources without an explicit fresh-resource provider. An initialization failure fails READY and prevents DATA. Cancelling a READY observer alone cannot cancel the child. Preserve [lifecycle semantics](actor-spawn-ready-pipe-lifecycle-v1.md) and [generation isolation](actor-failure-supervision-v1.md).
+| Data | Owner | Lifetime |
+| --- | --- | --- |
+| `init` values | A private slot for one incarnation | One immutable binding in `on_start()`. Release the slot on consumption or failed startup. |
+| Sealed `state { ... }` | The logical actor instance | A successful step commits changes. The last committed state survives ordinary incarnation failure. |
+| Actor-local configuration | Outside this integer profile | No `config` or `inherit` section is admitted. No ambient parent variables or task bindings cross the boundary. |
 
-The integer fixtures in `conformance/actor-init/` exercise initialization independently of supervisor selection. They use the legacy Java surface pending explicit supervisor syntax. They do not certify that separate admission requirement.
+Capture caller expressions once in written order and map their values to schema keys. Apply field initializers before `on_start()`. The slot belongs to one incarnation. A carrier, actor reference or shared code image must never hold this slot. Keep persistent values in the [actor state block](../decisions/2027-01-01-actor-state-block.md) and access them through `handle_state`.
+
+For a restartable child, the authorized supervisor retains a **separate immutable input snapshot** in its child specification and accounts for it until retirement. Recheck policy, resource limits and the same supervisor's authority on each admission. Reject replay of unique resources without an explicit fresh-resource provider.
+
+### Ordinary restart
+
+Follow [chapter 18](../spec/18-runtime-guarantees.md#restarting-a-failed-actor). A new incarnation has fresh memory. It runs initialization from the original inputs through a fresh slot, then restores the last committed state **before** READY or DATA. The caller may already be gone. Its expressions never run again. An implementation may elide pure initialization work only when all observable behavior, failure checks and accounting are preserved.
+
+For example, a counter starts at 40 and commits a change of +4. Its next message fails. After recovery, +2 produces **46**. A separately spawned counter seeded with 40 would produce **42** on its first +2. A failed step cannot contribute a partial write to either result.
+
+Initialization failure fails READY and prevents DATA. Cancelling a READY observer alone cannot cancel the child. The public reference follows the logical instance across restarts, while acknowledgments and permits remain bound to the issuing incarnation. Preserve [lifecycle semantics](actor-spawn-ready-pipe-lifecycle-v1.md) and [generation isolation](actor-failure-supervision-v1.md).
+
+The [integer fixtures](../conformance/actor-init/README.md) exercise initialization independently of supervisor selection. Their plain spawns isolate the startup behavior. A run of those examples alone supplies no evidence for the separate supervision requirement.
 
 ## NUMA locality (proposed extension)
 
