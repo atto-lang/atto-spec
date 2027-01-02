@@ -454,7 +454,7 @@ actor_contract   = "receives" type | "emits" type | "sends" type
                  | "implements" type_list | "using" "[" type_list "]" ;
 
 actor_members    = { state_decl | actor_field | actor_method | actor_handler
-                   | init_block | state_conversion | decorations actor_method } ;
+                   | init_block | config_block | state_conversion | decorations actor_method } ;
 actor_field      = ( "let" | "val" ) [ "mut" ] type identifier
                    [ ( "=" | ":" ) expression ] [ semicolon ] ;
 (* TARGET 2027-01-01: actor state may also be declared as plain fields, and is
@@ -469,6 +469,7 @@ state_conversion = ( "upgrade" "from" | "downgrade" "to" )
    v1.md; spec/27-actor-heaps-stacks-and-hot-upgrade.md,
    spec/22-persistent-actors-and-storage.md). *)
 state_decl       = "state" "{" { field_decl } "}" ;
+config_block     = "config" "{" { ( "int" | "bool" | "String" ) identifier semicolon } "}" ;
 init_block       = "init" "{" { type identifier semicolon } "}" ;
 (* TARGET 2026-12-26: language/actor-spawn-options-v1.md — `init {}`
    values are taken once with `self.take_init()`. *)
@@ -724,7 +725,7 @@ if_test          = expression [ "as" binding_kind identifier ] ;
 if_stmt          = "if" if_test "then" statement_list
                    [ "else" statement_list ] "fi"
                  | do_if_stmt
-                 | if_head if_test "do" { statement }
+                 | if_head if_test [ semicolon ] "do" { statement }
                    { "elif" if_test "do" { statement } }
                    [ "else" [ "do" ] { statement } ] "fi"
                  | if_head if_test block_stmt [ "else" block_stmt ] ;
@@ -980,7 +981,8 @@ ownership_arg    = ( "take!" | "share!" | "copy!" | "copy!!"
    language/implicit-argument-borrow-v1.md; `borrow! x` is optional where
    the parameter is a readonly loan
    (decisions/2026-12-31-ownership-operators-call-site-only.md). *)
-postfix          = primary { postfix_op } [ "::" "ref" ] ;
+postfix          = primary { postfix_op } [ "::" "ref" ]
+                 | "self" "." "end" "(" ")" ;
 postfix_op       = "." callable_name | "." ( "true" | "false" | "type" ) | "." integer_literal
                  | call_type_args ( "." callable_name | "(" [ arg_list ] ")" | virtual_construction )
                  | "(" [ arg_list ] ")" | "[" conditional "]" | virtual_construction | conversion_mark
@@ -1137,7 +1139,9 @@ schedule_field   = identifier ":" expression ;
    supervisor in source (language/actor-spawn-options-v1.md). The sections stay
    the closed set. Interim until the general spawn and scope grammar is
    decided. *)
-spawn_section    = ( "schedule" | "resources" | "init" ) "{" { spawn_setting } "}" ;
+spawn_section    = ( "schedule" | "resources" | "init" | "config" ) "{" { spawn_setting } "}"
+                 | "inherit" "{" { identifier semicolon } "}"
+                 | "supervisor" "=" "workers" semicolon ;
 spawn_setting    = identifier "=" expression semicolon | ":" identifier semicolon ;
 (* TARGET 2026-12-26: language/actor-spawn-options-v1.md. *)
 pipe_expr        = expression "pipe" expression

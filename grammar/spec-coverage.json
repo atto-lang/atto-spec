@@ -294,6 +294,7 @@
       "doc": "language/actor-spawn-options-v1.md",
       "productions": [
         "await_expr",
+        "config_block",
         "init_block",
         "schedule_field",
         "scheduling_clause",

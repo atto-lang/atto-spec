@@ -72,13 +72,15 @@ Status of rules 5 to 8 (for item 7, the restart part):
 **TARGET (decided):** a failed actor is restarted from its stored state by default.
 
 1. The failed turn's uncommitted work is discarded, and the supervisor receives the reason on CONTROL.
-2. The new incarnation gets fresh memory, runs initialization, and loads the last committed state.
+2. The new incarnation gets fresh memory, runs initialization, and loads the last committed state before READY. For [typed startup](../language/actor-spawn-options-v1.md#ordinary-restart), the supervisor supplies the original inputs without evaluating the caller again. The state restored after initialization determines the next receive's starting values.
 3. The message that was running is not redelivered, because it may be what caused the crash. A waiting caller receives a typed actor failure, and the supervisor receives a record of the loss. If the receive had taken a batch, this holds for every message in it ([decision](../decisions/2027-01-01-batch-receive-and-urgent-mail.md)).
 4. **Mail that was queued but never started carries over** to the new incarnation in its original order. It never ran, so this cannot duplicate work.
 
 This changes an existing rule. `ACTOR_RUNTIME_RESILIENCE_V1` section 9 says mail accepted by a failed incarnation is not replayed into a new one. An amendment is drafted but not yet merged.
 
 Durable replay of mail that had started remains an explicit protocol, and is never automatic.
+
+[The startup conformance cases](../conformance/actor-init/README.md) distinguish a new actor from a restarted one. A seed of 40, a committed +4, a failing step and a subsequent +2 yield 44 then 46.
 
 ### Stored state
 
@@ -107,6 +109,8 @@ Fixed-size state is straightforward. Heap-backed state is an open problem, becau
 **TARGET (decided):** a successful turn commits its state and its outbound mail together, and a failed turn commits neither.
 
 A send during a turn reserves mailbox capacity and returns its admission result straight away. The message is published at commit, and a failed turn releases the reservation. Without this, a producer that sends sequence 5 and crashes before saving would restart at 4 and send 5 a second time.
+
+**TARGET for child admission:** A child spawned in a receive step may reserve resources and return a provisional reference in that step. Delay the child's startup and external publication until the spawning step commits. If the step fails, discard that child and release its reservations, including its startup inputs and supervisor edge. A later failure cannot undo a child admission committed at an earlier `await`. For `await spawn`, commit admission before waiting for the child's READY. [Supervisor ownership](13-supervisor-hierarchies.md) is checked before admission.
 
 **DECIDED 2026-12-31 (language owner, S-67):** every `await` commits, in ordinary and `serial` actors alike. If a receive fails later, only the work since its last `await` is undone.
 

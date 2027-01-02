@@ -88,10 +88,11 @@ memberships do not grant supervision authority.
   actor generation exactly once; stop/restart/escalate decisions are
   serialized under a bounded CONTROL policy. A notice for an already
   retired generation is not delivered to the replacement's handler.
-- A restart uses a fresh generation, new logical task/continuation, and
-  clean state. Child-generation references and in-flight messages from
-  the old generation are rejected or retired explicitly. A restart must
-  not simply reuse the old mutable actor heap.
+- A restart uses a fresh generation and a new logical task. After startup,
+  restore the last committed state under [chapter 18](../spec/18-runtime-guarantees.md#restarting-a-failed-actor).
+  Discard the failed step's changes. Retire started messages and reject
+  stale generation-bound references, receipts and callbacks. Preserve
+  the logical actor reference and queued, unstarted DATA in order.
 - The actor may join multiple groups and have many observers, but never
   multiple independent authoritative restart owners.
 

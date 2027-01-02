@@ -12,7 +12,7 @@
 - `actor.get_ready()` is a zero-argument method returning a shareable, non-actor-cancelling `Future<void>`. Success means `on_start` / initialization has completed and the actor can receive ordinary DATA. A startup failure settles the observer with its typed failure, not a successful READY.
 - `actor.get_done()` is a zero-argument method returning a shareable, non-actor-cancelling `Future<void>`. It succeeds only after accepted messages, logical turns, pinned suspensions, descendants owned by the scope, in-flight loans, `tear_down`, native/worker exits, and resource retirement are complete. Failure must be observable with its original cause. `get_done()` MUST NOT silently turn a failed startup, panic, or forced cancellation into success.
 - `await spawn Actor(args)` is an explicit shorthand that yields the initialized `ActorRef<Actor>` or propagates startup failure. Unlike plain `spawn`, it passes through the READY barrier; it must **not** wait for DONE.
-- Both `get_ready()` and `get_done()` support multiple awaits and late subscribers, with one immutable terminal result per actor incarnation. Cancelling a *waiter* does not cancel the actor. The runtime must preserve the observer identity across restart, and reject stale ActorRefs by incarnation.
+- Both `get_ready()` and `get_done()` support multiple awaits and late subscribers, with one immutable terminal result per actor incarnation. Cancelling a *waiter* does not cancel the actor. The runtime preserves each observer's identity across restart. A public `ActorRef` follows the [logical instance](../spec/18-runtime-guarantees.md#restart-limits-and-identity) to its current incarnation. After the instance ends, a send fails with `TERMINATED` even if a later actor reuses its slot.
 - `.ready` and `.done` properties are not lifecycle API aliases. `Future.all(producer.ready, consumer.ready)` is not the portable source contract.
 
 ## Atomic directed pipe admission does not await READY
@@ -67,11 +67,16 @@ A `PipeHandle.get_done()` reports successful drain/cleanup or a checked pipeline
 
 The actor runtime MUST bind every READY, ordinary DATA reply/admission receipt,
 terminal DONE acknowledgment, and in-flight callback to the exact actor
-incarnation that created the corresponding `ActorRef`. A stale or
+incarnation responsible for that operation. A stale or
 mismatched incarnation MUST NOT settle `get_ready()`, release delivery
 credits, or mark `get_done()` successful. The runtime MUST reject the
-mismatched acknowledgment and apply its fail-closed fault/supervision policy;
-it cannot silently attach old messages to a new actor after restart.
+mismatched acknowledgment and apply its fail-closed fault/supervision policy.
+
+Only queued DATA that never started carries over to the same logical
+instance, in order, under [chapter 18](../spec/18-runtime-guarantees.md#restarting-a-failed-actor).
+Rebind dispatch to the new generation without duplicating delivery or
+mailbox credits. Never replay a started message or let an acknowledgment
+from a retired generation settle a replacement's operation.
 
 This identity fence is an integrity condition, **not** by itself an
 unforgeable cross-tenant capability. In a browser profile, a dedicated
