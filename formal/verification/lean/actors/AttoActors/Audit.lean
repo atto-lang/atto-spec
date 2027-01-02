@@ -7,6 +7,7 @@ import AttoActors.Heap
 import AttoActors.Ownership
 import AttoActors.Examples
 import AttoActors.Order
+import AttoActors.Supervision
 /-! Fails the build if any theorem here rests on `sorry`, `native_decide` or an
 axiom outside Lean's usual three. -/
 open Lean Elab Command

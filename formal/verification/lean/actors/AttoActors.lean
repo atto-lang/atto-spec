@@ -7,4 +7,5 @@ import AttoActors.Heap
 import AttoActors.Ownership
 import AttoActors.Examples
 import AttoActors.Order
+import AttoActors.Supervision
 import AttoActors.Audit

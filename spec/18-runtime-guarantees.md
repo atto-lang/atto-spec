@@ -137,6 +137,7 @@ Effects outside the language runtime, such as a network call already made, canno
 
 - The default supervision is `one_for_one` with `#transient` children, so an actor that fails restarts and one that stops normally does not.
 - Each supervisor has a restart budget, with backoff between attempts. The starting numbers are 3 restarts in 10 seconds and a 10 ms backoff that doubles. They have not been measured.
+- With nested supervisors, 10 seconds is the window of the lowest one. Each supervisor above has a default window of its own restart limit plus one, times the longest window among its child supervisors: 10 s, 40 s, 160 s and so on. With the same window at every level, a deep tree would never stop a crash loop ([decision](../decisions/2027-01-01-growing-restart-windows.md)).
 - Restart work is charged to the tenant's CPU budget, so a crash loop cannot starve other tenants.
 
 **TARGET (decided 2026-12-25):** each supervisor also has a memory limit in bytes, under the tenant's overall limit.
