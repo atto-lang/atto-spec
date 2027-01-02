@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "contract": "parameter-order-v1",
+  "status": "NOT_EXECUTED",
+  "source": "spec/01-source-and-syntax.md",
+  "note": "Guest programs are in atto-platform-conformance, fixtures/parameter-order-v1. No backend evidence is claimed here.",
+  "cases": [
+    {"id": "PO-01", "obligation": "fnc hi(int a, bool b) and fnc hi(a: int, b: bool), each in its own program, declare the same function", "kind": "positive", "status": "NOT_EXECUTED"},
+    {"id": "PO-02", "obligation": "routine hi(int a, bool b) and routine hi(a: int, b: bool), each in its own program, declare the same routine", "kind": "positive", "status": "NOT_EXECUTED"},
+    {"id": "PO-03", "obligation": "mtd (X self) hi(int a, bool b) and mtd (X self) hi(a: int, b: bool), each in its own program, declare the same method", "kind": "positive", "status": "NOT_EXECUTED"},
+    {"id": "PO-04", "obligation": "one parameter list of a fnc, routine or mtd mixes both orders", "kind": "positive", "status": "NOT_EXECUTED"},
+    {"id": "PO-05", "obligation": "one scope or owner declares the same fnc, routine or mtd twice, once in each order", "kind": "negative", "status": "NOT_EXECUTED"}
+  ]
+}

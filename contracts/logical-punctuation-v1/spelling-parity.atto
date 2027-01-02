@@ -1,0 +1,26 @@
+pub fnc main(): int {
+  return (
+    (false and false) eq false &&
+    (false or false) eq false &&
+    (false xor false) eq false &&
+    (false ^^ false) eq false &&
+    (false and true) eq false &&
+    (false or true) eq true &&
+    (false xor true) eq true &&
+    (false ^^ true) eq true &&
+    (true and false) eq false &&
+    (true or false) eq true &&
+    (true xor false) eq true &&
+    (true ^^ false) eq true &&
+    (true and true) eq true &&
+    (true or true) eq true &&
+    (true xor true) eq false &&
+    (true ^^ true) eq false &&
+    (true ^^ true ^^ true) eq true &&
+    (true or true and false) eq true &&
+    (true ^^ true && false) eq false &&
+    (true or true ^^ true) eq true &&
+    (1 < 2 xor 3 < 2) eq true &&
+    (12 ^^ 10) eq 6
+  ) ? 42 : 7;
+}

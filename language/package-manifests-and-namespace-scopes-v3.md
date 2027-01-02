@@ -2,7 +2,7 @@
 
 **Owner-directed TARGET, 2026-11-29.** This amends [namespace modes v2](namespace-modes-v2.md) and the package model in [stdlib parity v2 §4](stdlib-parity-and-runtime-integration-v2.md#4-phase-1-cross-file-type-checking-and-incremental-compilation). It changes one rule of v2: bare `use default namespace;` now means the **package-root namespace**, not a file-local scope. Everything else in v2 stands unless this document says otherwise.
 
-**Amended 2026-12-25** by [default namespace imports and re-exports v1](default-namespace-and-reexports-v1.md): in a library, a headerless file named by the manifest's `default` entry joins the package-root scope. Every other headerless file stays file-local. This amendment is NOT_EXECUTED on every backend.
+**Amended 2026-12-25** by [default namespace imports and re-exports v1](default-namespace-and-reexports-v1.md): in a library, a headerless file named by the manifest's `default` entry joins the package-root scope. Every other headerless file joins its folder's namespace ([decision](../decisions/2026-12-31-folder-namespaces.md), 2026-12-31). This amendment is NOT_EXECUTED on every backend.
 
 Java status: implemented on branch `feat/pkg-manifest-kinds-namespace-modes-20261129` (atto-source.java); see [Backend status](#backend-status). Other backends: NOT_EXECUTED.
 
@@ -46,15 +46,16 @@ A namespace is a tagged compile-time scope inside **exactly one** package. Names
 | `use namespace x.y.z;` | Named | (P, NAMED, `x.y.z`) |
 | `use default namespace;` | **Package root** (named) | (P, NAMED, *package name*) |
 | `use default namespace(N);` | Derived named | (P, NAMED, last N package-relative folders joined by `.`) |
-| `use folder namespace;` | Folder | (P, FOLDER, full package-relative folder path; `""` at the package root) |
+| `use folder namespace;` | Folder | (P, NAMED, full package-relative folder path joined by `.`); the package root folder is the package-root scope |
 | `use file namespace;` | File | (P, FILE, logical source-unit id) |
-| *omitted* | File | (P, FILE, logical source-unit id) |
+| *omitted* | Folder | the same as `use folder namespace;` |
 
 * **Package root.** Every file in P that writes `use default namespace;` joins one shared scope named after the package, wherever the file sits. That scope is the same as an explicit `use namespace <package-name>;`. Outside every package, a source is its own singleton package, so its root scope is file-local.
-* **File-local stays the default.** Omitted and `use file namespace;` are identical in identity, ABI and cache key. Being in a package never enrolls a file in a shared scope by itself, except for a library's [default entry](default-namespace-and-reexports-v1.md#3-declaring-the-default-namespace).
-* **Folder** uses the full package-relative path, not the leaf name (`net/http`, not `http`). It does not recurse into subfolders and does not merge with a named scope of the same spelling.
+* **The folder is the default.** Omitting the header means `use folder namespace;` ([decision](../decisions/2026-12-31-folder-namespaces.md), 2026-12-31). A library's [default entry](default-namespace-and-reexports-v1.md#3-declaring-the-default-namespace) without a header is in the package-root namespace instead. `use file namespace;` gives a file a scope of its own.
+* **Folder** uses the full package-relative path, not the leaf name, and writes it with dots: files in `net/http` are in `net.http`, the same namespace as `use namespace net.http;`. A subfolder is a child namespace with its own scope.
+* **Inside one scope** files use each other's top-level declarations without an import, except `internal` ones ([decision](../decisions/2026-12-31-same-namespace-access.md)).
 * **Derived (N)** is unchanged from v2.
-* **Migration.** v2 sources that wrote bare `use default namespace;` to mean file-local now join the package-root scope. To keep file-local identity, write `use file namespace;` or drop the header. The old legacy meaning (folder-derived) is spelled `use default namespace(1);`.
+* **Migration.** v2 sources that wrote bare `use default namespace;` to mean file-local now join the package-root scope. To keep file-local identity, write `use file namespace;`. The old legacy meaning (folder-derived) is spelled `use default namespace(1);`.
 
 `file` and `folder` are contextual words after `use`, not reserved keywords. The grammar is v2's grammar with no new productions.
 
@@ -68,7 +69,7 @@ use namespace atto.alloc;   // library/alloc/*.atto
 use namespace atto.std;     // library/std/*.atto
 ```
 
-This matches the selector rule: in `"atto.core/num"`, `atto.core` is the namespace and `num` is the file. Library units never rely on file, folder or derived identity. `atto.*`, `core.*`, `alloc.*` and `std.*` stay reserved roots for compiler-owned units. Application and SDK packages may use any mode, and may lean on folders (`use folder namespace;`) and the package root (`use default namespace;`).
+This matches the selector rule: in `core.num`, `core` selects the namespace `atto.core` and `num` is the file. Library units never rely on file, folder or derived identity. `atto.*`, `core.*`, `alloc.*` and `std.*` stay reserved roots for compiler-owned units. Application and SDK packages may use any mode, and may lean on folders (`use folder namespace;`) and the package root (`use default namespace;`).
 
 ## 3. Incremental compilation by namespace and package
 
@@ -76,7 +77,7 @@ The unit of parsing and caching is the file. The units of invalidation are the n
 
 1. **Edit a file.** Re-parse it. Re-check it.
 2. **Implementation-only edit** (public interface digest unchanged): nothing else re-checks.
-3. **Shared-scope coupling.** Named, package-root and folder scopes are one closed compilation scope. If a member's declared interface changes, or the member set changes (a file joins, leaves or changes mode), every member re-checks. File scopes have one member, so a file-local edit never widens.
+3. **Shared-scope coupling.** Named, package-root and folder scopes are one closed compilation scope. A member's interface towards its scope includes its declarations without a keyword, but not `internal` ones. If it changes, or the member set changes (a file joins, leaves or changes mode), every member re-checks. File scopes have one member, so a file-local edit never widens.
 4. **Importers re-check when a provider's interface changes.** This is decided per provider unit, which is at least as precise as the namespace digest.
 5. **Early cutoff.** An importer that re-checked because its provider changed does not pass the change on, provided its own public surface is *portable*:
    * no re-exports and no module contracts;
@@ -92,14 +93,14 @@ Clean and incremental builds must agree, as in v2.
 
 ### Interface keys
 
-* Namespace interface key: `packageId#scope`. `scope` is the dotted name for named scopes, `folder:<path>` for folder scopes and `file:<unit id>` for file scopes. The value is the digest of the member units' ABI digests in unit-id order.
+* Namespace interface key: `packageId#scope`. `scope` is the dotted name for named scopes, the dotted path for folder scopes and `file:<unit id>` for file scopes. The value is the digest of the member units' ABI digests in unit-id order.
 * Package interface: the digest over that package's namespace interface entries.
 
 ## 4. Acceptance cases
 
 * Parser: each header spelling produces its mode. `file` and `folder` stay usable as identifiers. Malformed headers fail: `use folder namespace x;` and `use default namespace();`.
-* Omitted, `use file namespace;` and a no-package `use default namespace;` give the same file scope.
-* Folder keys: siblings join. A subfolder, the same leaf under a different parent, the package-root folder (`folder:`) and a named scope of the same spelling are all distinct.
+* Omitted and `use folder namespace;` give the same folder scope. `use file namespace;` and a no-package `use default namespace;` give a file scope.
+* Folder names: siblings join, also with a named scope of the same name. A subfolder and the same leaf under a different parent are distinct.
 * `use default namespace;` from different folders of one package joins one scope named after the package. `use namespace <pkg>;` joins it too. The same in another package is distinct.
 * A body edit re-checks one unit. A named-scope interface change re-checks every member but no file-local sibling. A new member re-checks the scope. A no-op rebuild re-checks nothing.
 * A header mode change re-keys the unit and re-checks its importers.

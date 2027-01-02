@@ -13,7 +13,7 @@ Examples of desired type-indexed API (illustrative TARGET syntax; not claimed to
 // Actual I/O contracts return typed Result outcomes, preserving resource
 // ownership and cleanup responsibility on failure and cancellation.
 susp fnc open_file(string path): File<Open>;
-susp fnc close_file(take! File<Open> file): File<Closed>;
+susp fnc close_file(rebind File<Open> file): File<Closed>;
 susp fnc read_file(File<Open> file): Bytes;
 
 pub susp fnc main(): int {
@@ -25,7 +25,7 @@ pub susp fnc main(): int {
 }
 ```
 
-`File<Open>` and `File<Closed>` are **compile-time indexed views of one unique resource lineage**; the state index can be erased at the ABI only if link-time protocol/effect digests and ownership provenance agree. A `File<Closed>` must not regain an open capability through an unchecked cast, a generic substitution, a dynamic method, or FFI. The compiler also tracks flow-sensitive state on an owning local for in-place operations proved to require `mut`/exclusive access; a successful mutating method may refine the receiver's state without allocating a new resource. Ownership-changing APIs should generally prefer explicit `take!` in both formal and call sites.
+`File<Open>` and `File<Closed>` are **compile-time indexed views of one unique resource lineage**; the state index can be erased at the ABI only if link-time protocol/effect digests and ownership provenance agree. A `File<Closed>` must not regain an open capability through an unchecked cast, a generic substitution, a dynamic method, or FFI. The compiler also tracks flow-sensitive state on an owning local for in-place operations proved to require `mut`/exclusive access; a successful mutating method may refine the receiver's state without allocating a new resource. Ownership-changing APIs should generally prefer a `rebind` or `mut` formal with `take!` at the call site.
 
 Do not add fundamental `resource` or `actor` kinds merely for this: existing nominal classes/opaque types with compiler-authenticated static protocol contracts suffice. Proposed metadata syntax belongs in a separate parser/formatter RFC and must not be silently inferred from arbitrary user-defined methods named `close`, `connect` or `commit`.
 

@@ -37,6 +37,93 @@ The following concepts must not be conflated:
 
 Addresses are versioned and opaque to guest code. A serialized address is not itself authority: each operation revalidates tenant, namespace, actor type, capability, generation and current directory ownership. Address parsing must reject malformed, oversized, unknown-version and cross-tenant forms before lookup. Do not expose raw pointers, heap offsets, carrier IDs, scheduler handles, credentials or directory lease secrets in addresses.
 
+## 2.1 Multiple registered addresses in Atto Theatre (target)
+
+An ordinary or virtual actor may have zero or more registered unicast addresses.
+Each address resolves to one logical actor at a time. Multiple addresses share
+the actor's state, mailbox and supervision relationship. They create no proxy,
+extra mailbox, global ordering guarantee or new owner. Use Ensemble groups for
+one-to-many service selection.
+
+An address supplied by name is a scoped registry key (runtime domain, tenant,
+namespace, canonical name). The registry binds it to an identity. The opaque
+ActorAddress above still carries that identity. A name can move between actors.
+An identity-bound reference never follows a name to a different actor.
+
+### Registry operations
+
+Extend [Theatre](../architecture/atto-theater-v1.md) in
+`std.theatre.ensemble.registry`. The following operation names are proposed.
+Remote operations suspend with bounded deadlines. Local use requires no network.
+
+| Operation | Effect |
+| --- | --- |
+| lookup(id) | Resolve an authorized logical identity even when it has no registered name. |
+| bind(name, target, policy) | Create only if absent. Return an opaque binding receipt containing scope, target and unique binding revision. |
+| resolve(name) | Return a typed target reference restricted by the binding and caller authority. Lookup alone never activates. |
+| addresses(id, cursor, limit) | Enumerate authorized live bindings in bounded pages. Reject a stale snapshot cursor. |
+| unbind(receipt) | Remove exactly the observed binding. Other addresses and the actor remain live. |
+| transfer_address(receipt, replacement) | Atomically replace the observed target and return a fresh receipt. Preserve the address policy. |
+
+For example, bind payments.primary and billing.processor to A. Transfer
+payments.primary to B using its receipt. New lookups see B and A respectively.
+A delayed removal using the first receipt fails even after a transfer back to A.
+The language keyword `rebind` keeps its existing meaning.
+
+### Admission and lifecycle
+
+- Validate canonical names and quotas before mutation. Require scope authority,
+  authority over the affected binding and permission to expose the target under
+  the declared protocol. Reject incompatible targets and cross-tenant substitution.
+  Filter reverse lookup by inspection rights. Names and receipts alone grant no rights.
+- Serialize binding, expiry, removal and transfer with both indexes. Compare the
+  complete receipt and never reuse a revision, including after deletion or recovery.
+  Fail closed when authority cannot be established. A failed mutation changes neither
+  index. Delayed lease expiry is conditional on the exact binding revision.
+- Ensemble router may cache routes and send directly to the mailbox via the runtime
+  or Atto Fabric. Validate the binding revision, policy and active generation at
+  admission under the [routing contract](../architecture/distributed-theatre-routing-admission-v1.md).
+  A stale name-derived capability fails closed. Resolve again explicitly. Never
+  replay admitted work on the replacement. Independent direct references retain
+  their own authority. Director handles lifecycle without becoming a DATA hop.
+- Migration preserves bindings and changes placement fences. Virtual passivation
+  retains logical names. Terminal identity retirement invalidates all its bindings
+  before reuse. Delayed cleanup must leave transferred names intact. Do not invoke
+  guest code, wait for I/O or hold a carrier across registry operations that suspend.
+
+### Same-identity restart and mail
+
+A supervised restart of the same logical actor preserves its registered names
+and bounded logical mailbox by default. A new incarnation receives a fresh
+generation. Fence the old generation and quiesce its handlers before dispatch
+to the replacement. Never transfer pointers into a retired arena. Preserve
+ownership, capacity charges and the declared ordering of admitted, unstarted
+logical mail. Recheck deadlines, cancellation and applicable policy before
+dispatch. Settle expired or cancelled requests explicitly.
+
+During restart, accept logical mail only against available capacity and valid
+authority. Otherwise report backpressure or unavailability. Incarnation-specific
+requests, callbacks and tickets cannot silently move to another generation.
+Settle them or block the transition. Address transfer changes future resolution
+and leaves admitted work with its original logical recipient.
+
+An interrupted handler may already have committed external effects. Report
+an indeterminate outcome unless an explicit recovery contract proves the result.
+Retry only under a declared replay policy with appropriate deduplication.
+Terminal stop retires the identity. A new actor that later acquires the same
+name inherits no mail from it.
+
+Process loss requires a separate durable profile. Persist bindings and revisions,
+mail payload ownership, admission order, settlement and fencing metadata before
+acknowledging durable admission. Recover authority before draining. A volatile
+in-process registry cannot promise this. Qualify restart with a full FIFO,
+in-flight work, stale sends, expired requests and a concurrent transfer.
+
+Guest qualification requires concurrent transfer versus send, stale lease expiry,
+retirement races, partition and recovery, filtered paging, protocol rejection,
+migration and direct cross-supervisor delivery in both threading profiles.
+Host models alone provide no guest evidence.
+
 ## 3. Declaration and reference acquisition
 
 Illustrative target syntax (not yet executable backend parity):

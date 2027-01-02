@@ -2,6 +2,8 @@
 
 **Status: DRAFT / TARGET, 2026-11-09.** This is a normative candidate, **not** proof of an executing compiler or cross-backend parity. It refines chapters 04, 05, 06 and 18 without changing actor state ownership or declaring a native thread per message.
 
+Stackless-continuation invariants referenced from this chapter are qualified against the CONT rows of [proposals/continuation-runtime-requirements-v1.md](../proposals/continuation-runtime-requirements-v1.md).
+
 ## Identities and lifetime
 
 An actor owns one persistent private allocation domain (heap/arena) per incarnation. Every successfully admitted, independently active `receive(message)` invocation MUST have a **distinct logical execution stack** identified by an invocation ID and actor incarnation/generation. Its nested synchronous calls are frames on that invocation's stack. Every independently scheduled child `Task` MUST instead have a distinct task-owned stack and a structured parent/actor identity. The carrier OS thread is **never** the authority for either stack.
@@ -33,19 +35,19 @@ A backend MUST NOT promise recovery from arbitrary host/OS native stack overflow
 
 ## Unwinding: throw, raise, panic and stack exhaustion
 
-Every terminal effect unwinds **the logical stack it was raised on**, and only that stack. `defer` cleanups and compiler-owned guards run exactly once, in reverse registration order, on the owning invocation or Task's execution context, for **every** effect below. That includes `raise` and `panic`. Forced termination, unsafe host failure or exhaustion of the bounded unwind reserve may prevent individual guest cleanups; runtime-owned retirement remains independently required (see `atto-spec` `language/defer-recover-unwind-v1.md`, which this table restates for stacks).
+Every terminal effect unwinds **the logical stack it was raised on**, and only that stack. Compiler-owned guards are always released, by runtime-owned retirement if no guest cleanup runs. Guest `defer` and `finally` cleanups run exactly once, in reverse registration order, on the owning invocation or Task's execution context, for every effect below except `panic` (and panic-class stack exhaustion) **inside an actor**: there no guest cleanup runs (decision 2026-12-27; see `language/defer-recover-unwind-v1.md`, "Panic cleanup scope"). Forced termination, unsafe host failure or exhaustion of the bounded unwind reserve may prevent individual guest cleanups; runtime-owned retirement remains independently required (see `atto-spec` `language/defer-recover-unwind-v1.md`, which this table restates for stacks).
 
 | Effect | `catch` | `trap` | `recover` | `defer` | Ends at |
 | --- | --- | --- | --- | --- | --- |
 | `throw` | nearest match in the caller chain | ordinary escaping throw becomes `Err(Error)`; see chapter 07 | only if still unhandled at a recovery boundary | runs | invocation/Task boundary, then supervisor |
 | `raise` | bypassed | bypassed | nearest eligible | runs | parent Task or supervisor CONTROL |
-| `panic` | bypassed | bypassed | never | runs | supervisor CONTROL |
-| logical stack exhaustion | bypassed | bypassed | never | runs, within a bounded unwind reserve | supervisor CONTROL; default actor restart |
+| `panic` | bypassed | bypassed | never | inside an actor: **does not run**; outside an actor: runs | supervisor CONTROL (actor) or root failure policy |
+| logical stack exhaustion | bypassed | bypassed | never | as `panic`: inside an actor does not run; outside, runs within a bounded unwind reserve | supervisor CONTROL; default actor restart |
 | cancellation | bypassed | bypassed | never | runs where safe | scheduler |
 | host fatal (VM OOM, host native overflow, FFI corruption) | bypassed | bypassed | never | not promised | host policy |
 
 - **Stack exhaustion is panic-class.** No guest construct consumes it. The poisoned invocation unwinds and then fails under the actor's supervision policy. It never resumes, and it never processes the next DATA message.
-- **Unwind reserve.** When a logical stack overflows, its cleanups need frames to run. The runtime MUST grant a small, fixed reserve of extra frames or bytes to a poisoned stack while it unwinds. A cleanup that exhausts the reserve fails too. That failure is recorded as bounded suppressed metadata on the original overflow. Further guest cleanups may run only if their remaining reserve and safety are established; otherwise skip them, report incomplete cleanup and proceed to runtime-owned retirement or quarantine. Never replenish the reserve without a bound. The reserve MUST be bounded and counted against the actor's aggregate budget. It cannot grow into another invocation's stack.
+- **Unwind reserve.** Outside an actor, when a logical stack overflows, its cleanups need frames to run. (Inside an actor no guest cleanup runs; the reserve then only covers runtime-owned retirement.) The runtime MUST grant a small, fixed reserve of extra frames or bytes to a poisoned stack while it unwinds. A cleanup that exhausts the reserve fails too. That failure is recorded as bounded suppressed metadata on the original overflow. Further guest cleanups may run only if their remaining reserve and safety are established; otherwise skip them, report incomplete cleanup and proceed to runtime-owned retirement or quarantine. Never replenish the reserve without a bound. The reserve MUST be bounded and counted against the actor's aggregate budget. It cannot grow into another invocation's stack.
 - **Recover callbacks** run on the failing invocation's own stack, after that scope's defers, and are charged to its quota. They never run on a foreign mailman, I/O or control thread. A recover callback that overflows is itself panic-class.
 - **Precedence** is fatal/cancel > panic (including stack exhaustion) > raise > throw > success. A cleanup failure never hides a stronger pending cause.
 - An unwinding invocation affects no other stack. Sibling invocations of the same actor keep their frames. Whether they continue depends on the actor's failure policy, which by default stops the incarnation after the failing invocation unwinds.
@@ -87,11 +89,11 @@ There is no general promise of one physically allocated native stack per message
 5. A quota/overflow or swallowed stack-budget exception fails A without corrupting independent B; stale generations, duplicate wakes, recycled IDs and forged frame tickets are rejected.
 6. Verify bounded actor-wide stack accounting, overflow in runtime calls, cleanup exactly once, supervisor CONTROL progress, and zeroization before reuse.
 7. For every backend, attach exact source/tree/head SHA, actual nonzero-step compiler/guest execution and negative diagnostic receipts. Host-only model tests remain labeled **SOURCE_FREE_MODEL_ONLY**. Missing steps/runner admission count as **NOT_EXECUTED**.
-8. Overflow unwinding runs every live frame's `defer` exactly once using only the bounded unwind reserve. Guest `catch`, `trap` and `recover` cannot consume stack exhaustion. Trusted host code that swallows it still fails the incarnation.
-9. `raise` and `panic` both run defers before escalating; `panic` never reaches a local `recover`.
+8. Outside an actor, overflow unwinding runs every live frame's `defer` exactly once using only the bounded unwind reserve; inside an actor it runs none and the runtime retires the stack. Guest `catch`, `trap` and `recover` cannot consume stack exhaustion. Trusted host code that swallows it still fails the incarnation.
+9. `raise` runs defers before escalating. `panic` runs defers before escalating only outside an actor; inside an actor it runs no defer or finally. `panic` never reaches a local `recover`.
 10. A continuation resumed on another carrier keeps its execution context, quota and pending defers. No guest callback runs without an execution context.
 
-See actor stack-overflow conformance draft #609, logical borrow critical draft #617 and Task capture draft #624 in `oreslang-platform-conformance`. Their existing coverage complements but does not replace live per-invocation identity, suspension and task-stack proofs.
+See actor stack-overflow conformance draft #609, logical borrow critical draft #617 and Task capture draft #624 in `atto-platform-conformance`. Their existing coverage complements but does not replace live per-invocation identity, suspension and task-stack proofs.
 
 ## Backend status (audit, 2026-11-16)
 
@@ -99,7 +101,7 @@ This section records state, not normative text.
 
 | Backend | Logical stack per invocation | Contained stack exhaustion | Notes |
 | --- | --- | --- | --- |
-| Java/GraalVM | Yes for synchronous frames: a per-receive segment with a 1024-frame quota, plus a per-carrier ceiling sized from the real thread stack | Yes: actor fails, carrier and siblings continue (oreslang-source.java, `LogicalStackQuota`) | Mailbox is still processed serially per actor. Task steps use the carrier's root segment. Runtime panics run defers innermost-first and bypass `catch` (verified). Source `throw`/`raise`/`panic`/`recover` statements are not yet admitted by the parser |
+| Java/GraalVM | Yes for synchronous frames: a per-receive segment with a 1024-frame quota, plus a per-carrier ceiling sized from the real thread stack | Yes: actor fails, carrier and siblings continue (atto-source.java, `LogicalStackQuota`) | Mailbox is still processed serially per actor. Task steps use the carrier's root segment. Runtime panics run defers innermost-first and bypass `catch` (verified). Source `throw`/`raise`/`panic`/`recover` statements are not yet admitted by the parser |
 | LLVM | Runtime substrate only (`NativeActorLogicalFramesV1`: up to 64 live turns, `max_turns = 1` for serial actors), not used by compiled code | No on `main`: compiled guest failures call `abort()`. The tenant-VM chain (llvm #1343 → #1565 → #1566) adds guarded carriers, a per-turn byte quota and restart | Landing the tenant-VM chain is the parity path |
 | .NET Native AOT | No: one `ActorFrameStack` per serial actor | No: a CLR stack overflow ends the process. Untrusted tenants run as Wasm on the native core | Needs a per-invocation frame stack plus a frame quota |
 | Wasm (Wasmtime) | Per Store | Traps at the Store level; actor-level restart not built | |

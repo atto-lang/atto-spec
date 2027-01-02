@@ -18,13 +18,13 @@ These are copying operations, **not** ordinary passing/binding: passing a class 
 For nonprimitive call arguments, `inspect(owner)` is the canonical implicit
 scoped read loan; `inspect(borrow! owner)` makes the same loan explicit.
 Neither spelling invokes `copy()`, `copy_deep()`, `share!` or an implicit
-ownership move. A consuming callee must declare `take! T` and be invoked
-with `take! owner`. An exclusive mutation request uses `mut owner` (or
+ownership move. To transfer, the caller writes `take! owner`
+and the callee's parameter is marked `mut` or `rebind`. An exclusive mutation request uses `mut owner` (or
 `borrow! mut owner`) and must prove no overlapping readers or writers.
 
 ```atto
 fnc inspect(Document doc): int { return doc.version; }
-fnc consume(take! Document doc): int { return doc.version; }
+fnc consume(rebind Document doc): int { return doc.version; }
 // Target call-site contract, not necessarily supported on every compiler head.
 val version = inspect(doc);           // implicit readonly borrow!
 val again = inspect(borrow! doc);     // same loan rights
@@ -58,7 +58,7 @@ formal's ownership mode before checking the argument:
 - `inspect(borrow! x)` **does not copy**. It borrows the original root. The
   two forms must remain observably different for root identity and write
   isolation; shallow nested child references may still be shared legally.
-- For a consuming formal `take! T`, the initial phase-1 profile requires an
+- To pass ownership to a `mut` or `rebind` formal, the initial phase-1 profile requires an
   explicit `take!` of a **named live owned place** at the call site. A copied
   temporary must first be bound to an owned local and then explicitly moved.
   Neither `consume(copy! x)` nor `consume(copy!! x)` can silently transfer
@@ -70,7 +70,7 @@ formal's ownership mode before checking the argument:
 
 ~~~atto
 fnc inspect(Document doc): int { return doc.version; }
-fnc consume(take! Document owned): int { return owned.version; }
+fnc consume(rebind Document owned): int { return owned.version; }
 
 val original = new Document();
 val version_a = inspect(borrow! original); // original root, no allocation
@@ -97,7 +97,7 @@ effects/identity observability and cleanup proof.
 the callee observes a different root identity; `inspect(borrow! x)` sees
 the original; shallow legal shared children retain identity while deep
 mutable children do not; `consume(take! copied)` consumes once; bare copy
-temporaries to consuming formals reject; `copy!` of a unique nested mutable
+temporaries reject where the callee keeps the value; `copy!` of a unique nested mutable
 child without proven read-only loan admission rejects with E_COPY_SHALLOW_ALIAS; failures, exceptions and cancellation
 run correct loan cleanup/drop; copied temporaries cannot escape as borrowed
 results; repeated arguments obey left-to-right evaluation and live-loan
@@ -259,8 +259,9 @@ implicit argument borrowing or a new implicit cloning rule.
 - Ordinary binding, assignment, aggregate construction, field stores, return,
   closure/task capture, argument passing and actor message admission MUST NOT
   manufacture a second owning alias to a mutable allocation. Intrinsic Copy
-  values duplicate by value; nonprimitive call arguments may use the scoped
-  read-loan profile. Any other alias, owning transfer or copy must be justified
+  values, strings included, duplicate by value
+  ([decision](../decisions/2026-12-31-returning-fields-from-a-borrow.md));
+  nonprimitive call arguments may use the scoped read-loan profile. Any other alias, owning transfer or copy must be justified
   by its explicitly declared ownership mode and existing lifetime rules.
   Unproven cases reject; do not silently select an expensive deep copy.
 - copy! creates a fresh shallow root, including independent outer collection
@@ -630,12 +631,20 @@ This remains a design and reference-test proposal. No cross-backend runtime supp
 
 This is a target language contract, not a backend implementation receipt.
 
+**Changed 2026-12-31:** a plain name after the arrow no longer transfers. It
+borrows, or duplicates a string or scalar, and `take!` transfers. A field write
+of anything else must say `take!` or `copy!`. The
+[decision](../decisions/2026-12-31-arrow-borrows.md) governs. Where the text below
+describes the arrow as a transfer, read it as covering `take!` only.
+
 | Form | Binding operation | Ownership operation |
 | --- | --- | --- |
 | `let a = b;` | Fresh binding or lexical shadow | Ordinary initialization |
-| `let a <- b;` | Fresh binding or lexical shadow | Explicit transfer |
+| `let a <- b;` | Fresh binding or lexical shadow | A `string` or scalar is duplicated; otherwise a read-only loan of `b` |
+| `let a <- take! b;` | Fresh binding or lexical shadow | Explicit transfer |
 | `set a = b;` | Existing writable binding only | Ordinary assignment |
-| `set a <- b;` | Existing writable binding only | Explicit transfer |
+| `set a <- b;` | Existing writable binding only | A `string` or scalar is duplicated; otherwise a read-only loan of `b` |
+| `set a <- take! b;` | Existing writable binding only | Explicit transfer |
 
 Typed `let T a <- b;` is admitted under the same checks. No `const a <- b;`, typed const, implicit-const arrow, `val` or `set!` extension in this phase. Moving a non-Copy source out of a const binding is deferred; reject until its policy is specified. Bare `a <- b;` is not reassignment. The arrow is contextual to the admitted binding grammar; it does not alter comparisons, method separators, channels or actor sends.
 

@@ -1,0 +1,24 @@
+{
+  "schema_version": 1,
+  "contract": "event-sourced-storage-v2",
+  "status": "NOT_EXECUTED",
+  "note": "Shared vectors: event-sourced-storage/vectors-v2.json. Their rows come from the Rust journal, not from an Atto compiler.",
+  "source": "architecture/event-sourced-storage-v2.md",
+  "cases": [
+    { "id": "ESSTORE2-01", "obligation": "running the steps of each shared stream leaves exactly the rows in the vectors, except for the replay rules and the digests that cover them", "kind": "positive", "status": "NOT_EXECUTED" },
+    { "id": "ESSTORE2-02", "obligation": "a retry of a refused command gets the same refusal, also after the state changed and from a new owner", "kind": "positive", "status": "NOT_EXECUTED" },
+    { "id": "ESSTORE2-03", "obligation": "a command whose decide, apply_event or effects faults stores nothing, and the same operation ID can succeed later", "kind": "negative", "status": "NOT_EXECUTED" },
+    { "id": "ESSTORE2-04", "obligation": "an owner that is stopped at any moment leaves the events, reply and effects of a command stored together or not at all", "kind": "negative", "status": "NOT_EXECUTED" },
+    { "id": "ESSTORE2-05", "obligation": "an event that is changed, removed or moved stops a start that reads it", "kind": "negative", "status": "NOT_EXECUTED" },
+    { "id": "ESSTORE2-06", "obligation": "a start from a snapshot and a start from the first event give the same state and version", "kind": "positive", "status": "NOT_EXECUTED" },
+    { "id": "ESSTORE2-07", "obligation": "a snapshot with other replay rules or another state type is not used", "kind": "negative", "status": "NOT_EXECUTED" },
+    { "id": "ESSTORE2-08", "obligation": "a type declaration is stored before the first event of a type, in the same append, and again when the type changes", "kind": "positive", "status": "NOT_EXECUTED" },
+    { "id": "ESSTORE2-09", "obligation": "a declared type that neither continues the owner's event type nor is continued by it stops the start", "kind": "negative", "status": "NOT_EXECUTED" },
+    { "id": "ESSTORE2-10", "obligation": "an event case that the owner's type does not have stops the start", "kind": "negative", "status": "NOT_EXECUTED" },
+    { "id": "ESSTORE2-11", "obligation": "replay never creates an effect", "kind": "negative", "status": "NOT_EXECUTED" },
+    { "id": "ESSTORE2-12", "obligation": "an effect that is not confirmed is delivered again, by a new owner too, with the same effect ID", "kind": "positive", "status": "NOT_EXECUTED" },
+    { "id": "ESSTORE2-13", "obligation": "an event-sourced receiver that gets one effect several times changes its state once", "kind": "positive", "status": "NOT_EXECUTED" },
+    { "id": "ESSTORE2-14", "obligation": "a replaced owner can neither store nor look up a command, nor confirm an effect", "kind": "negative", "status": "NOT_EXECUTED" },
+    { "id": "ESSTORE2-15", "obligation": "one compiled actor gives the same answers and events on one disk and on five nodes", "kind": "positive", "status": "NOT_EXECUTED" }
+  ]
+}

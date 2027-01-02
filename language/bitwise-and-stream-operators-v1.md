@@ -8,7 +8,7 @@
 | --- | --- | --- |
 | `a & b` | integer bitwise AND | `int` |
 | `a \| b` | integer bitwise OR | `int` |
-| `a ^^ b` | integer bitwise XOR | `int` |
+| `a ^^ b` | integer bitwise XOR on two `int`; Boolean exclusive or on two `bool` | `int` or `bool` |
 | `^ expression;` | return from the enclosing callable (alias for `return expression;`) | enclosing return type |
 | `Math.pow(a, b)` | exponentiation via the typed Math API, **not** a caret operator | Math API result type |
 | `~a` | integer bitwise complement | `int` |
@@ -20,7 +20,7 @@
 
 `&= |= ^^= <<<= >>>= ashr=` are assignment shorthands and require a writable lvalue. In the initial browser subset, only mutable locals are supported. No overload resolution on user-defined numeric types is implied. `<<=` and `>>=` are **not** shift assignments.
 
-Bitwise operands MUST both have type `int` (signed, 64-bit). No implicit `bool`, `float`, `Pointer<T>`, `Channel<T>`, or collection coercion is permitted. The result is an `int` containing the specified 64-bit two's-complement bit pattern. `~` is unary; the other bitwise operators evaluate left then right exactly once, with no suspension.
+Except for `bool ^^ bool`, bitwise operands MUST both have type `int` (signed, 64-bit). No implicit `bool`, `float`, `Pointer<T>`, `Channel<T>`, or collection coercion is permitted. The result is an `int` containing the specified 64-bit two's-complement bit pattern. `~` is unary; the other bitwise operators evaluate left then right exactly once, with no suspension.
 
 ### Shift semantics
 
@@ -33,9 +33,10 @@ Bitwise operands MUST both have type `int` (signed, 64-bit). No implicit `bool`,
 ### Precedence, lowest to highest within the relevant expression region
 
 ```ebnf
-logical_and  = bit_or { "&&" bit_or } ;
+logical_or   = logical_and { ("||" | "or") logical_and } ;
+logical_and  = bit_or { ("&&" | "and") bit_or } ;
 bit_or       = bit_xor { "|" bit_xor } ;
-bit_xor      = bit_and { "^^" bit_and } ;
+bit_xor      = bit_and { ("^^" | "xor") bit_and } ;
 bit_and      = equality { "&" equality } ;
 equality     = comparison { ("eq" | "neq" | "==" | "!=") comparison } ;
 comparison   = shift { ("<" | "<=" | ">" | ">=") shift } ;
@@ -44,7 +45,7 @@ additive     = product { ("+" | "-") product } ;
 unary        = "~" unary | other_unary ;
 ```
 
-`^^` is **integer bitwise XOR** on two `int` operands, never an alternate return marker or a Boolean coercion. `^` has **no infix expression meaning**. The ordinary `|>` functional pipeline remains distinct. The owner-approved reconciliation in [#151](https://github.com/atto-lang/atto-spec/pull/151) reserves `^^` exclusively for integer XOR; Boolean XOR is the explicit `Xor(bool,bool)` operation. This supersedes the competing `bool ^^ bool` spelling in draft [#6](https://github.com/atto-lang/atto-spec/pull/6) for the canonical language. No backend execution is established by this decision.
+`^^` on two `int` operands is integer bitwise XOR. On two `bool` operands it is Boolean exclusive or, the same operation as `xor` and `Xor(bool,bool)`. The compiler picks the meaning statically from the operand types; mixed operands are a type error and nothing is coerced. The parse does not depend on types, so both meanings share one precedence. `xor` is accepted only on `bool`, and `^^=` only on `int`. `^` has **no infix expression meaning**. The ordinary `|>` functional pipeline remains distinct. The owner decision of 2026-12-19 supersedes the integer-only rule from [#151](https://github.com/atto-lang/atto-spec/pull/151); see the [Boolean contract](../docs/CANONICAL_BOOLEAN_OPERATORS_V1.md). No backend execution is established by this decision.
 
 **Compatibility rule:** legacy single `|` inside an unparenthesized `if` or `while` condition remains boolean OR until separately migrated. To use integer `|` there, parenthesize the integer subexpression: `if (flags | mask) eq expected then ... fi`. `|x| -> expression` remains a lambda.
 
@@ -61,7 +62,7 @@ In statement-return position, `^ expression;` is identical to
 `return expression;` and exits the enclosing callable. It does **not** mean
 power or XOR. Infix `left ^ right` is invalid source; the integer XOR spelling
 is `left ^^ right`. These meanings are token/grammar distinctions rather than
-runtime type-dependent overloads. For powers, use `Math.pow(base, exponent)`;
+runtime type-dependent overloads; `^^` on `bool` is likewise chosen at compile time. For powers, use `Math.pow(base, exponent)`;
 its numeric overloads and rounding rules belong to the typed Math API contract,
 not to an exponentiation operator. Do not silently use JavaScript `**` or `^`
 as a substitute. Test `^ 5;`, `return 5;`, `^ (12 ^^ 10);`, rejected
@@ -89,7 +90,7 @@ The expression grammar recognizes exactly **three contiguous** `<` or `>` charac
 | BW-010 | `(1 <<< 63) >>> 63` | 1 |
 | BW-011 | `(1 <<< 63) ashr 63` | -1 |
 
-Required negatives: `return 12 ^ 10;` (single caret is not binary), `true ^^ false` (no implicit bool-to-int XOR), `1.0 & 2`, `1 >>> 1.0`, `~true`, immutable `val x; x |= 1`, `1 << 2` and `8 >> 2` as would-be integer shifts, malformed or whitespace-separated triple shifts, and incorrect stream classification of `x <<< 3`. Verify `^ 5;` and `return 5;` produce identical callable results; `^ (12 ^^ 10);` returns 6. Verify `stdio.out << 1`, `stream >> val item`, other trait-conforming readable/writable endpoints, nested generics, Boolean logic, and lambdas remain distinct.
+Required negatives: `return 12 ^ 10;` (single caret is not binary), `true ^^ 10` and `12 ^^ false` (no implicit conversion between bool and int), `1.0 & 2`, `1 >>> 1.0`, `~true`, immutable `val x; x |= 1`, `1 << 2` and `8 >> 2` as would-be integer shifts, malformed or whitespace-separated triple shifts, and incorrect stream classification of `x <<< 3`. Verify `^ 5;` and `return 5;` produce identical callable results; `^ (12 ^^ 10);` returns 6. Verify `stdio.out << 1`, `stream >> val item`, other trait-conforming readable/writable endpoints, nested generics, Boolean logic, and lambdas remain distinct.
 
 **Evidence status:** A draft browser compiler implementation exists in [atto-source.rs #334](https://github.com/atto-lang/atto-source.rs/pull/334). Its source changes are not executable evidence. Rust tests, native-generated Wasm guest execution, actual browser compiler execution, alternate-runner exact-SHA tree proof, and independent Java/LLVM/.NET/Wasm/Forge parity must be reported separately as PASS / FAIL / UNSUPPORTED / NOT EXECUTED.
 

@@ -1,0 +1,20 @@
+{
+  "schema_version": 1,
+  "contract": "open-surface-forms-v1",
+  "status": "NOT_EXECUTED",
+  "source": "decisions/2026-12-31-open-surface-forms.md",
+  "note": "tests/grammar-acceptance.test.mjs checks the grammar half of each ruling in CI. Parser and semantic cases stay NOT_EXECUTED until a backend runs them with recorded evidence.",
+  "cases": [
+    {"id": "OSF-01", "obligation": "a backend parses t.0 and t.0.1 as literal tuple element selections with the type at that position, rejects an index past the end at compile time, and rejects run-time t[i] on a tuple", "kind": "positive", "status": "NOT_EXECUTED"},
+    {"id": "OSF-02", "obligation": "a backend resolves import sqlite from std.db.sqlite; and rejects a builtin module path of more than eight components", "kind": "positive", "status": "NOT_EXECUTED"},
+    {"id": "OSF-03", "obligation": "a backend accepts f(using authority) only where the argument fills a using formal in the same position, and rejects a plain argument for a using formal and using for an ordinary formal", "kind": "positive", "status": "NOT_EXECUTED"},
+    {"id": "OSF-04", "obligation": "a backend accepts one state { } block in a state container, guards its fields with handle_state, and rejects a second block", "kind": "positive", "status": "NOT_EXECUTED"},
+    {"id": "OSF-05", "obligation": "a backend parses define capability T for durable.tenant.authenticate with a reserved word in the resource path", "kind": "positive", "status": "NOT_EXECUTED"},
+    {"id": "OSF-06", "obligation": "a backend rejects default as an argument label and accepts an ordinary label such as fallback", "kind": "negative", "status": "NOT_EXECUTED"},
+    {"id": "OSF-07", "obligation": "a backend accepts self.spawn_actor(child, ...) with { init { ... } resources { ... } } inside a supervisor with the closed set of sections, and rejects an unknown section", "kind": "positive", "status": "NOT_EXECUTED"},
+    {"id": "OSF-08", "obligation": "f::compose g evaluates g then f, and f::and_then g evaluates f then g, observed with side-effecting callables", "kind": "positive", "status": "NOT_EXECUTED"},
+    {"id": "OSF-09", "obligation": "a backend accepts define unary actor whose receive returns void and answers with mail.respond_with, and rejects a unary actor's receive that returns the answer", "kind": "positive", "status": "NOT_EXECUTED"},
+    {"id": "OSF-10", "obligation": "a backend rejects external mtd (T x) name(), critical mtd and nb select { case ... } and accepts use namespace x;", "kind": "negative", "status": "NOT_EXECUTED"},
+    {"id": "OSF-11", "obligation": "each CI-compiled demo lane that moves its pinned compilers to versions enforcing call-site ownership migrates its signatures in the same pull request", "kind": "positive", "status": "NOT_EXECUTED"}
+  ]
+}

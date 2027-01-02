@@ -1,0 +1,29 @@
+name: Persisted election vote crash model
+on:
+  pull_request:
+    paths:
+      - models/persisted-vote-crash-v1.mjs
+      - models/persisted_vote_sqlite_v1.py
+      - .github/workflows/persisted-vote-crash-v1.yml
+  push:
+    branches: [draft/persisted-vote-crash-v1]
+permissions:
+  contents: read
+jobs:
+  model:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - name: Verify exact checkout and run model
+        env:
+          EXPECTED_HEAD: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          set -eu
+          test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
+          node models/persisted-vote-crash-v1.mjs
+      - name: Run real process-exit and SQLite contention fixture
+        run: python3 -I models/persisted_vote_sqlite_v1.py

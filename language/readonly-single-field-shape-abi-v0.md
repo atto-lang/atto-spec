@@ -15,7 +15,7 @@ pub fnc main(): int {
 }
 ```
 
-For this v0 slice, anonymous one-field `{foo: int}`, `~{foo: int}` and `structural {foo: int}` are equivalent **formal types**. The Rust/Wasm compiler accepts direct, synchronous calls using an owned **named class local** and a single actual argument. `fnc`, `routine` and inline class methods share the same rule. Extra public fields are permitted; class nominal identity and physical field offset may differ.
+For this v0 slice, anonymous one-field `{foo: int}`, `~{foo: int}` and `structural {foo: int}` are equivalent **formal types**. This describes what the slice executes. Since the [owner decision 2027-01-01](../decisions/2027-01-01-type-definitions-and-bare-shapes.md), a bare shape is closed, so the calls above need `~{foo: int}` and the slice must change. The Rust/Wasm compiler accepts direct, synchronous calls using an owned **named class local** and a single actual argument. `fnc`, `routine` and inline class methods share the same rule. Extra public fields are permitted; class nominal identity and physical field offset may differ.
 
 The caller proves the source field name, exact scalar type, public accessibility, plain class field layout, address bounds and a live owner. For each call it computes the exact source-class byte offset; the hidden one-field formal is read-only and accesses offset 0 relative to that field address. **Never** reinterpret a differently laid-out class pointer as the formal's nominal class. The field address is borrowed only during the synchronous call and must not be stored, returned, moved, captured, or used as a nominal object.
 

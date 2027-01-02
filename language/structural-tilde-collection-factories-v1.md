@@ -104,9 +104,9 @@ compiled guest execution. Preserve exact-commit provenance and report
 `NOT_EXECUTED`, `UNSUPPORTED`, `FAIL`, and `PASS` distinctly.
 
 Tracked historical drafts to revise/supersede:
-`oreslang-common-source#257`,
-`oreslang-platform-conformance#641`,
-`oreslang-source.java#2734` and `#2735`.
+`atto-common-source#257`,
+`atto-platform-conformance#641`,
+`atto-source.java#2734` and `#2735`.
 
 ## Generic `.of` factory resolution and Record shapes
 
@@ -166,19 +166,20 @@ val numbers = Array.of(1, 2, 3);             // Array<int>
 val names = List.of("Atto", "Lima");         // List<string>
 val scores = Map.of("a", 10, "b", 20);        // Map<string,int>
 val item = Record.of(name="Atto", count=3);  // closed: name:string, count:int
-val headers = Record.of("content-type": "text/plain", status: 200);
+val headers = Record.of(.{"content-type" = "text/plain", status = 200});
 ```
 
 The names on the left of `=` or `:` are **static record field
 declarations**, not ordinary formal-parameter names and not variables
 whose values are fetched or evaluated. Identifier fields support
 `field=expr` (candidate factory-specific compatibility syntax) and `field: expr` (the
-already-proposed record-field spelling). A quoted string literal label is a separate candidate extension (not a general inline Record literal rule; #133–#136 remain unresolved) and
-uses `"arbitrary-name": expr`; a computed expression / interpolated
+already-proposed record-field spelling). A direct `Record.of` label must be a valid identifier
+([aggregate v3](unit-tuple-record-v3.md#key-domains-and-kind-commitment)); any other
+name goes in an explicit Record, as in `headers` above. A computed expression / interpolated
 name cannot become a closed Record field. Both spellings produce the same
 structural field slot; formatter canonicalization must preserve strings
 and evaluation order. Detect duplicate *decoded* field names, including
-`x=1, "x": 2`. Field names are UTF-8 and case-sensitive and have the
+`.{x = 1, "x" = 2}`. Field names are UTF-8 and case-sensitive and have the
 same validation/budgets as inline structural Record literals. Ordinary
 named arguments to user methods must continue to work; `Record.of`
 is resolved by builtin identity after name resolution, **not** by

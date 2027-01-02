@@ -102,6 +102,10 @@ The compiler also keeps two things it already owns:
 
 ### R4. Each incarnation keeps a resource ledger in control-plane memory
 
+> This rule is about releasing **resources**. It does not say where the next incarnation gets
+> its state from. That is [chapter 18](../spec/18-runtime-guarantees.md), "Stored state": a
+> native runtime may take the last committed values out of the heap that it retires.
+
 Every acquisition of something that is not plain heap memory is recorded, **before the
 resource is published to guest code**, in a per-incarnation **resource ledger**. That
 covers OS handles, sockets, timers, I/O watches, FFI or DMA pins, shared/frozen retains

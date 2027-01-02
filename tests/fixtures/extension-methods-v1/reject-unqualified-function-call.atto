@@ -1,0 +1,11 @@
+// rule: I5
+// expect: E_UNBOUND
+import extension is_even from "./support/ints.atto";
+
+fnc check(int n): bool {
+    return is_even(n);
+}
+
+pub fnc main(): int {
+    return 0;
+}

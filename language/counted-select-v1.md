@@ -64,7 +64,7 @@ backpressure between rounds and awaited close on cancellation/early break.
 val Stream<int> events = select_stream<int> over
     when readch incoming: int value -> value * 2
 end;
-for await const event of events.async_iter() {
+for await const event of events {
     process(event);
 }
 ```
@@ -73,8 +73,8 @@ The stream spelling is exploratory, not an accepted keyword. An explicit
 Stream-to-Observable adapter should use the bounded demand/terminal protocol
 in spec/23-pull-push-and-lazy-collections.md; no implicit broadcast, no
 unbounded push queue. Prefer a stream for continuous/unbounded input,
-select(n) for exact finite collection. Existing Stream.take(n).collect
-has its own at-most/typed collection contract, not implicit exact-n semantics.
+select(n) for exact finite collection. Existing stream.take and collect
+have their own at-most/typed collection contract, not implicit exact-n semantics.
 
 ## Evidence
 

@@ -1,0 +1,59 @@
+name: RUP kernel v0
+on:
+  pull_request:
+    paths:
+      - 'experiments/rup_kernel_v0.rs'
+      - 'experiments/disjoint_receipt_v0.rs'
+      - 'experiments/symbolic_disjoint_v0.rs'
+      - 'experiments/loan_state_v0.rs'
+      - 'experiments/reborrow_v0.rs'
+      - 'experiments/partial_move_v0.rs'
+      - 'experiments/copy_ledger_v0.rs'
+      - 'experiments/graph_copy_v0.rs'
+      - 'experiments/mailbox_transfer_v0.rs'
+      - 'experiments/integrated_transfer_v0.rs'
+      - '.github/workflows/rup-kernel-v0.yml'
+permissions:
+  contents: read
+jobs:
+  replay:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          ref: ${{ github.event.pull_request.head.sha }}
+      - name: Compile and execute exact-head tests
+        run: |
+          set -eu
+          test "$(git rev-parse HEAD)" = '${{ github.event.pull_request.head.sha }}'
+          rustc --version
+          rustc --edition=2021 --test experiments/rup_kernel_v0.rs -o /tmp/atto-rup-test
+          /tmp/atto-rup-test
+
+          rustc --edition=2021 --test experiments/disjoint_receipt_v0.rs -o /tmp/atto-disjoint-test
+          /tmp/atto-disjoint-test
+
+          rustc --edition=2021 --test experiments/symbolic_disjoint_v0.rs -o /tmp/atto-symbolic-test
+          /tmp/atto-symbolic-test
+
+          rustc --edition=2021 --test experiments/loan_state_v0.rs -o /tmp/atto-loan-test
+          /tmp/atto-loan-test
+
+          rustc --edition=2021 --test experiments/reborrow_v0.rs -o /tmp/atto-reborrow-test
+          /tmp/atto-reborrow-test
+
+          rustc --edition=2021 --test experiments/partial_move_v0.rs -o /tmp/atto-partial-test
+          /tmp/atto-partial-test
+
+          rustc --edition=2021 --test experiments/copy_ledger_v0.rs -o /tmp/atto-copy-test
+          /tmp/atto-copy-test
+
+          rustc --edition=2021 --test experiments/graph_copy_v0.rs -o /tmp/atto-graph-test
+          /tmp/atto-graph-test
+
+          rustc --edition=2021 --test experiments/mailbox_transfer_v0.rs -o /tmp/atto-mailbox-test
+          /tmp/atto-mailbox-test
+
+          rustc --edition=2021 --test experiments/integrated_transfer_v0.rs -o /tmp/atto-integrated-test
+          /tmp/atto-integrated-test

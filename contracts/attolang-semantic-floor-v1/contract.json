@@ -74,11 +74,12 @@
       "id": "critical-suspends-effect-separation",
       "status": "TARGET_NOT_VERIFIED",
       "spec_chapter": "03",
-      "decision": "critical and suspends cannot both modify a function; async fnc is legacy-rejected; a suspends function may enter a non-suspending critical block.",
-      "positive_fixture_ids": [],
+      "decision": "critical and suspends cannot both modify a function; async fnc is an alias of susp fnc; a suspends function may enter a non-suspending critical block.",
+      "positive_fixture_ids": [
+        "async-alias-positive"
+      ],
       "negative_fixture_ids": [
-        "critical-suspends-reject",
-        "legacy-async-reject"
+        "critical-suspends-reject"
       ]
     },
     {
@@ -167,11 +168,11 @@
       "status": "AUTHORED_NOT_EXECUTED"
     },
     {
-      "id": "legacy-async-reject",
-      "path": "contracts/attolang-semantic-floor-v1/fixtures/legacy-async-reject.atto",
-      "kind": "compile_reject",
-      "expected_exit": null,
-      "expected_diagnostic_category": "legacy_async_modifier",
+      "id": "async-alias-positive",
+      "path": "contracts/attolang-semantic-floor-v1/fixtures/async-alias-positive.atto",
+      "kind": "compile_and_execute",
+      "expected_exit": 42,
+      "expected_diagnostic_category": null,
       "feature": "critical-suspends-effect-separation",
       "status": "AUTHORED_NOT_EXECUTED"
     }

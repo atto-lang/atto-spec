@@ -2,9 +2,9 @@
 
 **Status: PROPOSED semantics, NOT a compiler/runtime parity claim.** This extends [structural-tilde-v1.md](structural-tilde-v1.md) and does not relax its verified class-only compiler subset. Existing explicit `~Type` and `structural Type` remain aliases.
 
-## Decision: bare braces in TYPE position imply an open structural row
+## Bare braces in TYPE position are a closed structural row
 
-A nonempty `{field: Type, ...}` in a type position is structural by default and is exactly equivalent to `~{field: Type, ...}` and `structural {field: Type, ...}`. The row is **open** for checking: extra accessible fields are permitted. It is **not** a Map or Record constructor. A nominal `Point` without `~` remains nominal. `~ Point`, `~Point` and `structural Point` use the accessible structural view of that declared type.
+A nonempty `{field: Type}` in a type position is structural and **closed**: a value with another accessible field does not conform ([owner decision 2027-01-01](../decisions/2027-01-01-type-definitions-and-bare-shapes.md)). `~{field: Type}` and `structural {field: Type}` are **open**: extra accessible fields are permitted. Everything below holds for both, except that only the marked forms admit extra fields. None of them is a Map or Record constructor. A nominal `Point` without `~` remains nominal. `~ Point`, `~Point` and `structural Point` use the accessible structural view of that declared type.
 
 ```atto
 fnc length_squared(~Point p): int { return p.x * p.x + p.y * p.y; }
@@ -20,7 +20,7 @@ These illustrate the intended grammar. The **first** `length_squared(~Point p)` 
 
 ## Field type operators
 
-- `foo: string`: required readable field whose static type is assignable to `string`; extra fields allowed.
+- `foo: string`: required readable field whose static type is assignable to `string`.
 - `foo: "dog"`: **singleton/literal type**, requiring proof that the field is always exactly the string `"dog"`. `foo: 42`, `foo: true`, and `foo: -1` are analogous literal types. A class default initializer does **not** imply a singleton field type if the field can subsequently change.
 - `foo: string | int`: required field with a union type; either arm is accepted. If the declared field is `string | int`, the body sees the union and must narrow it before type-specific operations. A `string` field conforms because `string` is a subtype of `string | int`.
 - `foo: {bar: bool}`: nested structural shape (bounded, checked recursively). Cycles require a graph-aware structural type check, not unbounded recursion.
@@ -48,7 +48,7 @@ Matching source fields must not invoke property getters, inspect inaccessible/pr
 | Ordinary `Map<string,string>` without a key-presence proof | **no static admission** | no |
 | Opaque/dynamic map, `Any`, untrusted/foreign value | runtime checked pattern/projection only | runtime checked exact value |
 
-A record is structurally typed by default; a struct remains a **concrete closed layout** as a value type but may project a *read-only structural view* into an open-row formal. The conversion must not discard its concrete nominal/ownership identity. Class method/getter names are not fields. Private, protected, sealed actor state, capability-restricted, and effectful getters never satisfy a public shape. For dynamically indexed maps, read by an immutable single-lookup snapshot and use key-presence semantics; `null` is a present value, not an absent key.
+A record is structurally typed by default; a struct remains a **concrete closed layout** as a value type but may project a *read-only structural view* into a marked (open-row) formal. The conversion must not discard its concrete nominal/ownership identity. Class method/getter names are not fields. Private, protected, sealed actor state, capability-restricted, and effectful getters never satisfy a public shape. For dynamically indexed maps, read by an immutable single-lookup snapshot and use key-presence semantics; `null` is a present value, not an absent key.
 
 Static readonly admission requires a provable layout/key witness, public visibility, compatible **covariant read** types, and valid lifetime/ownership. Mutable write projection is **not automatically safe**: writing `int` into a source field declared `string | int` is not valid merely because an `int` read arm matched. Reject mutable projection unless an invariant/exclusive proof is separately established.
 

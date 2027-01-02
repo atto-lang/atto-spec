@@ -1,0 +1,7 @@
+async fnc answer() -> int ::
+  return 42
+end
+
+async fnc main() -> int ::
+  return answer()
+end

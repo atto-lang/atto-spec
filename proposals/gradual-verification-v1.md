@@ -40,10 +40,10 @@ An ordinary function may contain no verification annotations at all. Existing pr
 
 Verification policies are not different language editions or different calling conventions. A checked caller may call a verified callee and vice versa. A checked caller entering a callee whose proof relies on a precondition must establish it statically or enforce it at the boundary under the eventual contract semantics; otherwise reject the boundary. A verified caller must not assume an unchecked callee's advertised postcondition/effect/resource property without an admissible proof or an adequate checked boundary. For FFI, reflection, dynamic dispatch and imported artifacts use conservative summaries, explicit trusted assumptions or verified wrappers. Unknown transitive effects invalidate a corresponding required proof, not an unrelated ordinary checked call. Runtime validation may establish a fact for the normal continuation only, not absence of the boundary failure itself. Contracts must not be silently discarded at linking, optimization or hot reload.
 
-Example (existing syntax, no new annotations needed):
+Example (existing syntax, no new annotations needed). `Integer.div_trunc` is the whole-number division; `a / b` on two `int` values gives a `double` and cannot fail ([2026-12-31 division decision](../decisions/2026-12-31-int-division.md)):
 ```atto
 pub fnc divide(int a, int b): int {
-    return a / b;
+    return Integer.div_trunc(a, b);
 }
 ```
 Checked mode retains zero divisor and signed-min / -1 overflow behavior. A require rule demanding total arithmetic safety rejects this unconstrained function, but a function with sufficient guards can be admitted after proof. Deliberately handled arithmetic failure is legal ordinary behavior; a proof of correct handling is distinct from a proof that failure cannot occur.

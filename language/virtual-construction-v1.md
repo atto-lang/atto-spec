@@ -22,8 +22,8 @@ define struct Abcd {
     bool bar;
 } with {
     constructor(int foo) {
-        self.foo = 5;
-        self.bar = true;
+        set self.foo <- 5;
+        set self.bar <- true;
     }
 }
 const Abcd x = Abcd::make(9);        // foo = 5, bar = true
@@ -60,13 +60,13 @@ define struct Abcd as
 end
 
 define constructor on Abcd() {
-    self.foo = 0;
-    self.bar = false;
+    set self.foo <- 0;
+    set self.bar <- false;
 }
 
 define pub constructor on Abcd with (int x) {
-    self.foo = x;
-    self.bar = true;
+    set self.foo <- x;
+    set self.bar <- true;
 }
 
 define mtd on Abcd get_foo(): int {

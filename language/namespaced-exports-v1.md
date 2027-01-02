@@ -98,14 +98,15 @@ Access to `Module.member` from a different source requires **all** gates:
 1. The owning namespace/package is the one selected by the canonical import
    resolver; no alternate path or package identity can bypass it.
 2. The module is exported to the consumer (`pub` globally, `pub[pkg]` only
-   for the same canonical package identity).
+   for the same canonical package identity). A module without a modifier is
+   `pub[pkg]` ([decision](../decisions/2026-12-31-module-import-visibility.md)).
 3. The member itself is visible to the consumer. Members are private by
    default; `pub` exposes an admitted member through the exported module.
 4. The member's signature, overload, type and capabilities are valid for
    that call. Exporting the module conveys *no runtime capability*.
 
-An unexported module cannot be imported from another source merely because
-its members say `pub`. Same-namespace visibility is still subject to
+A module that is not `pub` cannot be imported from another package merely
+because its members say `pub`. Same-namespace visibility is still subject to
 declaration/member rules; a namespace match is not a package-equality or
 public-visibility bypass. `pub[pkg]` never becomes public host Wasm exports.
 

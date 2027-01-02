@@ -20,7 +20,7 @@ test("registry has unique bounded IDs and never advertises executable results",(
   assert.ok(cases.filter(x=>x.expect==="accept").length>=15);
   assert.ok(cases.filter(x=>x.expect==="reject").length>=15);
 });
-test("bare, tilde and long spelling of anonymous structural formals remain equivalent",()=>{
+test("bare, tilde and long spelling of anonymous structural formals are all accepted",()=>{
   for(const source of [
     "fnc inspect({foo: string} p): int { return 42; }",
     "fnc inspect(~{foo: string} p): int { return 42; }",

@@ -1,0 +1,4 @@
+// LIT-12: / on two sized integers gives a double: -7 / 2 = -3.5, -7 / 0 = -infinity.
+fnc div(i32 a, i32 b) -> double {
+  return a / b;
+}

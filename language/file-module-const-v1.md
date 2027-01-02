@@ -2,7 +2,7 @@
 
 > **2026-11-24 v2 target:** [Static imports v2](static-imports-v2.md#7-compile-time-namespace-aliases) uses `define alias` for static namespace bindings. `define const` remains value-only; its typed constexpr and startup-once environment rules are unchanged. Builtin selector identity and mixed imports follow v2.
 
-Status: **User-approved target semantics; backend implementation and executed conformance pending.** Supersedes the old file/module compile-time-only `define const` interpretation. Local function-scope `const` still requires compile-time evaluation; this extension is deliberately scoped to file and module declarations.
+Status: **User-approved target semantics; executed conformance pending.** The nominal compilers of Cranelift (atto-source.cranelift #1353) and LLVM (atto-source.llvm #2926) implement the constants that are known at compile time (2027-01-01), and refuse those that read the environment. Every other backend is NOT_EXECUTED. Supersedes the old file/module compile-time-only `define const` interpretation. Local function-scope `const` still requires compile-time evaluation; this extension is deliberately scoped to file and module declarations.
 
 ## Syntax and constant classes
 

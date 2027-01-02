@@ -342,7 +342,7 @@ do readch foo, |outcome| -> void {
 
 `log_success` and `handle_*_outcome` are placeholders for user-defined functions. A successful *channel write* means admission according to the channel protocol; it does **not** promise OS flush, persistence or delivery to an external peer. Stream APIs must define what their own write completion means.
 
-`do readch foo;` with no callback or output sink is **invalid by default**: it would silently consume an application message. For deliberate drains, require a separately named/typed discard or drain operation with explicit effect and supervision; do not turn `do readch` into accidental message disposal. `do foo >> val x` is invalid: a detached task cannot bind a local value in the caller's now-ended scope. The first version does not add a direction-only detached-read alternative.
+`do readch foo;` with no callback waits for one message, takes it and drops it (owner decision 2027-01-01, which replaces the earlier text here that called it invalid). It is an ordinary read whose result is not used, as in [chapter 6](../spec/06-async-and-scheduling.md): it runs in the calling task and is not detached. Only the form with a callback is the supervised operation of this section. `do foo >> val x` is invalid: a detached task cannot bind a local value in the caller's now-ended scope. The first version does not add a direction-only detached-read alternative.
 
 ### Detached operation lifecycle
 
@@ -466,7 +466,8 @@ future_type_slot = "Future", "<", complete_type_ref, ">" ;
 
 - Direct / `nb` / `do` / `try` I/O and explicit `readch`/`writech` must have **distinct AST modes** with no confusion with `do select` or `do nb select`.
 - Runtime checks: admission of bounded writes, credit exhaustion and quota failure; supervisor error path when there is no callback; callback once on terminal success/failure; cancel vs commit; no payload duplication; no callback after owner destruction; no stack loan escaping the caller.
-- Negative parse/type tests for bare `do readch`, detached local read binders, `nb readch foo >> Future<string> foo`, a standalone `await Future<string>` expression outside the contextual nb-read continuation production, `do` under `pure`, missing I/O capability, and bare discarded checked Futures.
+- A bare `do readch ch;` takes exactly one message and drops it, and the next read gets the following one.
+- Negative parse/type tests for detached local read binders, `nb readch foo >> Future<string> foo`, a standalone `await Future<string>` expression outside the contextual nb-read continuation production, `do` under `pure`, missing I/O capability, and bare discarded checked Futures.
 - A Rust host model or syntax-only preflight must be reported separately from actual compiled `.atto` guest runtime/driver evidence. **No claims of executable support** until each backend runs a real channel and stream fixture from an exact SHA-pinned artifact.
 
 

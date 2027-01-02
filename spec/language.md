@@ -159,7 +159,7 @@ rt borrow value
 rt borrow mut value
 rt take value
 rt copy value
-rt share value
+share! value
 rt ref value
 rt deref value
 rt unref value
@@ -273,9 +273,9 @@ The trap modifier for a callable indicates it cannot **throw** (although raise/p
 ### 8.1 Modules and imports — established direction
 
 - New AttoLang sources, examples, and fixtures use `.atto`. The [legacy extension](09-modules-and-aot.md) requires an explicitly declared compatibility profile. An extension change alone MUST NOT change parsing or semantics, and compiler conformance requires the same exact source bytes for each backend within a case.
-- define module is private by default; define pub module exports a module.
+- `define module` is visible inside its own package only; `define pub module` exports a module ([decision](../decisions/2026-12-31-module-import-visibility.md)).
 - A project-root import uses + to refer to the root found by `.atto.pkg.toml` discovery (see [manifest compatibility](09-modules-and-aot.md)).
-- Namespace is the default import kind: omitting the kind is equivalent to `namespace`, and `ns` is an exact synonym for `namespace`. `module` is the explicit non-namespace kind and selects an actual declared public module, never a synthesized namespace. Quoted absolute `https://` URL sources are URL dependency imports under [static imports v2](../language/static-imports-v2.md).
+- Namespace is the default import kind: omitting the kind is equivalent to `namespace`, and `ns` is an exact synonym for `namespace`. `module` is the explicit non-namespace kind and selects an actual declared module that is public or in the same package, never a synthesized namespace. Quoted absolute `https://` URL sources are URL dependency imports under [static imports v2](../language/static-imports-v2.md).
 - ORES_PATHS supplies additional colon-delimited resolution roots where applicable.
 - Symlink targets must be checked against package boundaries; an import cannot escape isolation simply by traversing a symlink.
 - CLI overrides may be expressed via .cli-flags.toml; configuration precedence and reproducibility must be documented.

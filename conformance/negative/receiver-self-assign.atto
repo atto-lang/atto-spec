@@ -1,0 +1,5 @@
+// MUST REJECT: E_IMMUTABLE — a method assigns self
+define class Counter as
+  let int count = 0;
+  swap(Counter other) -> void { set self <- other; }
+end

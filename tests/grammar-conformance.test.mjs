@@ -54,7 +54,7 @@ test("receive is an actor member with a mandatory explicit envelope", () => {
   const grammar = readFileSync(new URL("../grammar/grammar.ebnf", import.meta.url), "utf8")
     .replace(/\(\*[\s\S]*?\*\)/g, "").replace(/\s+/g, " ");
   assert.match(grammar, /actor_handler = [^;]*receive_stmt /);
-  assert.ok(grammar.includes('receive_stmt = "receive" "(" "ActorMail" "<" type ">" identifier ")" ( ":" | "->" ) type'));
+  assert.ok(grammar.includes('receive_stmt = "receive" "(" "ActorMail" "<" type ">" identifier ")" callable_result callable_body'));
   assert.doesNotMatch(grammar, / statement = [^;]*\breceive_stmt\b/);
   assert.match(grammar, /virtual_actor_decl = [^;]*actor_handler/);
 });

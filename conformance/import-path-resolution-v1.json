@@ -387,14 +387,14 @@
       "allowed": true
     },
     {
-      "id": "folder-and-named-same-spelling",
+      "id": "named-to-folder-private",
       "importer": {
         "kind": "named",
         "name": "text"
       },
       "target": {
         "kind": "folder",
-        "name": "text"
+        "name": "src/text"
       },
       "visibility": "private",
       "error": "not-visible"

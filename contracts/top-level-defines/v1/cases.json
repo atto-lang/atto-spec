@@ -142,13 +142,13 @@
       "scope_note": "BROWSER_STAGE1_ONLY_NOT_A_LANGUAGE_WIDE_OPERATOR_BAN"
     },
     {
-      "id": "invalid-boolean-bitwise-xor",
+      "id": "stage1-unsupported-boolean-xor",
       "expected": "REJECTS",
       "source": "fnc main() -> bool {return true ^^ false;}\n",
       "diagnostic": "E_UNSUPPORTED",
       "execution_evidence": "NOT_EXECUTED_BY_THIS_CONTRACT",
-      "scope_note": "INT_BITWISE_XOR_REQUIRES_INT",
-      "normative_note": "^^ is integer bitwise XOR in this contract; historical stage1 E_UNSUPPORTED does not establish a language-wide Boolean XOR operator"
+      "scope_note": "BROWSER_STAGE1_ONLY_NOT_A_LANGUAGE_WIDE_OPERATOR_BAN",
+      "normative_note": "bool ^^ bool is valid Boolean XOR (owner decision, 2026-12-19); E_UNSUPPORTED is a historical stage1 backend response only"
     }
   ]
 }

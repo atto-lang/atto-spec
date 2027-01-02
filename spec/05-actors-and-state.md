@@ -31,6 +31,8 @@ val counter = spawn Counter() under owner
 val admitted = counter.send(Increment(1))
 ```
 
+**`receive` takes exactly one `ActorMail<T>`.** `T` is the message type, and `message.value` is the message that was sent. `receive(Increment message)`, or any other parameter type, MUST be rejected at compile time; a compiler MUST NOT wrap or unwrap it silently. Senders still pass the bare message, as in `counter.send(Increment(1))`.
+
 This is the intended **sealed-state target**, not proof that the displayed `state {}` and `handle_state` lowering execute on every backend. API casing/signatures are fixed only after a conformance amendment.
 
 A durable actor opts in explicitly using `define durable actor Counter as ... state {} ... end`. The state container remains actor-private and mutable; the `durable` modifier adds a supervisor-selected storage adapter, fenced activation, durable inbox/state/outbox turn commits and commit-before-successful-reply semantics. See [chapter 22 — Durable actors and storage adapters](22-persistent-actors-and-storage.md). The separate `define persistent actor` form supplies its own storage hooks; see [actor persistence v1](../language/actor-persistence-v1.md).
@@ -39,12 +41,25 @@ A durable actor opts in explicitly using `define durable actor Counter as ... st
 
 ## State confinement
 
-At most one effective persistent guest state schema belongs to one actor. Direct reads/writes of actor state outside compiler-validated scoped callbacks (`handle_state(critical-read|write ...)` or equivalent admitted lexically scoped `using`) MUST fail compilation. The intrinsic is sealed; code cannot override it or forge an actor-state pointer. The restriction applies even inside `receive`, `on_start` and actor methods; separately checked construction-time initialization remains permitted.
+At most one effective persistent guest state schema belongs to one actor. Direct reads/writes of actor state outside compiler-validated scoped callbacks (`handle_state(critical-read|write ...)` or equivalent admitted lexically scoped `using`) MUST fail compilation. The intrinsic is sealed; code cannot override it or forge an actor-state pointer. The restriction applies to every actor, `serial` ones included, and even inside `receive`, `on_start` and actor methods; separately checked construction-time initialization remains permitted.
 
 - **critical-read:** immutable ephemeral loan; concurrent readers may be admitted if the actor/profile supports them.
 - **critical-write:** exclusive mutation; any writer excludes conflicting readers/writers.
 - No state loan may escape its callback, be serialized, be captured by a child task, or cross a suspension without an explicit proven and runtime-enforced safe exception.
 - Ordinary actors permit bounded reentrant DATA receives by default, including when another receive is suspended. `define serial actor Name as ... end` admits at most one live receive across suspension, until retirement. Independently invoked non-`receive` receiver methods remain concurrent and do not consume the DATA receive permit. Concurrent admission never permits conflicting state access: compatible `critical-read` loans may overlap, while `critical-write` excludes readers and writers of the same protected region. Backend scheduling capacity does not replace these proofs.
+- **No exception for serial or single-threaded actors (owner ruling, 2026-12-31).** A `define serial actor` MUST reach its state through `handle_state` like any other actor, on every backend, whether the fields are declared in `state { ... }` or as plain fields. The source is the same either way.
+- **Serial actors use a different, lighter guard (owner ruling, 2026-12-31).** An ordinary actor's guard is a reader/writer lock, because its turns can run on several carriers at once. A serial actor never runs on more than one carrier at a time, so its guard does not need to exclude other threads. **Proposed detail:**
+
+  | | Ordinary actor | Serial actor |
+  | --- | --- | --- |
+  | Guard | Reader/writer lock | An in-use marker owned by the running carrier |
+  | Atomic operations | As the lock needs | None to enter or leave |
+  | Can it wait? | Yes, for a conflicting loan | Never; a conflict is a nested guard, which is an error |
+  | What orders access between carriers | The lock | The scheduler: when the actor moves to another carrier, everything the last carrier wrote is visible to the next |
+
+  The marker is cleared on every exit, including a panic. The loan rules do not change: no serial guard may escape, nest or be held across a suspension. Code that is not running as part of the actor's own turn, such as a snapshot, a debugger or a supervisor, MUST NOT read the state on the strength of this guard; it goes through a turn or a scheduler safe point. A backend that cannot keep the one-carrier limit MUST use the ordinary guard.
+- `handle_state(...)` and `self.handle_state(...)` mean the same thing. A bare call finds the actor's own intrinsic first, under the [implicit receiver rule](../language/implicit-receiver-qualified-calls-v1.md).
+- **Proposed detail:** a guard may call the built-in `Map` and `List` methods on a state field, such as `s.totals.set("a", 1)`; writing methods need `critical-write`. They run to completion and call no guest code. Every other call, `send`, `spawn`, `await` and a nested guard stay refused inside a guard.
 - Serial actors retain the same sealed-state and borrow rules; serialization is not permission to leak mutable references into tasks, pipes, singletons or other actors. See the [concurrency and shared-memory amendment](22-concurrency-and-shared-ownership.md) for migration and execution gates.
 
 ## Mailboxes and sends
@@ -64,6 +79,14 @@ end
 ```
 
 Conflicting state loans obey the state confinement rules during receives. Messages may be rejected due to full/closed inbox, stale actor generation, invalid payload, cancelled sender or missing authority. No backend may silently drop a message while returning success.
+
+**Batch receive and urgent mail (TARGET, [decided 2027-01-01](../decisions/2027-01-01-batch-receive-and-urgent-mail.md)).**
+
+- A receive may call `mail.take_following(limit, condition)` to take more waiting messages from the front of its mailbox. The call never waits, never skips a message, and stands outside `handle_state`. `receive` still takes exactly one `ActorMail<T>`.
+- An actor may name urgent variants of the enum it receives, as in `#[mailbox_capacity(1024), urgent_mail(QueueMsg.Ack, capacity: 64)]`. Urgent mail starts first and has its own places within the mailbox. While normal mail waits, at most 8 urgent messages in a row may start.
+- Urgent mail is still DATA. It carries no authority and never passes CONTROL.
+
+The [proposal](../proposals/batch-receive-and-urgent-mail-v1.md) has the full rules. No backend has built them.
 
 ## Lifecycle
 
@@ -91,7 +114,7 @@ The proposed `Actor.pipe(A(), B(), ...)` and zero-argument-type `Actor.pipe(A, B
 
 In addition to message types, an actor may declare a type-level protocol with state-specific legal messages, required replies and explicit terminal completion. This refines the **same actor kind** and never exposes its sealed mutable state. The static guarantee requires an affine, incarnation-fenced `ProtocolHandle` rather than an aliasable `ActorRef`; unproven or remotely mutable state must be checked dynamically or rejected. A successful state transition is proved only after a matched reply and runtime state commitment; `get_done()` still means physical completion, not merely terminal protocol state.
 
-See [actor protocol typestate v1](../language/actor-protocol-typestate-v1.md). **TARGET / NOT_VERIFIED**: the linked source-free checker and tests are not parser, formatter, backend or guest-execution evidence.
+See [actor protocol typestate v1](../language/actor-protocol-typestate-v1.md). **TARGET**: unary protocols run on Cranelift, as that page describes. The linked source-free checker and its tests are not backend evidence.
 
 ## Typed group pub/sub (TARGET)
 

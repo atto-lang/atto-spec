@@ -3,10 +3,10 @@
 Status: **owner-approved syntax target (2026-12-14); compiler/guest NOT_EXECUTED**. This is a narrow extension to [callable body styles](callable-body-styles-v1.md), [lambda return types](lambda-return-types-v1.md), and [named function expressions](named-recursive-fnc-expression-v1.md). The four examples are alternatives, not declarations to install together.
 
 ```atto
-pub static fnc html(borrow! Html child): Html -> Html.wrap("html", borrow! child);
-pub static fnc html = |borrow! Html child|: Html -> Html.wrap("html", borrow! child);
-pub static html = fnc(borrow! Html child): Html -> Html.wrap("html", borrow! child);
-pub static fnc html = (borrow! Html child): Html -> Html.wrap("html", borrow! child);
+pub static fnc html(Html child): Html -> Html.wrap("html", borrow! child);
+pub static fnc html = |Html child|: Html -> Html.wrap("html", borrow! child);
+pub static html = fnc(Html child): Html -> Html.wrap("html", borrow! child);
+pub static fnc html = (Html child): Html -> Html.wrap("html", borrow! child);
 ```
 
 The first is an ordinary named static function declaration; the remaining three are immutable, statically typed callable bindings. They share invocation syntax, including `Html.html(borrow! child)`. The binding forms do not create overload sets, hidden mutable fields, or receiver authority. A declaration and a binding cannot coexist with conflicting member identity. Existing callable references, visibility, static initialization, namespace lookup, generic declarations and overload rules are unchanged. No implicit recursion is granted to a binding initializer; use existing explicitly named recursive fnc expression semantics for recursion.

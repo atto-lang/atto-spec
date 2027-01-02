@@ -61,7 +61,7 @@ Status of rules 5 to 8 (for item 7, the restart part):
 
 | Backend | Overflow contained to the actor? | Per-actor quota | Proper tail calls |
 | --- | --- | --- | --- |
-| LLVM tenant VM | Yes, with restart. Exhaustion inside a runtime call is contained | Yes, per VM, in PR #1566, not yet merged: `actor_stack_bytes` gives the same depth on every carrier | No guarantee |
+| LLVM tenant VM | Yes, with restart. Exhaustion inside a runtime call is contained | Yes, per tenant and not yet per actor kind: `actor_stack_bytes` gives the same depth on every carrier and host (atto-source.llvm #2893) | No guarantee |
 | LLVM native, no tenant VM | No: the process dies with SIGSEGV | No | No guarantee |
 | Java/GraalVM | No: the program exits with status 1 | No | No guarantee |
 | .NET | No: a CLR stack overflow ends the process, which is why tenants run through the native core | No | No guarantee |
@@ -73,7 +73,7 @@ Status of rules 5 to 8 (for item 7, the restart part):
 
 1. The failed turn's uncommitted work is discarded, and the supervisor receives the reason on CONTROL.
 2. The new incarnation gets fresh memory, runs initialization, and loads the last committed state.
-3. The message that was running is not redelivered, because it may be what caused the crash. A waiting caller receives a typed actor failure, and the supervisor receives a record of the loss.
+3. The message that was running is not redelivered, because it may be what caused the crash. A waiting caller receives a typed actor failure, and the supervisor receives a record of the loss. If the receive had taken a batch, this holds for every message in it ([decision](../decisions/2027-01-01-batch-receive-and-urgent-mail.md)).
 4. **Mail that was queued but never started carries over** to the new incarnation in its original order. It never ran, so this cannot duplicate work.
 
 This changes an existing rule. `ACTOR_RUNTIME_RESILIENCE_V1` section 9 says mail accepted by a failed incarnation is not replayed into a new one. An amendment is drafted but not yet merged.
@@ -82,13 +82,20 @@ Durable replay of mail that had started remains an explicit protocol, and is nev
 
 ### Stored state
 
-**TARGET (decided):** state lives somewhere that outlives the actor, in the manner of an Erlang ETS table. The mechanism itself is not yet chosen.
+**TARGET (decided):** the last committed state outlives the incarnation that failed. A restart always begins with it, never with a half-finished change.
+
+How a backend keeps that promise depends on what can go wrong:
+
+- **Inside a tenant VM** the state lives in a table outside the actor, in the manner of an Erlang ETS table. Its format is not yet chosen.
+- **In native code without a tenant VM** the committed values may stay in the actor's own heap, apart from the values that a turn is changing. The runtime takes them out when it retires that heap. This is enough where only checked failures lead to a restart: the heap is whole then. It does not protect against memory corruption, for which no recovery is promised.
+
+An actor that is being upgraded also keeps its state from before the upgrade for a while ([chapter 27](27-actor-heaps-stacks-and-hot-upgrade.md), section 3.5).
 
 **TARGET (decided):**
 
 | Tier | Survives | Mechanism |
 | --- | --- | --- |
-| Default | Actor crash, but not tenant or process failure | A table owned by the tenant VM, which the actor cannot address directly, charged to the tenant's quota |
+| Default | Actor crash, but not tenant or process failure | Tenant VM: a table that the VM owns and the actor cannot address directly, charged to the tenant's quota. Native code: the committed values in the actor's heap |
 | Durable, opt-in | Tenant and process failure | The durable-objects store |
 
 The actor's sealed state ([chapter 05](05-actors-and-state.md)) is what gets stored, so programmers need no separate API or manual save step.
@@ -100,6 +107,27 @@ Fixed-size state is straightforward. Heap-backed state is an open problem, becau
 **TARGET (decided):** a successful turn commits its state and its outbound mail together, and a failed turn commits neither.
 
 A send during a turn reserves mailbox capacity and returns its admission result straight away. The message is published at commit, and a failed turn releases the reservation. Without this, a producer that sends sequence 5 and crashes before saving would restart at 4 and send 5 a second time.
+
+**DECIDED 2026-12-31 (language owner, S-67):** every `await` commits, in ordinary and `serial` actors alike. If a receive fails later, only the work since its last `await` is undone.
+
+- An `await` splits a receive into **steps**. A step runs from the start of the receive, or from the last `await`, to the next `await` or the end of the receive. Each step is one turn in the rule above: its `handle_state` changes and its mail are committed together, or neither is.
+- The commit is in memory, inside the actor's heap. Nothing is written to disk.
+- This includes an `await` whose work has already finished, where the receive does not pause. Otherwise timing would decide what a failure undoes.
+- The end of a `handle_state` block only releases access to the state. It does not commit, so a failure later in the same step undoes the block. A block cannot contain an `await`, so a half-finished block is never committed.
+- A failure still restarts the actor. The failed message is not redelivered, although its finished steps stay. State must therefore make sense at the end of every step.
+- Another receive of an ordinary actor may run during the `await`, so state read before it must be read again after it.
+- Printing to standard output may wait for room, but it is not an `await` and does not commit.
+- A compiler should warn when a receive changes state in more than one step. The usual fix is to work in locals and change state once, after the last `await`.
+
+**How this fits stacks and continuations.** Each live receive has its own logical stack and execution context ([chapter 25](25-receive-invocation-stacks.md)). An `await` is where the receive's state machine can pause. The step commits first. Only then may the continuation resume, or another receive use the state. Locals stay in the receive's frame and are never part of a commit. Actor state stays in the actor's heap, behind `handle_state`.
+
+**WORKING CHOICE (S-70; the language owner can change it):** a receive never sees another receive's uncommitted state. A step that may change state has the state to itself from its first use of it until the step ends. Other steps that need the state wait in line without blocking a thread. Steps that only read may share it, and work that does not touch state can still run in parallel. Inside a step, any wait for another receive, Task or actor must be an `await`, so a waiting step never keeps the state and this rule adds no deadlock ([details](../proposals/await-commit-boundary-v1.md#waiting-and-deadlock)).
+
+The [reasons and details](../proposals/await-commit-boundary-v1.md) cover failure, cancellation, restart, cost and durable actors.
+
+**PROPOSED:** mail from one sender to one mailbox arrives in the order the sender's turns commit, and within a turn in the order it was sent. When one turn starts after another has committed, its mail always arrives later. Turns that overlap may commit in either order. There is no order between senders or across mailboxes. If the receiving actor declares [urgent mail](../decisions/2027-01-01-batch-receive-and-urgent-mail.md), this order holds within each of its two queues, and an urgent message may start before older normal mail.
+
+**PROPOSED:** `mail.sequence` identifies an accepted send to a mailbox. Numbers are never reused. They may have gaps and may arrive out of number order, so a gap does not mean lost mail.
 
 Effects outside the language runtime, such as a network call already made, cannot be undone by this rule.
 
@@ -119,7 +147,7 @@ Effects outside the language runtime, such as a network call already made, canno
 
 This stops one crash-looping subtree from using up its siblings' memory. It is separate from the restart budget, which counts attempts. No default size has been chosen.
 
-The restart budget is essential, because stored state can itself cause the crash, and reloading it would otherwise loop forever.
+The restart budget is essential, because stored state can itself cause the crash, and reloading it would otherwise loop forever. An actor whose upgrade is on trial goes back to its earlier code when the budget is used up, and gets a new budget once ([chapter 27](27-actor-heaps-stacks-and-hot-upgrade.md), rule 24).
 
 **TARGET (decided):** a reference from `spawn` addresses the actor instance and resolves to its current incarnation, so a restart never strands its callers. Once the instance has ended, a send through the reference fails as `TERMINATED`, and it never reaches a later instance in the same slot. A handle bound to one incarnation may be added if a feature needs one.
 
@@ -169,13 +197,13 @@ An upstream failure must never look like normal completion. Otherwise a consumer
 
 ### Tenant VMs
 
-**TARGET (decided):** one OS process hosts up to 1000 tenants, with one in-process VM per tenant. A tenant is never given its own OS process as the design. On GraalVM a VM is a Graal isolate. LLVM, Wasm and .NET provide the equivalent: guest code is compiled from `.atto` through validated Wasm into a memory cage, so tenants never supply native code. Bounds checks are the default for lowered guests, and they are what separates actors within a tenant.
+**TARGET (decided):** one OS process hosts up to 1000 tenants, with one in-process VM per tenant. A tenant is not given its own OS process as the design; moving a suspicious tenant out is a permitted exception that is not yet specified. On GraalVM a VM is a Graal isolate. LLVM, Wasm and .NET provide the equivalent: guest code is compiled from `.atto` through validated Wasm into a memory cage, so tenants never supply native code. Validated AttoAssembly is the intended server-side alternative once the [AttoAssembly tenant profile](../proposals/attoassembly-tenant-profile-v1.md) is qualified. Bounds checks are the default for lowered guests, and they are what separates actors within a tenant.
 
 Sharing a process has real costs:
 
 - A bug in the runtime, validator or compiler path can reach every tenant.
 - A crash outside guest code ends every tenant.
-- Speculative side channels between tenants are not addressed.
+- Speculative side channels between tenants are not addressed by any backend today. The [AttoAssembly tenant profile](../proposals/attoassembly-tenant-profile-v1.md) proposes a first set of requirements.
 
 ## What is not guaranteed
 

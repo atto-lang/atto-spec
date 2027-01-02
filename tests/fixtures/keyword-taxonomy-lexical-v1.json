@@ -142,7 +142,7 @@
         ],
         [
           "stop",
-          "reserved"
+          "identifier"
         ],
         [
           "(",
@@ -194,7 +194,7 @@
         ],
         [
           "stop",
-          "reserved"
+          "identifier"
         ],
         [
           "=",

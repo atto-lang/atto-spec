@@ -1,0 +1,31 @@
+name: Signed multiply quotient boundary model (MODEL_ONLY)
+on:
+  pull_request:
+    paths:
+      - 'models/signed-mul-asymmetric-boundaries.mjs'
+      - '.github/workflows/signed-mul-asymmetric-boundaries.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  model:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - name: Execute exact-head reference and check counts
+        env:
+          EXPECTED_HEAD: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
+          node --version
+          node models/signed-mul-asymmetric-boundaries.mjs > "$RUNNER_TEMP/actual"
+          cat "$RUNNER_TEMP/actual"
+          printf '%s\n' '{"width":4,"cases":256,"fit":101,"overflow":155}' '{"width":8,"cases":65536,"fit":3073,"overflow":62463}' '{"width":10,"cases":1048576,"fit":15145,"overflow":1033431}' '{"width":64,"cases":4608,"fit":3360,"overflow":1248}' > "$RUNNER_TEMP/expected"
+          diff -u "$RUNNER_TEMP/expected" "$RUNNER_TEMP/actual"
+          git diff --exit-code HEAD --
+          git log -1 --format='MODEL_ONLY_HEAD_TREE %H %T'

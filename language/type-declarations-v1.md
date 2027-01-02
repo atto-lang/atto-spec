@@ -7,8 +7,8 @@ Status: **normative syntax proposal; backend emission is NOT yet certified**. Th
 `declare` introduces types only, never free functions, mutable or immutable value bindings, methods or constructors. A resolved complete type-only declaration is usable as a type; a header-only nominal class can be completed by the checked namespace attachments described in the [namespace completion amendment](out-of-line-receivers-constructors-and-state-v1.md#namespace-completion-amendment-2026-11-27). A second `define class` block is not required in that profile. Neither form makes a runtime type value. The older matching declaration/definition rules below remain applicable to explicit pairs in their compatibility profile.
 
 - `declare type NAME = TYPE_EXPR;` introduces a *signature / contract* for a type. The right-hand side is a constraint on the eventual definition, **not** a value assignment or runtime object creation. A declaration may refer to a type resolved later in the same module or from an explicit import. Standalone unresolved declarations do not prove successful linking.
-- `define type NAME as TYPE_EXPR;` introduces a *definition*. The `as` token is required. The type is available to the type checker after successful name resolution and semantic validation.
-- `=` MUST NOT replace `as` in a definition; `as` MUST NOT replace `=` in a declaration. No implicit mixing or normalization between the two declaration kinds.
+- `define type NAME as TYPE_EXPR;` introduces a *definition*. `as` is the form of this document; `=` is accepted too, except before an inline `interface` or `trait`. The type is available to the type checker after successful name resolution and semantic validation.
+- A definition may also be written `define type NAME = TYPE_EXPR;`, with the same meaning ([owner decision 2027-01-01](../decisions/2027-01-01-type-definitions-and-bare-shapes.md)). `as` MUST NOT replace `=` in a declaration. No implicit mixing or normalization between the two declaration kinds.
 - A single declaration and matching definition may share a name; there must be at most one of each per scope. Contract mismatch is an error. An unchecked or unlinked declaration does not count as a defined type.
 
 ## Examples (intended to be accepted by a fully conforming implementation)
@@ -36,7 +36,7 @@ The first two declarations describe the **same type contract**: `Foo` is defined
 
 ```ebnf
 type_decl   = "declare", "type", IDENT, "=", type_expr, [";"] ;
-type_def    = "define", "type", IDENT, "as", type_expr, [";"] ;
+type_def    = "define", "type", IDENT, ( "as" | "=" ), type_expr, [";"] ;
 type_expr   = type_term, { "|", type_term } ;
 type_term   = type_name | inline_nominal ;
 inline_nominal = ("interface" | "trait"), IDENT, "{", { member }, "}" ;
@@ -60,7 +60,6 @@ This grammar defines surface syntax; generic instantiations, qualified reference
 ## Negative fixtures
 
 ```atto
-define type Foo = bool | int;  // E_SYNTAX
 declare type Foo as bool;      // E_SYNTAX
 define type Foo as bool | ;    // E_SYNTAX
 define type Foo as | bool;     // E_SYNTAX

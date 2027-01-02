@@ -40,7 +40,7 @@ The callable and arguments are evaluated exactly once in lexical order before th
 ## Closures, ownership, actors
 
 - Resolve free variables at the lexical definition site. A nested lambda's own parameter shadows an outer name.
-- Enumerate and type-check all captures. Do not implicitly clone, copy, share, or move an owned resource merely to satisfy a closure. Existing explicit ownership operations (`copy!`, `take!`, `share!`) retain their normal meaning.
+- Enumerate and type-check all captures. Do not implicitly clone or share an owned resource merely to satisfy a closure. A lambda that is only lent borrows. Any other lambda takes over the owned objects that it uses; the old name is an error afterwards, and an object that is only lent to the function is refused ([decision](../decisions/2027-01-01-objects-in-lambdas.md)). Existing explicit ownership operations (`copy!`, `take!`, `share!`) retain their normal meaning.
 - Borrowed captures MUST NOT outlive their owners. An escaping lambda cannot retain a stack or sealed actor-state loan without a separately valid lifetime and permission proof. Captures surviving suspension require storage/pinning valid under the scheduler's existing borrow rules.
 - Moved values cannot be reused through prior bindings; repeated closure invocation may not duplicate linear resources. Invocation cardinality must respect ownership.
 - A closure never bypasses sealed `critical-read`/`critical-write` access, actor isolation, `Sendable`, permission, or cross-isolate transport restrictions. Arbitrary capture environments are not implicitly serialized.

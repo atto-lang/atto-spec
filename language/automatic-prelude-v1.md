@@ -14,6 +14,44 @@ Each source file is compiled with one explicit profile:
 
 The frontend MUST select the effective prelude **before** resolving user type references, by target/manifest/profile admission. Selection is deterministic, independent of host filesystem search order and compiler process state. Missing modules, allocator support or source-to-AOT lowering do not become available simply because a name is listed above: reject with a capability/unsupported diagnostic before artifact emission. Compiler-specific `.atto` library bodies may differ across `atto-source.*` repositories; public contracts and conformance fixtures should agree.
 
+## Import-free primitive spellings
+
+**Status: DRAFT / NOT_EXECUTED.** Target for review; no backend is claimed to accept these spellings.
+
+A supported primitive resolves in every file, including files with no imports.
+The spellings in each row denote the same type wherever a type may appear:
+parameters, results, local annotations and generic arguments. An alias keeps
+the full range, arithmetic checks, ownership, arity and specialization identity
+of its target. It introduces no conversion and no storage.
+
+| Identity | Additional spellings |
+| --- | --- |
+| `i8` | `int8` |
+| `i16` | `int16` |
+| `i32` | `int32` |
+| `i64` | `int`, `int64` |
+| `u8` | `uint8` |
+| `u16` | `uint16` |
+| `u32` | `uint32` |
+| `u64` | `uint`, `uint64` |
+| `bool` | `boolean` |
+
+`int` and `uint` name the 64-bit types on every target, never a host-sized
+integer, as [numeric semantics](numeric-semantics-v1.md) already requires. That
+`int`, `i64` and `int64` are one type is an
+[owner decision](../decisions/2026-12-31-int-is-i64.md). The
+machine-readable form is the `compatibilityAliases` and `widthIdentities` maps
+of the [primitive naming registry](../contracts/primitive-type-naming-v1.json).
+
+- Resolve exact, unqualified type tokens only. Qualified names, field names and
+  string contents keep their spelling. `Int32` is a separate wrapper candidate,
+  not an alias.
+- Reject out-of-range literals, Boolean/integer substitution, and type arguments
+  on primitives.
+- Diagnose an unsupported width before emission. A compiler must not silently
+  widen `int32` to `int`, or treat an unsigned alias as signed.
+- Primitive identities cannot be shadowed or rebound (see [Name resolution](#name-resolution)).
+
 ## Core Type Registry
 
 Every compiler MUST maintain one compiler-owned Core Type Registry (or an equivalent immutable representation) from which its implicit prelude, type resolver, borrow checker, Copy/Send analysis, and drop analysis derive canonical identities. A second, independently maintained list of "builtins" is not authoritative. A frontend facade such as `AutomaticPrelude` may filter registry entries by the target profile, but it MUST NOT redefine their ownership or canonical identity.

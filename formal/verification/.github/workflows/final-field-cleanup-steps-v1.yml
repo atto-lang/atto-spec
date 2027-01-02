@@ -1,0 +1,158 @@
+name: Final-field incremental cleanup steps (MODEL_ONLY)
+on:
+  pull_request:
+    paths:
+      - 'smt/final-field-cleanup-steps-v1.smt2'
+      - 'smt/final-field-cleanup-counts-v1.smt2'
+      - 'smt/final-field-cleanup-identity-v1.smt2'
+      - 'smt/final-field-cleanup-refinement-v1.smt2'
+      - 'smt/final-field-cleanup-pending-v1.smt2'
+      - 'smt/final-field-cleanup-pending-many-v1.smt2'
+      - 'smt/final-field-cleanup-receipts-v1.smt2'
+      - 'smt/final-field-cleanup-receipt-finite-v1.smt2'
+      - 'smt/final-field-cleanup-receipt-u64-v1.smt2'
+      - 'models/check_final_field_cleanup_steps.py'
+      - 'models/check_final_field_identity_count_refinement.py'
+      - 'models/check_final_field_pending_many.py'
+      - '.github/workflows/final-field-cleanup-steps-v1.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'smt/final-field-cleanup-steps-v1.smt2'
+      - 'smt/final-field-cleanup-counts-v1.smt2'
+      - 'smt/final-field-cleanup-identity-v1.smt2'
+      - 'smt/final-field-cleanup-refinement-v1.smt2'
+      - 'smt/final-field-cleanup-pending-v1.smt2'
+      - 'smt/final-field-cleanup-pending-many-v1.smt2'
+      - 'smt/final-field-cleanup-receipts-v1.smt2'
+      - 'smt/final-field-cleanup-receipt-finite-v1.smt2'
+      - 'smt/final-field-cleanup-receipt-u64-v1.smt2'
+      - 'models/check_final_field_cleanup_steps.py'
+      - 'models/check_final_field_identity_count_refinement.py'
+      - 'models/check_final_field_pending_many.py'
+      - '.github/workflows/final-field-cleanup-steps-v1.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  model:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - name: Replay exact cleanup model
+        env:
+          EXPECTED_HEAD: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
+          git log -1 --format='SOURCE_HEAD_TREE %H %T'
+          test "$(git hash-object --no-filters smt/final-field-cleanup-steps-v1.smt2)" = 71a9d9ac3d135af07ba9f8235b446e8834f9715e
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends z3
+          z3 --version
+          timeout 60s z3 -smt2 smt/final-field-cleanup-steps-v1.smt2 > "$RUNNER_TEMP/cleanup.out" 2> "$RUNNER_TEMP/cleanup.err"
+          test ! -s "$RUNNER_TEMP/cleanup.err"
+          printf '%s\n' unsat unsat unsat unsat unsat unsat unsat unsat sat sat sat sat sat sat | diff -u - "$RUNNER_TEMP/cleanup.out"
+          cat "$RUNNER_TEMP/cleanup.out"
+          test -z "$(git status --porcelain)"
+          echo 'MODEL_ONLY: obligations=8 weakened_guard_witnesses=3 positive_controls=3'
+      - name: Exhaustive independent state-transition oracle
+        run: |
+          set -euo pipefail
+          test "$(git hash-object --no-filters models/check_final_field_cleanup_steps.py)" = ddc3e85899aa183db4b7f0e8c5974a6ed905865c
+          PYTHONOPTIMIZE=0 timeout 60s python3 models/check_final_field_cleanup_steps.py | tee "$RUNNER_TEMP/cleanup-oracle.out"
+          printf '%s\n' 'reachable states=18 transitions=126 successful_drop_edges=6' 'weakened guard witnesses=early_finish:5,duplicate_drop:6,early_publish:3' 'cleanup enabled-progress control passed; no scheduler fairness claim' | diff -u - "$RUNNER_TEMP/cleanup-oracle.out"
+          test -z "$(git status --porcelain)"
+      - name: Arbitrary field count cardinality proof
+        run: |
+          set -euo pipefail
+          test "$(git hash-object --no-filters smt/final-field-cleanup-counts-v1.smt2)" = 699ecb4fbb8344e62ee3217eff44995688dab876
+          timeout 60s z3 -smt2 smt/final-field-cleanup-counts-v1.smt2 > "$RUNNER_TEMP/cleanup-counts.out" 2> "$RUNNER_TEMP/cleanup-counts.err"
+          test ! -s "$RUNNER_TEMP/cleanup-counts.err"
+          printf '%s\n' unsat unsat unsat unsat unsat unsat unsat unsat unsat unsat sat sat sat sat sat sat | diff -u - "$RUNNER_TEMP/cleanup-counts.out"
+          cat "$RUNNER_TEMP/cleanup-counts.out"
+          test -z "$(git status --porcelain)"
+          echo 'MODEL_ONLY: arbitrary field count, cardinality obligations=10 weakened_guard_witnesses=3 positive_controls=3; field identity assumed'
+      - name: Arbitrary field identity proof
+        run: |
+          set -euo pipefail
+          test "$(git hash-object --no-filters smt/final-field-cleanup-identity-v1.smt2)" = 2b7f891ee3be023c04b38953adbc76d95ef17aeb
+          timeout 60s z3 -smt2 smt/final-field-cleanup-identity-v1.smt2 > "$RUNNER_TEMP/cleanup-identity.out" 2> "$RUNNER_TEMP/cleanup-identity.err"
+          test ! -s "$RUNNER_TEMP/cleanup-identity.err"
+          printf '%s\n' unsat unsat unsat unsat unsat unsat unsat unsat unsat unsat sat sat sat sat sat sat | diff -u - "$RUNNER_TEMP/cleanup-identity.out"
+          cat "$RUNNER_TEMP/cleanup-identity.out"
+          test -z "$(git status --porcelain)"
+          echo 'MODEL_ONLY: symbolic field identity obligations=10 weakened_guard_witnesses=3 positive_controls=3'
+      - name: Exhaustive bounded field identity to cardinality refinement
+        run: |
+          set -euo pipefail
+          test "$(git hash-object --no-filters models/check_final_field_identity_count_refinement.py)" = 00075bf22b7ff5725989f5991e45f484773f111c
+          PYTHONOPTIMIZE=0 timeout 60s python3 models/check_final_field_identity_count_refinement.py | tee "$RUNNER_TEMP/cleanup-refinement.out"
+          test "$(tail -n 1 "$RUNNER_TEMP/cleanup-refinement.out")" = 'TOTAL states=10872 transitions=238144 drops=24604 finishes=511 identity_denials=150905'
+          test -z "$(git status --porcelain)"
+      - name: Parametric identity to cardinality induction obligations
+        run: |
+          set -euo pipefail
+          test "$(git hash-object --no-filters smt/final-field-cleanup-refinement-v1.smt2)" = 66f25a82fafd785e07e3cb0a5518120dc2591b57
+          timeout 60s z3 -smt2 smt/final-field-cleanup-refinement-v1.smt2 > "$RUNNER_TEMP/cleanup-induction.out" 2> "$RUNNER_TEMP/cleanup-induction.err"
+          test ! -s "$RUNNER_TEMP/cleanup-induction.err"
+          printf '%s\n' unsat unsat unsat unsat unsat unsat unsat unsat unsat sat sat sat sat | diff -u - "$RUNNER_TEMP/cleanup-induction.out"
+          cat "$RUNNER_TEMP/cleanup-induction.out"
+          test -z "$(git status --porcelain)"
+      - name: Pending destructor debt and cancellation proof
+        run: |
+          set -euo pipefail
+          test "$(git hash-object --no-filters smt/final-field-cleanup-pending-v1.smt2)" = b2c32deeb28ab4de55e886c70b074719095dd48c
+          timeout 60s z3 -smt2 smt/final-field-cleanup-pending-v1.smt2 > "$RUNNER_TEMP/cleanup-pending.out" 2> "$RUNNER_TEMP/cleanup-pending.err"
+          test ! -s "$RUNNER_TEMP/cleanup-pending.err"
+          printf '%s\n' unsat unsat unsat unsat unsat unsat unsat unsat unsat unsat sat sat sat sat | diff -u - "$RUNNER_TEMP/cleanup-pending.out"
+          cat "$RUNNER_TEMP/cleanup-pending.out"
+          test -z "$(git status --porcelain)"
+      - name: Multiple pending destructor cardinality proof
+        run: |
+          set -euo pipefail
+          test "$(git hash-object --no-filters smt/final-field-cleanup-pending-many-v1.smt2)" = 05761f9f84e5d0162ac9653f90973c2e3421c61c
+          timeout 60s z3 -smt2 smt/final-field-cleanup-pending-many-v1.smt2 > "$RUNNER_TEMP/cleanup-many.out" 2> "$RUNNER_TEMP/cleanup-many.err"
+          test ! -s "$RUNNER_TEMP/cleanup-many.err"
+          printf '%s\n' unsat unsat unsat unsat unsat unsat unsat unsat unsat unsat unsat unsat sat sat sat sat | diff -u - "$RUNNER_TEMP/cleanup-many.out"
+          cat "$RUNNER_TEMP/cleanup-many.out"
+          test -z "$(git status --porcelain)"
+      - name: Exhaustive pending destructor identity/count correspondence
+        run: |
+          set -euo pipefail
+          test "$(git hash-object --no-filters models/check_final_field_pending_many.py)" = c6ef11e69716005db2229c5f2ad56d8224585a0a
+          PYTHONOPTIMIZE=0 timeout 60s python3 models/check_final_field_pending_many.py > "$RUNNER_TEMP/cleanup-many-oracle.out"
+          printf '%s\n' 'TOTAL states=13818 transitions=370284 multi_pending_states=3741 starts=14140 acks=14140' | diff -u - "$RUNNER_TEMP/cleanup-many-oracle.out"
+          cat "$RUNNER_TEMP/cleanup-many-oracle.out"
+          test -z "$(git status --porcelain)"
+      - name: Pending destructor receipt identity proof
+        run: |
+          set -euo pipefail
+          test "$(git hash-object --no-filters smt/final-field-cleanup-receipts-v1.smt2)" = b1e7bc78ff8102ed0a5baa861f906ab3e4016a18
+          timeout 60s z3 -smt2 smt/final-field-cleanup-receipts-v1.smt2 > "$RUNNER_TEMP/cleanup-receipts.out" 2> "$RUNNER_TEMP/cleanup-receipts.err"
+          test ! -s "$RUNNER_TEMP/cleanup-receipts.err"
+          printf '%s\n' unsat unsat unsat unsat unsat unsat unsat unsat unsat unsat sat sat sat sat | diff -u - "$RUNNER_TEMP/cleanup-receipts.out"
+          cat "$RUNNER_TEMP/cleanup-receipts.out"
+          test -z "$(git status --porcelain)"
+      - name: Receipt exhaustion parametric proof
+        run: |
+          set -euo pipefail
+          test "$(git hash-object --no-filters smt/final-field-cleanup-receipt-finite-v1.smt2)" = 23cf99e6f66ffc029a2d5286b47085665ed13807
+          timeout 60s z3 -smt2 smt/final-field-cleanup-receipt-finite-v1.smt2 > "$RUNNER_TEMP/receipt-finite-0.out" 2> "$RUNNER_TEMP/receipt-finite-0.err"
+          test ! -s "$RUNNER_TEMP/receipt-finite-0.err"
+          printf '%s\n' unsat unsat unsat unsat unsat unsat unsat unsat sat sat sat sat | diff -u - "$RUNNER_TEMP/receipt-finite-0.out"
+          cat "$RUNNER_TEMP/receipt-finite-0.out"
+          test -z "$(git status --porcelain)"
+      - name: Receipt exhaustion u64 bitvector proof
+        run: |
+          set -euo pipefail
+          test "$(git hash-object --no-filters smt/final-field-cleanup-receipt-u64-v1.smt2)" = 62fd056eddc3dc69139aa2cec4485188951b3f35
+          timeout 60s z3 -smt2 smt/final-field-cleanup-receipt-u64-v1.smt2 > "$RUNNER_TEMP/receipt-finite-1.out" 2> "$RUNNER_TEMP/receipt-finite-1.err"
+          test ! -s "$RUNNER_TEMP/receipt-finite-1.err"
+          printf '%s\n' unsat unsat unsat unsat unsat unsat sat sat sat | diff -u - "$RUNNER_TEMP/receipt-finite-1.out"
+          cat "$RUNNER_TEMP/receipt-finite-1.out"
+          test -z "$(git status --porcelain)"

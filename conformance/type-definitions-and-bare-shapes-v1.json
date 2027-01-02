@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "contract": "type-definitions-and-bare-shapes-v1",
+  "status": "NOT_EXECUTED",
+  "source": "decisions/2027-01-01-type-definitions-and-bare-shapes.md",
+  "note": "tests/grammar-acceptance.test.mjs checks the grammar half in CI. Parser and semantic cases stay NOT_EXECUTED until a backend runs them with recorded evidence.",
+  "cases": [
+    {"id": "TDS-01", "obligation": "define type X = T; and define type X as T; give the same type", "kind": "positive", "status": "NOT_EXECUTED"},
+    {"id": "TDS-02", "obligation": "declare type X as T; and denote type X as T; are rejected", "kind": "negative", "status": "NOT_EXECUTED"},
+    {"id": "TDS-03", "obligation": "a value whose accessible fields are exactly x: int is accepted for {x: int}, and field order does not matter for a shape of several fields", "kind": "positive", "status": "NOT_EXECUTED"},
+    {"id": "TDS-04", "obligation": "a value with the accessible fields x and y is rejected for {x: int} before an artifact is written, in a parameter and in on is {x: int}", "kind": "negative", "status": "NOT_EXECUTED"},
+    {"id": "TDS-05", "obligation": "the same value is accepted for ~{x: int}, structural {x: int} and struct{x: int}", "kind": "positive", "status": "NOT_EXECUTED"}
+  ]
+}

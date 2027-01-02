@@ -1,0 +1,24 @@
+name: Tenant capability v0
+on:
+  pull_request:
+    paths:
+      - 'experiments/tenant_capability_v0.rs'
+      - '.github/workflows/tenant-capability-v0.yml'
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - name: Compile and execute exact-head tests
+        env:
+          EXPECTED: ${{ github.event.pull_request.head.sha }}
+        run: |
+          test "$(git rev-parse HEAD)" = "$EXPECTED"
+          rustc --version
+          rustc --edition=2021 --test experiments/tenant_capability_v0.rs -o /tmp/atto-tenant-test
+          /tmp/atto-tenant-test

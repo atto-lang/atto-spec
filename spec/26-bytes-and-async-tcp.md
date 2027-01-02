@@ -78,6 +78,7 @@ Ownership and concurrency:
 
 * `NioConnection` is **affine Send, never Sync/Share**. It may MOVE into exactly one `task { ... }` or async callable whose formal is an owned `NioConnection`; capturing it twice, or using it in the parent after the move, is a compile error. A backend MUST also reject at runtime an attempt to pass it into a formal of any other type.
 * `NioListener` is not Send; it stays with its owning task.
+* Reading and writing change a socket, so a parameter that is read from or written to MUST be `mut` ([decision](../decisions/2027-01-01-socket-reads-need-mut.md)).
 * A connection admits at most one pending read and one pending write at a time.
 * Network access requires the `NETWORK` capability.
 
@@ -89,11 +90,13 @@ pub async routine main(): void {
   task scope {
     loop {
       val socket = await listener.accept_async();
-      let Future<void> session = task { await serve(socket); return; };
+      let Future<void> session = task { await serve(take! socket); return; };
     }
   }
 }
 ```
+
+A session that fails [stops the accept loop too](../decisions/2027-01-01-scope-failure-stops-the-body.md). A server that must outlive a broken connection catches errors inside the session's task.
 
 ### Split connections and timers (v1.1)
 
@@ -121,12 +124,12 @@ For logs, journals and append-only stores (Kafka partitions, AMQP durable queues
 | `file.truncate_async(int size)` | `void`: shrink to `size` (e.g. drop a torn tail during recovery). Growing is rejected. |
 | `file.close_async()` | `void`; later use fails. |
 
-`BinaryFile` is affine Send: it may move into one task, never be shared.
+`BinaryFile` is affine Send: it may move into one task, never be shared. `append_async` and `truncate_async` change the file, so a parameter they are called on MUST be `mut` ([decision](../decisions/2027-01-01-socket-reads-need-mut.md)).
 
 ## Backend status
 
 | Backend | Status |
 | --- | --- |
-| Java/GraalVM | IMPLEMENTED on `oreslang-source.java` main: `Bytes` v1 (#3043, tests `AttoBytesV1GuestTest`), codec helpers v1.1 (#3056, `AttoBytesCodecGuestTest`), Async TCP v1 (#2894, #3042, `AttoNioAffineTaskMoveGuestTest`), split connections and `process.sleep_async` (#3051, `AttoNioSplitAndTimerGuestTest`), async file I/O v1 (#3057, `AttoBinaryFileGuestTest`). The runtime still carries transitional RESP-specific `read_resp2_*`/`write_resp2_*` members, which are outside this contract and scheduled for removal. |
+| Java/GraalVM | IMPLEMENTED on `atto-source.java` main: `Bytes` v1 (#3043, tests `AttoBytesV1GuestTest`), codec helpers v1.1 (#3056, `AttoBytesCodecGuestTest`), Async TCP v1 (#2894, #3042, `AttoNioAffineTaskMoveGuestTest`), split connections and `process.sleep_async` (#3051, `AttoNioSplitAndTimerGuestTest`), async file I/O v1 (#3057, `AttoBinaryFileGuestTest`). The runtime still carries transitional RESP-specific `read_resp2_*`/`write_resp2_*` members, which are outside this contract and scheduled for removal. |
 | LLVM | NOT_IMPLEMENTED. |
 | .NET | NOT_IMPLEMENTED. |

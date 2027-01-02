@@ -1,6 +1,6 @@
 # Suspension effect spelling: `susp`, `suspends`, `⧖` and `∂` (v1)
 
-**Decision:** `susp` is the preferred, canonical spelling of the suspension effect. `suspends`, `⧖` (U+29D6 WHITE HOURGLASS) and `∂` (U+2202 PARTIAL DIFFERENTIAL) are fully equivalent source-level aliases. `▽` is not an accepted marker. `#` is **not** a suspension marker. This contract changes spelling, **not** runtime behavior or effect permissions.
+**Decision:** `susp` is the preferred, canonical spelling of the suspension effect. `suspends`, `⧖` (U+29D6 WHITE HOURGLASS) and `∂` (U+2202 PARTIAL DIFFERENTIAL) are fully equivalent source-level aliases. So is `async` ([decision](../decisions/2026-12-31-function-types-and-async.md)): every rule below for `suspends` applies to it. `▽` is not an accepted marker. `#` is **not** a suspension marker. This contract changes spelling, **not** runtime behavior or effect permissions.
 
 ## Potential suspension, not mandatory suspension
 
@@ -32,13 +32,13 @@ For each of the four spellings and each executable backend, test a marked callab
 ## Grammar and positions
 
 ```ebnf
-susp_effect         = "susp" | "suspends" | "⧖" | "∂" ;
+susp_effect         = "susp" | "suspends" | "async" | "⧖" | "∂" ;
 callable_modifiers  = [ "pub" ], [ "pure" ], [ susp_effect ] ;
 named_callable      = callable_modifiers, ("fnc" | "routine"), name, signature, body ;
 member_callable     = [ "pub" ], [ susp_effect ], ("mtd" | "method" | "fnc"), name, signature, body
                     | [ "pub" ], "static", [ susp_effect ], "fnc", name, signature, body ;
 lambda              = [ susp_effect ], "|", [ params ], "|", [ ":", type ], "->", lambda_body ;
-callable_type       = [ susp_effect ], "fnc", "(", [ types ], ")", "->", type ;
+callable_type       = [ susp_effect ], "fnc", "(", [ types ], ")", ("->" | "=>"), type ;
 ```
 
 The word modifiers must be **whole identifier tokens**, not prefixes: `suspicious` and `suspπ` are unrelated identifiers. The two Unicode symbols are exact standalone effect tokens; never normalize lookalikes or rewrite strings/comments. Trivia and whitespace between tokens are insignificant; neither whitespace adjacency nor Markdown context changes the grammar. All four spellings map to one AST **suspending** flag. The source spelling must not affect overload resolution, ABI identity, permissions, scheduling, or code generation.
@@ -75,6 +75,8 @@ pub susp fnc *gen values(): Generator<int> { yield 42; }
 |---|---|
 | `pub susp fnc f(): int { return await 42; }` | accepted wherever long form works |
 | `pub suspends fnc f(): int { return await 42; }` | same AST effect |
+| `pub async fnc f(): int { return await 42; }` | same AST effect; a call yields `int`, not `Future<int>` |
+| `pub async susp fnc f() {}` | duplicate modifier diagnostic |
 | `pub ⧖ fnc f(): int { return await 42; }` | same AST effect |
 | `pub ∂ fnc f(): int { return await 42; }` | same AST effect |
 | `pub ⧖ ∂ fnc f(): int { return 42; }` | duplicate modifier diagnostic |

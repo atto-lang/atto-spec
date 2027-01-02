@@ -71,7 +71,7 @@ constructor. A nested non-sendable payload makes the entire value
 non-sendable. Refs, mutable aliases, active loans, open resources, private
 symbols and sealed actor state do not gain permission by being hidden inside
 `Some`, `Ok`, a product field or a collection. `rt take` moves ownership;
-`rt share` publishes a deeply immutable graph only after transitive alias
+`share!` publishes a deeply immutable graph only after transitive alias
 validation; `rt copy` requires recursively copy-safe fields or a verified
 manual copy implementation. No raw actor heap pointer crosses isolates.
 

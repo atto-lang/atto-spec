@@ -1,0 +1,29 @@
+name: Owner wait predicate (MODEL_ONLY)
+on:
+  pull_request:
+    paths:
+      - 'models/owner-wait-predicate.smt2'
+      - '.github/workflows/owner-wait-predicate.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  prove:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - run: |
+          set -euo pipefail
+          git rev-parse HEAD HEAD^{tree}
+          test "$(git hash-object --no-filters models/owner-wait-predicate.smt2)" = b203f80ed0aaf30d34cb7db12744e6cd580b0333
+          if ! command -v z3 >/dev/null; then sudo apt-get update && sudo apt-get install -y --no-install-recommends z3; fi
+          z3 --version
+          timeout 60 z3 -smt2 models/owner-wait-predicate.smt2 > "$RUNNER_TEMP/actual" 2> "$RUNNER_TEMP/stderr"
+          test ! -s "$RUNNER_TEMP/stderr"
+          { for i in {1..8}; do echo unsat; done; for i in {1..8}; do echo sat; done; } > "$RUNNER_TEMP/expected"
+          diff -u "$RUNNER_TEMP/expected" "$RUNNER_TEMP/actual"
+          echo 'MODEL_ONLY PASS owner-wait UNSAT=8 SAT=8'

@@ -49,8 +49,8 @@ test("nested block comments mask all keyword-like and compound text",()=>{
 test("callable name escape requires parser, not a change to the reserved inventory",()=>{
   const src="worker.stop(); do(); done(); val stop = 1;";
   const ts=scan(src);
-  assert.equal(ts.filter(x=>["stop","do","done"].includes(x.text)).length,4);
-  assert.ok(ts.filter(x=>["stop","do","done"].includes(x.text)).every(x=>x.kind==="reserved"));
+  assert.deepEqual(ts.filter(x=>["do","done"].includes(x.text)).map(x=>x.kind),["reserved","reserved"]);
+  assert.deepEqual(ts.filter(x=>x.text==="stop").map(x=>x.kind),["identifier","identifier"]);
   assert.equal(catalog.basis.backend_parity,"NOT_TESTED");
 });
 

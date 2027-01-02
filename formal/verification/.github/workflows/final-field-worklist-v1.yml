@@ -1,0 +1,46 @@
+name: Final-field CFG worklist (MODEL_ONLY)
+on:
+  pull_request:
+    paths:
+      - 'smt/final-field-worklist-v1.smt2'
+      - 'models/check_final_field_worklist.py'
+      - '.github/workflows/final-field-worklist-v1.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'smt/final-field-worklist-v1.smt2'
+      - 'models/check_final_field_worklist.py'
+      - '.github/workflows/final-field-worklist-v1.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  model:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - name: Verify exact model and execute oracle
+        env:
+          EXPECTED_HEAD: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
+          git log -1 --format='SOURCE_HEAD_TREE %H %T'
+          test "$(git hash-object --no-filters smt/final-field-worklist-v1.smt2)" = 10b7c49cedb20b2b411bd67a451703e425fb0c76
+          test "$(git hash-object --no-filters models/check_final_field_worklist.py)" = 4df2b80a554f8c51c965cb0eaf6f9c9120c3ab50
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends z3
+          z3 --version
+          timeout 60s z3 -smt2 smt/final-field-worklist-v1.smt2 > "$RUNNER_TEMP/model.out" 2> "$RUNNER_TEMP/model.err"
+          test ! -s "$RUNNER_TEMP/model.err"
+          printf '%s\n' unsat unsat unsat unsat unsat sat sat sat sat | diff -u - "$RUNNER_TEMP/model.out"
+          cat "$RUNNER_TEMP/model.out"
+          python3 --version
+          PYTHONOPTIMIZE=0 timeout 120s python3 models/check_final_field_worklist.py | tee "$RUNNER_TEMP/oracle.out"
+          printf '%s\n' 'exhaustive two-node CFGs: 262144 cases, 524288 schedule comparisons' 'larger seeded CFGs: 1000 cases, 2000 schedule comparisons' 'entry-only mutant rejected' | diff -u - "$RUNNER_TEMP/oracle.out"
+          test -z "$(git status --porcelain)"
+          echo 'MODEL_ONLY: obligations=5 mutant_witnesses=2 positive_controls=2 schedule_comparisons=526288'

@@ -29,10 +29,10 @@ An order with a receipt is representable as data. That alone cannot establish th
 
 ## Consuming an order
 
-Use `take!` for the consuming formal and at the call site. These example signatures omit application-specific grants. The transition names are illustrative.
+Mark the consuming formal `rebind` and write `take!` at the call site. These example signatures omit application-specific grants. The transition names are illustrative.
 
 ```atto
-fnc pay(take! Order<Pending> pending, PaymentReceipt receipt)
+fnc pay(rebind Order<Pending> pending, PaymentReceipt receipt)
     -> Result<Order<Paid>, PaymentFailure>;
 
 const result = pay(take! pending, receipt);

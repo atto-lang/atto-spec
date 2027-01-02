@@ -49,6 +49,17 @@ Stage verified code without granting live dispatch authority; preflight directio
 
 A cohort is an explicitly authorized set of independently activatable incarnations. Stage the new version in the same qualified process if possible, route stable affinity keys by deterministic hash and routing epoch with integer basis-point weights summing to 10000 (100 = 1%). Route only to ready, healthy compatible versions. Existing conversations and state ownership remain sticky; never split one stateful actor's heap across competing versions or duplicate an invocation for shadow traffic unless it is separately proven side-effect free. Stateful actor canaries select actor IDs/shards, not arbitrary individual messages; 1% keys need not equal 1% requests. Report observed traffic, failures, latency, backlog and migration failures, with minimum samples/deadline and explicit policy on missing telemetry. Automatic abort reduces candidate traffic through an authorized CAS on routing epoch; manual promotion remains available. Zero candidate traffic does not cancel already admitted work or reclaim code. Maintain at least one eligible route where policy requires availability, or fail explicitly.
 
+**Where an affinity key comes from (accepted 2026-12-31).** By default the key of an actor is its own identity, so each actor is chosen alone. When a version is staged, the operator may instead name one argument of the actor's constructor, for example a customer. Then:
+
+- Actors whose argument has equal values always get the same version. One incarnation still runs one version.
+- The value is the one the actor was first started with. Writing state does not change it, and a restart or an upgrade keeps it. A mutable state field is not accepted as a key.
+- The argument must be an `int` or a `String`. An `int` is its own 64-bit key. A `String` gives the first 8 bytes of the SHA-256 of its UTF-8 bytes, most significant first, without normalization. Any other type is refused before the version is staged.
+- The choice holds until the version is promoted or dropped. Changing it in between would move actors although the weights did not change.
+- If the hash salt is taken from the artifact, every process chooses the same key values, and so do actor types that are deployed from the same artifact with equal weights and the same kind of key.
+- An actor whose mailbox is open but which has not been started has no key. It is routed to the candidate only at weight 10000, and is placed by its key when it starts.
+
+This is an operator's choice and needs no grammar. It is not the `application_key` of [keyed registration](../language/actor-registry-v1.md): equal keys here mean "deploy together", not "the same logical actor", and grant no authority.
+
 Check every actually reachable caller/callee pairing, including candidate actor -> old supervisor, old actor -> new supervisor, request/reply/event/error schemas and semantic protocol constraints, capabilities, ordering and lifecycle notices. Use directional contracts, not just version equality. Incompatible changes require an expand/contract bridge or coordinated quiescent cutover with explicit availability impact. Never widen containment or authority to make an upgrade work. Revalidate compatibility at each traffic change, including rollback. Multi-actor publication is not globally atomic by default; a durable distributed coordinator and failure semantics are a separate profile.
 
 ## 5. Rollback and retention

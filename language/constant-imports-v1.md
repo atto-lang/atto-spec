@@ -1,6 +1,6 @@
 # Typed constant imports and file/namespace static bindings (v1)
 
-**Status:** User-requested target semantics. This document extends [unified static imports](unified-static-imports-v1.md), [file/module `define const`](file-module-const-v1.md), and [declarative exports](declarative-exports.md). **No compiler/package-linker or cross-backend execution claim follows from this proposal.**
+**Status:** User-requested target semantics. This document extends [unified static imports](unified-static-imports-v1.md), [file/module `define const`](file-module-const-v1.md), and [declarative exports](declarative-exports.md). The nominal compilers of Cranelift (atto-source.cranelift #1353) and LLVM (atto-source.llvm #2926) have `import const` from files and from published namespaces, and `export pub const name;`, for constants known at compile time (2027-01-01). **No claim about any other backend follows from this proposal.**
 
 ## Syntax
 

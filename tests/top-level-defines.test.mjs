@@ -31,10 +31,10 @@ test('proposal covers declaration families and browser-stage-1-only operator gap
  assert.equal(infix.expected,'REJECTS');
  assert.match(infix.source,/7 \^ 2/);
  assert.equal(infix.scope_note,'LANGUAGE_WIDE_INVALID_INFIX_CARET');
- const bool=cases.cases.find(x=>x.id==='invalid-boolean-bitwise-xor');
+ const bool=cases.cases.find(x=>x.id==='stage1-unsupported-boolean-xor');
  assert.equal(bool.expected,'REJECTS');
  assert.match(bool.source,/true \^\^ false/);
- assert.equal(bool.scope_note,'INT_BITWISE_XOR_REQUIRES_INT');
+ assert.equal(bool.scope_note,'BROWSER_STAGE1_ONLY_NOT_A_LANGUAGE_WIDE_OPERATOR_BAN');
  assert.ok(!cases.cases.some(x=>x.id.startsWith('removed-')));
  const enumCase=cases.cases.find(x=>x.id==='enum-symbols');
  assert.match(enumCase.source,/#done/);
