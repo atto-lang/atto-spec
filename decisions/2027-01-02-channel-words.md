@@ -77,13 +77,13 @@ State on 2027-01-02, from programs run on each compiler:
 | Java on Graal | Yes | Yes | Yes | Yes |
 | .NET | Yes | Yes | Yes | Yes |
 | Cranelift | Yes | Yes | Yes | Yes |
-| LLVM | Not checked | Not checked | Not checked | Not checked |
+| LLVM | Yes | Yes | Yes | Yes |
 
-The LLVM runtime has the operations that `nb` needs (atto-source.llvm #3052). Its compiler takes
-over the Cranelift parser and checker in a separate change.
+LLVM has the forms since atto-source.llvm #3105. Its compiler uses a copy of the Cranelift parser
+and checker, and its runtime got the operations that `nb` needs in #3052.
 
-Cranelift does not yet store the `Future` of an `nb` operation in an array or a field. It refuses
-such a program. Java accepts it.
+Cranelift and LLVM do not yet store the `Future` of an `nb` operation in an array or a field. They
+refuse such a program. Java accepts it.
 
 ## Conformance
 
