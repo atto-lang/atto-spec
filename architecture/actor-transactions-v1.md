@@ -26,6 +26,8 @@ const result = await transaction.commit("transfer-17", [
   is part of a transaction.
 - **`ref_for(key)`** names an actor, as in [keyed actors](../language/actor-registry-v1.md).
   It does not wait, and it does not say that the actor exists.
+  That page has it as a method of a directory. `BankAccount.ref_for(key)` is short for the
+  directory that the runtime has for this actor type, in the tenant and namespace of the program.
 - **`command(value)`** pairs the actor with one command. It does nothing else. The commands
   of one transaction can be for actors of different types.
 - **`commit(operation_id, commands)`** waits until the answer is stored.
