@@ -21,7 +21,7 @@ there. Every `await` commits, by
 | Piece | Where | What it shows |
 |---|---|---|
 | Proofs about a model of actors | [`lean/actors`](https://github.com/atto-lang/atto-spec/tree/main/formal/verification/lean/actors) | Rules for actor invariants, isolation of heaps, one holder for a moved object, one-time wake-ups, message order, and when two steps can be swapped |
-| Proofs about restart budgets | [`Supervision.lean`](../../formal/verification/lean/actors/AttoActors/Supervision.lean) | The limit of one budget, and when [nested supervisors](../../proposals/nested-restart-budgets-v1.md) fail to stop a crash loop |
+| Proofs about restart budgets | [`Supervision.lean`](../../formal/verification/lean/actors/AttoActors/Supervision.lean) | The limit of one budget, and that [growing windows](../../decisions/2027-01-01-growing-restart-windows.md) let nested supervisors stop a crash loop |
 | Supervision explorer | atto-model-checker.rs, `--supervision` | Every schedule of six small trees: restarts, escalation and shutdown |
 | Schedule explorer | [atto-model-checker.rs](https://github.com/atto-lang/atto-model-checker.rs#actor-models), `--actors` | Every schedule of one small model, with the shortest failing one |
 | Programs | [`fixtures/actor-turns`](https://github.com/atto-lang/atto-platform-conformance/tree/main/fixtures/actor-turns) in atto-platform-conformance | What real backends do for the same small cases |

@@ -12,6 +12,8 @@ depth of nesting.
   the loop must be `(B + 1) ^ k` times as fast to be stopped at the top.
 * `growing_windows`: if each window is `B + 1` times the one below it, a loop
   that the lowest supervisor stops is stopped at every level.
+* `growing_windows_mixed`: the same with different limits, as long as no
+  supervisor allows more restarts than the ones below it.
 
 A budget counts the charge at `t` while `now < t + W`, so a charge that is
 exactly `W` old no longer counts.
@@ -247,5 +249,43 @@ theorem growing_windows_needed (B W waits run k V : Nat) (limit : B * run + wait
   have : W - 1 = B * run + waits := by omega
   rw [this] at short
   omega
+
+/-! ## Different limits at each level
+
+Level 0 is the lowest. `b`, `s` and `w` give each level's restarts, waits and window. -/
+
+def roundOf (b s : Nat → Nat) (run : Nat) : Nat → Nat
+  | 0 => run
+  | k + 1 => (b k + 1) * roundOf b s run k + s k
+
+def StopsAt (b s w : Nat → Nat) (run k : Nat) : Prop := b k * roundOf b s run k + s k < w k
+
+/-- The rule of chapter 18. A level's window is at least its own limit plus one times
+the window below it. If no level allows more restarts than the one below, a loop that
+the lowest supervisor stops is stopped at every level. -/
+theorem growing_windows_mixed (b s w : Nat → Nat) (run : Nat)
+    (limits : ∀ k, b (k + 1) ≤ b k) (waits : ∀ k, s (k + 1) ≤ s k)
+    (grow : ∀ k, (b (k + 1) + 1) * w k ≤ w (k + 1)) (h : StopsAt b s w run 0) :
+    ∀ k, StopsAt b s w run k
+  | 0 => h
+  | k + 1 => by
+    have ih := growing_windows_mixed b s w run limits waits grow h k
+    unfold StopsAt at *
+    have g := grow k
+    have l := Nat.mul_le_mul_right (roundOf b s run k) (limits k)
+    have v := waits k
+    have up : (b (k + 1) + 1) * (b k * roundOf b s run k + s k) < (b (k + 1) + 1) * w k :=
+      Nat.mul_lt_mul_of_pos_left ih (Nat.succ_pos _)
+    have e : b (k + 1) * roundOf b s run (k + 1) + s (k + 1)
+        = b (k + 1) * (b k * roundOf b s run k + s k)
+          + b (k + 1) * roundOf b s run k + s (k + 1) := by
+      simp only [roundOf, Nat.add_mul, Nat.one_mul, Nat.mul_add]; omega
+    rw [Nat.add_mul, Nat.one_mul] at up
+    omega
+
+/-- Control: a parent that allows more than its child can still restart a loop forever.
+The child allows 1 restart in 10 s, the parent 3 in 40 s, and the actor runs for 7 s. -/
+theorem control_parent_allows_more :
+    1 * 7000 + 10 < 10000 ∧ ¬ 3 * ((1 + 1) * 7000 + 10) + 70 < (3 + 1) * 10000 := by decide
 
 end AttoActors.Supervision

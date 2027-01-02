@@ -30,6 +30,7 @@
     "decisions/2027-01-01-cancelled-upgrade-keeps-old-mail.md",
     "decisions/2027-01-01-enums-own-their-fields.md",
     "decisions/2027-01-01-error-from-finally.md",
+    "decisions/2027-01-01-growing-restart-windows.md",
     "decisions/2027-01-01-integer-conversions.md",
     "decisions/2027-01-01-objects-in-lambdas.md",
     "decisions/2027-01-01-scope-failure-stops-the-body.md",
