@@ -30,11 +30,14 @@ test("all obligation files validate", () => {
   assert.match(out, /ATTOXP_OBLIGATIONS_PASS/);
 });
 
-test("promoted contracts exist and are NOT_EXECUTED (no overclaim)", () => {
+test("promoted contracts exist and claim no more than their cases show", () => {
   for (const name of ["theater-v1", "event-sourced-actors-v1", "actor-hot-upgrade-v1"]) {
     const doc = JSON.parse(readFileSync(join(conformance, `${name}.json`), "utf8"));
     assert.equal(doc.contract, name);
-    assert.equal(doc.status, "NOT_EXECUTED");
+    // No backend is certified, so none is VERIFIED. PARTIAL needs a case that passed, with its evidence.
+    const passed = doc.cases.filter((c) => c.status === "PASS");
+    assert.equal(doc.status, passed.length ? "PARTIAL" : "NOT_EXECUTED", name);
+    assert.ok(passed.every((c) => c.evidence), `${name} has a PASS without evidence`);
     assert.ok(doc.cases.length >= 4, `${name} needs at least 4 cases`);
     assert.ok(doc.cases.some((c) => c.kind === "negative"), `${name} needs a negative case`);
   }
