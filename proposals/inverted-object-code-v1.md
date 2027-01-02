@@ -98,6 +98,24 @@ All three need an array that may change, and none may run while a row is borrowe
 - The key function borrows one row. It cannot wait, and it cannot change the row or a variable outside it.
 - `key` runs once per row, in row order, and every key is known before a row moves.
 
+**8. Structs take type parameters, like classes.** This holds for ordinary and inverted structs. A literal names the type arguments, as `new Box<int>(…)` does for a class; `Entry { … }` without them is an error that shows how to write it.
+
+```atto
+define pub inverted struct Entry<K, V> as
+  pub let K key;
+  pub let V value;
+end
+
+pub fnc main(): int {
+  const mut es = new InvertedArray<Entry<String, int>>();
+  es.push("a", 1);                                          // the array gives K and V
+  es.push(Entry<String, int> { value: 2, key: "b" });
+  return es[0].value * 10 + es[1].value;   // 12
+}
+```
+
+Each set of type arguments has its own columns, so every field must be a column type for the arguments that are used (chapter 27).
+
 ## Decisions needed
 
 | Question | Choice made by the implementations below |
@@ -107,7 +125,7 @@ All three need an array that may change, and none may run while a row is borrowe
 | Does `push` take field values in declaration order, as the conformance fixtures do? | Yes, besides `push(new T(...))` and struct literals |
 | Can `String` be a column? | Yes, as a column of handles. Chapter 27 limits its first ABI to scalars |
 | What does `push` return for an inverted class? | Nothing. Chapter 27 returns a generational handle, which no implementation has for this source form |
-| Can an inverted type be generic? | A class yes, as in `InvertedArray<Pair<int, bool>>`. A struct no |
+| Can an inverted type be generic? | Yes, a class and a struct, as in `InvertedArray<Entry<String, int>>` (rule 8) |
 
 ## Documents that disagree
 
@@ -127,14 +145,14 @@ Suggested fixes: add `inverted` to the class grammar, write `let mut` in chapter
 | Java | [#4279](https://github.com/atto-lang/atto-source.java/pull/4279) | [#4327](https://github.com/atto-lang/atto-source.java/pull/4327) | yes | yes, since [#4388](https://github.com/atto-lang/atto-source.java/pull/4388) |
 | Graal | [#87](https://github.com/atto-lang/atto-source.graal/pull/87) | [#101](https://github.com/atto-lang/atto-source.graal/pull/101) | yes | as on Java |
 
-| Compiler | `insert`, `remove_at` | `sort_by_key` |
-| --- | --- | --- |
-| Cranelift | [#1511](https://github.com/atto-lang/atto-source.cranelift/pull/1511) | [#1516](https://github.com/atto-lang/atto-source.cranelift/pull/1516) |
-| LLVM | not yet | not yet |
-| .NET | [#1611](https://github.com/atto-lang/atto-source.net/pull/1611) | [#1618](https://github.com/atto-lang/atto-source.net/pull/1618) |
-| Java | [#4534](https://github.com/atto-lang/atto-source.java/pull/4534) | [#4537](https://github.com/atto-lang/atto-source.java/pull/4537), open |
-| Graal | [#213](https://github.com/atto-lang/atto-source.graal/pull/213), open | [#213](https://github.com/atto-lang/atto-source.graal/pull/213), open |
+| Compiler | `insert`, `remove_at` | `sort_by_key` | Structs with type parameters |
+| --- | --- | --- | --- |
+| Cranelift | [#1511](https://github.com/atto-lang/atto-source.cranelift/pull/1511) | [#1516](https://github.com/atto-lang/atto-source.cranelift/pull/1516) | [#1521](https://github.com/atto-lang/atto-source.cranelift/pull/1521) |
+| LLVM | [#3127](https://github.com/atto-lang/atto-source.llvm/pull/3127) | [#3127](https://github.com/atto-lang/atto-source.llvm/pull/3127) | not yet |
+| .NET | [#1611](https://github.com/atto-lang/atto-source.net/pull/1611) | [#1618](https://github.com/atto-lang/atto-source.net/pull/1618) | [#1623](https://github.com/atto-lang/atto-source.net/pull/1623) |
+| Java | [#4534](https://github.com/atto-lang/atto-source.java/pull/4534) | [#4537](https://github.com/atto-lang/atto-source.java/pull/4537) | [#4547](https://github.com/atto-lang/atto-source.java/pull/4547) |
+| Graal | [#213](https://github.com/atto-lang/atto-source.graal/pull/213) | [#213](https://github.com/atto-lang/atto-source.graal/pull/213) | [#219](https://github.com/atto-lang/atto-source.graal/pull/219), open |
 
-Cranelift and LLVM share one frontend, and Graal uses Java's. So there are three independent implementations of the rules, not five. Each compiler has its own tests of compiled programs; atto-platform-conformance has shared fixtures for this source form in `inverted-objects-v1`; they do not cover rule 7 yet.
+Cranelift and LLVM share one frontend, and Graal uses Java's. So there are three independent implementations of the rules, not five. Each compiler has its own tests of compiled programs; atto-platform-conformance has shared fixtures for this source form in `inverted-objects-v1`; they do not cover rules 7 and 8 yet.
 
-Not implemented anywhere: generational handles, generic inverted structs, concurrent borrows of disjoint fields or row ranges, and explicit vectorised loops.
+Not implemented anywhere: generational handles, concurrent borrows of disjoint fields or row ranges, and explicit vectorised loops.
