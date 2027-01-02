@@ -82,7 +82,7 @@ test("uninitialized locals are rejected even when assigned before read", () => {
     assert.equal(fixture.expected_diagnostic_category, "missing_initializer");
     const source = read(fixture.path);
     assert.match(source, /count;/);
-    assert.match(source, /count = 42;/);
+    assert.match(source, /set count <- 42;/);
   }
 });
 
