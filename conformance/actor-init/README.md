@@ -24,3 +24,8 @@ Use a controlled schedule and one receive at a time. Bind the supervisor's input
 For the rollback variant insert `s.total = s.total + 100;` immediately before the division inside the failing step. The trace must be unchanged. The replacement restores the committed 44 after initialization. A separately admitted child with seed 40 still replies 42 to its first +2. This distinguishes [recovery](../../spec/18-runtime-guarantees.md#restarting-a-failed-actor) from a fresh admission.
 
 An implementation must also reject a stale completion for the failed generation and return `TERMINATED` for sends through the old reference after final termination. Record these observations separately from the reply values. A source-only contract check cannot prove runtime behavior.
+
+The separate [configuration fixture](config.atto) requires the experimental
+config extension. The child inherits only step and label and receives trace
+explicitly. The expected output is `hello!true42`. Binding the parent's
+unrelated key implicitly would violate the child's closed schema.

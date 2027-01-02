@@ -132,3 +132,38 @@ The [integer fixtures](../conformance/actor-init/README.md) exercise initializat
 ## NUMA locality (proposed extension)
 
 The [actor NUMA placement v1 amendment](actor-numa-placement-v1.md) proposes an optional typed `schedule.numa` key, retaining all existing spawn options, effects, resource admission, and lifecycle rules. No backend support is implied. `using` remains a separate scoped-resource mechanism.
+
+### Explicit actor configuration (experimental extension)
+
+The extension adds an optional actor declaration such as
+`config { int step; String label; bool trace; }`. These fields are required,
+immutable values in the child's own environment. A handler and its startup
+hook may read `self.config.step`. No other actor can read this record through
+an ActorRef. The fields remain available after `self.take_init()`.
+
+```atto
+val child = spawn Worker() with {
+  inherit { label; }
+  config { step = 2; trace = true; }
+  init { seed = 40; }
+};
+```
+
+Each key must be supplied exactly once. An inherited key copies the same
+name and type from the spawning actor's declared config. A routine with no
+actor has no parent config. Copying a parent variable requires an explicit
+expression. No wildcards, ambient environment, implicit propagation, or
+fallback to a grandparent are admitted. Explicit and inherited entries for
+the same key conflict. Config and one-shot inputs have separate namespaces.
+
+Evaluate expressions once in written order before publishing a reference.
+A replacement receives the original snapshot. Repeated reads cannot consume
+the config or observe changes in another actor. Mutable data belongs in
+sealed state, whose committed value is restored after startup on restart.
+
+The Java preview accepts int, bool and String config values. Integers and
+booleans use one word each. A String uses a length word and one word per
+four UTF-16 code units, rounded up. The combined snapshot has a 256-word
+limit including the integer init fields. The JS preview accepts explicit
+integer config only. Hosts without this extension must reject unsupported
+sections. The integer init profile above remains separately testable.

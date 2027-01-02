@@ -56,3 +56,14 @@ test('restart oracle preserves the last commit and unstarted mail order', () => 
   assert.equal(trace.expected.new_generation, true);
   assert.ok(read('README.md').includes('First reply 44, second incarnation replies 46.'));
 });
+
+test('grammar admits complete startup, supervision and explicit inherited config', async () => {
+  const {Grammar} = await import('../tools/grammar-recognizer.mjs');
+  const grammar = Grammar.load();
+  for (const file of ['snapshot.atto', 'restart.atto', 'config.atto']) {
+    const result = grammar.recognize('source_file', read(file));
+    assert.ok(grammar.accepts('source_file', read(file)), file + ' ' + JSON.stringify(result).slice(0, 300));
+  }
+  assert.ok(grammar.accepts('spawn_section', 'supervisor = workers;'));
+  assert.ok(!grammar.accepts('spawn_section', 'inherit { *; }'));
+});
