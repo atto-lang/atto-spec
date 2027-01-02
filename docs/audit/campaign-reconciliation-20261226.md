@@ -51,6 +51,8 @@ Each requirement was compared with the current text of its target. Drafts not li
 | #1067 | Journaled effects need separate replay semantics | #1064 |
 | #1067 | Tests for duplicates and for a crash during publication, and reuse measured separately from correctness | #1064 |
 
+**Update, 2026-12-31.** All of these drafts were merged by 2026-12-29, so there is nothing left to close. The bitwise profile was already covered by `proposals/bitwise-reproducibility-v1.md`, and bounded collective failure and training checkpoints by `proposals/distributed-training-v1.md`, both of which this audit missed. The other eight requirements were moved to the targets above, and the four documents are marked superseded.
+
 **#1031 loses nothing.** Its lease, fencing, quorum, unknown-commit, idempotency and publication requirements are in [Theatre transactions v1](../../architecture/theatre-transactions-v1.md), and its consistency models are in the [durability profiles](../../proposals/nonstop-actor-durability-profiles-v1.md). The first version of this audit named only #1061 as its replacement and missed those two documents.
 
 #1022 also asks that `bitwise`, `deterministic`, CUDA, Metal and collective operation names stay ordinary identifiers. The registry now records that.
@@ -130,8 +132,8 @@ None collides with the documented reserved words. Separately, `gpu`, `quantum`, 
 
 1. **`persistent` or `durable`? DECIDED 2026-12-26: `durable` is runtime-managed storage; `persistent` is developer-supplied hooks.** Applied in #1085, which also adds the missing `durable` modifier to the grammar.
 2. **State machines. DECIDED 2026-12-26: keep `define machine`.** #1023 still has to specify how the three forms relate.
-3. **`shard!` ownership. DECIDED 2026-12-26: `shard! x over mesh` consumes `x`.** Using `x` afterwards is a use-after-move error. `shard! copy!! x over mesh` keeps the original. #1020 should state this, and what happens to `x` if sharding fails. Ownership for `replicate!` is still open.
-4. **Closing the folded drafts** #1022, #1031, #1037 and #1067. #1031 can close now. The others should wait until the leftovers above are added to their targets.
+3. **`shard!` ownership. DECIDED 2026-12-26: `shard! x over mesh` consumes `x`.** Using `x` afterwards is a use-after-move error. `shard! copy!! x over mesh` keeps the original. #1020 should state this, and what happens to `x` if sharding fails. `replicate!` consumes its operand too, and if either fails partway the caller gets `x` back unchanged (DECIDED 2026-12-31).
+4. **Closing the folded drafts** #1022, #1031, #1037 and #1067. RESOLVED 2026-12-31: all four were merged, and their documents are now marked superseded.
 5. **Parameter order. DECIDED 2026-12-26: `Type name` and `name: Type` are both accepted.** Named arguments likewise accept both `x: y` and `x = y`. Applied in #1088.
 
 ## Limits

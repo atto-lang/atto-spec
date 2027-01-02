@@ -204,7 +204,7 @@
       "kind": "intrinsic",
       "status": "candidate",
       "owner_pr": 1020,
-      "recommendation": "`replicate! x over mesh`; must state ownership of the copies",
+      "recommendation": "Owner decision 2026-12-31: `replicate! x over mesh` consumes `x`; `replicate! copy!! x over mesh` keeps the original",
       "main_evidence": null
     },
     {

@@ -19,7 +19,7 @@ Incremental compilation is permitted only when the resulting program is **observ
 
 The minimum optimizable dirty set is the owning compilation unit (file scope or explicit named/folder scope). Finer-grained function/declaration reuse is permitted if dependencies are proven. The compiler may re-link/repackage an output after regenerating only one source unit; linking is **not** the same as recompilation. Global optimizations may require more codegen work, which must be reported accurately.
 
-Public interface/effects/ownership/actor protocol changes can invalidate importers. Implementation-body changes invalidate embedding/inlining/specialization consumers as needed. Negative symbol lookups, source membership changes, package/version/alias rebinding, compile-time macro expansion, target/toolchain/runtime profile changes and hot-load generations must also be covered. An invalid, missing, stale or untrusted cache witness must never bypass semantic admission or silently reuse old code.
+Public interface/effects/ownership/actor protocol changes can invalidate importers. Implementation-body changes invalidate embedding/inlining/specialization consumers as needed. Negative symbol lookups, source membership changes, package/version/alias rebinding, compile-time macro expansion, target/toolchain/runtime profile changes and hot-load generations must also be covered. A change that affects only comments or formatting must not cause code generation. If an output embeds source positions, only that position data is refreshed. An invalid, missing, stale or untrusted cache witness must never bypass semantic admission or silently reuse old code.
 
 ## Example target behavior
 

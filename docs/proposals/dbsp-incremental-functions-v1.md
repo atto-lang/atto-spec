@@ -14,3 +14,10 @@ incremental fnc revenue(orders: ZSet<Order>) -> decimal {
 
 ## Dependency and publication refinement (integration of #1067)
 Explicit owned computation instances record exact-key, absent-key, range and upstream version dependencies. A change to a previously absent key invalidates its observers; unrelated changes need not invalidate independent nodes. Cache identity includes semantic function identity, generic instantiation, deterministic environment and dataset-scoped input versions. Publish output, dependency set and committed epoch atomically. Cancellation or failure before publication leaves prior state visible. Floating-point reordering requires an explicit numeric contract; decimal overflow and rounding match full evaluation. Persistent updates share immutable nodes only; copy! cannot grant mutable access while shared readers exist; copy!! yields independent ownership. Retire unreachable nodes deterministically without tracing GC, including abandoned branches and cancelled work. Ordinary calls remain full evaluation; no implicit global cache. Unsupported delta operators require explicit fallback or diagnostic. AI: OpenAI ChatGPT.
+
+## Requirements carried over from #1067
+
+- **Join weights.** Joining two ZSets multiplies the weights of each matching pair, then consolidates equal results and drops zero weights. Weight overflow follows the declared policy.
+- **Cyclic data.** Persistent data that can form cycles needs an explicit ownership strategy. A tracing GC is not an acceptable fallback.
+- **Journaled effects.** Effects recorded in a journal need their own replay semantics. Recomputing an incremental result must not replay them.
+- **Tests.** Cover duplicate rows, removing an edge in a recursive query, and a crash during publication. Measure reused nodes and allocations separately from correctness: a run that reuses nothing can still be correct.

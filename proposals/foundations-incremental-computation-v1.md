@@ -1,5 +1,7 @@
 # Incremental computation and dependency tracking
 
+> **Superseded (2026-12-31).** Free functions are in [`dbsp-incremental-functions-v1.md`](../docs/proposals/dbsp-incremental-functions-v1.md), results held by an actor in [`incremental-derived-actor-state-v1.md`](../language/incremental-derived-actor-state-v1.md), and builds in [`incremental-compilation-unit-boundaries-v1.md`](incremental-compilation-unit-boundaries-v1.md). This document is kept for history; do not extend it.
+
 DRAFT / NOT_EXECUTED. Reconciliation anchors: proposals/incremental-compilation-unit-boundaries-v1.md; #1027.
 
 ## Semantics
