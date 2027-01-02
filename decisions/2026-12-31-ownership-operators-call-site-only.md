@@ -66,6 +66,42 @@ The name-first forms change the same way: `x: take! T` becomes
 - Record the parameter's modifiers in exported signature metadata, so that a
   separately compiled caller gets the same answer.
 
+### Checking a call
+
+Each parameter has its own permissions. All four forms allow reading.
+Reassigning a binding does not grant write access to the old object. Writing
+a field does not grant permission to replace the binding. A caller that
+uses `take!` loses access even if the callee only reads.
+
+Follow the incoming value through nested calls, field and collection stores,
+return values and [closures](2027-01-01-objects-in-lambdas.md). Check all
+reachable exits, including zero loop iterations, early return, exceptions and
+cleanup. If any path keeps the incoming value, a loan is insufficient even
+when the caller knows which path would run.
+
+For an [explicit task](2026-12-31-function-types-and-async.md), check the
+[sendability](2026-12-31-sendable-bound.md) of each capture. A transfer into
+the child ends the parent's access when the task is created. The parent may
+return the future. The child owns the transferred value across suspension.
+A second child cannot take the same binding. Cancellation or failure does
+not restore the parent's ownership.
+
+### Diagnostic contract for shared ownership tests
+
+| Error | Primary location | Suggested repair |
+| --- | --- | --- |
+| `E_SIGNATURE` | Ownership operator in a declaration | Remove it and choose the minimum permissions in the table. |
+| `E_OWNERSHIP` | Argument lent to a retaining parameter | Transfer ownership if the caller can give up the value. |
+| `E_BORROW` | Conflicting loan or transfer | End the outstanding loan before moving, or lend to a plain parameter. |
+| `E_MOVED` | Use of a moved binding | Use it before transfer or use the returned owner. |
+| `E_MUTABILITY` | Write through a read-only parameter | Request write access with `mut` when needed. |
+| `E_IMMUTABLE_REBIND` | Reassignment of a fixed binding | Use `rebind` when replacement is required. |
+
+A diagnostic may retain its backend prefix. Report the source span of the
+offending token and identify the earlier loan or transfer when available.
+A rejection for an unrelated missing feature does not satisfy a negative
+ownership test.
+
 ## Declarations without a body
 
 Owner decision, 2026-12-31. An interface method, foreign function or callable
@@ -96,7 +132,7 @@ The rule does not look at the implementations, because adding a class could then
 break callers in other packages, and a separately compiled caller could not know
 the answer.
 
-## Backend status
+## Historical backend status
 
 As of 2026-12-31. All of these still accept `take! T x` in a signature, so that
 libraries can move first. Rejecting it is the remaining step.
