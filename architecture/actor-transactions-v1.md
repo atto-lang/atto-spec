@@ -129,6 +129,13 @@ directions cannot wait for each other.
 - **The answers are those of section 2**, as if all actors were in one journal. In particular,
   an operation ID that one of the actors has used for something else is a `Conflict`.
 
+**Open transactions end by themselves.** If a program dies between steps 1 and 3, nobody may ever
+ask for the actors that have promised. So every running program looks for such actors in its
+journals, from time to time, and then does what a new owner does. It cannot know if the program
+that started the transaction is still there. So it MUST leave an actor alone that it has not
+found waiting for the same transaction in an earlier look, at least 5 seconds before. If that
+program was only slow, it gets `Unavailable` and can try again.
+
 **A cancellation is for good, but `Unavailable` is not.** A program that gets `Unavailable`
 can send the same operation ID again, and it can then commit. So the home stores why it has
 cancelled, and a cancelled try is not the end of the operation:
@@ -204,7 +211,7 @@ Read or run on 2027-01-02.
   with their actors on several computers
   ([#3059](https://github.com/atto-lang/atto-source.llvm/pull/3059)), and section 4
   ([#3060](https://github.com/atto-lang/atto-source.llvm/pull/3060)). There, an open
-  transaction is finished when someone uses one of its actors, and not by itself.
+  transaction is finished when someone uses one of its actors. Another draft also does it without that.
 - **The library file** is [atto-common-source#710](https://github.com/atto-lang/atto-common-source/pull/710).
 - **Cranelift** checks such programs and cannot run them yet
   ([#1423](https://github.com/atto-lang/atto-source.cranelift/pull/1423), a draft).

@@ -23,6 +23,7 @@
     { "id": "ACTORTX1-16", "obligation": "between files or groups, the same operation ID can commit after Unavailable, and at most once", "kind": "positive", "status": "NOT_EXECUTED" },
     { "id": "ACTORTX1-17", "obligation": "a program does not start with its journals in another order or number", "kind": "negative", "status": "NOT_EXECUTED" },
     { "id": "ACTORTX1-18", "obligation": "a program that knows only one journal refuses a file that is one of several, and a file with actors does not become one of several", "kind": "negative", "status": "NOT_EXECUTED" },
-    { "id": "ACTORTX1-19", "obligation": "after Committed or Refused, every actor of the transaction answers Conflict to the same ID for something else, also if an earlier try was given up or a program ended in between", "kind": "negative", "status": "NOT_EXECUTED" }
+    { "id": "ACTORTX1-19", "obligation": "after Committed or Refused, every actor of the transaction answers Conflict to the same ID for something else, also if an earlier try was given up or a program ended in between", "kind": "negative", "status": "NOT_EXECUTED" },
+    { "id": "ACTORTX1-20", "obligation": "between files or groups, a running program ends a transaction that a stopped one left open, although nobody uses its actors, and not before it has found it open for at least 5 seconds", "kind": "positive", "status": "NOT_EXECUTED" }
   ]
 }
