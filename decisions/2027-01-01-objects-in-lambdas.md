@@ -80,7 +80,7 @@ A name used after the move is a compile error, so the move cannot go unnoticed.
       return new Stream<T>(susp || : Step<T> -> {
           while true {
               val step = await source.next();
-              match step.item over
+              match take! step.item over
                   on Some(v) -> { if keep(v); do return yielded<T>(v); fi }
                   on None -> { return ended<T>(); }
               end
@@ -130,27 +130,39 @@ replaced and never called.
 
 ## Support
 
-Checked on 2027-01-01 with the suite
+Checked on 2027-01-02 on macOS with the suite
 [`objects-in-lambdas-v1`](https://github.com/atto-lang/atto-platform-conformance/tree/main/fixtures/objects-in-lambdas-v1).
-It has 10 programs that must run and 14 that must be refused.
+It has 11 programs that must run and 15 that must be refused. Java, Graal and .NET
+pass all 26, Cranelift passes 25 and LLVM 23.
 
-| Case | Java and Graal | .NET |
-| --- | --- | --- |
-| Rule 2: a copied value, an owned object and a variable that the lambda sets | Works | Compiles; not run |
-| Rule 2: the old name used afterwards | Refused, `E_MOVED` | Refused |
-| Rule 2: an object that is only lent | Refused, `E_BORROW` | Refused |
-| Rule 3: `take!`, return, `throw!`, or a move into a lambda inside | Refused, `E_BORROW` | Refused |
-| Rule 3: the same through `match` on an `Option` that the lambda keeps | Refused, `E_BORROW` | Refused |
+| Case | Java, Graal and .NET | Cranelift | LLVM |
+| --- | --- | --- | --- |
+| Rule 2: a copied value, an owned object and a variable that the lambda sets | Works | Works | Works |
+| Rule 2: the old name used afterwards, or an object that is only lent | Refused | Refused | Refused |
+| Rule 3: the body lends a kept object, or reads a kept `Option` | Works | Works | Works |
+| Rule 3: the body reads the objects in a kept `List` | Works | Not supported, and refused | Not supported, and refused |
+| Rule 3: `take!`, return, `throw!`, or a move into a lambda inside | Refused | Refused | Refused |
+| Rule 3: the same through `match` on an `Option` that the lambda keeps | Refused | Refused | Refused |
 
-The suite also checks places that are not lambdas, because the object has an owner
-there too:
+Variables that a kept lambda sets have a suite of their own,
+[`lambda-variables-v1`](https://github.com/atto-lang/atto-platform-conformance/tree/main/fixtures/lambda-variables-v1).
+Java, Graal, Cranelift and LLVM pass all 16 programs. It includes a suspending lambda
+that keeps its variables across an `await`.
 
-- An object that `match` reads out of a field cannot be taken or thrown while
-  something else holds the object around the field: `self`, a caller that lent it,
-  or a lambda that keeps it. An `Error` that is only lent cannot be thrown. Java,
-  Graal and .NET refuse these.
-- If the function owns the whole object around the field, it may take the value
-  out. That uses up the whole object, so a second take is `E_MOVED`. Java and
-  Graal do this. .NET refuses every such take.
+The first suite also checks places that are not lambdas, because the object has an
+owner there too. A `match` without `take!`
+[only lends](2027-01-01-enums-own-their-fields.md#rule), so an arm can take or throw
+what it reads only after `match take!`:
 
-Not checked: how often an object is dropped, rule 5, and the other compilers.
+- `match take! step.item` needs a function that owns the whole `step`. It is refused
+  while something else holds `step`: `self`, a caller that lent it, or a lambda that
+  keeps it. All five compilers do this.
+- It takes only that field. Taking the same field again is an error. All five refuse
+  that, but LLVM's message does not say that the field was moved, which the suite
+  asks for.
+- `match take! problem` on an owned `Option<Error>` lets the arm throw the error. All
+  but LLVM do this. LLVM refuses it.
+- Taking or throwing in an arm of a plain `match` is refused by all five.
+
+Not checked: how often an object is dropped, the rest of rule 5, and the Rust
+compiler.

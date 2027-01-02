@@ -113,26 +113,36 @@ A program is needed for each of these:
 
 ## Support
 
-Checked on 2027-01-01 in the interpreter, on atto-source.java with
-[#4320](https://github.com/atto-lang/atto-source.java/pull/4320) and on atto-source.graal
-with [#98](https://github.com/atto-lang/atto-source.graal/pull/98). Both give the same
-results. Most of the programs are in the conformance suite
-[`stored-function-values-v1`](https://github.com/atto-lang/atto-platform-conformance/tree/main/fixtures/stored-function-values-v1).
+Checked on 2027-01-01 in the interpreter and on atto-source.java and atto-source.graal
+([#4320](https://github.com/atto-lang/atto-source.java/pull/4320),
+[#98](https://github.com/atto-lang/atto-source.graal/pull/98)), and on 2027-01-02 on
+Cranelift and LLVM
+([#1467](https://github.com/atto-lang/atto-source.cranelift/pull/1467),
+[#2999](https://github.com/atto-lang/atto-source.llvm/pull/2999)). Java and Graal give
+the same results, and so do Cranelift and LLVM. Most of the programs are in the
+conformance suites
+[`stored-function-values-v1`](https://github.com/atto-lang/atto-platform-conformance/tree/main/fixtures/stored-function-values-v1)
+and, for functions that may wait,
+[`susp-function-values-v1`](https://github.com/atto-lang/atto-platform-conformance/tree/main/fixtures/susp-function-values-v1).
 
-| Case | Java and Graal |
-| --- | --- |
-| Call from a field, an `Option`, an array and a `Box<T>` | Works |
-| A lambda that keeps a function or an object, kept in a field | Works |
-| Replace the function in a field | Works. The drops were not counted |
-| A name used after `take!`, and storing a variable without `take!` | Refused |
-| A method and a field with one name | Refused |
-| A task that captures an object with a function | Refused |
-| A function that replaces itself during its call | Refused |
-| Values of a map | Not supported, and refused |
-| A callee that keeps a function that it was only lent | Refused. A `susp fnc` parameter is not lent yet: the callee owns it |
-| `==` between two functions, or values that contain them | Refused. `eq` on two objects with a function field is not checked |
+| Case | Java and Graal | Cranelift and LLVM |
+| --- | --- | --- |
+| Call from a field, an `Option`, an array and a `Box<T>` | Works | Works |
+| A lambda that keeps a function or an object, kept in a field | Works | Works |
+| Replace the function in a field | Works. The drops were not counted | Works. The drops were not counted |
+| A `susp fnc` in a field, an `Option` and an array, and as a result | Works | Works |
+| A name used after `take!`, and storing a variable without `take!` | Refused | Refused |
+| A method and a field with one name | Refused | Refused |
+| A task that captures an object with a function | Refused | Refused, but the message says that the name is unknown |
+| A function that replaces itself during its call | Refused | Refused |
+| A waiting function that is called without `await` | Not refused: the call runs at once and gives the result | Refused |
+| Values of a map | Not supported, and refused | Not supported, and refused. So is a `Map<int, int>` |
+| A callee that keeps a function that it was only lent | Refused | Refused |
+| `==` between two functions, or values that contain them | Refused. `eq` on two objects with a function field is not checked | Refused, also for two objects with a function field |
 
-.NET runs `alloc.callable`, where a lambda keeps two functions. Cranelift, LLVM and
-the Rust compiler refuse it, because their function values keep only numbers and
-booleans ([atto-common-source#662](https://github.com/atto-lang/atto-common-source/pull/662)).
-Other cases were not checked on those compilers.
+The Cranelift and LLVM results are for `emit-hosted-nominal-object-v1` and
+`--emit-nominal-llvm-v1`. Other commands of these compilers, and the Rust compiler,
+were not checked again. .NET runs `alloc.callable`,
+where a lambda keeps two functions
+([atto-common-source#662](https://github.com/atto-lang/atto-common-source/pull/662)).
+Other cases were not checked on .NET.
