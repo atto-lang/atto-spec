@@ -1,6 +1,6 @@
 # Unparenthesized invocation v1
 
-Status: language-owner-directed TARGET (2026-12-15), [issue #850](https://github.com/atto-lang/atto-spec/issues/850). Parser, formatter and guest evidence remain NOT_EXECUTED.
+Status: language-owner-directed TARGET (2026-12-15), [issue #850](https://github.com/atto-lang/atto-spec/issues/850). The [platform qualification suite](https://github.com/atto-lang/atto-platform-conformance/pull/2637) records implementation evidence by compiler revision.
 
 ## Contract
 
@@ -28,7 +28,7 @@ connect(:host, :port)
 ```
 
 ```ebnf
-named_line = function_name gap [ literal gap ] item { gap item } ;
+named_line = function_name gap [ positional_expression gap ] item { gap item } ;
 item       = IDENT (":" | "=") expression | ":" IDENT ;
 gap        = (" " | TAB) { " " | TAB } ;
 ```
@@ -53,16 +53,50 @@ gap        = (" " | TAB) { " " | TAB } ;
   [existing pun rules](named-argument-punning-v1.md), including checked
   Pair expansion. Thus `connect :host "api.com"` is invalid. Both explicit
   separators require a value. Reject duplicate bindings across all spellings.
-- A single leading literal can precede the first label on the same line.
-  Positional arguments after a named argument are invalid. Use parentheses
-  for arbitrary positional expressions. Do not mix comma and whitespace
-  separators at the same depth. Explicit invocation markers are unchanged.
+- A single positional expression can precede the first label on the same
+  line. Parse the complete ordinary expression, including arithmetic,
+  member access and delimited calls. Then require a horizontal gap before
+  the first label. In `f a :b`, `a` is positional and `:b` is shorthand.
+  In `f a: b`, `a` is the label. A leading operator that would continue an
+  ordinary expression keeps that meaning. Positional arguments after a
+  named argument are invalid. Do not mix comma and whitespace separators
+  at the same depth. Explicit invocation markers are unchanged.
 - Normalize and check as for the parenthesized form, keeping puns intact.
   Evaluate once in source order even when labels reorder parameter slots.
   Prefer colon labels when formatting as in chapter 03. A style-preserving
   formatter may retain equals labels. Use one space between items and after an explicit colon.
   Preserve line boundaries and puns. Never wrap between items without
   introducing parentheses and commas.
+
+### Combining expressions with labels
+
+Given `fnc f(int a, int b): int`, these calls bind the same two slots
+as their parenthesized controls. The group around a nested bare call
+determines which invocation owns each label.
+
+| Bare form | Parenthesized control |
+| --- | --- |
+| `f a :b` | `f(a, :b)` |
+| `f four() b=2` | `f(four(), b=2)` |
+| `f a + 1 b: 2` | `f(a + 1, b: 2)` |
+| `f a: (f a=0 b: 4) :b` | `f(a: f(a=0, b: 4), :b)` |
+
+### Binding diagnostics
+
+For a known signature, report the failing argument and its source location
+where available. Keep the code stable across the two label separators.
+A missing required parameter refers to the call and should name the
+parameter when the declaration is unambiguous.
+
+| Code | Example | Reason |
+| --- | --- | --- |
+| `E_NAMED_UNKNOWN` | `f a: 4 extra=2` | No parameter named `extra` |
+| `E_NAMED_DUPLICATE` | `f a: 4 a=2` | Both arguments bind `a` |
+| `E_NAMED_MISSING` | `f a: 4` | Required `b` was omitted |
+| `E_NAMED_ORDER` | `f a: 4, 2;` | A positional argument follows a label |
+
+Type errors retain the ordinary call's type diagnostic. Neither spelling
+suppresses checking, moves, borrows, or receiver isolation.
 
 ## Indented named calls and receiver calls
 
