@@ -777,11 +777,15 @@ pattern          = identifier | [ "-" ] ( integer_literal | float_literal )
                  | qualified_pattern | list_pattern | record_pattern
                  | range_pattern | relational_pattern | binary_pattern
                  | sequence_pattern | regex_pattern | option_pattern | variant_pattern
-                 | factory_pattern ;
+                 | factory_pattern | dotted_payload_pattern ;
 variant_pattern  = named_type "{" identifier { "," identifier } [ "," ] "}" ;
 (* TARGET 2027-01-01: `on Run { job_id, payload } as r -> ...`. Renaming a field
    in the braces is deferred (spec/27-typed-enum-pattern-aliases.md,
    language/adt-actor-supervision-v1.md). *)
+dotted_payload_pattern = ( "Ok" | "Err" | "Some" ) "." "(" ( "->" identifier | "_" | identifier ) ")" ;
+(* TARGET 2027-01-01: decisions/2027-01-01-dotted-payload-patterns.md.
+   Only the inner arrow binds. Bare-name comparison is provisional until
+   the explicit ADT proposal is adopted. Preserve the undotted profile. *)
 option_pattern   = "Some" "(" [ pattern ] ")" | "None" ;
 (* language/typed-match-switch-arms-v1.md: `Some()` discards the payload and
    `None()` is an error. *)

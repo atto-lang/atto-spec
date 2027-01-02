@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "contract": "dotted-payload-patterns-v1",
+  "source": "decisions/2027-01-01-dotted-payload-patterns.md",
+  "status": "NOT_EXECUTED",
+  "cases": [
+    {"id": "guarded-capture", "kind": "positive", "obligation": "Evaluate the example with Err(\"bad\"), Err(\"busy\") and Ok(17) in order. Expect 42, 1 and 17. Only the fallback prints busy."},
+    {"id": "discard", "kind": "positive", "obligation": "An Err.(_) arm covers every remaining Err without introducing a name."},
+    {"id": "compare", "kind": "positive", "obligation": "For the same Err payload, vary the outer comparison operand. Only equality selects Err.(expected)."},
+    {"id": "unknown", "kind": "negative", "obligation": "Reject Err.(unknown) for an unresolved operand. A syntax error is insufficient evidence of name resolution."},
+    {"id": "scope", "kind": "negative", "obligation": "Reject references to a discarded payload or a sibling arm's capture."},
+    {"id": "coverage", "kind": "negative", "obligation": "Reject a guarded or runtime-comparison Err arm with no fallback and only Ok otherwise."}
+  ]
+}

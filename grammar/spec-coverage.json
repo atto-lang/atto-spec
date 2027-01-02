@@ -202,6 +202,12 @@
       ]
     },
     {
+      "doc": "decisions/2027-01-01-dotted-payload-patterns.md",
+      "productions": [
+        "dotted_payload_pattern"
+      ]
+    },
+    {
       "doc": "decisions/2027-01-01-generic-enum-variants.md",
       "productions": [
         "enum_case",
