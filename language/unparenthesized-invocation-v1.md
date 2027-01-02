@@ -71,6 +71,17 @@ rules apply to `client.connect host: "api.com" port=443` as to
 `client.connect(host: "api.com", port=443)`. A member named `new` must
 resolve to a constructor or factory under the ordinary member rules.
 
+For a constructor declared as `constructor(int start)`, the calls
+`new Counter start: 42` and `Counter::new start=42` bind the same argument
+as `new Counter(start: 42)`. With a local `start`, write `new Counter :start`.
+Labels refer to constructor parameters, even if the constructor stores
+the value in a field with a different name. See [virtual construction](virtual-construction-v1.md).
+
+A shorthand argument still supplies a value. For example, given
+`fnc combine(int a, int b? = 2): int`, `combine a: 4` uses the default for
+`b`, while `combine a: 4 :b` requires a binding for `b`. Generic inference
+also uses the ordinary call rules, including for `identity :value`.
+
 ```atto
 connect "api.com" :port
 
