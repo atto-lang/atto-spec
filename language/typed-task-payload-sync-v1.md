@@ -137,12 +137,42 @@ A cleanup failure must not skip the remaining independent cleanup obligations or
 ## Ownership, borrows and scoped lifetime
 
 Independent `task<T>` / `await task<T>` / `do task<T>` lower to typed `TaskSpawn` with join/discard as appropriate. Inline `sync task<T>` / `do sync task<void>` instead lower to `InlineTaskEnter` / `InlineTaskExit` and local cleanup; they MUST NOT allocate a Future or independently scheduled TaskId. The numbered child-capture rules below apply to *spawned* task forms; inline lexical scopes instead use normal lexical borrowing, with suspension-safe lifetime proof whenever the body can suspend:
-1. Evaluate task capture expressions exactly once at submission, in source order. A child task has its own logical continuation frame (physical frame storage may be safely coallocated as specified above) and a verified task scope. A captured independent owned value requires explicit `take!` and a transitive, compiler-proven `Send` witness; a value copied into the child requires `Copy + Send` and a distinct valid owned child slot. No implicit move, clone, sharing, or capability grant is inferred from task syntax.
+1. Evaluate task captures exactly once at submission, in source order. A child task has its own logical continuation frame (physical frame storage may be safely coallocated as specified above) and a verified task scope. The compiler must prove each captured value transitively safe to send. Capturing an independently owned, non-copyable value moves it into the child at submission, even if the child only reads a field. A second capture or a later parent use of that owner is an error. Cancellation and child failure do not restore ownership. A copy into the child requires `Copy + Send` and a distinct child slot. Task creation never infers cloning, sharing or a capability grant. See the [Sendable bound](generic-callables-v1.md#the-sendable-bound-owner-decision-2026-12-31) and the [owner decision on captures](../decisions/2027-01-01-objects-in-lambdas.md).
 2. `borrow!` or implicit argument borrowing never becomes an owned `Send` task capture. A scoped, immutable borrowed capture may be admitted ONLY with an exact compiler-bound TaskScope region and runtime-guaranteed physical descendant quiescence before the lender can be moved/dropped; lacking that proof, reject `E_TASK_BORROW_ESCAPE`. Mutable task captures, overlapping exclusive loans and returning a borrowed captured object beyond the owner lifetime are rejected unless a separately certified exclusivity/lifetime profile proves them.
 3. At `await` or **at a suspension inside** `sync task`, live ordinary loans must have a proven suspension-safe continuation lifetime and pinning/layout policy or be rejected with `E_SUSPEND_WITH_LIVE_LOAN`; synchronous critical lock/state leases may not span suspension. `do task` does not evade these checks for its child and does not retain unsupervised stack references.
 4. A `TaskFuture<T>` handle has separately tracked affine task-control and result-observation rights as defined by the runtime contract; `get_ready()` moves the one result right into `Future<T>`, while `cancel_task()` and `cooperate()` remain available on the task-control half. Observing the result may not implicitly transfer T twice. Awaiting exactly one future layer preserves an inner Future. Discard cannot bypass supervisor error reporting.
 5. Parent scope return, throw, raise, cancellation, timeout, actor teardown and TenantVM termination must cancel/join or otherwise physically retire all task descendants before recycling borrowed storage. Failed admission must roll back ownership transfer, without losing an owner or double-dropping it. Cleanup is exactly once where the termination model permits it.
 6. Actor-owned tasks remain in their own tenant's authorized scheduler/TenantVM. No ambient I/O/socket, actor-heap alias, cross-tenant capability or supervisor CONTROL queue access is obtained by task creation or `sync`. An untrusted guest cannot forge an owned Future, continuation, runtime schedule ticket or proof marker. Fail closed on unknown IR facts, non-Send graphs, pin-domain uncertainty, FFI, missing tenant grants, or unknown lifecycle fences.
+
+### Capturing an owner and passing an argument
+
+An argument transfer and a task capture happen at different points. Apply
+the [call-site ownership rules](../decisions/2026-12-31-ownership-operators-call-site-only.md)
+to each call, including calls inside a task. The child must already own a
+value before it can transfer it with `take!`. Writing `take!` inside a task
+cannot turn a parent's loan into an owner.
+
+```atto
+define class Item as
+  pub let int x;
+end
+
+fnc read_later(rebind Item item): Future<int> {
+  return task<int> { return item.x; };
+}
+
+pub susp fnc main(): int {
+  val item = new Item(42);
+  val result = read_later(take! item);
+  return await result;
+}
+```
+
+The caller transfers `item` to `read_later`. The task captures that owner
+before `read_later` returns. Returning the future cannot extend a loan of
+the caller's storage. A call that lends `item` to this function must be
+rejected. The same applies if a reachable branch captures the incoming
+owner and another branch only reads it.
 
 ## TaskFuture control interface (2026-11-21 refinement)
 
