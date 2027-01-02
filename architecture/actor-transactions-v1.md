@@ -205,21 +205,20 @@ Read or run on 2027-01-02.
   groups as in section 4 ([#23](https://github.com/atto-open-infra/atto-eventlog.rs/pull/23)).
   A test with two groups of five nodes stops a transfer at every step
   ([#28](https://github.com/atto-open-infra/atto-eventlog.rs/pull/28)).
-- **LLVM.** The runtime does section 3 for actors in one file, called by a C++ program
-  ([#2983](https://github.com/atto-lang/atto-source.llvm/pull/2983)). The rest are drafts:
-  Atto programs ([#3010](https://github.com/atto-lang/atto-source.llvm/pull/3010)), Atto programs
-  with their actors on several computers
-  ([#3059](https://github.com/atto-lang/atto-source.llvm/pull/3059)), and section 4
-  ([#3060](https://github.com/atto-lang/atto-source.llvm/pull/3060)). There, an open
-  transaction is finished when someone uses one of its actors. Another draft also does it without that.
+- **LLVM** has sections 1 to 4 for Atto programs: one file ([#3010](https://github.com/atto-lang/atto-source.llvm/pull/3010)), several
+  computers ([#3059](https://github.com/atto-lang/atto-source.llvm/pull/3059)), and several files or groups
+  ([#3060](https://github.com/atto-lang/atto-source.llvm/pull/3060)). Every running program ends open transactions that it finds
+  ([#3103](https://github.com/atto-lang/atto-source.llvm/pull/3103)). For groups, the nodes need a change that is still a draft
+  ([atto-eventlog.rs#39](https://github.com/atto-open-infra/atto-eventlog.rs/pull/39)).
 - **The library file** is [atto-common-source#710](https://github.com/atto-lang/atto-common-source/pull/710).
-- **Cranelift** checks such programs and cannot run them yet
-  ([#1423](https://github.com/atto-lang/atto-source.cranelift/pull/1423), a draft).
+- **Cranelift** runs the same programs ([#1501](https://github.com/atto-lang/atto-source.cranelift/pull/1501)). There, an open transaction
+  is finished only when someone uses one of its actors.
 - **.NET.** A C# program can do section 3 with `CommitAsync`
-  ([#1564](https://github.com/atto-lang/atto-source.net/pull/1564)), through the C interface of the
-  LLVM runtime ([#3045](https://github.com/atto-lang/atto-source.llvm/pull/3045)). Atto programs
-  cannot do it there yet, and section 4 is missing.
-- **Java** has none of this.
+  ([#1564](https://github.com/atto-lang/atto-source.net/pull/1564)), through the C interface of the LLVM runtime. That interface can
+  also do section 4 for files ([#3120](https://github.com/atto-lang/atto-source.llvm/pull/3120)), and a draft uses this from C#
+  ([#1614](https://github.com/atto-lang/atto-source.net/pull/1614)). Atto programs cannot do it there yet.
+- **Java.** Atto programs can do section 3 for one file, in a draft
+  ([#4530](https://github.com/atto-lang/atto-source.java/pull/4530)). Section 4 is missing.
 
 Shared rows: [`transaction-vectors-v1.json`](../conformance/event-sourced-storage/transaction-vectors-v1.json),
 stored by the Rust journal. `tests/actor-transactions-v1.test.mjs` computes them from this page.
