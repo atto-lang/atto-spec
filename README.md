@@ -45,6 +45,8 @@ Define normative syntax and semantics; document actor isolation, effects, owners
 
 ## Language contracts
 
+- [Actor–reactor dataflow v1](language/actor-reactor-v1.md) proposes an opt-in transaction profile extending [reactive signals](architecture/reactive-signals-v1.md) with seeded feedback, atomic output batches and bounded actor adapters. Guest parity remains unverified.
+
 - [Grouped `impl` methods for classes and structs](language/grouped-impl-receivers-v1.md) — proposed receiver syntax, unchanged nominal and structural checks. Guest execution unverified.
 
 - [Stateful actors and elastic process memory v1](architecture/stateful-large-heaps-v1.md): owner-directed TARGET; preserves 4 GiB private actor heaps, enables large capability-checked external regions and 108 GiB aggregate guest-memory qualification; NOT_EXECUTED.
