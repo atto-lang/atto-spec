@@ -94,7 +94,30 @@ damage. It does not detect tampering.
    shows that the invalid position had been synced, the result is
    `CorruptHistory` and nothing is removed.
 7. **Limit of detection.** If the last synced frames are lost and nothing later
-   mentions them, one node cannot tell. Only a copy on another node can.
+   mentions them, the segment alone cannot establish the loss.
+
+### Optional guarded local recovery
+
+A guarded installation records its mode outside the segment directory.
+For an advancing sync, flush data first, then write and flush a complete
+versioned marker with the log identity, inclusive synced position and
+checksum. Replace the previous marker atomically and persist the directory
+before acknowledging. An error poisons the writer and leaves the result
+unknown. A crash before the reply can leave either complete marker.
+
+Require evidence on every guarded reopen. Missing or damaged evidence,
+wrong identity, and a valid prefix ending below the watermark stop recovery
+before publication. Apply the same ordering to any additional whole batches
+made durable on reopen. The marker establishes a floor only. Rollback of
+the entire directory still requires independent evidence. Never downgrade
+a guarded log to a writer unaware of the marker.
+
+Recovery may bound segment count, record count and aggregate stream key
+bytes independently of append limits. Count duplicate keys and overlapping
+segments. Report a resource limit before publishing a partial index. A
+smaller new append budget does not invalidate a previously valid record.
+See [handoff and recovery](durable-actor-handoff-v1.md) for the boundary
+between local durability and actor acknowledgement.
 
 ### Replication
 
