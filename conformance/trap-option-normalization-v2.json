@@ -142,8 +142,8 @@
       "id": "result-option",
       "operand_type": "Result<Option<int>,Error>",
       "outcome": "Ok(None)",
-      "result_type": "Result<Option<int>,Error>",
-      "expected": "Ok(None)",
+      "result_type": "Result<int,Error>",
+      "expected": "Err(OptionAbsentError)",
       "mode": "default",
       "evidence": "NOT_EXECUTED"
     },
@@ -151,7 +151,7 @@
       "id": "result-err",
       "operand_type": "Result<Option<int>,Error>",
       "outcome": "Err(original)",
-      "result_type": "Result<Option<int>,Error>",
+      "result_type": "Result<int,Error>",
       "expected": "Err(original)",
       "mode": "default",
       "evidence": "NOT_EXECUTED"

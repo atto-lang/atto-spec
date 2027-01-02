@@ -25,15 +25,44 @@ end
 
 No user-defined type can masquerade as these compiler/core types via a same-named local declaration. Marker interfaces carry no methods in v1; they are **not** runtime control signals. A subclass of `Error` inherits its three interfaces under normal nominal inheritance. Separate interface names allow the compiler to check each effect independently, and future library-defined families can refine the model without conflating unwind behavior.
 
-**The Error constraint remains mandatory:** each `throw`, `raise`, or `panic` operand must be a statically known instance of `Error` or a subclass **and** implement the matching interface. Implementing the interface on an unrelated type does not make it throwable/raisable/panicable. No structural duck typing, numeric/string auto-conversions, or hidden boxing.
+**The interface decides (owner ruling, 2026-12-31).** The operand of `throw`, `raise` or `panic` must statically implement the matching interface. `Error` and its subclasses do; any other class does if it declares the interface or inherits it. This replaces the earlier rule that also required `Error` ancestry. No structural duck typing, numeric/string auto-conversions, or hidden boxing.
 
 | Source operation | Statically required type | Control flow |
 | --- | --- | --- |
-| `throw value;` | `value <: Error` and `value : Throwable` | Nearest eligible `catch` or caller-side `trap`, then only if unhandled `recover` |
-| `raise value;` | `value <: Error` and `value : Raisable` | Bypass `catch`/`trap`; eligible `recover` |
-| `panic value;` | `value <: Error` and `value : Panicable` | Bypass `catch`/`trap`/`recover`; supervisor CONTROL / root fatal |
+| `throw value;` | `value : Throwable` | Nearest eligible `catch` or caller-side `trap`, then only if unhandled `recover` |
+| `raise value;` | `value : Raisable` | Bypass `catch`/`trap`; eligible `recover` |
+| `panic value;` | `value : Panicable` | Bypass `catch`/`trap`/`recover`; supervisor CONTROL / root fatal |
 
 A successful static capability check **never changes the meaning of the operation**. A typed `raise` cannot be caught as a `throw`, and a `panic` cannot be recovered locally. Host fatal faults, allocation failures, cancellation and runtime traps are not source-level `Panicable` values and must never be relabeled as a user-supplied error.
+
+## Error classes
+
+**Decided 2026-12-31 (owner):** a user error class takes a message and may have fields, `new HttpError("not found", 404)`, and a class that implements `Throwable` without extending `Error` can be thrown.
+
+The rest of this section is **proposed**. It describes what the Cranelift and LLVM compilers do in atto-source.cranelift #1213 and atto-source.llvm #2673, and the owner has not ruled on it.
+
+```atto
+define class StatusError extends Error as
+  pub val int status;
+end
+define class HttpError extends StatusError as
+  pub val String url;
+end
+define class Fault implements Throwable as end
+
+try { throw! new HttpError("not found", 404, "/a"); }
+catch (HttpError e) { stdio.println(e.message + " " + e.url); }
+catch (Error e) { }   // every other Error
+catch (e) { }         // anything thrown, also a Fault
+```
+
+- Without a constructor of its own, a subclass of `Error` takes the message first and then each field that has no default, inherited fields first. `new Foo()` is legal when no field needs a value, and its message is empty. A class that does not extend `Error` has no message and takes only its fields.
+- Catch clauses are tried in order. `catch (T e)` takes a `T` or a subclass of it. An error that no clause takes propagates unchanged.
+- `catch (Error e)` passes by a class that does not extend `Error`. `catch (e)`, `catch { }` and `trap!` take everything thrown.
+- The class and all fields survive a call, a task boundary, `trap!` and a rethrow.
+- What a clause without a type took may lack `Raisable` or `Panicable`, so `raise!` or `panic!` of it is rejected if some class in the program lacks that interface.
+
+Still open: a constructor or methods declared by an error class, field types other than `int`, `bool` and `String`, mutable fields, and whether `throws(T)` may name a class that does not extend `Error` (the next section still says no).
 
 ## Effect declarations and checking
 
@@ -42,7 +71,7 @@ A successful static capability check **never changes the meaning of the operatio
 At each operation the checker must:
 
 1. Type-check the expression exactly once without runtime coercion.
-2. Require the matching interface and `Error` ancestry, including for variables, function results, unions, generic instantiations and inherited members. A union is eligible only if **every** possible alternative satisfies the requirement.
+2. Require the matching interface, including for variables, function results, unions, generic instantiations and inherited members. A union is eligible only if **every** possible alternative satisfies the requirement.
 3. If an explicit effect clause exists, prove the actual emitted error type is assignable to one of that clause's listed types. Inference may supply missing clauses for functions where annotations are optional; inference must not override an explicit bound. Public APIs may choose a stricter explicit-effect policy independently.
 4. Enforce `pure` and caller effect constraints transitively; unsupported generic/effect inference must fail closed.
 5. Preserve the original error type, identity, message and source operation across the unwind and across actor/task boundaries.
@@ -71,10 +100,11 @@ fnc fatal_error(): void panics(Error) {
 The following are **negative conformance cases**, not executable playground demonstrations:
 
 ```atto
-throw "bad";                 // missing Error and Throwable
-raise 123;                   // missing Error and Raisable
-panic false;                 // missing Error and Panicable
-// Even an unrelated class implementing Throwable is not an Error.
+throw "bad";                 // missing Throwable
+raise 123;                   // missing Raisable
+panic false;                 // missing Panicable
+// A class implementing Throwable can be thrown, but is still not an Error:
+val Error e = new Fault();   // Fault implements Throwable, does not extend Error
 throws(int)                  // invalid effect declaration type
 raises(Error) { throw ...; } // no implicit conversion from throw to raise
 ```
@@ -95,4 +125,4 @@ All listed compiler PRs remain drafts and are stacked in dependency order. Passi
 
 ## Compatibility and admission
 
-This contract refines the Error-only rule in [defer/recover/unwind v1](defer-recover-unwind-v1.md); it does **not** authorize arbitrary interface-bearing non-Error values. For the newer Rust source compiler's restricted profile, `throw Error("message")` is supported; the published playground compiler is independently pinned to older bytes and currently rejects this syntax. `new Error(...)` and advanced clauses in the example are illustrative until independently admitted. Do not mark this capability as shipped in the public playground without parser, checker, ABI, guest unwind and error-supervision evidence.
+This contract refines the Error-only rule in [defer/recover/unwind v1](defer-recover-unwind-v1.md); since the owner ruling of 2026-12-31 it also admits a non-`Error` class that implements the matching interface. For the newer Rust source compiler's restricted profile, `throw Error("message")` is supported; the published playground compiler is independently pinned to older bytes and currently rejects this syntax. `new Error(...)` and advanced clauses in the example are illustrative until independently admitted. Do not mark this capability as shipped in the public playground without parser, checker, ABI, guest unwind and error-supervision evidence.

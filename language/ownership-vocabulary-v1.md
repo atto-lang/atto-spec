@@ -156,12 +156,38 @@ independent lifetime proof. `pin!` proves a storage-address property, not
 those missing borrow or actor-domain rights. Conversely, an implicit borrow
 must never silently stand in for `take!`, `share!`, `copy!`, `copy!!`,
 `pin!`, or `drop!` when the operation changes ownership or storage.
+A `return` of an owned local is a transfer, not a loan; see
+[returning an owner](#returning-an-owner).
 
 **Executable evidence boundary:** this table is a language contract, not a
 claim that every spelling works in every compiler profile. In particular,
 the initial Rust compiler profile covers top-level synchronous class calls;
 method/constructor/actor and async boundaries require separate admission
 and exact-head guest tests. Until then, unsupported cases fail closed.
+
+### Returning an owner
+
+**Decided 2026-12-31 (owner):** `return p;` and `return take! p;` mean the same
+when `p` is a local, or a parameter that received ownership. Both move `p` to
+the caller. The local ends at the `return`, so a loan of it could not be the
+result.
+
+```atto
+fnc make(): Parcel {
+  val p = new Parcel(42);
+  return p;                 // same as `return take! p;`
+}
+fnc find(): Result<Parcel, Error> {
+  val p = new Parcel(42);
+  return Ok(p);             // proposed: moves p into the Ok
+}
+```
+
+- **Proposed:** the rule also covers such a name as the payload of `Some`, `Ok` or `Err` in the operand, and in an arm of a conditional or a value `match` that is the operand. The conformance program `option-result-trap/v7/propagation.atto` already returns `Ok(n)` with an owned `Option`.
+- Every condition of `take!` still holds. `p` must not have been moved, no loan of it may be live, and cleanup that runs after the `return` cannot use it.
+- A borrowed value stays borrowed. `fnc f(Parcel p): Parcel { return p; }` is rejected, because the caller still owns `p`.
+- Scalars are copied, as before. A result declared as a loan, such as `Borrow<Parcel>`, still returns a loan.
+- Nothing else changes. A call argument, a field initializer and a `val` still need `take!` to transfer.
 
 ## Backend status and conformance gate
 
