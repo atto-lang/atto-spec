@@ -61,7 +61,7 @@ test("implicit and explicit constants carry the same positive and negative deman
   assert.match(positive, /return check;/);
   for (const id of ["implicit-rebind-reject", "explicit-rebind-reject"]) {
     assert.equal(byId.get(id).expected_diagnostic_category, "immutable_reassignment");
-    assert.match(read(byId.get(id).path), /x = 42;/);
+    assert.match(read(byId.get(id).path), /set x <- 42;/);
   }
   const implicit = byId.get("implicit-nonconst-reject");
   const explicit = byId.get("explicit-nonconst-reject");
@@ -88,7 +88,7 @@ test("type-right const annotation is explicit const, not runtime val", () => {
   const rebind = byId.get("typed-colon-rebind-reject");
   assert.equal(rebind.expected_diagnostic_category, "immutable_reassignment");
   assert.match(read(rebind.path), /const x: int = 10;/);
-  assert.match(read(rebind.path), /x = 42;/);
+  assert.match(read(rebind.path), /set x <- 42;/);
 });
 
 test("bare mut is not a valid implicit const mut declaration", () => {

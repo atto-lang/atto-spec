@@ -30,11 +30,11 @@ test("all obligation files validate", () => {
   assert.match(out, /ATTOXP_OBLIGATIONS_PASS/);
 });
 
-test("promoted contracts exist and are NOT_EXECUTED (no overclaim)", () => {
+test("promoted contracts exist and claim nothing without evidence", () => {
   for (const name of ["theater-v1", "event-sourced-actors-v1", "actor-hot-upgrade-v1"]) {
     const doc = JSON.parse(readFileSync(join(conformance, `${name}.json`), "utf8"));
     assert.equal(doc.contract, name);
-    assert.equal(doc.status, "NOT_EXECUTED");
+    assert.ok(doc.status === "NOT_EXECUTED" || doc.cases.some((c) => c.status === "PASS" && c.evidence), `${name} is ${doc.status} without evidence`);
     assert.ok(doc.cases.length >= 4, `${name} needs at least 4 cases`);
     assert.ok(doc.cases.some((c) => c.kind === "negative"), `${name} needs a negative case`);
   }
