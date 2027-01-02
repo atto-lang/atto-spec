@@ -46,7 +46,8 @@ The [journal contract](https://github.com/atto-open-infra/atto-eventlog.rs/blob/
 gives the rules for epochs, appends and receipts. A file on one disk is a SQLite
 database with `user_version=1`, `journal_mode=WAL`, `synchronous=FULL` and
 `fullfsync=ON`. A writer MUST read these back and refuse to start if one is different.
-The exact statements are in `schema` in the test vectors.
+The exact statements are in `schema` in the test vectors. A file that is one of several
+journals has `user_version=16` ([transactions, section 4](actor-transactions-v1.md)).
 
 | Table | One row for each | What it holds |
 |---|---|---|

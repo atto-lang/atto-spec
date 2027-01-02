@@ -149,6 +149,11 @@ and its key, of which the first 8 bytes are a number, modulo the number of journ
 journal stores its own place and their number, and the program MUST NOT start with another order
 or another number. Moving actors to more journals is not decided.
 
+A program that knows only one journal would start an actor again that lives in another one. So
+a file that is one of several has `user_version=16`, and such a program refuses it. A file that
+already has actors MUST NOT become one of several. A group of computers cannot tell, so every
+program that uses it has to know this section first.
+
 [std.distributed v1](std-distributed-v1.md) proposed a coordinator with its own Raft group for
 this case. This page proposes to replace that. Three-phase commit is still not offered.
 
