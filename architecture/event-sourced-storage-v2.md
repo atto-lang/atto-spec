@@ -46,7 +46,8 @@ The [journal contract](https://github.com/atto-open-infra/atto-eventlog.rs/blob/
 gives the rules for epochs, appends and receipts. A file on one disk is a SQLite
 database with `user_version=1`, `journal_mode=WAL`, `synchronous=FULL` and
 `fullfsync=ON`. A writer MUST read these back and refuse to start if one is different.
-The exact statements are in `schema` in the test vectors.
+The exact statements are in `schema` in the test vectors. A file that is one of several
+journals has `user_version=16` ([transactions, section 4](actor-transactions-v1.md)).
 
 | Table | One row for each | What it holds |
 |---|---|---|
@@ -55,6 +56,12 @@ The exact statements are in `schema` in the test vectors.
 | `operations` | command | Digest of the request, version after it, number of events, reply |
 | `outbox` | effect | Payload, and whether its receiver has confirmed it |
 | `snapshots` | actor | The newest saved state |
+| `prepared` | actor that waits for a decision | The change that it has promised, in a [transaction between journals](actor-transactions-v1.md) |
+
+Writers add `prepared` and its trigger to files that do not have them. The trigger refuses a new
+event for an actor that waits, also from a program that does not know the table. Both are in the
+[source of the journal](https://github.com/atto-open-infra/atto-eventlog.rs/blob/main/src/prepared.rs)
+and not yet in `schema`.
 
 A replicated journal has the same tables and two more. Only its Raft node may write
 that file. An owner sends the node commands instead.
@@ -76,6 +83,8 @@ has an 8-byte length in front of it.
 |---|---|
 | `atto-journal-genesis-v1` | stream |
 | `atto-journal-request-v1` | request |
+| `atto-journal-request-to-all-v1` | digest of the request, then every stream, sorted. For [transactions](actor-transactions-v1.md). |
+| `atto-transaction-v1` | for each actor, sorted by stream: stream, digest of its command bytes. For transactions. |
 | `atto-journal-event-v1` | previous digest, version, epoch, operation ID, `kind`, `schema`, payload |
 | `atto-journal-snapshot-v1` | digest of the event it follows, version, epoch, `schema`, state |
 
@@ -113,7 +122,7 @@ One append stores a command:
 | Request | The 32-byte digest of the command bytes |
 | Expected version | The version that `decide` saw |
 | Events | Declaration if needed, then the events. None for a refusal. |
-| Reply | `01` if accepted. `02` and the text of `Err`, encoded as a `string`, if refused. |
+| Reply | `01` if accepted. `02` and the text of `Err`, encoded as a `string`, if refused. `03` if only another actor of the same transaction refused. |
 | Outbox | The effects, in order |
 
 An owner handles a command in this order:
@@ -228,8 +237,9 @@ old retries are still recognized. Versions change, because declarations take one
 - **Who may take a stream.** The caller brings the epoch on one disk. On five nodes, a
   lease only holds other owners back; the epoch decides who can write.
 - **Retention.** Nothing is ever removed.
-- **Transactions over several actors** at one moment. Effects give a sequence of separate
-  commits, and others can see the state between them.
+- **Transactions over several actors** at one moment. [Actor transactions v1](actor-transactions-v1.md)
+  proposes them. Effects give a sequence of separate commits, and others can see the state
+  between them.
 
 ## 10. Evidence
 

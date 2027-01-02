@@ -1,0 +1,29 @@
+{
+  "schema_version": 1,
+  "contract": "actor-transactions-v1",
+  "status": "NOT_EXECUTED",
+  "note": "Shared rows: event-sourced-storage/transaction-vectors-v1.json. They come from the Rust journal, not from an Atto compiler.",
+  "source": "architecture/actor-transactions-v1.md",
+  "cases": [
+    { "id": "ACTORTX1-01", "obligation": "running the shared steps leaves exactly the rows in the vectors", "kind": "positive", "status": "NOT_EXECUTED" },
+    { "id": "ACTORTX1-02", "obligation": "a process that is stopped at any moment leaves the change of every actor, or of none", "kind": "negative", "status": "NOT_EXECUTED" },
+    { "id": "ACTORTX1-03", "obligation": "a repeat with the same ID gives the first answer and changes nothing, in any order of the commands and from a new owner too", "kind": "positive", "status": "NOT_EXECUTED" },
+    { "id": "ACTORTX1-04", "obligation": "the same ID with another command, or with more, fewer or other actors, is a conflict", "kind": "negative", "status": "NOT_EXECUTED" },
+    { "id": "ACTORTX1-05", "obligation": "if one actor refuses, no actor changes, no effect is stored, and the answer has the reason of each actor that refused", "kind": "negative", "status": "NOT_EXECUTED" },
+    { "id": "ACTORTX1-06", "obligation": "a refusal stays the answer after the state has changed", "kind": "positive", "status": "NOT_EXECUTED" },
+    { "id": "ACTORTX1-07", "obligation": "a fault of one actor stores nothing, and the same ID can succeed later", "kind": "negative", "status": "NOT_EXECUTED" },
+    { "id": "ACTORTX1-08", "obligation": "if one actor has a new owner, nothing is stored and the other actors go on", "kind": "negative", "status": "NOT_EXECUTED" },
+    { "id": "ACTORTX1-09", "obligation": "after an unknown outcome no actor of the transaction takes another command, and a repeat gives the answer", "kind": "negative", "status": "NOT_EXECUTED" },
+    { "id": "ACTORTX1-10", "obligation": "the same actor twice, no commands, and more than 64 commands are faults", "kind": "negative", "status": "NOT_EXECUTED" },
+    { "id": "ACTORTX1-11", "obligation": "between files or groups, an actor that has promised takes no other command and never decides alone", "kind": "negative", "status": "NOT_EXECUTED" },
+    { "id": "ACTORTX1-12", "obligation": "between files or groups, stopping any process at any step leaves all actors changed or none, once the home can be reached", "kind": "negative", "status": "NOT_EXECUTED" },
+    { "id": "ACTORTX1-13", "obligation": "a program gets the same results for actors in one file, in one group, and in several", "kind": "positive", "status": "NOT_EXECUTED" },
+    { "id": "ACTORTX1-14", "obligation": "a transaction inside decide, apply_event or effects is refused by the compiler", "kind": "negative", "status": "NOT_EXECUTED" },
+    { "id": "ACTORTX1-15", "obligation": "between files or groups, transactions in opposite directions over the same actors never wait for each other for good", "kind": "negative", "status": "NOT_EXECUTED" },
+    { "id": "ACTORTX1-16", "obligation": "between files or groups, the same operation ID can commit after Unavailable, and at most once", "kind": "positive", "status": "NOT_EXECUTED" },
+    { "id": "ACTORTX1-17", "obligation": "a program does not start with its journals in another order or number", "kind": "negative", "status": "NOT_EXECUTED" },
+    { "id": "ACTORTX1-18", "obligation": "a program that knows only one journal refuses a file that is one of several, and a file with actors does not become one of several", "kind": "negative", "status": "NOT_EXECUTED" },
+    { "id": "ACTORTX1-19", "obligation": "after Committed or Refused, every actor of the transaction answers Conflict to the same ID for something else, also if an earlier try was given up or a program ended in between", "kind": "negative", "status": "NOT_EXECUTED" },
+    { "id": "ACTORTX1-20", "obligation": "between files or groups, a running program ends a transaction that a stopped one left open, although nobody uses its actors, and not before it has found it open for at least 5 seconds", "kind": "positive", "status": "NOT_EXECUTED" }
+  ]
+}
