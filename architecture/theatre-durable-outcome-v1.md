@@ -4,6 +4,9 @@ Companion to [routing and admission](distributed-theatre-routing-admission-v1.md
 This profile describes observable results. It introduces no source syntax.
 It applies to one serializable authority and transaction domain.
 
+See [handoff and recovery](durable-actor-handoff-v1.md) for the optional bounded
+sender profile and the evidence required for each acknowledgement.
+
 ## Identity and retries
 
 The authenticated tenant, principal, logical target, protocol version and
