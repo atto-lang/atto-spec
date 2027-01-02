@@ -200,7 +200,11 @@ Read or run on 2027-01-02.
 - **The library file** is [atto-common-source#710](https://github.com/atto-lang/atto-common-source/pull/710).
 - **Cranelift** checks such programs and cannot run them yet
   ([#1423](https://github.com/atto-lang/atto-source.cranelift/pull/1423), a draft).
-- **Java and .NET** do not have `ref_for` for these actors, `command` or `transaction.commit`.
+- **.NET.** A C# program can do section 3 with `CommitAsync`
+  ([#1564](https://github.com/atto-lang/atto-source.net/pull/1564)), through the C interface of the
+  LLVM runtime ([#3045](https://github.com/atto-lang/atto-source.llvm/pull/3045)). Atto programs
+  cannot do it there yet, and section 4 is missing.
+- **Java** has none of this.
 
 Shared rows: [`transaction-vectors-v1.json`](../conformance/event-sourced-storage/transaction-vectors-v1.json),
 stored by the Rust journal. `tests/actor-transactions-v1.test.mjs` computes them from this page.
