@@ -130,27 +130,38 @@ replaced and never called.
 
 ## Support
 
-Checked on 2027-01-01 with the suite
-[`objects-in-lambdas-v1`](https://github.com/atto-lang/atto-platform-conformance/tree/main/fixtures/objects-in-lambdas-v1).
-It has 10 programs that must run and 14 that must be refused.
+Checked with the suite [`objects-in-lambdas-v1`](https://github.com/atto-lang/atto-platform-conformance/tree/main/fixtures/objects-in-lambdas-v1),
+on 2027-01-01 on Java, Graal and .NET, and on 2027-01-02 on Cranelift and LLVM. It has
+10 programs that must run and 14 that must be refused. Java and Graal pass all 24.
+Cranelift and LLVM pass the same 20.
 
-| Case | Java and Graal | .NET |
-| --- | --- | --- |
-| Rule 2: a copied value, an owned object and a variable that the lambda sets | Works | Compiles; not run |
-| Rule 2: the old name used afterwards | Refused, `E_MOVED` | Refused |
-| Rule 2: an object that is only lent | Refused, `E_BORROW` | Refused |
-| Rule 3: `take!`, return, `throw!`, or a move into a lambda inside | Refused, `E_BORROW` | Refused |
-| Rule 3: the same through `match` on an `Option` that the lambda keeps | Refused, `E_BORROW` | Refused |
+| Case | Java and Graal | Cranelift and LLVM | .NET |
+| --- | --- | --- | --- |
+| Rule 2: a copied value, an owned object and a variable that the lambda sets | Works | Works | Compiles; not run |
+| Rule 2: the old name used afterwards | Refused, `E_MOVED` | Refused | Refused |
+| Rule 2: an object that is only lent | Refused, `E_BORROW` | Refused | Refused |
+| Rule 3: the body lends a kept object, or reads a kept `Option` | Works | Works | Not recorded |
+| Rule 3: the body reads the objects in a kept `List` | Works | Not supported, and refused | Not recorded |
+| Rule 3: `take!`, return, `throw!`, or a move into a lambda inside | Refused, `E_BORROW` | Refused | Refused |
+| Rule 3: the same through `match` on an `Option` that the lambda keeps | Refused, `E_BORROW` | Refused | Refused |
 
-The suite also checks places that are not lambdas, because the object has an owner
-there too:
+Variables that a kept lambda sets have a suite of their own,
+[`lambda-variables-v1`](https://github.com/atto-lang/atto-platform-conformance/tree/main/fixtures/lambda-variables-v1).
+Java, Graal, Cranelift and LLVM pass all 16 programs. It includes a suspending lambda
+that keeps its variables across an `await`.
+
+The first suite also checks places that are not lambdas, because the object has an
+owner there too:
 
 - An object that `match` reads out of a field cannot be taken or thrown while
   something else holds the object around the field: `self`, a caller that lent it,
-  or a lambda that keeps it. An `Error` that is only lent cannot be thrown. Java,
-  Graal and .NET refuse these.
+  or a lambda that keeps it. An `Error` that is only lent cannot be thrown. All of
+  these compilers refuse this.
 - If the function owns the whole object around the field, it may take the value
   out. That uses up the whole object, so a second take is `E_MOVED`. Java and
-  Graal do this. .NET refuses every such take.
+  Graal do this. Cranelift, LLVM and .NET refuse every such take.
+- A function that owns an `Option<Error>` may throw the error in it. Java and Graal
+  do this. Cranelift and LLVM refuse it. It was not recorded for .NET.
 
-Not checked: how often an object is dropped, rule 5, and the other compilers.
+Not checked: how often an object is dropped, the rest of rule 5, and the Rust
+compiler.
