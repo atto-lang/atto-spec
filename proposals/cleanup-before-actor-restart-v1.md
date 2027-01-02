@@ -68,7 +68,7 @@ tasks are not cancelled with the rest.
 
 ## What the compilers do
 
-Checked 2027-01-01 with the same programs on each.
+Checked 2027-01-02 with the same programs on each. Graal does the same as Java.
 
 | | Cranelift and LLVM | .NET | Java |
 |---|---|---|---|
@@ -76,13 +76,30 @@ Checked 2027-01-01 with the same programs on each.
 | Nothing cleans up after a panic | yes | yes | yes |
 | `tear_down`, newest first, when `main` fails | atto-source.llvm#2912 | yes | atto-source.java#4371 |
 | A cleanup that already runs goes on | atto-source.llvm#2912 | yes | atto-source.java#4338 |
-| `on_start` and `tear_down` may wait | yes; atto-source.llvm#3055 fixes a crash at the end of a failed program | yes | atto-source.java#4428 |
-| `get_done()` fails after a `tear_down` that failed | not yet | not yet | yes |
+| `on_start` and `tear_down` may wait | atto-source.llvm#3055 | yes | atto-source.java#4428 |
+| `get_done()` fails, and says why, when the actor failed for good | atto-source.llvm#3064, atto-source.cranelift#1474 | atto-source.net#1593 | atto-source.java#4487, atto-source.graal#193 |
 | Exit status after an actor has failed for good and `main` returned | 2 | 2 | the value of `main` |
 
 A saved actor on LLVM does not restart. When it throws, its tasks clean up, and
 then nothing of the turn is saved. atto-source.rs has neither restarts, `finally`
 in actors nor `tear_down`, and refuses such programs.
+
+## What a failed actor tells those who wait for it
+
+`get_done()`, `get_ready()` and `await spawn` fail when the actor has failed for good.
+The error can be caught like any other, for example with `trap!`, and its message names
+the actor and the original error:
+
+| What happened | Message |
+|---|---|
+| The last restart was used up, or `tear_down` failed | `actor Worker failed: no 4` |
+| `init` or `on_start` failed | `actor Worker failed to start: no start` |
+| The cause was not an error of the program | `actor Worker failed` |
+| It was stopped before it was ready | `actor Worker stopped before it was ready` |
+| It was cancelled with `cancel()` (Java and Graal) | `actor Worker was cancelled` |
+
+A cause is quoted only if the program itself threw it, raised it or gave it to
+`panic!`. The text of an error inside the runtime is for its host, not for the program.
 
 ## Hooks that wait
 
@@ -91,11 +108,18 @@ with actors in the table does this, except that an `init` with arguments cannot 
 on Java.
 
 - While such a hook runs, the actor takes no mail and no upgrade.
+- `spawn` starts the actor at once, also when nothing is sent to it or waits for it
+  (on Java since atto-source.java#4517).
 - The actor is ready when `on_start` has ended. If it fails, the actor never becomes
-  ready and ends. A stop that comes meanwhile cancels `on_start`, and `tear_down`
-  does not run.
+  ready and ends.
+- A stop is graceful, and `stop! worker` and `worker.stop()` mean the same: an
+  `on_start` that still waits gets to its end, the accepted mail is handled, and then
+  `tear_down` runs, so READY succeeds only when `on_start` really ended. On Java and Graal
+  `worker.stop()` does this since atto-source.java#4517 and atto-source.graal#202; LLVM
+  has only `stop! worker`.
+- Only `worker.cancel()` or the end of the program cancels an `on_start` that waits.
 - A wait ends a step here too: what the hook wrote is kept, and its messages go out.
-- `actor.stop()` does not wait for `tear_down`. `await actor.get_done()` does.
+- A stop does not wait for `tear_down`. `await actor.get_done()` does.
 
 ## Not settled here
 
