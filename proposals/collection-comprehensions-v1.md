@@ -133,6 +133,22 @@ parenthesis ends the comprehension before the argument separator. This
 example specifies parsing only. General callable lowering is a separate
 implementation requirement.
 
+### Empty sources
+
+A bare empty literal in a generator has no element type. Reject
+`list! for x in [], -> x` with `E_LIST_EMPTY_SOURCE`, including when the
+literal is grouped or a preceding guard is constant false. A result
+annotation alone does not determine a source type. Bind an empty literal
+to a typed local before using it as a generator.
+
+```atto
+val List<bool> flags = [];
+val selected = list! for b in flags, when b, -> b;
+```
+
+The result is an empty `List<bool>`. The projection still undergoes
+type and ownership checks.
+
 ## Storage and effects
 Use the existing destination construction protocol. Array<T,N> requires exactly N outputs; FixedVector<T,N> at most N. A filtered source cannot assume exact cardinality. Checked arithmetic for extent, capacity, bytes and logical length even for zero-sized elements. Do not pre-traverse an effectful iterator to count elements. Reserve only when permitted by allocation effects and observable failure semantics. No implicit heap fallback. Eager unbounded sources require a finite bound or explicit limiting operation under the proposed v1 profile; the compiler must not claim termination solely from a finite output cap. Lazy sources remain subject to chapter 23 demand rules.
 
@@ -145,3 +161,12 @@ Typed ComprehensionExpr retains source spans, clause scopes, destination type, e
 Shared fixtures must cover empty sources, nested dependent sources, interleaved guards, once-only source evaluation, side-effect ordering, shadowing, non-bool guards, non-iterables, incompatible output types, malformed/mixed literals, move/borrow failures, exact and exceeded capacity, zero-sized elements, overflow, partial cleanup, and scheduler cooperation. Compare real compiled guests to explicit-loop oracles. Negative fixtures require relevant diagnostics and no executable artifact where compilation must fail. Record exact source/compiler tree and actual guest results per backend. Host models never count as guest proof.
 
 Mini: only existing supported allocation-free profiles; no mandatory new runtime machinery. Track execution per backend and fixture. A bounded profile result does not qualify the general compiler.
+
+
+## Execution evidence after the Java and Graal split
+
+Use the same ordered inputs and diagnostics for each execution mode.
+Distinguish Java guest bytecode, Java guest Native Image, LLVM native
+guests and Truffle execution. Track Truffle optimization separately from
+execution correctness. Packaging a runtime in Native Image does not
+establish that the guest was compiled ahead of time.
