@@ -87,10 +87,20 @@ susp fnc talk(): Result<String, RequestError> {
 3. **The state decides which messages are legal.** Another message is `E_PROTOCOL_ILLEGAL_MESSAGE_STATE`. Using a handle again is `E_MOVED`.
 4. **A conversation has to end.** `complete_protocol()` ends it in a terminal state. `abort_protocol()` ends it in any other state. Both stop the actor. Dropping a handle, replacing it with `set`, moving it into a function that ignores it or into a call that is never awaited, or leaving through `?`, `throw!` or `raise!` while it is open is `E_PROTOCOL_TERMINAL_INCOMPLETE`. Dropping a step or its result is `E_PROTOCOL_REPLY_REQUIRED`. The next section has the rule for a `throw!` inside a `try`.
 5. **A failed step gives no handle, and it stops the actor.** An answer is delivered when the turn that wrote it has completed. So a provider that answers and then panics in the same turn gives an error too, and no handle can outlive a failed turn.
-6. **A handle is a local value, a parameter or a result.** Functions name its type `ProtocolHandle<Counter, Counting, Running>`. A parameter that takes a handle is `rebind`, and the caller writes `take!`. A callee can do nothing with a handle that is only lent to it. Fields, pairs, enums, arrays, channels and actor state refuse it with `E_PROTOCOL_HANDLE`.
+6. **A handle is a local value, a parameter or a result.** Functions name its type `ProtocolHandle<Counter, Counting, Running>`. A parameter that takes a handle is `rebind`, and the caller writes `take!`. A callee can do nothing with a handle that is only lent to it. Fields, pairs, enums, arrays, channels, messages and actor state refuse it with `E_PROTOCOL_HANDLE`.
 7. **The protocol is the contract of the actor.** An actor that implements one writes no `receives` or `sends`. Its turns are serial. The answer in `replies R` and in the `UnaryRequest<R>` of the message must be the same type, otherwise `E_PROTOCOL_REPLY_MISMATCH`.
 
-One case is not covered yet: a panic in the client, or a `throw` from a function that the client calls, leaves the actor running.
+### A conversation ends with the turn or task that opened it
+
+The compiler cannot see every way out of a function. A panic, or an error thrown by a function that the client calls, can end the client while a conversation is open. A runtime rule covers these cases.
+
+1. **A conversation belongs to the turn, the task or the run of `main` that spawned its actor.** A handle cannot leave it. Actor state, fields, channels and messages refuse a handle (rule 6), and so do threads, what a task captures and what a task returns.
+2. **When that turn, task or `main` ends, the runtime stops every conversation in it that is still open**, as `abort_protocol()` does. This holds for every kind of end: a return, an uncaught error, a panic or a cancellation.
+3. **An error that is caught earlier changes nothing at once.** If a turn catches an error that a called function threw, a conversation that the error left open is stopped when the turn ends.
+4. **This is not `defer` or `finally`.** A panic in an actor skips those. It does not skip this rule, because the runtime applies it and no code of the program runs.
+5. **The compiler's checks stay as they are.** A program may not rely on this rule to end a conversation that it can end itself.
+
+**Status: proposed, and no compiler has it yet.** Until then, a panic in the client, or an error thrown by a function that the client calls, leaves the actor running.
 
 ### A `throw!` that is caught in the same function
 
