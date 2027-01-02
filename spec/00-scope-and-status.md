@@ -2,6 +2,10 @@
 
 **Status: DRAFT v0.1.**
 
+Every Atto deployment requires **full guest AOT**, including development, tests and debugging, except on `atto-source.graal` and the .NET backend, whose modes the [2026-12-31 decision](../decisions/2026-12-31-backend-execution-modes.md) sets. The rest of this rule does not apply to those two. Their results are never reported as full guest AOT unless they meet it, and sealed builds still forbid interpreters and JIT everywhere. OresVM hosts compiled code and owns scheduling, isolation and lifecycle. It must never interpret Atto source, AST, IR or bytecode. Every reachable path must work with JIT disabled. Reject unsupported programs before executable output.
+
+Only optional optimization of existing AOT code and authorized instrumentation of side effects (such as logging and tracing) may use JIT. Never use it for initial compilation, missing targets or recovery. Sealed builds disable JIT entirely. Preserve application effects and cleanup when probes are disabled, refused or removed. Qualify zero guest tracing GC and process zero GC independently.
+
 ## Goals
 
 AttoLang defines one observable language across Java/GraalVM, LLVM, Wasm, Forge and .NET Native AOT. Its design priorities are actor ownership, safe concurrency, predictable failure, low-allocation data-oriented programming, and reproducible compilation. Backend-specific acceleration is permitted only when it preserves language semantics or is explicitly gated by a target capability.
@@ -45,7 +49,7 @@ When sources inside this specification disagree:
 
 ## Source compatibility
 
-New AttoLang source is `.atto`. `.ores` is legacy-compatible until explicit versioned removal. The preferred `atto` CLI and existing `oreslang` CLI are migration concerns; renaming source extensions or display names **MUST NOT** change wire formats, ABIs, persistent storage keys, package coordinates, or permissions. A backend can advertise `.atto` support only after real compile-and-run tests, not a README rename.
+New AttoLang source is `.atto`. The legacy source extension stays compatible until explicit versioned removal. The preferred `atto` CLI and the CLI under the project's previous name are migration concerns; renaming source extensions or display names **MUST NOT** change wire formats, ABIs, persistent storage keys, package coordinates, or permissions. A backend can advertise `.atto` support only after real compile-and-run tests, not a README rename.
 
 Reserved implementation names (OresVM, OresForge and similar engines) remain distinct technical identifiers. Function and method names use `snake_case`. Compound keywords with an ASCII hyphen (e.g. `critical-read` and `nb-select`) must be enumerated by grammar, not used to allow hyphens in arbitrary identifiers.
 

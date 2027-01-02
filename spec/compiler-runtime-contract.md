@@ -6,7 +6,7 @@ This specification supplements [the core language](language.md) and is verified 
 
 ## 1. One semantic language, independent execution engines
 
-Oreslang's semantic definition is **not** LLVM IR, the Truffle interpreter's Java implementation, a Wasm execution model, CIL, nor a Cranelift-specific convention.
+AttoLang's semantic definition is **not** LLVM IR, the Truffle interpreter's Java implementation, a Wasm execution model, CIL, nor a Cranelift-specific convention.
 
 All backends must preserve observable behavior as established in the language specification, even if they differ in layout, allocation, scheduling, code generation, and optimization.
 
@@ -14,11 +14,12 @@ Target implementers:
 
 | Backend | Lowering model | Intended execution |
 | --- | --- | --- |
-| Java/GraalVM | Language nodes or Truffle bytecode, specialized through Graal | JVM JIT and GraalVM Native Image |
+| `atto-source.java` | Closed guest graph lowered before launch | Precompiled guest methods, independently verified inside the host |
+| `atto-source.graal` | Language nodes or Truffle bytecode, specialized through Graal | Truffle on the JVM or in a Native Image; not full guest AOT |
 | LLVM | Verified MIR to LLVM IR, linking against native runtime | Native AOT and optional LLVM JIT |
-| Wasm | Verified MIR to Wasm and host runtime imports | Browser/Node workers and appropriate Wasm hosts |
-| Forge | Independent Forge compiler/runtime and its reviewed native lowering | Native interpreter/JIT/AOT profiles only when evidenced |
-| Cranelift | Independent Cranelift compiler and runtime, with its own verifiable lowering | Native JIT and/or AOT profiles only when evidenced |
+| Wasm | Verified MIR to Wasm and host runtime imports | Offline-precompiled host execution. Browser or Node emission alone cannot qualify |
+| Forge | Independent Forge compiler/runtime and its reviewed native lowering | Linked native AOT with optional optimization or effect probes |
+| Cranelift | Independent Cranelift compiler and runtime, with its own verifiable lowering | Linked native AOT. Scalar JIT experiments remain outside qualification |
 | .NET | Verified MIR to CIL and portable runtime | Native AOT on supported targets |
 
 These describe **six separate required backend identities**, not verification results. Forge and Cranelift MUST NOT borrow one another's compile, runtime, or source-coverage evidence. JavaScript transpilation is optional and cannot substitute for a required backend. See [spec-to-corpus traceability](parity-traceability.md).
@@ -28,7 +29,7 @@ These describe **six separate required backend identities**, not verification re
 Recommended common phase structure:
 
 ~~~text
-.atto source (legacy .ores accepted only by explicitly declared compatibility profiles)
+.atto source (the legacy extension accepted only by explicitly declared compatibility profiles)
   -> tokens / parsed AST with source ranges
   -> resolved typed HIR (names, effects, generics, traits)
   -> ownership and borrow validation
@@ -84,7 +85,7 @@ A target may reject an unsupported feature *before running*; it may not silently
 
 ## 3. Numeric and memory correctness on LLVM
 
-### 3.1 Never conflate LLVM optimization assumptions with Oreslang semantics
+### 3.1 Never conflate LLVM optimization assumptions with AttoLang semantics
 
 LLVM poison, undef, unreachable and undefined behavior are **not** valid substitutes for defined language errors.
 
@@ -95,15 +96,15 @@ LLVM poison, undef, unreachable and undefined behavior are **not** valid substit
 - Select signed or unsigned LLVM comparisons explicitly; numeric literals must have predictable inference and conversion outcomes.
 - Optimization under -O0/-O2/-O3 must preserve observable results.
 
-The default Oreslang overflow policy for operators without an explicit checked form remains **open**. Backends must not use implicit native wrap, Java wrapping or LLVM poison as a surrogate decision.
+The default AttoLang overflow policy for operators without an explicit checked form remains **open**. Backends must not use implicit native wrap, Java wrapping or LLVM poison as a surrogate decision.
 
 ### 3.2 Target data layout and pointers
 
-- Use current LLVM opaque pointers, with pointee type information maintained in Oreslang's verified IR.
+- Use current LLVM opaque pointers, with pointee type information maintained in AttoLang's verified IR.
 - Use the target DataLayout for size and alignment, not pointer-width or field-padding guesses.
 - Keep high-level type identity distinct from native object layout.
 - Stable on-wire messages and persistent encodings must define their own endianness, field widths, version and length limits.
-- Uninitialized native bytes must never become observable Oreslang values.
+- Uninitialized native bytes must never become observable AttoLang values.
 - Bounds, nullability, provenance and lifetime checks must not be optimized away unless proven redundant.
 
 LLVM volatile operations are not synchronization. Data races must be prevented using the appropriate synchronization/atomic model, and memory ordering must be justified with a happens-before proof.
@@ -123,10 +124,11 @@ Truffle is a guest-language execution and specialization framework. Graal partia
 - Preserve exact exceptions/errors when crossing @TruffleBoundary and other runtime boundaries.
 - Do not hide effectful operations in ostensibly pure cached nodes.
 - Audit node sharing, source sections, materialized frames, escape and ownership metadata.
-- Test interpreted execution, warmed JIT execution and Native Image independently.
+- On `atto-source.graal`, test interpreted execution, warmed JIT execution and Native Image independently.
+- On `atto-source.java`, require cold JIT-disabled compiled execution. Compare any optimized or instrumented run with that baseline. Deoptimization must resume compiled code.
 - Avoid using JVM GC reachability as proof that exclusive mutable borrows or actor handoff are safe.
 
-A warmup/deoptimization event is not an Oreslang-visible state transition except to the extent the language explicitly exposes profiling APIs. Backend-internal bailout must not change user-visible errors or actor message admission.
+A warmup/deoptimization event is not an AttoLang-visible state transition except to the extent the language explicitly exposes profiling APIs. Backend-internal bailout must not change user-visible errors or actor message admission.
 
 **Open:** Canonical Native Image support profile, retained metadata/reflection policy, and stable hot-loading behavior in fully AOT mode.
 
@@ -174,7 +176,7 @@ For high-priority CONTROL traffic, specify capacity reservation, wake behavior a
 
 ## 7. Error and effect lowering
 
-The Oreslang throw → raise → panic escalation policy must be represented explicitly in typed MIR and backed by cleanup paths.
+The AttoLang throw → raise → panic escalation policy must be represented explicitly in typed MIR and backed by cleanup paths.
 
 - Java Throwable and ArithmeticException are **host** events until converted.
 - LLVM landing pads/personality functions are **backend** implementation details.

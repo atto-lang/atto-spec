@@ -19,7 +19,7 @@ AttoIndex, LSP and MCP surfaces remain the authority.
 | `atto edit --semantic` | Apply AST-level or semantic edits | CBC12 |
 | `atto proof diff` | Compare proof obligations before and after an edit | CBC14, CBC16 |
 | `atto merge --semantic` | Merge overlapping AST or semantic changes | CBC15 |
-| `atto parity --verify` | Compare AOT, WASM or interpreted execution against verified contracts | CBC19 |
+| `atto parity --verify` | Compare compiled JIT-off guest execution and optional tiers against verified contracts | CBC19 |
 | `atto explain --json` | Machine-readable diagnostic and repair information | CBC13 |
 | `atto spec validate` | Validate a specification independent of an implementation | CBC08 |
 
