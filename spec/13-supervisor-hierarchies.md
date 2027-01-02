@@ -67,6 +67,10 @@ This example writes named arguments as `label: value` and parameters type first.
 
 The `self.spawn_actor` and `self.spawn_supervisor` forms above are **proposed intrinsics**, not shipped library methods. Their admission/results, hook suspension and strategy configuration require typed compiler lowering; current restricted STOP-only Java lowering must continue to reject unsupported forms. A failed spawn/restart is never silently accepted; it fails the hook/operation and follows the enclosing supervisor's policy. **Owner-directed amendment (TARGET, pending integration):** ordinary actor creation MUST explicitly select an authorized owning supervisor. Bare `spawn Worker()` without an explicitly selected supervision scope is rejected; the spawning actor's owner is not silently inherited. A compiler-recognized supervisor receiver such as `self.spawn_actor(...)` explicitly selects that supervisor. A future explicit lexical scope may satisfy this requirement if its owner is unambiguous and authority is checked; exact syntax remains open. No guest may mint a supervisor reference or select a foreign parent. The runtime alone bootstraps the parentless root per independently governed domain; application creation never falls back to that root. Existing implicit-inheritance examples and implementations require migration.
 
+## Ordered startup
+
+Each awaited child spawn must reach READY before the next startup statement can register a child. A nested supervisor reaches READY after its own startup completes. A failed startup aborts the remaining registrations, unwinds the children already admitted and fails the waiting parent operation. The same ordering applies when a recovery strategy recreates several children. Waiting for readiness or a retry deadline must leave the carrier available to run other actors.
+
 ## Tree and membership invariants
 
 1. A live runtime/tenant has exactly one **runtime-minted root supervisor** for each independently governed supervision domain. The root has no parent. A hosted application may install a declared root policy under this runtime root, but source code cannot replace or forge the runtime root.
@@ -122,4 +126,4 @@ The checked-in `tests/supervisor-hierarchy-model.test.mjs` is a **source-free re
 
 ## Still PROPOSED / open for grammar review
 
-The exact typed `spawn_*` signature/Result and Future effects; how immutable supervisor strategy/intensity is configured (manifest vs declaration annotation vs static hook); on_start/on_panic async suspension ABI; hook availability and default action (the [runtime guarantees chapter](18-runtime-guarantees.md) decides that a failed actor restarts by default, and proposes the rest); public versus module-local supervisor reference visibility; default root exit status; and depth/resource default limits. These require compiler-owner review and separate conformance decisions; **do not silently freeze them from this illustrative syntax**.
+Compiler owners still need to settle the typed `spawn_*` result and Future effects, the hook calling convention, supervisor reference visibility, default root exit status and resource limits. The examples illustrate the proposed surface syntax. Backend support requires separate conformance evidence.

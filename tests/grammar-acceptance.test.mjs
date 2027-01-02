@@ -717,3 +717,23 @@ test("sealed actor ingress and brace-delimited supervisor policies", () => {
   reject("restart_strategy", "#invalid", "#one_for_one_extra", '#"one_for_one"');
   reject("supervisor_decl", `define supervisor Workers as policy(${fields}) end`);
 });
+
+test("nested supervisor startup and bounded panic decision", () => {
+  accept("source_file", `
+    define supervisor Workers as
+      policy{strategy: #one_for_one, max_restarts: 1, within_ms: 10000}
+      async on_start() -> void {
+        await self.spawn_actor(Worker(), restart: #permanent);
+      }
+      on_panic(ActorFailure f) -> Decision {
+        if (f.kind == #failure) { return #escalate; }
+        return #default;
+      }
+    end
+    define supervisor Root as
+      policy{strategy: #rest_for_one, max_restarts: 3, within_ms: 10000}
+      async on_start() -> void {
+        await self.spawn_supervisor(Workers(), restart: #permanent);
+      }
+    end`);
+});
