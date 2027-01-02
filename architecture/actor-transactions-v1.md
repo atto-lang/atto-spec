@@ -177,7 +177,7 @@ outcome is known.
 
 ## 8. What exists
 
-Read or run on 2027-01-01.
+Read or run on 2027-01-02.
 
 - **The journal.** atto-eventlog.rs commits to several streams of one file or one group
   ([#20](https://github.com/atto-open-infra/atto-eventlog.rs/pull/20),
@@ -186,10 +186,13 @@ Read or run on 2027-01-01.
   A test with two groups of five nodes stops a transfer at every step
   ([#28](https://github.com/atto-open-infra/atto-eventlog.rs/pull/28)).
 - **LLVM.** The runtime does section 3 for actors in one file, called by a C++ program
-  ([#2983](https://github.com/atto-lang/atto-source.llvm/pull/2983)). Atto programs can do it
-  with [#3010](https://github.com/atto-lang/atto-source.llvm/pull/3010), a draft. Section 4 is not
-  connected to actors.
-- **The library file** is [atto-common-source#710](https://github.com/atto-lang/atto-common-source/pull/710), a draft.
+  ([#2983](https://github.com/atto-lang/atto-source.llvm/pull/2983)). The rest are drafts:
+  Atto programs ([#3010](https://github.com/atto-lang/atto-source.llvm/pull/3010)), Atto programs
+  with their actors on several computers
+  ([#3059](https://github.com/atto-lang/atto-source.llvm/pull/3059)), and section 4
+  ([#3060](https://github.com/atto-lang/atto-source.llvm/pull/3060)). There, an open
+  transaction is finished when someone uses one of its actors, and not by itself.
+- **The library file** is [atto-common-source#710](https://github.com/atto-lang/atto-common-source/pull/710).
 - **Cranelift** checks such programs and cannot run them yet
   ([#1423](https://github.com/atto-lang/atto-source.cranelift/pull/1423), a draft).
 - **Java and .NET** do not have `ref_for` for these actors, `command` or `transaction.commit`.
