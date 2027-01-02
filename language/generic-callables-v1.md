@@ -139,6 +139,44 @@ support another bound MUST reject it by name rather than ignore it.
 headers and separately compiled interfaces MUST record it, because adding one
 can reject an existing caller.
 
+## The `Copy` bound (proposed 2027-01-01)
+
+`<T: Copy>` says that a value of type `T` is copied whenever it is read, as an
+`int` is. It lets generic library code keep a value and leave the original in
+place.
+
+```atto
+fnc filter<T: Copy>(Array<T> values, (fnc(T) => bool) keep): Array<T> {
+    let mut Array<T> kept = new Array<T>();
+    for (let mut int at = 0; at < values.size; at++) {
+        if keep(values[at]) do kept.add(values[at]); fi
+    }
+    return kept;
+}
+
+val big = filter([1, 50], |int n| -> n > 9);   // T = int
+// filter(files, is_open);                     // E_GENERIC_BOUND: File is not copied when read
+```
+
+**At the call.** The compiler MUST prove that each concrete argument is a type
+whose values are duplicated by plain use, or reject the call with
+`E_GENERIC_BOUND`. Those are scalars, `String`, and enums, `Option`, `Result` and
+tuples that hold only such types. A class object is not one, also when it
+implements `Copyable`. A `T: Copy` of the calling function counts as proven.
+
+**In the body.** `T` follows the rules of a scalar: reading, passing, storing and
+returning a value of type `T` leaves the original usable. `copy!` is not needed.
+
+**What it does not give.** `T: Copy` proves neither `Sendable` nor equality.
+`Copyable<T>` and `DeepCopyable<T>`
+([copyable ownership](copyable-ownership-v1.md)) are about `copy!` and `copy!!`
+on objects. They stay separate, and `T: Copy` does not permit either operator
+on an object.
+
+**What may be written.** Like `Sendable`, `Copy` is a compiler witness. A program
+cannot declare, implement or assert it. The bound is part of the public
+signature of the function.
+
 ## Sendable functions (owner decision 2026-12-31)
 
 `Sendable<fnc(T) -> U>` is the type of a function that several tasks may hold
