@@ -58,6 +58,7 @@ a later decision supersedes an earlier one by reference.
 | 2027-01-01 | [A loop may move an outer object if it then leaves the loop](2027-01-01-move-and-leave-a-loop.md) | rule "repeated positions cannot move outer owner" in `language/ownership-lifetimes-v1.json` |
 | 2027-01-01 | [An error from `finally` while another is on its way](2027-01-01-error-from-finally.md) | — |
 | 2027-01-01 | [An actor may call the functions of its own file](2027-01-01-actors-call-functions-of-their-file.md) | — |
+| 2027-01-01 | [An actor may use a class of its own file](2027-01-01-actors-use-classes-of-their-file.md) | — |
 | 2027-01-02 | [One meaning for each word before `readch` and `writech`](2027-01-02-channel-words.md) | — |
 
 Every decision states: the rule, what backends must do, what must be

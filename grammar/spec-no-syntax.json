@@ -25,6 +25,7 @@
     "decisions/2027-01-01-actor-refs-in-tenant-messages.md",
     "decisions/2027-01-01-actor-state-block.md",
     "decisions/2027-01-01-actors-call-functions-of-their-file.md",
+    "decisions/2027-01-01-actors-use-classes-of-their-file.md",
     "decisions/2027-01-01-attoi-contents.md",
     "decisions/2027-01-01-batch-receive-and-urgent-mail.md",
     "decisions/2027-01-01-cancelled-upgrade-keeps-old-mail.md",

@@ -73,8 +73,9 @@ in a live upgrade.
 - This is the capability decision that
   [implicit-receiver-qualified-calls-v1](../language/implicit-receiver-qualified-calls-v1.md)
   asks for, and only for these enums. A backend that isolates an actor from other
-  declarations of its file still does so for functions, modules, classes, interfaces,
-  aliases and every other enum.
+  declarations of its file still does so for modules, interfaces, aliases and every other
+  enum. [Functions](2027-01-01-actors-call-functions-of-their-file.md) and
+  [classes](2027-01-01-actors-use-classes-of-their-file.md) were decided later.
 - Each check of an `ActorRef` at an actor boundary also applies to an `ActorRef` inside
   an enum.
 - An `untrusted` actor may hold such an enum and use it in its code, if no payload has an
