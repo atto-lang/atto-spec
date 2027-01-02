@@ -17,6 +17,9 @@ These pairs of lines show equivalent calls given ordinary local values `host` an
 connect host: "api.com" port: 443
 connect(host: "api.com", port: 443)
 
+connect host="api.com" port=443
+connect(host="api.com", port=443)
+
 connect :host port: 443
 connect(:host, port: 443)
 
@@ -26,7 +29,7 @@ connect(:host, :port)
 
 ```ebnf
 named_line = function_name gap item { gap item } ;
-item       = IDENT ":" expression | ":" IDENT ;
+item       = IDENT (":" | "=") expression | ":" IDENT ;
 gap        = (" " | TAB) { " " | TAB } ;
 ```
 
@@ -34,7 +37,12 @@ gap        = (" " | TAB) { " " | TAB } ;
   `named_line` followed by a semicolon, line end or EOF. A trailing line
   comment leaves the line end intact. A closing brace alone cannot terminate it.
   An explicitly grouped call can end at its matching parenthesis.
-- Keep each label attached to its colon in this form. At argument depth,
+- Keep each colon attached to its identifier. Allow horizontal space on
+  either side of a single `=`. Explicit labels can mix with one another
+  and with puns, as in `connect host: "api.com" port=443` and
+  `connect :host port=443`. Match the complete separator token. In
+  `f ok=x == y :port`, equality belongs to the value of `ok`.
+  Neither `==` nor `:=` introduces a label. A label never assigns to a local. At argument depth,
   after a complete value, a gap followed by another label or pun starts
   the next item. Parse expressions first, respecting operators, pending
   conditional delimiters, quoted text, comments and nested groups.
@@ -43,15 +51,16 @@ gap        = (" " | TAB) { " " | TAB } ;
   ordinary expressions when they already parse.
 - A leading colon supplies exactly one lexical identifier under the
   [existing pun rules](named-argument-punning-v1.md), including checked
-  Pair expansion. Thus `connect :host "api.com"` is invalid. A trailing
-  colon requires a value. Reject duplicate bindings across both spellings.
+  Pair expansion. Thus `connect :host "api.com"` is invalid. Both explicit
+  separators require a value. Reject duplicate bindings across all spellings.
 - This extension covers only single-line, all-named, comma-free calls.
-  Positional arguments, equals labels, multiline lists and comma-separated
+  Positional arguments, multiline lists and comma-separated
   calls retain their existing grammar. Do not mix comma and whitespace
   separators at the same depth. Explicit invocation markers are unchanged.
 - Normalize and check as for the parenthesized form, keeping puns intact.
   Evaluate once in source order even when labels reorder parameter slots.
-  Format with one space between items and after an explicit colon.
+  Prefer colon labels when formatting as in chapter 03. A style-preserving
+  formatter may retain equals labels. Use one space between items and after an explicit colon.
   Preserve line boundaries and puns. Never wrap between items without
   introducing parentheses and commas.
 
@@ -61,7 +70,7 @@ gap        = (" " | TAB) { " " | TAB } ;
 - Outside the single-line named form, a bare argument list has one or more complete expressions separated by top-level commas. Ordinary balanced explicit calls, groups, literals and operators inside arguments retain their existing grammar. The final argument consumes its ordinary expression before the enclosing bare-call delimiter. Group a bare call to use its result as an operand.
 - Do not use type lookup to decide expression boundaries. Preserve existing valid declarations, callable references, member access, conventional calls, and binary operators. An operator-leading first argument that conflicts with ordinary expression parsing must use conventional invocation; do not reinterpret `foo + 4` as a call.
 - Nested bare calls require explicit grouping: `foo 4, (bar 5, 6), 8;`. `foo bar 4, 5;` is not a valid nested call. An argument comma of an existing conventional call is not sufficient to delimit an ungrouped bare call. Zero-argument calls retain `foo()`.
-- Named runtime arguments use the existing colon form, generic parameters retain existing grammar. Existing arity, receiver lookup, effects, ownership, borrow and type checks apply without exception. Evaluate callee/receiver and each argument exactly once under the ordinary call evaluation contract. Normalize to the same call AST/HIR, with source locations retained for diagnostics.
+- Named runtime arguments use the existing colon and equals forms. Generic parameters retain existing grammar. Existing arity, receiver lookup, effects, ownership, borrow and type checks apply without exception. Evaluate callee/receiver and each argument exactly once under the ordinary call evaluation contract. Normalize to the same call AST/HIR, with source locations retained for diagnostics.
 - Remaining conflicts (including specialized syntax, unary arguments and trailing-comma policy) must follow existing grammar; do not silently change valid source meaning. Report unresolved conflicts before widening acceptance.
 
 ## Formatter

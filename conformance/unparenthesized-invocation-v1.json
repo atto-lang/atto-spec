@@ -270,6 +270,51 @@
       "id": "line-comma-newline",
       "source": "f :a, :b",
       "expected": "reject"
+    },
+    {
+      "id": "line-equals",
+      "source": "connect host=\"api.com\" port=443",
+      "expected": "accept",
+      "equivalent": "connect(host=\"api.com\", port=443)"
+    },
+    {
+      "id": "line-colon-equals",
+      "source": "connect host: \"api.com\" port=443",
+      "expected": "accept",
+      "equivalent": "connect(host: \"api.com\", port=443)"
+    },
+    {
+      "id": "line-pun-equals",
+      "source": "connect :host port=443",
+      "expected": "accept",
+      "equivalent": "connect(:host, port=443)"
+    },
+    {
+      "id": "line-equals-reverse",
+      "source": "f b = 2 a=4",
+      "expected": "accept",
+      "equivalent": "f(b = 2, a=4)"
+    },
+    {
+      "id": "line-equals-pun",
+      "source": "f a=4 :b",
+      "expected": "accept",
+      "equivalent": "f(a=4, :b)"
+    },
+    {
+      "id": "line-equals-duplicate",
+      "source": "f a: 4 a=2 :b",
+      "expected": "reject"
+    },
+    {
+      "id": "line-equals-missing",
+      "source": "f :a b=",
+      "expected": "reject"
+    },
+    {
+      "id": "line-equality-label",
+      "source": "f :a b==2",
+      "expected": "reject"
     }
   ]
 }
