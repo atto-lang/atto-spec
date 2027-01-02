@@ -76,6 +76,8 @@ has an 8-byte length in front of it.
 |---|---|
 | `atto-journal-genesis-v1` | stream |
 | `atto-journal-request-v1` | request |
+| `atto-journal-request-to-all-v1` | digest of the request, then every stream, sorted. For [transactions](actor-transactions-v1.md). |
+| `atto-transaction-v1` | for each actor, sorted by stream: stream, digest of its command bytes. For transactions. |
 | `atto-journal-event-v1` | previous digest, version, epoch, operation ID, `kind`, `schema`, payload |
 | `atto-journal-snapshot-v1` | digest of the event it follows, version, epoch, `schema`, state |
 
@@ -113,7 +115,7 @@ One append stores a command:
 | Request | The 32-byte digest of the command bytes |
 | Expected version | The version that `decide` saw |
 | Events | Declaration if needed, then the events. None for a refusal. |
-| Reply | `01` if accepted. `02` and the text of `Err`, encoded as a `string`, if refused. |
+| Reply | `01` if accepted. `02` and the text of `Err`, encoded as a `string`, if refused. `03` if only another actor of the same transaction refused. |
 | Outbox | The effects, in order |
 
 An owner handles a command in this order:
@@ -228,8 +230,9 @@ old retries are still recognized. Versions change, because declarations take one
 - **Who may take a stream.** The caller brings the epoch on one disk. On five nodes, a
   lease only holds other owners back; the epoch decides who can write.
 - **Retention.** Nothing is ever removed.
-- **Transactions over several actors** at one moment. Effects give a sequence of separate
-  commits, and others can see the state between them.
+- **Transactions over several actors** at one moment. [Actor transactions v1](actor-transactions-v1.md)
+  proposes them. Effects give a sequence of separate commits, and others can see the state
+  between them.
 
 ## 10. Evidence
 

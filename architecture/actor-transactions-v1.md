@@ -1,0 +1,145 @@
+# Transactions over several actors v1
+
+**Status: PROPOSED (2027-01-01).** The owner approved the form of `transaction.commit`
+(section 1) on 2027-01-01. The rest of this page is a proposal. What exists is in section 8.
+
+A transfer changes two accounts. This page says how a program changes several event-sourced
+actors together, so that all of them change or none does, also after a crash. It uses the
+actors of [event-sourced actor storage v2](event-sourced-storage-v2.md) and adds no syntax
+to the language. `MUST`, `MUST NOT` and `MAY` are used as in RFC 2119.
+
+## 1. For programs
+
+```text
+import transaction from std.distributed.transaction;
+
+const alice = BankAccount.ref_for("alice");
+const bob = BankAccount.ref_for("bob");
+
+const result = await transaction.commit("transfer-17", [
+  alice.command(Command.Withdraw({ amount: 5 })),
+  bob.command(Command.Deposit({ amount: 5 })),
+]);
+```
+
+- **The actors stay as they are.** `decide` and `apply_event` do not know whether a command
+  is part of a transaction.
+- **`ref_for(key)`** names an actor, as in [keyed actors](../language/actor-registry-v1.md).
+  It does not wait, and it does not say that the actor exists.
+- **`command(value)`** pairs the actor with one command. It does nothing else. The commands
+  of one transaction can be for actors of different types.
+- **`commit(operation_id, commands)`** waits until the answer is stored.
+- **The operation ID makes a repeat safe.** After a lost answer, the program calls `commit`
+  again with the same ID and the same commands. They are then not done a second time.
+- **Where the actors are does not change the program.** The runtime uses one commit if
+  it can, and otherwise the steps in section 4.
+
+A transaction MUST NOT be started in `decide`, `apply_event` or `effects`, which are pure.
+
+## 2. Results
+
+| Result | Meaning | Stored | Same ID again |
+|---|---|---|---|
+| Committed | Every actor has changed | Yes | The same answer, and no change |
+| Refused | At least one `decide` returned `Err`. No actor has changed. | Yes | The same refusal, also if it would be accepted now |
+| Conflict | The ID was used with other commands or other actors | No | |
+| Fault | A command is invalid, a function overflowed, or a limit was exceeded | No | Decides again |
+| Unavailable | An actor cannot be reached, or belongs to a new owner | No | Decides again |
+| OutcomeUnknown | Nobody can say yet whether it is stored | Maybe | Gives the answer |
+
+- A refusal says which actors refused, and gives the reason of each.
+- Every actor decides, also after another one has refused. So the list of reasons is complete.
+- The order of the commands has no meaning. A repeat can have another order.
+- The same actor twice is a fault, and so are no commands or more than 64. The limits of one
+  command (storage v2, section 7) hold for the whole transaction.
+
+## 3. One file, or one group of nodes
+
+If all actors are in one journal, the transaction is **one** append to all of them. It needs
+one flush to disk, or one Raft entry. No reader of the journal sees only a part of it.
+
+For each actor, the append stores the same rows as a command of this actor alone, with the
+transaction's operation ID. Two fields are different:
+
+| Field | Value |
+|---|---|
+| Request | The digest `atto-transaction-v1`. For each actor, sorted by stream, its parts are the stream and the 32-byte digest of its command bytes. |
+| Reply | `01` if accepted. In a refused transaction, `02` and the reason for an actor that refused, and `03` for each other one. |
+
+The journal stores the request as the digest `atto-journal-request-to-all-v1`. Its parts are
+the digest `atto-journal-request-v1` of the request, and then all streams in sorted order.
+So each receipt belongs to exactly these actors, and it cannot be taken for the receipt of
+one command.
+
+The order of the steps is that of storage v2, section 4, each for all actors before the next.
+In a refused transaction there are no events and no effects, for any actor.
+
+If a journal has the receipt of some of the actors but not of all, it is damaged, and the
+owner MUST stop.
+
+## 4. Several files or groups
+
+Two-phase commit, without a separate coordinator. One actor of the transaction is its
+**home**:
+
+1. All actors decide. The others store their change as a promise (`prepare`), with the name
+   of the home. A promise is not visible. Until the decision, this actor takes no other command.
+2. If all have promised, the home appends its own change. **This is the decision.**
+   If one actor refused or cannot be reached, the home stores a cancellation instead.
+3. The others follow what the home has stored.
+
+- **The home's receipt is the decision**, and receipts are permanent. So there is nothing
+  else to store, to replicate, or to recover. A home in a Raft group is as reliable as a
+  coordinator in a Raft group.
+- **Who has promised never decides alone**, however long the home is silent. A new owner of
+  that actor finds the promise, asks the home, and then follows.
+- **Anyone who owns the home can end an open transaction** by storing the cancellation. If the
+  home has already committed, this is refused.
+- Several actors in one journal are one participant, with one promise for each of them in
+  one commit.
+
+[std.distributed v1](std-distributed-v1.md) proposed a coordinator with its own Raft group for
+this case. This page proposes to replace that. Three-phase commit is still not offered.
+
+**What others can see.** Between steps 2 and 3, one actor has changed and another has not
+yet. A program that must not see this reads both accounts in a transaction.
+
+## 5. Effects
+
+An effect of a transaction is stored with it, and is sent only after the commit. Its ID is that
+of storage v2, section 6, so it is different for each actor. In section 4, an actor's effects
+become visible in step 3.
+
+## 6. Owners
+
+Every actor in the transaction needs an owner, and each append checks the epoch of each of
+them. If one actor has a new owner, the whole transaction is refused. The other actors go on.
+
+After an unknown outcome, no actor of the transaction may take another command until the
+outcome is known.
+
+## 7. Not decided
+
+- Who opens the actors of a transaction that are on other computers, and how long it waits.
+- Reading several actors at one moment without changing them.
+- Actors that are saved as a state and not as events.
+
+## 8. What exists
+
+Read or run on 2027-01-01.
+
+- **The journal.** atto-eventlog.rs commits to several streams of one file or one group
+  ([#20](https://github.com/atto-open-infra/atto-eventlog.rs/pull/20),
+  [#22](https://github.com/atto-open-infra/atto-eventlog.rs/pull/22)), and between files and
+  groups as in section 4 ([#23](https://github.com/atto-open-infra/atto-eventlog.rs/pull/23)).
+  A test with two groups of five nodes stops a transfer at every step
+  ([#28](https://github.com/atto-open-infra/atto-eventlog.rs/pull/28)).
+- **LLVM.** The runtime does section 3 for actors in one file, called by a C++ program
+  ([#2983](https://github.com/atto-lang/atto-source.llvm/pull/2983), a draft). Section 4 is not
+  connected to actors.
+- **Atto code cannot do this yet.** No compiler has `ref_for` for these actors,
+  `command` or `transaction.commit`. Only host programs can call event-sourced actors.
+
+Shared rows: [`transaction-vectors-v1.json`](../conformance/event-sourced-storage/transaction-vectors-v1.json),
+stored by the Rust journal. `tests/actor-transactions-v1.test.mjs` computes them from this page.
+Obligations: [`actor-transactions-v1.json`](../conformance/actor-transactions-v1.json).

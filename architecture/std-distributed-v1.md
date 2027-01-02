@@ -302,8 +302,12 @@ Obligations: [`../conformance/std-distributed-v1.json`](../conformance/std-distr
   lock provider.
 - **Durable log (proposed):** one shared log per node, [std.wal](std-wal-v1.md),
   under both libraries. SQLite is the first provider.
-- **Commit protocol (proposed):** two-phase commit with a Raft-replicated
-  coordinator, only for changes that span stores or groups.
+- **Commit protocol (proposed):** two-phase commit, only for changes that span stores or
+  groups. This page first proposed a Raft-replicated coordinator.
+  [Actor transactions v1](actor-transactions-v1.md) proposes to let one of the participants
+  decide instead, because its receipt is already permanent and replicated.
+- **Transactions for programs (owner decision, 2027-01-01):** the form of
+  `transaction.commit` in [actor transactions v1](actor-transactions-v1.md), section 1.
 - **Journal contract (proposed):** one contract, the one in section 3, for both
   atto-cluster/atto-storage and atto-eventlog.rs.
 - **Source form (proposed):** a `define durable actor` that implements the
