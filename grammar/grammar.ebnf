@@ -1088,8 +1088,8 @@ argument         = [ identifier ( ":" | "=" ) ] expression ;
    spec/27-optional-and-named-arguments.md. *)
 record_literal   = identifier "{" { field_init } "}" ;
 field_init       = identifier ":" expression | record_capture ;
-list_literal     = "[" [ expression { "," expression } ] "]"
-                 | "[" [ list_item { "," list_item } ] "]" ;
+list_literal     = "[" [ expression { "," expression } [ "," ] ] "]"
+                 | "[" [ list_item { "," list_item } [ "," ] ] "]" ;
 list_item        = expression | "..." expression ;
 map_literal      = "{" [ map_entry { "," map_entry } [ "," ] ] "}" ;
 map_entry        = conditional ( "=>" | "->" ) expression | pair_expr | string_literal ":" expression ;

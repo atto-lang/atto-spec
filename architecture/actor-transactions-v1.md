@@ -1,7 +1,7 @@
 # Transactions over several actors v1
 
 **Status: PROPOSED (2027-01-01).** The owner approved the form of `transaction.commit`
-(section 1) on 2027-01-01. The rest of this page is a proposal. What exists is in section 8.
+and `BankAccount.ref_for(key)` (section 1) on 2027-01-01. The rest of this page is a proposal. What exists is in section 8.
 
 A transfer changes two accounts. This page says how a program changes several event-sourced
 actors together, so that all of them change or none does, also after a crash. It uses the
@@ -31,6 +31,8 @@ const result = await transaction.commit("transfer-17", [
 - **`command(value)`** pairs the actor with one command. It does nothing else. The commands
   of one transaction can be for actors of different types.
 - **`commit(operation_id, commands)`** waits until the answer is stored.
+- **`submit(operation_id, command)`** is the same for one command. It stores exactly what a command
+  of a host program stores (storage v2), and nothing of section 3.
 - **The operation ID makes a repeat safe.** After a lost answer, the program calls `commit`
   again with the same ID and the same commands. They are then not done a second time.
 - **Where the actors are does not change the program.** The runtime uses one commit if
@@ -50,10 +52,30 @@ A transaction MUST NOT be started in `decide`, `apply_event` or `effects`, which
 | OutcomeUnknown | Nobody can say yet whether it is stored | Maybe | Gives the answer |
 
 - A refusal says which actors refused, and gives the reason of each.
+- If the runtime fails after it has passed the commands to the journal, and it does not know
+  what the journal did, the result MUST be `OutcomeUnknown` and not `Unavailable`.
 - Every actor decides, also after another one has refused. So the list of reasons is complete.
 - The order of the commands has no meaning. A repeat can have another order.
 - The same actor twice is a fault, and so are no commands or more than 64. The limits of one
   command (storage v2, section 7) hold for the whole transaction.
+
+In a program, the result is an enum of `std.distributed.transaction`:
+
+```text
+define pub class Refusal as
+  pub val int index;      // which command it was, counted from 0
+  pub val String reason;
+end
+
+define pub enum CommitResult {
+  Committed,
+  Refused { refusals: Array<Refusal> },
+  Conflict,
+  Fault { reason: String },
+  Unavailable { reason: String },
+  OutcomeUnknown
+}
+```
 
 ## 3. One file, or one group of nodes
 
@@ -137,10 +159,13 @@ Read or run on 2027-01-01.
   A test with two groups of five nodes stops a transfer at every step
   ([#28](https://github.com/atto-open-infra/atto-eventlog.rs/pull/28)).
 - **LLVM.** The runtime does section 3 for actors in one file, called by a C++ program
-  ([#2983](https://github.com/atto-lang/atto-source.llvm/pull/2983), a draft). Section 4 is not
+  ([#2983](https://github.com/atto-lang/atto-source.llvm/pull/2983)). Atto programs can do it
+  with [#3010](https://github.com/atto-lang/atto-source.llvm/pull/3010), a draft. Section 4 is not
   connected to actors.
-- **Atto code cannot do this yet.** No compiler has `ref_for` for these actors,
-  `command` or `transaction.commit`. Only host programs can call event-sourced actors.
+- **The library file** is [atto-common-source#710](https://github.com/atto-lang/atto-common-source/pull/710), a draft.
+- **Cranelift** checks such programs and cannot run them yet
+  ([#1423](https://github.com/atto-lang/atto-source.cranelift/pull/1423), a draft).
+- **Java and .NET** do not have `ref_for` for these actors, `command` or `transaction.commit`.
 
 Shared rows: [`transaction-vectors-v1.json`](../conformance/event-sourced-storage/transaction-vectors-v1.json),
 stored by the Rust journal. `tests/actor-transactions-v1.test.mjs` computes them from this page.
