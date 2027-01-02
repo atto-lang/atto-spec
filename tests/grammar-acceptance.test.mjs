@@ -712,3 +712,14 @@ test("anonymous actors, actor groups, symbols and namespaces", () => {
   accept("declaration", "define pub symbol #ready;");
   accept("top_level", "use namespace network.http;");
 });
+
+test("dotted payload capture has an inner arrow distinct from the arm delimiter", () => {
+  const examples = attoBlocks("decisions/2027-01-01-dotted-payload-patterns.md");
+  assert.equal(examples.length, 1);
+  accept("source_file", ...examples);
+  // Existing names and unknown names parse alike. The checker resolves them.
+  accept("match_arm", "on Some.(_) -> 0", "on Err.(expected) -> 1", "on Some.(-> item) -> item");
+  reject("pattern", "Err.()", "Err.(->)", "Ok.(-> x, -> y)", "Some.(=> x)", "None.(-> value)");
+  accept("expression", 'Err("bad")', "Ok(17)");
+  reject("expression", "Err.(-> message)");
+});
