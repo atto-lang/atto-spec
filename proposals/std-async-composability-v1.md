@@ -1,6 +1,6 @@
 # std.async composability v1
 
-Status: draft target; NOT_EXECUTED. No new grammar or existing support claimed. Reconcile with canonical await/with, callable types, actor scheduling and effects before normative adoption.
+Status: draft target; NOT_EXECUTED. The `Future` subset (`all_settled`, `any`, `map_limit`, `parallel_limit`) is now normative in [std-async-composition-v1](../language/std-async-composition-v1.md). No new grammar or existing support claimed. Reconcile with canonical await/with, callable types, actor scheduling and effects before normative adoption.
 
 ## API inventory
 Public fnc/mtd identifiers snake_case; types UpperCamelCase. Reuse Future, TaskFuture, ActorFuture, Channel and Stream rather than duplicate types. Future: all, all_settled, any, race, map, flat_map, on_complete, from_callback. Orchestration: parallel, parallel_limit, map_limit, each_limit, filter_limit, retry, timeout. AsyncQueue: submit, try_submit, drain, pause, resume, close, shutdown. Rx: map, filter, flat_map, concat_map, switch_map, merge, zip, combine_latest, buffer, window, debounce, throttle, subscribe. No waterfall or series; native sequential control flow suffices.

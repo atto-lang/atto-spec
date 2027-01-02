@@ -53,7 +53,7 @@ These are alternative declarations of the same function, not overloads:
 ~~~atto
 fnc divide(int a, int b) -> int
     requires b != 0 {
-    return a / b;
+    return Integer.div_trunc(a, b);
 }
 ~~~
 
@@ -61,7 +61,7 @@ fnc divide(int a, int b) -> int
 fnc divide(int a, int b) -> int
     requires b != 0
 {
-    return a / b;
+    return Integer.div_trunc(a, b);
 }
 ~~~
 
@@ -69,14 +69,14 @@ fnc divide(int a, int b) -> int
 fnc divide(int a, int b) -> int
     requires b != 0
 begin
-    return a / b;
+    return Integer.div_trunc(a, b);
 end
 ~~~
 
 ~~~atto
 fnc divide(int a, int b) -> int
     requires b != 0 ::
-    return a / b;
+    return Integer.div_trunc(a, b);
 end
 ~~~
 
@@ -87,7 +87,7 @@ fnc convert(i32 a) -> i64
 end
 ~~~
 
-Reject `requires b != 0 begin` on one physical line. The same header rule applies to annotation-only and mixed contracts. The formatter may preserve either brace placement and must always place `begin` on its own following line. Do not require a newline before a brace. Do not infer that a nonzero divisor proves absence of signed MIN/-1 overflow: checked arithmetic remains mandatory unless independently proved safe. The existing narrow interval profile does not yet admit general disequality predicates or unrestricted scalar division; this example is an explicit implementation target extending that profile, not a claim of existing acceptance. For signed i64, division truncates toward zero and still traps on MIN/-1. A call violating the nonzero precondition is rejected when statically disproved, under the existing contract admission rules.
+Reject `requires b != 0 begin` on one physical line. The same header rule applies to annotation-only and mixed contracts. The formatter may preserve either brace placement and must always place `begin` on its own following line. Do not require a newline before a brace. Do not infer that a nonzero divisor proves absence of signed MIN/-1 overflow: checked arithmetic remains mandatory unless independently proved safe. The existing narrow interval profile does not yet admit general disequality predicates or unrestricted scalar division; this example is an explicit implementation target extending that profile, not a claim of existing acceptance. `Integer.div_trunc` truncates toward zero and still fails on MIN/-1. `a / b` on two `int` values gives a `double` ([2026-12-31 division decision](../decisions/2026-12-31-int-division.md)), so it cannot be the body of a function that returns `int`. A call violating the nonzero precondition is rejected when statically disproved, under the existing contract admission rules.
 
 ## Required conformance matrix
 

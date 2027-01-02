@@ -1,0 +1,3 @@
+// LIT-13: whole-number division of two u64 values, one above the int maximum:
+// 18446744073709551615 / 2 = 9223372036854775807.
+pub fnc half(u64 a): u64 { return Integer.div_trunc(a, 2); }

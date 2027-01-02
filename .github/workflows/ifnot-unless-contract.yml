@@ -5,6 +5,11 @@ on:
   push:
     branches: [main]
     paths: ['contracts/ifnot-unless-v1.json', 'contracts/keyword-taxonomy-v1/catalog.json', 'tests/ifnot-unless-contract.test.mjs']
+# A newer push to a branch or pull request replaces the older run. Runs on main are kept.
+concurrency:
+  group: ifnot-unless-contract-${{ contains(fromJSON('["push","pull_request"]'), github.event_name) && github.ref || github.run_id }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
 jobs:
   check:
     runs-on: ubuntu-latest

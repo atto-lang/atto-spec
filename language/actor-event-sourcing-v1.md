@@ -55,6 +55,8 @@ The proposed typed contract is `EventSourced<State, Command, Event>` with two do
 
 The trusted runtime alone owns the storage operation (`persist_async`), commit receipt, replay cursor, actor epoch, and publication of sealed authoritative state. The user-supplied `decide` and `apply_event` implementations never obtain a provider credential or write a sealed field directly.
 
+The stored bytes and the rules for changing an actor that has data are in [event-sourced actor storage v1](../architecture/event-sourced-storage-v1.md).
+
 ## Command transaction and recovery
 
 A single in-flight mutating command per actor state slot is the v1 baseline:
@@ -70,6 +72,8 @@ A single in-flight mutating command per actor state slot is the v1 baseline:
 **Important consistency boundary:** a state snapshot and the companion SQLite checkpoint PR do not implement a domain-event journal. Event sourcing additionally requires atomic event+dedupe+outbox storage and provider-fenced stream heads. No compiled guest survival, exactly-once external effects, or distributed transactions can be claimed from the current host-side tests.
 
 ## Required safety and liveness rules
+
+These IDs belong to this contract. [Event-sourced actors v1](../architecture/event-sourced-actors-v1.md) uses `ES01`–`ES24` for different cases, so cite these as `actor-event-sourcing-v1/ES01`.
 
 - **ES01 — Fenced single writer:** old epoch fails **before** any idempotency lookup; a local mutex is not a distributed fence.
 - **ES02 — Contiguous version:** committed event versions increase by one; batch compare-and-swap against expected version.

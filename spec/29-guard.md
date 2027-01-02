@@ -1,7 +1,7 @@
 # 29 — Dual-form `guard` and flow narrowing
 
-**Status: TARGET contract / NOT VERIFIED.** The scalar boolean subset is being introduced in
-Java and LLVM frontends independently. Optional payload narrowing is **not**
+**Status: TARGET contract.** Java, Rust, LLVM and Cranelift compile the boolean
+form; see [backend status](#backends-effects-and-exact-evidence). Optional payload narrowing is **not**
 certified on any backend by this chapter; it requires type/ownership proof
 before executable admission.
 
@@ -55,8 +55,8 @@ implicitly returns from an enclosing lambda or actor instead of the
 nearest lexical callable. `^ void` in a non-void callable is rejected.
 
 In **both** forms, all guard tests passing continues after the guard;
-a failed test executes the failure statements, which MUST explicitly
-return from the enclosing function on every path. This is a statically
+a failed test executes the failure statements, which MUST leave the guard
+on every path with `return`, `break` or `continue`. This is a statically
 enforced requirement even when the predicate is a constant `true`. The `else` here introduces the *failure* block;
 it is not an optional success branch. This is distinct from the
 `if ... then ... else ... fi` construct.
@@ -67,9 +67,10 @@ Grammar target:
 guard_statement = "guard" guard_test ("," guard_test)* guard_failure ;
 guard_test      = boolean_expression | option_presence_test ;
 option_presence_test = identifier "is" "Some" ;
-guard_failure   = "{" statement* returning_statement "}"
-                | "else" statement* returning_statement "end" ;
-returning_statement = return_statement | exhaustive_returning_conditional ;
+guard_failure   = "{" statement* exiting_statement "}"
+                | "else" statement* exiting_statement "end" ;
+exiting_statement = return_statement | break_statement | continue_statement
+                  | exhaustive_exiting_conditional ;
 ```
 
 The `{` or `else` delimiter begins the failure block only immediately
@@ -110,19 +111,32 @@ including on round-trips, unless explicitly requested otherwise.
 
 ## Mandatory termination
 
-Every reachable path through the failure block MUST execute an explicit
-`return` or the equivalent explicit lexical return marker `^` that returns
-from the **enclosing function**. A block that can fall through is a compile
-error. `throw`, `raise`, `panic`, `break`, and `continue` are **not substitutes**
-for the required return, even if they would otherwise terminate a control-flow
-path; `break` and `continue` inside a guard never count as function returns.
-The return must match the enclosing function's declared return type; a `void`
+**Owner decision, 2026-12-27:** `break` and `continue` may end a guard. This
+replaces the earlier rule that only a return could.
+
+Every reachable path through the failure block MUST leave the guard by one of:
+
+- `return`, or the equivalent lexical return marker `^`, which returns from the
+  **enclosing function**;
+- `break` or `continue`, which acts on a loop that **encloses the guard** within
+  the same function.
+
+A block that can fall through is a compile error. Paths may differ: one arm of an
+`if` may `return` while the other uses `continue`.
+
+`break` and `continue` count only when their target loop is outside the guard. One
+that targets a loop inside the failure block leaves that loop, not the guard, so
+it proves nothing. Outside any loop they are errors, as they are anywhere else.
+`throw`, `raise` and `panic` are **not substitutes**, even if they would
+otherwise terminate a control-flow path.
+
+A return must match the enclosing function's declared return type; a `void`
 function uses `return;`, `^;`, `^ void` or `return void;` as equivalent
 no-value returns. The `void` token is not a runtime value. A nested `if`
-is valid only if all reachable arms explicitly return; similarly, a nested
-`match` may be accepted only if exhaustiveness and return on every arm are
+is valid only if all reachable arms exit the guard; similarly, a nested
+`match` may be accepted only if exhaustiveness and an exit on every arm are
 proved. Calling a function with unknown effects, spawning work, `await`,
-`defer`, or `yield` does not prove a return. Unreachable code remains subject
+`defer`, or `yield` does not prove an exit. Unreachable code remains subject
 to the backend's dead-code policy.
 
 ```atto
@@ -133,15 +147,16 @@ guard x > 0 else log("bad"); end           // reject: may fall through
 guard x > 0 else { return; }              // reject: mixed delimiters
 guard x > 0 { return; } else return; end   // reject: mixed delimiters
 guard x > 0 else return; fi               // reject: guard closes with end
-guard x > 0 { break; }                   // reject: loop break is not return
-guard x > 0 else continue; end          // reject: loop continue is not return
-guard x > 0 { throw! Error("bad"); }  // reject: throw is not return
+guard x > 0 { break; }                   // valid inside a loop; else reject
+guard x > 0 else continue; end          // valid inside a loop; else reject
+guard x > 0 { loop { break; } }          // reject: leaves only the inner loop
+guard x > 0 { throw! new Error("bad"); } // reject: throw does not exit a guard
 ```
 
 An implementation may initially support **only a stricter, statically
 provable subset** (such as a direct `return` failure block), but MUST
 not silently execute unsupported forms as if they were equivalent. An
-exceptional exit does not satisfy a mandatory-return guard and must not be
+exceptional exit does not satisfy a guard and must not be
 promoted into one by lowering.
 
 ## Optional presence without `name = name`
@@ -190,16 +205,20 @@ must produce diagnostics rather than runtime panics.
 ## Backends, effects and exact evidence
 
 - Java: boolean guards can lower through a checked inverted `IfStmt`;
-  source `throw` does not discharge the guard return obligation; optional
+  source `throw` does not discharge the guard exit obligation; optional
   narrowing remains closed until independently enabled by effect/type/ownership checking.
-- LLVM: initial source lowering admits scalar-only guard failures
-  ending in `return`, including earlier side-effecting statements and
-  nested exhaustive conditionals with all paths explicitly returning. Other
-  control transfers and Option payload narrowing remain
-  unimplemented. This is **authored**, not compiler-executed proof.
-- Wasm, .NET and Forge: fail closed until matching implementation and
+- Boolean guards, observed on 2026-12-31 with the compilers' own tests and the
+  `guard-dual-form-v1` fixtures of atto-platform-conformance#2550. Java
+  (interpreter), Rust (atto-source.rs#2466), LLVM (atto-source.llvm#2692) and
+  Cranelift's nominal front end (atto-source.cranelift#1227) accept both
+  spellings, admit `return`, `break` and `continue` under the rules above, and
+  refuse every fixture that must be refused. This is not full conformance:
+  Rust, LLVM and Cranelift each still refuse some accepted fixtures because of
+  other missing features, such as `Option` forms.
+- `is Some` narrowing remains unimplemented in LLVM and Cranelift.
+- Other Wasm, .NET and Forge frontends: fail closed until matching implementation and
   executed backend receipts exist.
-- The new `else ... end` surface form is TARGET only until every
+- The `else ... end` surface form stays TARGET until every
   relevant frontend/parser, formatter and runtime path has separate
   executed conformance receipts; existing guard-v1 fixtures and their
   pinned Git blob IDs MUST remain unchanged. Adding this spelling
@@ -207,10 +226,10 @@ must produce diagnostics rather than runtime panics.
   v1 model and tests remain unchanged; they do not define v2 admission.
 
 All backends must check strict `bool` conditions, one-time evaluation,
-short circuit, nested/void function returns, invalid loop exits and throw-only branches, malformed syntax, guard scope
+short circuit, nested/void function returns, loop exits to enclosing versus inner loops, throw-only branches, malformed syntax, guard scope
 and cleanup ordering. Exact source SHA, compiled guest execution
 and nonempty CI steps are required for parity claims. Source-free
 reference tests are useful but are **not** backend conformance.
 
 ## Guard v2 reference model
-`node tests/guard-v2-reference.mjs` checks explicit-return paths, invalid exceptional/loop exits and once-only short-circuit evaluation for both spellings. It is an abstract CFG oracle; guest admission and exact formatter tests remain NOT_EXECUTED.
+`node tests/guard-v2-reference.mjs` checks return and loop exits, invalid exceptional and inner-loop exits, and once-only short-circuit evaluation for both spellings. It is an abstract CFG oracle; guest admission and exact formatter tests remain NOT_EXECUTED.

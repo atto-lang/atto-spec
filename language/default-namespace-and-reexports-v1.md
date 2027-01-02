@@ -1,10 +1,10 @@
 # Default namespace imports and re-exports v1
 
-**Status: TARGET, owner-directed, 2026-12-25; NOT_EXECUTED.** No backend implements this document. It amends [static imports v2](static-imports-v2.md), [package manifests and namespace scopes v3](package-manifests-and-namespace-scopes-v3.md) and [namespaced exports v1](namespaced-exports-v1.md). Where they conflict, this document wins; everything else in them stands.
+**Status: TARGET, owner-directed, 2026-12-25.** The nominal compilers of Cranelift (atto-source.cranelift #1337) and LLVM (atto-source.llvm #2906) implement sections 2 to 5 for every kind except `trait` (2027-01-01; `const` with #1353 and #2926), and run the acceptance cases of section 8 unchanged. In every other backend those cases are NOT_EXECUTED. Neither implements `import pkg '...' as name;`. It amends [static imports v2](static-imports-v2.md), [package manifests and namespace scopes v3](package-manifests-and-namespace-scopes-v3.md) and [namespaced exports v1](namespaced-exports-v1.md). Where they conflict, this document wins; everything else in them stands.
 
 ## 1. Motivation
 
-A library may declare no namespace at all. Its consumers then have no namespace name to select, and under v3 its headerless files are separate file-local scopes, so there is no shared scope to import either. A library with many files also needs one place to publish a flat API without exposing its file layout.
+A library may declare no namespace at all. Its consumers then have no namespace name to select, and its headerless files are in the namespaces of their folders, none of which the manifest publishes. A library with many files also needs one place to publish a flat API without exposing its file layout.
 
 This document adds three things:
 
@@ -63,7 +63,7 @@ The default namespace **is** the v3 package-root scope. It is not a new kind of 
 A source file cannot make its namespace public: there is no `use pub namespace foo;` and no `use pub default namespace;`. The manifest is the one place that lists what a package offers. Namespaces that it does not list are private, and need no entry.
 
 - The entry file may omit its header, write `use default namespace;`, or name the package-root namespace explicitly. Any other header contradicts the manifest and is an error.
-- Other files join by writing `use default namespace;`. A headerless file that is not the entry **stays file-local**. This keeps same-named declarations in separate files legal and keeps incremental rebuilds narrow.
+- Other files join by writing `use default namespace;`. A headerless file that is not the entry **is in its folder's namespace** ([decision](../decisions/2026-12-31-folder-namespaces.md)), not in the default one, unless it lies in the package's top folder.
 - For a headerless entry file, the scope key is the package root and not the file. The manifest entry is therefore part of that unit's interface and cache key. Adding or removing a `default` entry can change the nominal identity of types in that file. That is an ABI change for the package.
 - A library with an empty `[namespaces]` table, or none, offers nothing to import. The build warns, and `zed publish` refuses it. Tools that create a library write a `default` entry.
 - Before it uploads, `zed publish` prints every namespace it found and marks each one public or private.

@@ -1,0 +1,6 @@
+// Support module: competes with ints.atto for (int, is_even).
+use namespace other_ints;
+
+pub extension mtd (int self) is_even(): bool {
+    return false;
+}

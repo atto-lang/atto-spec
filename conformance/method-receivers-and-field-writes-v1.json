@@ -1,0 +1,27 @@
+{
+  "schema_version": 1,
+  "contract": "method-receivers-and-field-writes-v1",
+  "status": "NOT_EXECUTED",
+  "source": "decisions/2026-12-31-method-receivers-and-field-writes.md",
+  "note": "No backend has executed these cases as a set.",
+  "cases": [
+    {"id": "MRF-01", "obligation": "a class method with an implicit receiver writes a let field of its own object and the caller observes the write", "kind": "positive", "status": "NOT_EXECUTED"},
+    {"id": "MRF-02", "obligation": "a class method with an implicit receiver changes a nested object held in a mut field, and calls another method that writes, without mut self", "kind": "positive", "status": "NOT_EXECUTED"},
+    {"id": "MRF-03", "obligation": "x(int n), x(mut self)(int n), x(mut self, int n) and x(mut this)(int n), each in its own program, give the same result", "kind": "positive", "status": "NOT_EXECUTED"},
+    {"id": "MRF-04", "obligation": "x() and x(int n) coexist and dispatch by argument count for every combination of receiver forms", "kind": "positive", "status": "NOT_EXECUTED"},
+    {"id": "MRF-05", "obligation": "a method that changes nothing is callable through a read-only borrow without a written receiver", "kind": "positive", "status": "NOT_EXECUTED"},
+    {"id": "MRF-06", "obligation": "a class declares constructor() and constructor(int n), and new selects by argument count", "kind": "positive", "status": "NOT_EXECUTED"},
+    {"id": "MRF-07", "obligation": "a serial actor reads and writes a plain field through handle_state across messages, and the update is visible after the actor moves to another carrier", "kind": "positive", "status": "NOT_EXECUTED"},
+    {"id": "MRF-08", "obligation": "a method writes a val, unmarked, final or const field", "kind": "negative", "status": "NOT_EXECUTED"},
+    {"id": "MRF-09", "obligation": "a method assigns self itself", "kind": "negative", "status": "NOT_EXECUTED"},
+    {"id": "MRF-10", "obligation": "a method that changes the object is called through a read-only borrow, directly or through another method", "kind": "negative", "status": "NOT_EXECUTED"},
+    {"id": "MRF-11", "obligation": "a method whose receiver is written (self) without mut writes a field", "kind": "negative", "status": "NOT_EXECUTED"},
+    {"id": "MRF-12", "obligation": "one class declares two methods with the same name and argument count that differ only in receiver form, receiver name or mut", "kind": "negative", "status": "NOT_EXECUTED"},
+    {"id": "MRF-13", "obligation": "a constructor declares a receiver", "kind": "negative", "status": "NOT_EXECUTED"},
+    {"id": "MRF-14", "obligation": "any actor, serial ones included, reads or writes a field directly", "kind": "negative", "status": "NOT_EXECUTED"},
+    {"id": "MRF-15", "obligation": "any actor, serial included, reads or writes a state { } field outside handle_state", "kind": "negative", "status": "NOT_EXECUTED"},
+    {"id": "MRF-16", "obligation": "a method writes its receiver more than once, under the same name or two names", "kind": "negative", "status": "NOT_EXECUTED"},
+    {"id": "MRF-17", "obligation": "a base method has no written receiver and an override changes the object: a call through a read-only borrow of the base class is rejected", "kind": "negative", "status": "NOT_EXECUTED"},
+    {"id": "MRF-18", "obligation": "a base method is written (self) and an override changes the object", "kind": "negative", "status": "NOT_EXECUTED"}
+  ]
+}

@@ -1,0 +1,34 @@
+name: Folded models
+on:
+  pull_request:
+    paths: ['formal/verification/**', 'formal/protocols/**', 'formal/*folded-models*', '.github/workflows/folded-models.yml']
+  push:
+    branches: [main]
+    paths: ['formal/verification/**', 'formal/protocols/**', 'formal/*folded-models*', '.github/workflows/folded-models.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+# A newer push to a branch or pull request replaces the older run. Runs on main are kept.
+concurrency:
+  group: folded-models-${{ contains(fromJSON('["push","pull_request"]'), github.event_name) && github.ref || github.run_id }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
+jobs:
+  models:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      # One reference script loads Ubuntu's libz3.so.4 directly.
+      - run: sudo apt-get update -qq && sudo apt-get install -y --no-install-recommends libz3-4 python3-venv
+      # Ubuntu's Z3 is 4.8.12, which times out on some of these models. Use the
+      # version the answers were recorded with.
+      - name: Install Z3 5.4.2
+        run: |
+          python3 -m venv "$RUNNER_TEMP/z3"
+          echo 'z3-solver==5.4.2.0 --hash=sha256:67f73676d9989378e7375a6e27229a57da17d6da3bf950cd7844c79224c185a7' > "$RUNNER_TEMP/z3.txt"
+          "$RUNNER_TEMP/z3/bin/pip" install --require-hashes --only-binary=:all: -r "$RUNNER_TEMP/z3.txt"
+          echo "$RUNNER_TEMP/z3/bin" >> "$GITHUB_PATH"
+      - run: z3 --version && python3 formal/check-folded-models.py

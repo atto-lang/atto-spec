@@ -6,7 +6,7 @@ Related requirements: [ownership](04-ownership-and-memory.md), [actors](05-actor
 
 ## Root type hierarchy and API boundaries
 
-`Object` is the **proposed compiler-known root of nominal *value* classes**. It provides type identity and storage/lifetime semantics, **not** automatic reference counting, an implicit tracer, a public finalizer, structural equality, reflection over arbitrary host internals, or a host pointer. All class values are governed by `rt take`, `rt borrow`, `rt share`, and compiler-generated drops. Ordinary class equality follows the specified identity rules, not implicit user-overridable Java-style `equals()`.
+`Object` is the **proposed compiler-known root of nominal *value* classes**. It provides type identity and storage/lifetime semantics, **not** automatic reference counting, an implicit tracer, a public finalizer, structural equality, reflection over arbitrary host internals, or a host pointer. All class values are governed by `rt take`, `rt borrow`, `share!`, and compiler-generated drops. Ordinary class equality follows the specified identity rules, not implicit user-overridable Java-style `equals()`.
 
 Candidate root surface — **names not frozen**:
 
@@ -22,7 +22,7 @@ Candidate root surface — **names not frozen**:
 
 A normal class has an explicit `constructor(...)` for synchronous initialization; constructor overload resolution uses the language's ordinary static arity/nominal rules. No hidden Java-style finalizer runs later on a GC worker. The compiler must track initialized fields and unwind only those fields when a constructor fails. A moved field is not dropped by its old owner. If a class-specific `on_drop` is accepted, it must not be virtual, invoked by user code as a substitute for `rt take`, called twice via inheritance, or permitted to resurrect `self`. For inherited classes, statically emitted drop glue performs derived cleanup/derived fields before base cleanup/base fields, with reverse declaration order among fields. Every field and base subobject is retired at most once.
 
-An `Actor` is a **special, compiler-known actor nominal root**, *not* a user-instantiable ordinary `Object` subclass. An actor's persistent state is not available through a class cast. External code holds an opaque, generation-checked `ActorRef<TActor>`; it never owns or receives a raw `Actor` value. Actor declarations have **no constructors**; actor state initialization is runtime-governed. `ActorRef` does not extend an actor's instance receiver and cannot call private lifecycle hooks.
+An `Actor` is a **special, compiler-known actor nominal root**, *not* a user-instantiable ordinary `Object` subclass. An actor's persistent state is not available through a class cast. External code holds an opaque, generation-checked `ActorRef<TActor>`; it never owns or receives a raw `Actor` value. Actor declarations have **no constructors**; actor state initialization is runtime-governed. A reserved `init(...)` hook that stores spawn arguments, once per instance and before `on_start`, is [proposed](../proposals/actor-targets-v1.md#init) and is not a constructor. The same proposal says which assignments in `on_start` still apply after a restart. `ActorRef` does not extend an actor's instance receiver and cannot call private lifecycle hooks.
 
 | Root actor/ref surface | Semantics | Classification |
 | --- | --- | --- |
@@ -46,7 +46,7 @@ The guest may override **none** of the control-plane operations above. The compi
 | Class | `constructor(...)` | After storage reservation, before publishing an initialized value; no async suspension by default |
 | Class | optional `on_drop()` (**PROPOSED**) | Synchronous compiler-inserted cleanup on owned-value retirement; no throw/raise/panic/await, blocking I/O or access after move |
 | Actor | `on_start(): void` | At most once **per incarnation**, after owned state initialization but before READY or any user DATA receive |
-| Actor | `receive(Message)` | One invocation per started mailbox envelope, with distinct stack/continuation; concurrent by default, single-live-invocation for `serial actor` |
+| Actor | `receive(ActorMail<Message>)` | One invocation per started mailbox envelope, with distinct stack/continuation; concurrent by default, single-live-invocation for `serial actor` |
 | Actor | `on_throw(UncaughtThrow<Error>)` | **TARGET, not source-parity proven**; one nonrecursive local error disposition after an uncaught throw, never resumes failed instruction |
 | Actor | `on_raise(UnrecoveredRaise<Error>)` | **TARGET, not source-parity proven**; similarly handles uncaught raise after recover scopes |
 | Actor | `tear_down(): void` | At most once on allowed graceful shutdown, after all admitted receive invocations and conflicting loans quiesce, before resource retirement; Java sync subset exists |

@@ -2,6 +2,8 @@
 
 **Status: TARGET / NOT_BACKEND_VERIFIED (2026-11-21).** This amendment defines the intended AttoLang source and runtime contract. The [portable conformance proposal](https://github.com/atto-lang/atto-platform-conformance/pull/280) is a source-free oracle, not executed compiler parity. The QoS and group-monitor proposals are [#451](https://github.com/atto-lang/atto-platform-conformance/pull/451) and [#452](https://github.com/atto-lang/atto-platform-conformance/pull/452). Do not claim that those PRs or this contract certify a backend.
 
+> **Proposed addition, 2026-12-31:** [ActorTargets, ActorGroup and PubSub](../proposals/actor-targets-v1.md) adds `PubSub<K, T>`, whose topics are enum values and whose events arrive in `receive(ActorMail<T>)`. It reports each refused recipient instead of failing the whole publication, and a subscription survives an actor restart. `Topic<T>` below keeps its own queue and its `RELIABLE` policy.
+
 ## Three independent concepts
 
 - **ActorRef<T>** addresses one bounded actor DATA mailbox and its exact incarnation. A direct send is not a publication.

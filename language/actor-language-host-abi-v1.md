@@ -39,7 +39,8 @@ Substrate names follow the [TenantVM per-toolchain mapping](../spec/tenant-vm-te
 
 | Frontend | Host substrate | Candidate guest languages | Notes |
 | --- | --- | --- | --- |
-| `atto-source.java` | GraalVM / Truffle | Java plus any Truffle language (R, Python via GraalPy, Ruby, JS, LLVM-interpolated dialects); F# **not** here — F# is a .NET language | The only frontend whose substrate is natively polyglot; per-language Truffle implementations still need confinement evidence individually |
+| `atto-source.graal` | GraalVM / Truffle | Java plus any Truffle language (R, Python via GraalPy, Ruby, JS, LLVM-interpolated dialects); F# **not** here — F# is a .NET language | The only frontend whose substrate is natively polyglot; per-language Truffle implementations still need confinement evidence individually |
+| `atto-source.java` | JVM classes or Native Image | Java and other languages compiled to JVM classes | The direct compiler hosts no Truffle guest language. Those belong to `atto-source.graal` since the two split on 2026-12-31 ([execution modes](../decisions/2026-12-31-backend-execution-modes.md)) |
 | `atto-source.net` | CLR / Native AOT host | C#, F#, VB and any language compiling to CLI | F# actors land here, not on GraalVM; AOT profile must state which CLI languages are precompiled vs. JIT |
 | `atto-runtime.wasm`, `atto-source.wasmtime` | Wasm instance per actor | Any language with a sound Wasm target (C, Rust, Zig, Go, AssemblyScript, …) | Wasm's flat typed ABI is the natural language-neutral boundary; host functions must satisfy the ffi-boundary import validation |
 | `atto-source.llvm`, `atto-source.cranelift` | Native process | C, C++, Rust and other native frontends | Native pointers exist but remain host-only authority per [hybrid actor memory v1](hybrid-actor-memory-v1.md) |
@@ -63,7 +64,7 @@ Concrete deltas this proposal asks existing documents to absorb, pending owner r
 
 1. **ffi-boundary v1:** add §2 rule 4's sentence that an embedded language-host runtime is below the language-to-guest ABI and confers no authority; no new boundary number is introduced.
 2. **Chapter 27 backend mapping:** each row's substrate must additionally declare its confinement evidence per §2 rule 3 before a polyglot guest language is admitted on it.
-3. **generated-header-profiles v1:** `.attoabi` gains a language-host profile descriptor (substrate identity, quota profile, admitted guest languages) so two frontends can verify they speak the same actor ABI.
+3. **Actor description:** a language host describes an actor as JSON, format `atto-actor-host-v1` (substrate identity, quota profile, guest language), so two frontends can verify they speak the same actor ABI. This is [not an `.attoabi` file](../decisions/2027-01-01-actor-image-growth-rules.md#the-name-attoabi), which a compiler writes.
 4. **actor-execution-classes v1:** the `untrusted actor` domain is the admission point where §2 rule 3 confinement is checked for embedded runtimes.
 5. **Vocabulary:** *language host* = the embedded runtime; *guest language* = a non-Atto language executing inside it; *foreign-language actor* = an actor whose body is written in a guest language. These are target vocabulary, not new keywords, mirroring the TenantVM naming discipline.
 
@@ -83,4 +84,4 @@ Concrete deltas this proposal asks existing documents to absorb, pending owner r
 | Embedded-runtime charge/scrub rules (§2) | candidate | candidate | candidate | candidate | candidate |
 | Confinement evidence for polyglot guest | outstanding | outstanding | outstanding | n/a (native) | outstanding |
 | Foreign-language actor conformance | outstanding | outstanding | outstanding | outstanding | outstanding |
-| `.attoabi` language-host descriptor | not implemented | not implemented | not implemented | not implemented | not implemented |
+| Actor description (`atto-actor-host-v1`) | not implemented | not implemented | not implemented | not implemented | not implemented |

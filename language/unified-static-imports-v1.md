@@ -9,8 +9,8 @@ This document does not claim that the browser compiler currently links packages.
 > **Library selectors finalized (2026-11-22):** imports of the compiler-owned
 > `core`, `alloc` and `std` libraries are governed by
 > [core-alloc-std-libraries-v1.md](core-alloc-std-libraries-v1.md):
-> canonical `import module num from "atto.core/num";` (shorthand `"core/num"`, never `ores.*`),
-> reserved `atto.core/`, `atto.alloc/`, `atto.std/` roots, no `pkg` and no dotted `"std.fs"` selectors for builtins. The
+> canonical `import module num from core.num;` (also quoted; `"atto.core/num"` is the older spelling, never `ores.*`),
+> reserved `core`, `alloc`, `std` and `actor` roots, and no `pkg` for builtins. The
 > builtin-selector addenda at the end of this document are superseded by it.
 
 ## Typed constant selection
@@ -62,7 +62,7 @@ import module http, http3 from "std.http";
 // Not equivalent to the wildcard import. Names must exist and be public.
 ```
 
-Public module selection requires an **explicit public declaration** in
+Selecting a module from another package requires an **explicit public declaration** in
 the supplying Atto source:
 
 ```atto
@@ -81,8 +81,10 @@ end
 import module http, http3 from "std.http";
 ```
 
-`define module hidden as ... end` is private by default and MUST NOT be
-selectable across source units using `import module hidden`. For compiler
+`define module hidden as ... end` is visible to the files of its own package,
+which may select it with `import module hidden`. It MUST NOT be selectable from
+another package ([decision](../decisions/2026-12-31-module-import-visibility.md)).
+For compiler
 backends that cannot yet preserve public/private module visibility in AST,
 linker, ABI digests and runtime exports, public selective-module imports MUST
 fail closed rather than defaulting all modules to public. The source-format
@@ -319,7 +321,7 @@ import sleep from "std.time";
 pub fnc main(): int { return 0; }
 ```
 
-For `src/commerce/storefront/main.atto`, `use folder namespace;` selects the tagged folder key `src/commerce/storefront`; `use default namespace;` and `use file namespace;` select that file's own key. These are alternative headers, never multiple headers in one file.
+For `src/commerce/storefront/main.atto`, `use folder namespace;`, or no header, selects `src.commerce.storefront` ([decision](../decisions/2026-12-31-folder-namespaces.md)); `use default namespace;` selects the package's default namespace, and `use file namespace;` a scope of the file's own. These are alternative headers, never multiple headers in one file.
 
 A source file without a namespace is also valid. An import before the namespace,
 a repeated namespace, or a namespace after any declaration is a compile-time

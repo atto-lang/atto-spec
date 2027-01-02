@@ -15,7 +15,8 @@ bypass ownership, or quietly introduce dynamic reflection.
 | `on is T as val v` | Type-pattern test, then bind | branch-local `v: T` |
 | `T.from(x)` or `T.try_from(x)` | Explicit, type-defined value conversion | T or Result, according to API |
 | `using acquire() as r { ... }` | Resource lifetime with cleanup | scoped resource |
-| `x as T` | **Not admitted by this contract** | needs separate decision |
+| `x as T`, `x as? T` between integer types | Checked conversion ([decision](../decisions/2027-01-01-integer-conversions.md)) | `T`, or `Option<T>` for `as?` |
+| `x as T` otherwise | **Not admitted by this contract** | needs separate decision |
 
 `as val name` is a binding qualifier, NOT a conversion operator. In
 `using resource as handle`, `as` names the scoped resource, not a cast.
@@ -104,7 +105,9 @@ that all backends can lower it.
 
 AttoLang rejects implicit primitive widening/narrowing, pointer
 reinterpretation, enum-to-integer casts, float-to-integer truncation,
-and reference downcasts. Where defined, a conversion is an explicitly
+and reference downcasts. Between integer types the conversion is written
+`x as T` ([decision](../decisions/2027-01-01-integer-conversions.md)).
+Where another conversion is defined, it is an explicitly
 typed API: lossless `T.from` may return T; fallible `T.try_from` returns
 `Result<T, ConversionError>` with checked bounds and rounding rules.
 There is no default numeric conversion ABI. `typeof` inspects types; it

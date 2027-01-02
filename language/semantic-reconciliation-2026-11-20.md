@@ -6,12 +6,12 @@
 | --- | --- | --- |
 | Class field default | An unqualified class field is `val`; explicitly use `let` for rebinding, and `mut` for authorized referent writes | Implicit `let` is legacy |
 | Trap | `trap expression` returns `Result`, catches only ordinary escaping `throw`; `raise`, `panic` and cancellation bypass; no nested Result wrapping | Legacy Option trap manifest is historical |
-| Tenant isolation | Enforced TenantVM boundary required for hostile tenants sharing one OS process; OS process per tenant is optional | A plain arena/thread/unchecked cage never qualifies |
-| Caret/XOR | `^ value;` is return; `int ^^ int` is integer XOR; Boolean XOR uses `Xor(bool,bool)` | No infix single `^` or Boolean `^^` |
+| Tenant isolation | Enforced TenantVM boundary required for hostile tenants sharing one OS process; a tenant is not given its own OS process ([chapter 18](../spec/18-runtime-guarantees.md)) | A plain arena/thread/unchecked cage never qualifies |
+| Caret/XOR | `^ value;` is return; `int ^^ int` is integer XOR; Boolean XOR uses `Xor(bool,bool)` | No infix single `^`. The integer-only `^^` part was superseded on 2026-12-19: `bool ^^ bool` is valid, see the [Boolean contract](../docs/CANONICAL_BOOLEAN_OPERATORS_V1.md) |
 | Shifts | `<<<`, `>>>`, `ashr` with checked count `0..63`; invalid count is language-level failure | Host Java exception / raw LLVM trap need normalization |
 | Actor state | Only scoped, compiler-checked critical-read/write callbacks access sealed persistent state; checked construction initialization is separate | Direct `self.field` inside `receive` is legacy |
 | Match | Every `match ... over` arm requires `on`, including `on _`; `default` is `switch`-only | Old bare/default match tests are historical |
-| Division | `int / int` yields floating-point; truncation is explicit, e.g. `Integer.div_trunc` | Superseded by the [November 23 truncating division contract](cross-backend-semantics-reconciliation-v1.md#numeric-semantics) |
+| Division | `int / int` yields floating-point; truncation is explicit, e.g. `Integer.div_trunc` | Superseded by the [November 23 truncating division contract](cross-backend-semantics-reconciliation-v1.md#numeric-semantics), then restored by the [2026-12-31 decision](../decisions/2026-12-31-int-division.md) |
 | Return-first | `<-` and the exact U+2022 bullet `•` are equivalent return-first separators (with optional `fnc`) | Formatter retains either spelling; reject lookalikes |
 | Imports | Historical November 20 choice: `import * as math from "+/lib/math";` | Superseded by November 24 namespace-first target #227; star-as is migration-only |
 

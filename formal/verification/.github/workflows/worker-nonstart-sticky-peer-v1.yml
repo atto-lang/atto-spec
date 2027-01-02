@@ -1,0 +1,25 @@
+name: Worker nonstart sticky quarantine (MODEL_ONLY)
+on:
+  pull_request:
+    paths:
+      - 'models/worker-nonstart-sticky-peer-v1.mjs'
+      - '.github/workflows/worker-nonstart-sticky-peer-v1.yml'
+permissions:
+  contents: read
+jobs:
+  model:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - name: Verify exact source and run finite model
+        env:
+          EXPECTED_HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
+          test "$(git hash-object models/worker-nonstart-sticky-peer-v1.mjs)" = ce8344f7ac227810a2d15b5cd16183fcff14d42a
+          timeout 30 node models/worker-nonstart-sticky-peer-v1.mjs

@@ -8,6 +8,14 @@ import {readFileSync} from "node:fs";
 
 const ALLOWLIST = [
   /^legacy\//,
+  // Folded atto-target-profiles preserves historical .ores / oreslang schema compatibility fixtures.
+  /^target-profiles\//,
+  // Folded CLI and memory-model specs cite pinned historical commit paths and legacy alias names.
+  /^cli\/spec\/check-verdict-v1\.md$/,
+  /^cli\/spec\/commands-v1\.md$/,
+  /^formal\/memory-model\/README\.md$/,
+  // Folded driver that includes a runtime header by its real, older path.
+  /^formal\/verification\/experiments\/rir1\/mailbox-counter\.cpp$/,
   /^docs\/phase-1-migration-audit/,
   /^tools\/naming-lint\.mjs$/,
   // References the actual historical binary name oreslang-llvmc and the
@@ -32,6 +40,10 @@ const ALLOWLIST = [
   /^spec\/09-modules-and-aot\.md$/,
   /^spec\/12-open-questions/,
   /^decisions\//,
+  // Names the digest prefix oreslang.actor.shape.v2/, which is part of the wire format.
+  /^proposals\/tenant-actor-messages-v1\.md$/,
+  // Warns against copying signatures from old .ores files, so it must name them.
+  /^architecture\/actor-data-codec-policy-v1\.md$/,
 ];
 
 const PATTERNS = [

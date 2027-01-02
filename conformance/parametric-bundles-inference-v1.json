@@ -6,21 +6,21 @@
     {
       "id": "seed-refinement",
       "outcome": "accept",
-      "source": "type T = <type=int, size=5>; type X = T with {size=6}; const Array<X> x = [1,2,3,4,5,6];",
+      "source": "type T = <type=int, size=5>; type X = T with <size=6>; const Array<X> x = [1,2,3,4,5,6];",
       "expected": "X.type=int; X.size=6; T.size=5",
       "status": "AUTHORED_NOT_EXECUTED"
     },
     {
       "id": "seed-infer",
       "outcome": "accept",
-      "source": "type T = <type=int, size=5>; const Array<infer X from T> x = [1,2,3,4,5,6] with {size=6};",
+      "source": "type T = <type=int, size=5>; const Array<infer X from T> x = [1,2,3,4,5,6] with <size=6>;",
       "expected": "X.size=6; T.size=5",
       "status": "AUTHORED_NOT_EXECUTED"
     },
     {
       "id": "initializer-infer",
       "outcome": "accept",
-      "source": "type T = <type=int, size=5>; const Array<X extends T> x = infer [1,2,3,4,5,6] with {size=6};",
+      "source": "type T = <type=int, size=5>; const Array<X extends T> x = infer [1,2,3,4,5,6] with <size=6>;",
       "expected": "X.size=6; T.size=5",
       "status": "AUTHORED_NOT_EXECUTED"
     },
@@ -41,7 +41,7 @@
     {
       "id": "with-inline",
       "outcome": "accept",
-      "source": "const Array x = [1,2] with {type=int,size=2};",
+      "source": "const Array x = [1,2] with <type=int,size=2>;",
       "expected": "Array<type=int,size=2>",
       "status": "AUTHORED_NOT_EXECUTED"
     },
@@ -111,7 +111,7 @@
     {
       "id": "duplicate-override",
       "outcome": "reject",
-      "source": "type T = <type=int,size=5>; type X = T with {size=6,size=6};",
+      "source": "type T = <type=int,size=5>; type X = T with <size=6,size=6>;",
       "expected": "duplicate_argument",
       "status": "AUTHORED_NOT_EXECUTED"
     },
@@ -160,14 +160,14 @@
     {
       "id": "mixed-with",
       "outcome": "reject",
-      "source": "const Array x = [1,2] with {type=int,size:2};",
+      "source": "const Array x = [1,2] with <type=int,size:2>;",
       "expected": "mixed_clause",
       "status": "AUTHORED_NOT_EXECUTED"
     },
     {
       "id": "alias-cycle",
       "outcome": "reject",
-      "source": "type X = Y with {size=2}; type Y = X with {size=3};",
+      "source": "type X = Y with <size=2>; type Y = X with <size=3>;",
       "expected": "alias_cycle",
       "status": "AUTHORED_NOT_EXECUTED"
     },
@@ -188,7 +188,7 @@
     {
       "id": "runtime-retype",
       "outcome": "reject",
-      "source": "type T = <type=int,size=2>; const Array<T> x = [1,2]; const y = x with {size=3};",
+      "source": "type T = <type=int,size=2>; const Array<T> x = [1,2]; const y = x with <size=3>;",
       "expected": "not_literal",
       "status": "AUTHORED_NOT_EXECUTED"
     },
@@ -202,7 +202,7 @@
     {
       "id": "infer-replacement",
       "outcome": "accept",
-      "source": "type Base = <type=int,size=5>; const Array<infer X from Base> x = [1,2,3] with {size=infer};",
+      "source": "type Base = <type=int,size=5>; const Array<infer X from Base> x = [1,2,3] with <size=infer>;",
       "expected": "X.size=3; Base.size=5",
       "status": "AUTHORED_NOT_EXECUTED",
       "edition": "candidate_extension"
@@ -210,7 +210,7 @@
     {
       "id": "infer-zero",
       "outcome": "accept",
-      "source": "type Base = <type=int,size=5>; const Array<infer X from Base> x = [] with {size=infer};",
+      "source": "type Base = <type=int,size=5>; const Array<infer X from Base> x = [] with <size=infer>;",
       "expected": "X.size=0; Base.size=5",
       "status": "AUTHORED_NOT_EXECUTED",
       "edition": "candidate_extension"
@@ -218,7 +218,7 @@
     {
       "id": "infer-retains-type",
       "outcome": "reject",
-      "source": "type Base = <type=int,size=5>; const Array<infer X from Base> x = [\"a\"] with {size=infer};",
+      "source": "type Base = <type=int,size=5>; const Array<infer X from Base> x = [\"a\"] with <size=infer>;",
       "expected": "element_type_mismatch",
       "status": "AUTHORED_NOT_EXECUTED",
       "edition": "candidate_extension"
@@ -226,7 +226,7 @@
     {
       "id": "infer-without-seed",
       "outcome": "reject",
-      "source": "const Array x = [1,2] with {size=infer};",
+      "source": "const Array x = [1,2] with <size=infer>;",
       "expected": "invalid_inference_context",
       "status": "AUTHORED_NOT_EXECUTED",
       "edition": "candidate_extension"
@@ -234,7 +234,7 @@
     {
       "id": "infer-conflict",
       "outcome": "reject",
-      "source": "type Base = <type=int,size=5>; const Array<infer X from Base,size=6> x = [1,2] with {size=infer};",
+      "source": "type Base = <type=int,size=5>; const Array<infer X from Base,size=6> x = [1,2] with <size=infer>;",
       "expected": "conflicting_argument",
       "status": "AUTHORED_NOT_EXECUTED",
       "edition": "candidate_extension"
@@ -290,7 +290,7 @@
     {
       "id": "derived-guest-result",
       "outcome": "accept",
-      "source": "type Base = <type=int,size=5>; fnc main(): int { const Array<infer X from Base> x = [1,2,3] with {size=infer}; type Y = X with {size=2}; const Array<Y> y = [10,20]; return X.size + Y.size + Base.size; }",
+      "source": "type Base = <type=int,size=5>; fnc main(): int { const Array<infer X from Base> x = [1,2,3] with <size=infer>; type Y = X with <size=2>; const Array<Y> y = [10,20]; return X.size + Y.size + Base.size; }",
       "expected": "exit 10",
       "status": "AUTHORED_NOT_EXECUTED",
       "edition": "candidate_extension"
@@ -298,7 +298,7 @@
     {
       "id": "contextual-make-seeded",
       "outcome": "accept",
-      "source": "define struct Particle { x:int; y:int; velocity:int; } type Base = <type=Particle,size=5,layout=soa>; let a: Array<infer X from Base> = [make {x:10,y:20,velocity:1},make {x:30,y:40,velocity:2}] with {size=infer};",
+      "source": "define struct Particle { x:int; y:int; velocity:int; } type Base = <type=Particle,size=5,layout=soa>; let a: Array<infer X from Base> = [make {x:10,y:20,velocity:1},make {x:30,y:40,velocity:2}] with <size=infer>;",
       "expected": "X.size=2; Base.size=5; X.type=Particle; X.layout=soa",
       "status": "AUTHORED_NOT_EXECUTED",
       "edition": "contextual_construction"
@@ -306,7 +306,7 @@
     {
       "id": "contextual-make-array",
       "outcome": "accept",
-      "source": "define struct P { x:int; } let a: Array<P,layout=soa> = [make {x:1},make {x:2}] with {size=2};",
+      "source": "define struct P { x:int; } let a: Array<P,layout=soa> = [make {x:1},make {x:2}] with <size=2>;",
       "expected": "two inline values",
       "status": "AUTHORED_NOT_EXECUTED",
       "edition": "contextual_construction"
@@ -378,7 +378,7 @@
     {
       "id": "contextual-new-value-slot",
       "outcome": "reject",
-      "source": "define struct P { x:int; } let a: Array<P,layout=soa> = [new {x:1}] with {size=1};",
+      "source": "define struct P { x:int; } let a: Array<P,layout=soa> = [new {x:1}] with <size=1>;",
       "expected": "reference_value_mismatch",
       "status": "AUTHORED_NOT_EXECUTED",
       "edition": "contextual_construction"
@@ -386,7 +386,7 @@
     {
       "id": "contextual-mixed-array",
       "outcome": "reject",
-      "source": "define struct P { x:int; } let a: Array<P,layout=soa> = [make {x:1},new {x:2}] with {size=2};",
+      "source": "define struct P { x:int; } let a: Array<P,layout=soa> = [make {x:1},new {x:2}] with <size=2>;",
       "expected": "reference_value_mismatch",
       "status": "AUTHORED_NOT_EXECUTED",
       "edition": "contextual_construction"
@@ -394,7 +394,7 @@
     {
       "id": "contextual-make-size-mismatch",
       "outcome": "reject",
-      "source": "define struct P { x:int; } let a: Array<P,layout=soa> = [make {x:1}] with {size=2};",
+      "source": "define struct P { x:int; } let a: Array<P,layout=soa> = [make {x:1}] with <size=2>;",
       "expected": "incomplete_initialization",
       "status": "AUTHORED_NOT_EXECUTED",
       "edition": "contextual_construction"

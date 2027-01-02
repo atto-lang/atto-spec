@@ -48,7 +48,7 @@ No reference result upgrades a guest outcome.
 
 Compute the mathematical product before deciding representability. Implementations
 may instead prove overflow early from unsigned magnitudes. For truncating division
-apply the quotient sign after magnitude division. A nonzero remainder carries the
+(`Integer.div_trunc`, not `/`) apply the quotient sign after magnitude division. A nonzero remainder carries the
 dividend sign and has magnitude below that of the divisor. Test zero divisors
 before any native divide or remainder instruction. Both operations signal
 DivisionByZeroError in this case. For signed minimum and negative one, division

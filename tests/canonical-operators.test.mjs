@@ -14,7 +14,8 @@ test('infix single caret rejects in the bounded scalar shape; integer double car
  assert.deepEqual(kinds(load('reject-xor.atto')),['removed-infix']);
  assert.deepEqual(interesting(load('positive-integer-xor.atto')),['^^']);
  assert.equal(12n ^ 10n,6n); // independent host bit-pattern oracle, not guest evidence
- assert.deepEqual(interesting(load('reject-boolean-xor.atto')),['^^']); // typed rejection, not lexical rejection
+ assert.deepEqual(interesting(load('positive-boolean-xor.atto')),['^^']);
+ assert.deepEqual(interesting(load('reject-mixed-xor.atto')),['^^']); // typed rejection, not lexical rejection
  assert.deepEqual(interesting('x ^^= 1;'),['^^=']);
  assert.deepEqual(kinds('return 1 ^ 2;'),['removed-infix']);
  assert.deepEqual(kinds('return foo ^ bar;'),['requires-parser']);

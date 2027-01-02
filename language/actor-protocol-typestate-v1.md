@@ -1,6 +1,6 @@
 # AttoLang actor protocols and affine typestate — v1 proposal
 
-**Status: TARGET / NOT_VERIFIED by any guest compiler.** This is a source-free executable reference contract, not a claim that actors or this proposed syntax compile. Protocols refine the existing actor kind; they do not create `state_machine_actor` or a new scheduler, isolation domain or state storage mechanism.
+**Status: TARGET.** Unary protocols run on Cranelift, in the profile [Unary protocols that run](#unary-protocols-that-run) (atto-source.cranelift #1361, merged). LLVM has the same change in review (atto-source.llvm #2951). Java and .NET read the syntax and refuse to run it. Streams, runtime descriptors and hot upgrade of these actors are NOT_VERIFIED everywhere. Protocols refine the existing actor kind; they do not create `state_machine_actor` or a new scheduler, isolation domain or state storage mechanism.
 
 ## Goal and spelling (candidate syntax, not yet admitted)
 
@@ -39,17 +39,60 @@ Conceptual type: `ProtocolHandle<Connection, ConnectionProtocol, Connected>` is 
 // Illustrative typing only; actual API spelling is not accepted yet.
 val disconnected = await spawn Connection()
 val pending = disconnected.call(Connect(config))
-val (ack, connected) = await pending?
+val (ack, connected) = (await pending)?
 val query_pending = connected.call(Query(sql))
-val (rows, still_connected) = await query_pending?
+val (rows, still_connected) = (await query_pending)?
 val close_pending = still_connected.call(Close())
-val (_, closed) = await close_pending?
+val (_, closed) = (await close_pending)?
 closed.complete_protocol()
 ```
 
 Required static judgement: `send(P, S, M)` is legal iff **every** state in the compiler's possible state set `S` admits message `M`, all possible branches agree on the nominal response cardinality (`UnaryRequest<T>` versus `StreamRequest<T>`) and response payload type `T`, and every declared successor is tracked. `Disconnected | Connected` can `Close` (both reply `ClosedAck` and enter `Closed`); it cannot `Query`. A raw `ActorRef`, dynamic state, unproved union, mutable alias, borrowed handle crossing a suspension, or a concurrent second sender has **no static state guarantee** and must use an explicitly runtime-checked admission path or be rejected. Do not simply cast a shared ref to a typed handle.
 
 Unary call progression is `prepare → admit → commit → correlated reply`: `(Handle<S>, M) -> PendingCall<Reply, NextStates>` consumes the handle before admission; a matching successful completion yields `(Reply, Handle<NextStates>)`. Streaming progression is `prepare → admit → commit → zero-or-more bounded chunks → EOF observed and drained → successor`, and an error/cancellation never yields the next typed handle. Queued, unprocessed or timed-out messages do **not** mint the successor. A single handle cannot have two overlapping state-changing calls. No implicit copy, `share!`, fork, or clone is permitted. All functions/methods follow snake_case; surface spellings such as `complete_protocol()` and `call()` are proposed, not committed API.
+
+## Unary protocols that run
+
+```atto
+define protocol Counting as
+  initial Idle
+  state Idle as
+    on Start -> Running replies bool
+  end
+  state Running as
+    on Add -> Running replies int
+    on Finish -> Done replies String
+  end
+  terminal state Done
+end
+
+define class Start implements UnaryRequest<bool> as pub val int from; end
+define class Add implements UnaryRequest<int> as pub val int n; end
+define class Finish implements UnaryRequest<String> as pub val int code; end
+
+susp fnc talk(): Result<String, RequestError> {
+  val idle = await spawn Counter();
+  val (started, running) = (await idle.call(new Start(40)))?;
+  val (sum, more) = (await running.call(new Add(2)))?;
+  val (text, done) = (await more.call(new Finish(0)))?;
+  done.complete_protocol();
+  return Ok(text);
+}
+```
+
+`Counter` is `define actor Counter implements Counting as ... end`. Its receive handler takes `ActorMail<Start | Add | Finish>` and answers each message with the type that the protocol promises.
+
+1. **`spawn` gives the handle of the first state.** It gives no `ActorRef`, so nothing else can send to the actor. Only the file that declares the actor can spawn it. Other files call functions of that file.
+2. **A step uses its handle up.** `handle.call(message)` takes the handle and the message. Awaiting it gives `Result<(answer, next handle), RequestError>`. Like any kept call, a step starts when it is awaited.
+3. **The state decides which messages are legal.** Another message is `E_PROTOCOL_ILLEGAL_MESSAGE_STATE`. Using a handle again is `E_MOVED`.
+4. **A conversation has to end.** `complete_protocol()` ends it in a terminal state. `abort_protocol()` ends it in any other state. Both stop the actor. Dropping a handle, replacing it with `set`, moving it into a function that ignores it or into a call that is never awaited, or leaving through `?`, `throw!` or `raise!` while it is open is `E_PROTOCOL_TERMINAL_INCOMPLETE`. Dropping a step or its result is `E_PROTOCOL_REPLY_REQUIRED`.
+5. **A failed step gives no handle, and it stops the actor.** An answer is delivered when the turn that wrote it has completed. So a provider that answers and then panics in the same turn gives an error too, and no handle can outlive a failed turn.
+6. **A handle is a local value, a parameter or a result.** Functions name its type `ProtocolHandle<Counter, Counting, Running>`. Fields, pairs, enums, arrays, channels and actor state refuse it with `E_PROTOCOL_HANDLE`.
+7. **The protocol is the contract of the actor.** An actor that implements one writes no `receives` or `sends`. Its turns are serial. The answer in `replies R` and in the `UnaryRequest<R>` of the message must be the same type, otherwise `E_PROTOCOL_REPLY_MISMATCH`.
+
+One case is not covered yet: a panic in the client, or a `throw` from a function that the client calls, leaves the actor running.
+
+`abort_protocol()` is **PROPOSED**. Without it, a client that wants to stop early could only walk to a terminal state.
 
 ## Response cardinality: one-way, unary and streaming (v1 refinement)
 

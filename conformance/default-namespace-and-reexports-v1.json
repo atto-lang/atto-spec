@@ -138,7 +138,7 @@
       "resolvesTo": "src/b.atto#two"
     },
     {
-      "id": "headerless-sibling-stays-file-local",
+      "id": "headerless-sibling-is-not-in-the-default-namespace",
       "expect": "reject",
       "diagnostic": "unreachable-member",
       "import": "import default as baz from pkg '@acme.bar.baz';",

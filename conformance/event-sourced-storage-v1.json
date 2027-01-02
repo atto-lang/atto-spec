@@ -1,0 +1,22 @@
+{
+  "schema_version": 1,
+  "contract": "event-sourced-storage-v1",
+  "status": "NOT_EXECUTED",
+  "note": "Written from the format of atto-source.java. Shared vectors: event-sourced-storage/vectors-v1.json. No second compiler has run them.",
+  "source": "architecture/event-sourced-storage-v1.md",
+  "cases": [
+    { "id": "ESSTORE-01", "obligation": "every value in the shared vectors encodes to the given bytes and decodes back to the same value", "kind": "positive", "status": "NOT_EXECUTED" },
+    { "id": "ESSTORE-02", "obligation": "bytes that are not the only encoding of a value are rejected", "kind": "negative", "status": "NOT_EXECUTED" },
+    { "id": "ESSTORE-03", "obligation": "running the operations of each shared stream leaves exactly the rows in the vectors, except for the replay rules and the digests that cover them", "kind": "positive", "status": "NOT_EXECUTED" },
+    { "id": "ESSTORE-04", "obligation": "a stream written by one compiler is recovered by another with the same state and version", "kind": "positive", "status": "NOT_EXECUTED" },
+    { "id": "ESSTORE-05", "obligation": "a retry of a command that another compiler stored returns its original version and adds no event", "kind": "positive", "status": "NOT_EXECUTED" },
+    { "id": "ESSTORE-06", "obligation": "an owner never starts from a state stored under different replay rules or a different state type", "kind": "negative", "status": "NOT_EXECUTED" },
+    { "id": "ESSTORE-07", "obligation": "two compilers never produce the same replay rules", "kind": "negative", "status": "NOT_EXECUTED" },
+    { "id": "ESSTORE-08", "obligation": "an event type that gains cases at the end reads all older events, and new events get the next schema number", "kind": "positive", "status": "NOT_EXECUTED" },
+    { "id": "ESSTORE-09", "obligation": "any other change to the event type stops the owner before it accepts a command", "kind": "negative", "status": "NOT_EXECUTED" },
+    { "id": "ESSTORE-10", "obligation": "an older program stops at an event case it does not know and does not skip it", "kind": "negative", "status": "NOT_EXECUTED" },
+    { "id": "ESSTORE-11", "obligation": "a command whose events cannot be applied is refused and stores nothing", "kind": "negative", "status": "NOT_EXECUTED" },
+    { "id": "ESSTORE-12", "obligation": "after another compiler takes over with a higher epoch, the old owner can neither store nor look up a command", "kind": "negative", "status": "NOT_EXECUTED" },
+    { "id": "ESSTORE-13", "obligation": "a missing or damaged event, type, receipt or digest that a start reads stops the owner before it accepts a command", "kind": "negative", "status": "NOT_EXECUTED" }
+  ]
+}

@@ -32,7 +32,7 @@ Never redefine Atto syntax by analogy: preserve `pipe` for actor/stream piping, 
 | F09 | Structured concurrency | P0 | lexical child lifetimes, cancellation, joins, fault propagation |
 | F10 | Async/await | P0 | compile state machines and suspension effects ahead of time |
 | F11 | Traits/typeclasses | P1 | closed-world witness tables or static specialization; no runtime instance synthesis |
-| F12 | Extension methods | P1 | resolve at compile time under explicit import and ambiguity rules |
+| F12 | Extension methods | P1 | resolve at compile time under explicit import and ambiguity rules; see [proposal v1](../proposals/extension-methods-v1.md) |
 | F13 | Generics | P0 | monomorphization or precompiled dictionary dispatch with bounded specialization closure |
 | F14 | Higher-order functions | P1 | AOT function pointers and typed callable ABI |
 | F15 | Closures | P0 | compile environment layouts and ownership/capture plans |

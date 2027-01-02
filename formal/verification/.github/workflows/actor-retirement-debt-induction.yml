@@ -1,0 +1,60 @@
+name: Inductive actor retirement debt (MODEL_ONLY)
+on:
+  pull_request:
+    paths:
+      - 'models/actor-retirement-debt-induction.smt2'
+      - '.github/workflows/actor-retirement-debt-induction.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  prove:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - run: sudo apt-get update -qq && sudo apt-get install -y --no-install-recommends z3
+      - env:
+          EXPECTED_HEAD: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
+          git log -1 --format='SOURCE_HEAD_TREE %H %T'
+          z3 --version
+          timeout 30s z3 -smt2 models/actor-retirement-debt-induction.smt2 | tee "$RUNNER_TEMP/actual"
+          cat > "$RUNNER_TEMP/expected" <<'EXPECTED'
+          initial_invariant
+          unsat
+          inductive_invariant
+          unsat
+          closure_absorbing
+          unsat
+          publication_absorbing
+          unsat
+          no_admission_after_close
+          unsat
+          cancel_does_not_settle
+          unsat
+          physical_return_retains_cleanup
+          unsat
+          quarantine_retains_debt
+          unsat
+          only_cleanup_settles
+          unsat
+          no_publication_with_debt
+          unsat
+          quarantine_blocks_publication
+          unsat
+          mutant_cancel_refunds
+          sat
+          mutant_publish_early
+          sat
+          mutant_admit_after_close
+          sat
+          mutant_quarantine_refunds
+          sat
+          EXPECTED
+          diff -u "$RUNNER_TEMP/expected" "$RUNNER_TEMP/actual"

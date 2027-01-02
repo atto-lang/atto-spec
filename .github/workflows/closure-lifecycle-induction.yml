@@ -4,10 +4,16 @@ on:
     paths:
       - 'formal/closure-lifecycle.smt2'
       - 'formal/closure-u32-range.smt2'
+      - 'formal/lambda-object-capture-v1.smt2'
       - 'language/closure-lifecycle-induction-v1.md'
       - '.github/workflows/closure-lifecycle-induction.yml'
 permissions:
   contents: read
+# A newer push to a branch or pull request replaces the older run. Runs on main are kept.
+concurrency:
+  group: closure-lifecycle-induction-${{ contains(fromJSON('["push","pull_request"]'), github.event_name) && github.ref != 'refs/heads/main' && github.ref || github.run_id }}
+  cancel-in-progress: true
+
 jobs:
   prove:
     runs-on: ubuntu-24.04
@@ -29,6 +35,8 @@ jobs:
           z3 -version
           test "$(git hash-object formal/closure-lifecycle.smt2)" = c16f5e56fc29515de11a2be8c458c899e4ff9a0d
           test "$(git hash-object formal/closure-u32-range.smt2)" = df6cfe132a84a9b2c94685dfb9fabab5e2d62f4f
+          test "$(git hash-object formal/lambda-object-capture-v1.smt2)" = ec499b89f9fac693f3db3f6033402bfde458dc3c
           z3 -smt2 formal/closure-lifecycle.smt2 | tee /tmp/lifecycle.out
           z3 -smt2 formal/closure-u32-range.smt2 | tee /tmp/range.out
-          node -e 'const fs=require("node:fs"); for(const [p,u,s] of [["/tmp/lifecycle.out",13,5],["/tmp/range.out",4,3]]){const lines=fs.readFileSync(p,"utf8").trim().split(/\r?\n/);if(lines.length!==2*(u+s))throw Error("count");let a=0,b=0;for(let i=0;i<lines.length;i+=2){const m=lines[i].match(/ (UNSAT|SAT)$/);if(!m||m[1].toLowerCase()!==lines[i+1])throw Error("unexpected solver status");if(m[1]==="UNSAT")a++;else b++;}if(a!==u||b!==s)throw Error("status counts");}'
+          z3 -smt2 formal/lambda-object-capture-v1.smt2 | tee /tmp/capture.out
+          node -e 'const fs=require("node:fs"); for(const [p,u,s] of [["/tmp/lifecycle.out",13,5],["/tmp/range.out",4,3],["/tmp/capture.out",8,4]]){const lines=fs.readFileSync(p,"utf8").trim().split(/\r?\n/);if(lines.length!==2*(u+s))throw Error("count");let a=0,b=0;for(let i=0;i<lines.length;i+=2){const m=lines[i].match(/ (UNSAT|SAT)$/);if(!m||m[1].toLowerCase()!==lines[i+1])throw Error("unexpected solver status");if(m[1]==="UNSAT")a++;else b++;}if(a!==u||b!==s)throw Error("status counts");}'

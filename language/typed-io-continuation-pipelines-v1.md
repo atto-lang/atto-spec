@@ -264,7 +264,7 @@ not implicitly provided by the standard library. `^ pending ... >> const
 result` is invalid because a suspension-dependent value is not constant;
 a non-`susp` caller is an effect violation. `^` alone is a void return
 only in a callable with `void` return type. `^` is never an assignment
-operator, and `^^` is a separate integer bitwise XOR operator.
+operator, and `^^` is a separate XOR operator (integer or Boolean).
 
 Compiler implementation and **unverified current-head regression tests**:
 [atto-source.rs #197](https://github.com/atto-lang/atto-source.rs/pull/197).

@@ -7,10 +7,9 @@ explicitly negotiated callable feature version is required before emission.
 
 ## Language semantics
 
-The canonical type of a unary callback is 'fnc(int) => int'. The fat arrow
-is required for callable **type expressions** (parameters, returns, fields,
-local type annotations); using 'fnc(int) -> int' is invalid. By contrast,
-the thin arrow introduces a **lambda body**, e.g. '|n| : int -> n + offset'.
+This page writes the type of a unary callback as 'fnc(int) => int'. The other
+spellings in [the function type decision](../decisions/2026-12-31-function-types-and-async.md),
+including 'fnc(int) -> int', name the same type. In a value, the thin arrow introduces a **lambda body**, e.g. '|n| : int -> n + offset'.
 Parameter types
 and result types are invariant and must be checked before generating guest code.
 The canonical lambda spelling is '|n| : int -> n + offset'; an explicit result
@@ -40,6 +39,11 @@ signatures. Strings, borrowed pointers, object captures, actor state, mutable
 aliases, asynchronous use and transitive closure captures remain unsupported
 until distinct ownership proofs are implemented. They must produce errors
 **before** guest Wasm emission, not silently degrade into direct calls.
+
+These are limits of ABI v1, not rules of the language. What a lambda may capture
+is decided in [objects in lambdas](../decisions/2027-01-01-objects-in-lambdas.md).
+Where a function value may be kept is decided in
+[stored function values](../decisions/2027-01-01-stored-function-values.md).
 
 An Atto function value may be represented by a compiler-private callable, but
 cannot be forged from integer, string, pointer, foreign funcref or host message.

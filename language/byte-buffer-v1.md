@@ -14,7 +14,7 @@ These candidate requirements extend the finalized core -> alloc -> std layering 
 ## Canonical target source
 
 ```atto
-import module buffer from "atto.std/buffer";
+import module buffer from std.buffer;
 
 pub fnc main(): int throws Error {
   val mut bytes = buffer.ByteBuffer.allocate(8);

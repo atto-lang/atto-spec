@@ -6,6 +6,11 @@ on:
     paths: ['language/return-type-queries-and-inference-v1.md', 'tests/return-type-contract.test.mjs', '.github/workflows/return-type-contract.yml']
 permissions:
   contents: read
+# A newer push to a branch or pull request replaces the older run. Runs on main are kept.
+concurrency:
+  group: return-type-contract-${{ contains(fromJSON('["push","pull_request"]'), github.event_name) && github.ref || github.run_id }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
 jobs:
   reference-contract:
     runs-on: ubuntu-latest

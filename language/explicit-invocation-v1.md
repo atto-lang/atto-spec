@@ -50,6 +50,10 @@ const transform = compose(inc, twice);
 const count = arity(add_five);
 ```
 
+`f::compose g` applies `g` first, so it is `x -> f(g(x))`; `f::and_then g`
+applies `f` first, so it is `x -> g(f(x))`
+([open surface forms, Q8](../decisions/2026-12-31-open-surface-forms.md)).
+
 For the same declaration, adding `::ref` preserves type and identity.
 These bindings perform no invocation. Retain generic declaration identity
 through aliases and specialize at statically resolved uses. Resolve overloads

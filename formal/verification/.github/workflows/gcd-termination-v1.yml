@@ -1,0 +1,37 @@
+name: Euclidean termination rank (MODEL_ONLY)
+on:
+  pull_request:
+    paths:
+      - 'models/gcd-termination-v1.smt2'
+      - '.github/workflows/gcd-termination-v1.yml'
+permissions:
+  contents: read
+jobs:
+  proof:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Require same repository head
+        env:
+          HEAD_REPO: ${{ github.event.pull_request.head.repo.full_name }}
+        run: test "$HEAD_REPO" = "$GITHUB_REPOSITORY"
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - name: Verify source and replay rank obligations
+        env:
+          EXPECTED_HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
+          test "$(git hash-object models/gcd-termination-v1.smt2)" = 0826046e81d13d89cc8d3d8b5e8580245b831c00
+          git log -1 --format='SOURCE_HEAD_TREE %H %T'
+          sudo apt-get update -qq
+          sudo apt-get install -y z3
+          z3 --version
+          timeout 60s z3 -smt2 models/gcd-termination-v1.smt2 > "$RUNNER_TEMP/actual"
+          printf '%s\n' first-remainder-decreases unsat two-step-halving-small-remainder unsat two-step-halving-large-remainder unsat half-rank-bound-propagates unsat nondecreasing-mutant-witness sat > "$RUNNER_TEMP/expected"
+          diff -u "$RUNNER_TEMP/expected" "$RUNNER_TEMP/actual"
+          cat "$RUNNER_TEMP/actual"
+          git diff --exit-code HEAD --

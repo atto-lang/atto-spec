@@ -1,0 +1,632 @@
+{
+ "protocols/models/actor-lifecycle-rank.smt2": {
+  "answers": "unsat unsat unsat unsat unsat unsat unsat sat sat sat sat sat sat sat sat sat sat",
+  "idle": []
+ },
+ "protocols/models/affine-handoff-induction.smt2": {
+  "answers": "unsat unsat unsat unsat unsat unsat unsat unsat unsat sat sat sat sat",
+  "idle": []
+ },
+ "protocols/models/affine-settlement-rank.smt2": {
+  "answers": "unsat unsat unsat unsat unsat unsat unsat sat sat sat sat sat sat sat sat sat",
+  "idle": []
+ },
+ "protocols/models/capacity-two-operation.smt2": {
+  "answers": "unsat unsat unsat unsat unsat unsat unsat unsat sat sat sat sat sat sat",
+  "idle": []
+ },
+ "protocols/models/composed-drain-budget.smt2": {
+  "answers": "unsat unsat unsat unsat unsat unsat unsat unsat sat sat sat sat sat sat sat",
+  "idle": []
+ },
+ "protocols/models/composed-owner-rank.smt2": {
+  "answers": "unsat unsat unsat unsat unsat unsat unsat unsat sat sat sat sat sat sat sat sat sat sat",
+  "idle": []
+ },
+ "protocols/models/credit-width-v1.smt2": {
+  "answers": "unsat unsat unsat unsat unsat unsat unsat unsat sat sat sat sat sat sat sat",
+  "idle": []
+ },
+ "protocols/models/descendant-fuel.smt2": {
+  "answers": "unsat unsat unsat unsat unsat unsat unsat unsat sat sat sat sat sat sat",
+  "idle": []
+ },
+ "protocols/models/durable-quiesce.smt2": {
+  "answers": "unsat unsat unsat unsat unsat unsat unsat unsat unsat sat sat sat sat sat sat",
+  "idle": []
+ },
+ "protocols/models/external-debt-rank-v1.smt2": {
+  "answers": "unsat unsat unsat unsat unsat unsat sat sat sat sat sat sat sat sat sat sat",
+  "idle": []
+ },
+ "protocols/models/fatal-settlement-debt.smt2": {
+  "answers": "unsat unsat unsat unsat unsat unsat unsat unsat unsat unsat sat sat sat sat",
+  "idle": []
+ },
+ "protocols/models/fifo-order-induction.smt2": {
+  "answers": "unsat unsat unsat sat sat sat sat sat sat sat sat sat",
+  "idle": []
+ },
+ "protocols/models/generation-debt-v1.smt2": {
+  "answers": "unsat unsat unsat unsat unsat unsat sat sat sat sat sat sat sat sat sat",
+  "idle": []
+ },
+ "protocols/models/mailbox-dual-budget-inductive-v1.smt2": {
+  "answers": "unsat unsat unsat unsat unsat unsat unsat unsat unsat unsat sat sat sat sat sat sat sat",
+  "idle": []
+ },
+ "protocols/models/mailbox-u32-charge.smt2": {
+  "answers": "unsat unsat unsat unsat unsat unsat unsat unsat sat sat sat sat sat",
+  "idle": []
+ },
+ "protocols/models/multi-lease-sealed.smt2": {
+  "answers": "unsat unsat unsat unsat unsat unsat unsat unsat unsat sat sat sat sat sat",
+  "idle": []
+ },
+ "protocols/models/multi-pool-sealed-rank.smt2": {
+  "answers": "unsat unsat unsat unsat unsat unsat unsat sat sat sat sat sat sat",
+  "idle": []
+ },
+ "protocols/models/multi-session-history.smt2": {
+  "answers": "unsat unsat unsat unsat unsat unsat unsat unsat unsat sat sat sat sat sat sat sat sat sat sat sat",
+  "idle": []
+ },
+ "protocols/models/open-restart-order.smt2": {
+  "answers": "unsat unsat unsat unsat unsat unsat sat sat sat sat sat sat",
+  "idle": [
+   5
+  ]
+ },
+ "protocols/models/ordinal-admission.smt2": {
+  "answers": "unsat unsat unsat unsat unsat unsat unsat sat sat sat sat sat sat sat sat",
+  "idle": []
+ },
+ "protocols/models/ordinary-control-bound.smt2": {
+  "answers": "unsat unsat unsat unsat unsat unsat sat sat sat sat sat",
+  "idle": []
+ },
+ "protocols/models/owner-wait-predicate.smt2": {
+  "answers": "unsat unsat unsat unsat unsat unsat unsat unsat sat sat sat sat sat sat sat sat",
+  "idle": []
+ },
+ "protocols/models/par-cancel-outcome-v1.smt2": {
+  "answers": "unsat unsat unsat unsat sat sat sat sat",
+  "idle": []
+ },
+ "protocols/models/physical-receipt-two-slot-v1.smt2": {
+  "answers": "unsat unsat unsat unsat unsat unsat unsat unsat unsat unsat unsat unsat sat sat sat sat sat sat sat sat sat sat",
+  "idle": []
+ },
+ "protocols/models/physical-receipt-u64-generation.smt2": {
+  "answers": "unsat unsat unsat unsat unsat unsat unsat unsat unsat unsat sat sat sat sat sat sat",
+  "idle": []
+ },
+ "protocols/models/physical-ticket-serial-v1.smt2": {
+  "answers": "unsat unsat unsat unsat unsat unsat unsat unsat unsat sat sat sat sat sat sat sat sat",
+  "idle": []
+ },
+ "protocols/models/pool-association-inflight.smt2": {
+  "answers": "unsat unsat unsat unsat unsat unsat unsat unsat sat sat sat sat sat sat sat",
+  "idle": []
+ },
+ "protocols/models/pool-association-v1.smt2": {
+  "answers": "unsat unsat unsat unsat unsat unsat unsat unsat sat sat sat sat sat",
+  "idle": []
+ },
+ "protocols/models/pool-closure.smt2": {
+  "answers": "unsat unsat unsat unsat unsat unsat unsat unsat sat sat sat sat sat sat",
+  "idle": []
+ },
+ "protocols/models/pool-quarantine-conservation.smt2": {
+  "answers": "unsat unsat unsat unsat unsat unsat unsat unsat sat sat sat sat",
+  "idle": []
+ },
+ "protocols/models/pool-release.smt2": {
+  "answers": "unsat unsat unsat unsat unsat unsat unsat unsat sat sat sat sat sat",
+  "idle": []
+ },
+ "protocols/models/pooled-debt.smt2": {
+  "answers": "unsat unsat unsat unsat unsat unsat unsat unsat sat sat sat sat sat sat sat",
+  "idle": []
+ },
+ "protocols/models/restart-capacity.smt2": {
+  "answers": "unsat unsat unsat unsat unsat unsat unsat unsat unsat sat sat sat sat sat sat sat sat sat sat",
+  "idle": []
+ },
+ "protocols/models/retirement-debt.smt2": {
+  "answers": "unsat unsat unsat unsat unsat unsat unsat unsat sat sat sat sat sat sat sat",
+  "idle": []
+ },
+ "protocols/models/scheduler-drain-budget.smt2": {
+  "answers": "unsat unsat unsat unsat unsat unsat unsat sat sat sat sat sat",
+  "idle": []
+ },
+ "protocols/models/scheduler-drain-sticky.smt2": {
+  "answers": "unsat unsat unsat unsat unsat sat sat sat sat",
+  "idle": []
+ },
+ "protocols/models/scheduler-round-robin.smt2": {
+  "answers": "unsat unsat unsat unsat unsat unsat sat sat sat sat sat sat",
+  "idle": []
+ },
+ "protocols/models/sealed-drain-observation.smt2": {
+  "answers": "unsat unsat unsat unsat unsat unsat sat sat sat sat sat sat",
+  "idle": []
+ },
+ "protocols/models/sealed-driver-receipt-product.smt2": {
+  "answers": "unsat unsat unsat unsat unsat unsat unsat unsat unsat unsat unsat sat sat sat sat sat",
+  "idle": []
+ },
+ "protocols/models/sealed-retirement-drain-ranking-v1.smt2": {
+  "answers": "unsat unsat unsat unsat unsat unsat unsat unsat unsat sat sat sat sat sat sat sat sat sat sat",
+  "idle": []
+ },
+ "protocols/models/sealed-scan-budget.smt2": {
+  "answers": "unsat unsat unsat unsat unsat unsat unsat unsat sat sat sat sat sat sat sat",
+  "idle": []
+ },
+ "protocols/models/sealed-snapshot-fold.smt2": {
+  "answers": "unsat unsat unsat unsat unsat unsat sat sat sat sat sat sat",
+  "idle": []
+ },
+ "protocols/models/serial-turn-rank-v1.smt2": {
+  "answers": "unsat unsat unsat unsat sat sat sat sat sat sat sat sat sat sat sat sat sat sat",
+  "idle": []
+ },
+ "protocols/models/session-capacity-accounting.smt2": {
+  "answers": "unsat unsat unsat unsat unsat unsat sat sat sat sat sat sat sat sat sat sat sat sat sat sat sat sat",
+  "idle": []
+ },
+ "protocols/models/session-history-induction.smt2": {
+  "answers": "unsat unsat unsat unsat unsat unsat unsat sat sat sat sat sat sat sat sat sat",
+  "idle": []
+ },
+ "protocols/models/session-interleaving.smt2": {
+  "answers": "unsat unsat unsat unsat unsat unsat unsat sat sat sat sat sat",
+  "idle": []
+ },
+ "protocols/models/session-site-frame.smt2": {
+  "answers": "unsat unsat unsat unsat unsat unsat unsat sat sat sat sat sat sat sat",
+  "idle": []
+ },
+ "protocols/models/session-stamp-freshness.smt2": {
+  "answers": "unsat unsat unsat unsat unsat unsat unsat unsat sat sat sat sat sat sat sat sat",
+  "idle": []
+ },
+ "protocols/models/settlement-drain.smt2": {
+  "answers": "unsat unsat unsat unsat unsat unsat sat sat sat sat sat sat sat sat sat",
+  "idle": []
+ },
+ "protocols/models/settlement-tail-gate.smt2": {
+  "answers": "unsat unsat unsat unsat unsat unsat unsat unsat unsat sat sat sat sat",
+  "idle": []
+ },
+ "protocols/models/shared-debt-rank-v1.smt2": {
+  "answers": "unsat unsat unsat unsat unsat unsat sat sat sat sat sat sat sat sat sat sat sat",
+  "idle": []
+ },
+ "protocols/models/shutdown-progress-budget.smt2": {
+  "answers": "unsat unsat unsat unsat unsat unsat unsat sat sat sat sat sat sat",
+  "idle": []
+ },
+ "protocols/models/staged-completion-bound.smt2": {
+  "answers": "unsat unsat unsat unsat unsat unsat unsat unsat sat sat sat sat sat sat sat sat",
+  "idle": []
+ },
+ "protocols/models/supervisor-receipt-reuse.smt2": {
+  "answers": "unsat unsat unsat unsat unsat unsat unsat unsat unsat unsat sat sat sat sat sat sat sat sat",
+  "idle": []
+ },
+ "protocols/models/supervisor-terminal.smt2": {
+  "answers": "unsat unsat unsat unsat unsat unsat unsat sat sat sat sat sat sat sat sat sat sat",
+  "idle": []
+ },
+ "protocols/models/task-quarantine.smt2": {
+  "answers": "unsat unsat unsat unsat unsat unsat unsat unsat sat sat sat sat sat sat sat sat sat",
+  "idle": []
+ },
+ "protocols/models/tenant-owner-composition-v1.smt2": {
+  "answers": "unsat unsat unsat unsat unsat unsat unsat unsat unsat unsat sat sat sat sat sat sat sat sat sat",
+  "idle": []
+ },
+ "protocols/models/tenant-store-retirement-v1.smt2": {
+  "answers": "unsat unsat unsat unsat unsat unsat unsat unsat sat sat sat sat sat sat",
+  "idle": []
+ },
+ "protocols/models/two-worker-credit-v1.smt2": {
+  "answers": "unsat unsat unsat unsat unsat unsat unsat unsat unsat sat sat sat sat sat sat sat sat sat",
+  "idle": []
+ },
+ "protocols/models/vm-shutdown-gate.smt2": {
+  "answers": "unsat unsat unsat unsat unsat unsat unsat unsat sat sat sat sat sat sat sat sat",
+  "idle": []
+ },
+ "protocols/models/waiter-drain-v1.smt2": {
+  "answers": "unsat unsat unsat unsat unsat unsat unsat unsat sat sat sat sat sat sat sat sat sat",
+  "idle": []
+ },
+ "protocols/models/worker-nonstart.smt2": {
+  "answers": "unsat unsat unsat unsat unsat unsat unsat unsat unsat unsat unsat unsat unsat sat sat sat sat sat",
+  "idle": []
+ },
+ "verification/models/CapacityProgressInduction.smt2": {
+  "answers": "unsat unsat unsat sat unsat unsat sat unsat unsat sat",
+  "idle": []
+ },
+ "verification/models/ConcurrencyProgressRank.smt2": {
+  "answers": "unsat unsat sat unsat unsat sat sat unsat unsat sat",
+  "idle": []
+ },
+ "verification/models/actor-bump-alignment-budget-v1.smt2": {
+  "answers": "unsat unsat sat",
+  "idle": []
+ },
+ "verification/models/actor-bump-guard-equivalence-v1.smt2": {
+  "answers": "unsat unsat unsat sat",
+  "idle": []
+ },
+ "verification/models/actor-bump-wide-u64-v1.smt2": {
+  "answers": "unsat unsat unsat unsat sat",
+  "idle": []
+ },
+ "verification/models/actor-memory-budget-conservation-v1.smt2": {
+  "answers": "unsat unsat unsat unsat unsat unsat sat sat sat sat",
+  "idle": []
+ },
+ "verification/models/actor-retirement-debt-induction.smt2": {
+  "answers": "unsat unsat unsat unsat unsat unsat unsat unsat unsat unsat unsat sat sat sat sat",
+  "idle": []
+ },
+ "verification/models/affine-linear-safety-v1.smt2": {
+  "answers": "unsat sat unsat sat unsat sat unsat sat unsat sat unsat sat unsat sat unsat sat",
+  "idle": []
+ },
+ "verification/models/cbc-cleanup-order-v1.smt2": {
+  "answers": "unsat unsat unsat unsat unsat unsat unsat unsat unsat sat sat sat",
+  "idle": []
+ },
+ "verification/models/cbc-cleanup-retry-v1.smt2": {
+  "answers": "unsat unsat unsat unsat unsat unsat unsat unsat unsat unsat sat sat sat",
+  "idle": []
+ },
+ "verification/models/cbc-generation-conventions-v1.smt2": {
+  "answers": "unsat unsat unsat unsat unsat unsat sat sat",
+  "idle": []
+ },
+ "verification/models/cbc-generation-retirement-v1.smt2": {
+  "answers": "unsat unsat unsat unsat unsat unsat unsat unsat unsat sat sat sat sat",
+  "idle": []
+ },
+ "verification/models/cbc-multi-owner-path-conservation-v1.smt2": {
+  "answers": "unsat unsat unsat unsat unsat unsat unsat sat sat sat",
+  "idle": []
+ },
+ "verification/models/cbc-owner-bound-v1.smt2": {
+  "answers": "unsat unsat unsat unsat unsat unsat unsat unsat unsat sat sat sat",
+  "idle": []
+ },
+ "verification/models/cbc-u64-accounting-v1.smt2": {
+  "answers": "unsat unsat unsat unsat unsat unsat unsat unsat sat sat sat",
+  "idle": []
+ },
+ "verification/models/cbc-version-u64-lift-v1.smt2": {
+  "answers": "unsat unsat unsat unsat unsat unsat unsat unsat unsat unsat unsat sat sat sat",
+  "idle": []
+ },
+ "verification/models/cbc-whole-tree-atomic-v1.smt2": {
+  "answers": "unsat unsat unsat unsat unsat sat sat sat",
+  "idle": []
+ },
+ "verification/models/ccsc-durable-custody-v1.smt2": {
+  "answers": "unsat unsat unsat unsat unsat unsat unsat unsat unsat unsat unsat sat sat sat sat sat sat",
+  "idle": []
+ },
+ "verification/models/checked-memory-budget-v1.smt2": {
+  "answers": "unsat unsat unsat sat sat",
+  "idle": []
+ },
+ "verification/models/composed-physical-retirement.smt2": {
+  "answers": "unsat unsat unsat unsat unsat unsat unsat unsat unsat unsat sat sat sat sat",
+  "idle": []
+ },
+ "verification/models/division-evidence-invalidation-i64.smt2": {
+  "answers": "unsat unsat sat sat sat sat sat",
+  "idle": []
+ },
+ "verification/models/durable-checkpoint/reclamation-v1.smt2": {
+  "answers": "unsat unsat unsat unsat sat sat sat sat",
+  "idle": []
+ },
+ "verification/models/early-drop-commutation.smt2": {
+  "answers": "unsat unsat sat sat",
+  "idle": []
+ },
+ "verification/models/gcd-reduction-v1.smt2": {
+  "answers": "unsat unsat unsat unsat sat",
+  "idle": []
+ },
+ "verification/models/gcd-termination-v1.smt2": {
+  "answers": "unsat unsat unsat unsat sat",
+  "idle": []
+ },
+ "verification/models/generation-fenced-transfer-v1.smt2": {
+  "answers": "unsat unsat unsat unsat sat sat sat sat",
+  "idle": []
+ },
+ "verification/models/heap-reservation-v1.smt2": {
+  "answers": "unsat unsat unsat unsat unsat sat sat sat",
+  "idle": []
+ },
+ "verification/models/hierarchical-payload-v2.smt2": {
+  "answers": "unsat unsat sat sat sat sat",
+  "idle": []
+ },
+ "verification/models/hybrid-actor-credit-u64-v1.smt2": {
+  "answers": "unsat unsat unsat unsat unsat unsat unsat unsat sat sat sat",
+  "idle": []
+ },
+ "verification/models/hybrid-actor-credit-v1.smt2": {
+  "answers": "unsat unsat unsat unsat unsat unsat unsat sat sat sat",
+  "idle": []
+ },
+ "verification/models/joint-generation-headroom-v1.smt2": {
+  "answers": "unsat unsat unsat unsat unsat unsat unsat unsat unsat unsat unsat unsat unsat unsat unsat unsat unsat unsat unsat sat sat sat sat sat sat sat",
+  "idle": []
+ },
+ "verification/models/lazy-guard-v1.smt2": {
+  "answers": "unsat unsat unsat unsat unsat unsat sat sat sat sat",
+  "idle": []
+ },
+ "verification/models/llvm-exit-observer-v1.smt2": {
+  "answers": "unsat unsat sat sat unsat sat",
+  "idle": []
+ },
+ "verification/models/local-binding-alias-transition-v2.smt2": {
+  "answers": "unsat unsat unsat unsat unsat unsat unsat unsat unsat unsat unsat unsat sat sat sat sat sat",
+  "idle": []
+ },
+ "verification/models/physical-peer-isolation-v1.smt2": {
+  "answers": "unsat unsat unsat unsat unsat unsat unsat unsat unsat sat sat sat sat sat",
+  "idle": []
+ },
+ "verification/models/physical-phase-version-headroom-v1.smt2": {
+  "answers": "unsat unsat unsat unsat unsat unsat unsat unsat unsat unsat unsat unsat unsat sat sat sat sat sat",
+  "idle": []
+ },
+ "verification/models/queue-lease-aggregate-v1.smt2": {
+  "answers": "unsat unsat unsat unsat sat sat unsat unsat",
+  "idle": []
+ },
+ "verification/models/queue-lease-i64-guards-v1.smt2": {
+  "answers": "unsat unsat unsat unsat unsat unsat unsat unsat unsat sat sat sat sat sat",
+  "idle": []
+ },
+ "verification/models/queue-lease-isolation-v1.smt2": {
+  "answers": "unsat unsat unsat unsat unsat unsat unsat unsat unsat unsat sat sat sat sat sat",
+  "idle": []
+ },
+ "verification/models/queue-lease-outbox-v1.smt2": {
+  "answers": "unsat unsat unsat unsat unsat unsat unsat unsat sat sat sat sat sat",
+  "idle": []
+ },
+ "verification/models/queue-lease-u64-v1.smt2": {
+  "answers": "unsat unsat unsat unsat unsat unsat unsat unsat unsat unsat unsat unsat sat sat sat sat sat sat sat sat sat",
+  "idle": []
+ },
+ "verification/models/queue-lease-version-fence-v1.smt2": {
+  "answers": "unsat unsat unsat unsat unsat unsat unsat unsat unsat unsat unsat unsat sat sat sat sat sat sat sat",
+  "idle": []
+ },
+ "verification/models/rational-factorization-v1.smt2": {
+  "answers": "unsat unsat unsat unsat unsat unsat sat sat",
+  "idle": []
+ },
+ "verification/models/rational-multiply-bound-v1.smt2": {
+  "answers": "unsat unsat sat unsat unsat unsat unsat unsat sat",
+  "idle": []
+ },
+ "verification/models/recovered-shift-add/entry-exit.smt2": {
+  "answers": "unsat unsat unsat unsat unsat unsat unsat sat sat sat",
+  "idle": []
+ },
+ "verification/models/recovered-shift-add/machine-bounds.smt2": {
+  "answers": "unsat unsat unsat unsat unsat unsat unsat sat sat sat sat",
+  "idle": []
+ },
+ "verification/models/recovered-shift-add/reconstruction.smt2": {
+  "answers": "unsat unsat unsat unsat unsat sat sat sat sat",
+  "idle": []
+ },
+ "verification/models/recovered-shift-add/shift-add.smt2": {
+  "answers": "unsat unsat unsat unsat unsat unsat unsat sat sat sat",
+  "idle": []
+ },
+ "verification/models/restoring-division-step-v1.smt2": {
+  "answers": "unsat unsat unsat unsat unsat unsat sat sat sat sat unsat unsat unsat sat sat",
+  "idle": []
+ },
+ "verification/models/rk4-decay-v1.smt2": {
+  "answers": "unsat unsat unsat unsat sat sat sat",
+  "idle": []
+ },
+ "verification/models/scientific-rank2-strides-v1.smt2": {
+  "answers": "unsat unsat unsat sat sat",
+  "idle": []
+ },
+ "verification/models/scientific-strided-view-v1.smt2": {
+  "answers": "unsat unsat unsat unsat unsat sat sat sat",
+  "idle": []
+ },
+ "verification/models/temporal-cached-charge-v1.smt2": {
+  "answers": "unsat unsat unsat sat sat sat",
+  "idle": []
+ },
+ "verification/models/typed-ai/ai-inference-v2.smt2": {
+  "answers": "unsat sat unsat sat unsat sat unsat sat unsat sat unsat sat unsat sat unsat sat unsat sat unsat sat unsat sat unsat sat unsat sat unsat sat unsat sat unsat sat",
+  "idle": []
+ },
+ "verification/models/wake-incarnation-epoch-width-v1.smt2": {
+  "answers": "unsat unsat unsat unsat unsat unsat unsat unsat unsat sat sat sat sat sat sat",
+  "idle": []
+ },
+ "verification/models/zcp/regions-negative.smt2": {
+  "answers": "sat",
+  "idle": []
+ },
+ "verification/models/zcp/regions.smt2": {
+  "answers": "unsat unsat sat",
+  "idle": []
+ },
+ "verification/proofs/actor-ticket-exhaustion-v1.smt2": {
+  "answers": "unsat unsat unsat unsat unsat unsat sat sat sat sat",
+  "idle": []
+ },
+ "verification/proofs/bank-commit-retry-v1.smt2": {
+  "answers": "sat unsat unsat unsat unsat sat sat",
+  "idle": []
+ },
+ "verification/proofs/mailbox-retained-capacity-v1.smt2": {
+  "answers": "unsat unsat unsat unsat unsat unsat sat sat sat sat",
+  "idle": []
+ },
+ "verification/proofs/nested-map.smt2": {
+  "answers": "unsat unsat sat sat unsat sat",
+  "idle": []
+ },
+ "verification/proofs/proxy-dual-credit-induction-v1.smt2": {
+  "answers": "unsat unsat unsat unsat unsat unsat sat sat sat",
+  "idle": []
+ },
+ "verification/proofs/two-store-settlement-induction-v1.smt2": {
+  "answers": "unsat unsat unsat unsat sat sat sat sat",
+  "idle": []
+ },
+ "verification/proposals/ai-assurance-admission-20261215.smt2": {
+  "answers": "unsat sat sat",
+  "idle": []
+ },
+ "verification/proposals/assurance-transition-20261216.smt2": {
+  "answers": "unsat unsat sat sat",
+  "idle": []
+ },
+ "verification/proposals/catalog.smt2": {
+  "answers": "unsat unsat unsat sat sat",
+  "idle": []
+ },
+ "verification/smt/actor-data-effect-worklist-v1.smt2": {
+  "answers": "unsat unsat unsat unsat unsat unsat unsat unsat unsat unsat unsat unsat sat sat sat sat",
+  "idle": []
+ },
+ "verification/smt/callable-retirement-v1.smt2": {
+  "answers": "unsat unsat unsat unsat unsat sat sat sat sat",
+  "idle": []
+ },
+ "verification/smt/cbc-actor-cleanup-v1.smt2": {
+  "answers": "unsat unsat unsat unsat unsat unsat sat sat sat sat sat sat sat",
+  "idle": []
+ },
+ "verification/smt/cbc-cancel-construction-v1.smt2": {
+  "answers": "unsat unsat unsat unsat unsat unsat unsat unsat unsat sat sat sat sat sat sat sat",
+  "idle": []
+ },
+ "verification/smt/cbc-checked-exit-v1.smt2": {
+  "answers": "unsat unsat unsat unsat unsat unsat sat sat sat sat sat sat",
+  "idle": []
+ },
+ "verification/smt/cbc-error-obligation-v1.smt2": {
+  "answers": "unsat unsat unsat unsat unsat unsat sat sat sat sat sat sat",
+  "idle": []
+ },
+ "verification/smt/cbc-final-field-init-v1.smt2": {
+  "answers": "unsat unsat unsat unsat unsat sat sat sat sat sat sat",
+  "idle": []
+ },
+ "verification/smt/cbc-incremental-cleanup-v1.smt2": {
+  "answers": "unsat unsat unsat unsat unsat unsat unsat sat sat sat sat sat sat sat",
+  "idle": []
+ },
+ "verification/smt/cbc-ownership-conservation-v1.smt2": {
+  "answers": "unsat unsat unsat unsat sat sat sat sat",
+  "idle": []
+ },
+ "verification/smt/cbc-partial-construction-v1.smt2": {
+  "answers": "unsat unsat unsat unsat unsat unsat sat sat sat sat sat sat sat",
+  "idle": []
+ },
+ "verification/smt/cbc-state-turn-disposition-v1.smt2": {
+  "answers": "unsat unsat unsat unsat unsat unsat unsat unsat sat sat sat sat sat",
+  "idle": []
+ },
+ "verification/smt/constructor-delegation-authority-v1.smt2": {
+  "answers": "unsat unsat unsat unsat unsat unsat unsat unsat sat sat sat sat sat sat",
+  "idle": []
+ },
+ "verification/smt/final-field-cfg-join-v1.smt2": {
+  "answers": "unsat unsat unsat unsat sat sat sat sat sat",
+  "idle": []
+ },
+ "verification/smt/final-field-cleanup-counts-v1.smt2": {
+  "answers": "unsat unsat unsat unsat unsat unsat unsat unsat unsat unsat sat sat sat sat sat sat",
+  "idle": []
+ },
+ "verification/smt/final-field-cleanup-identity-v1.smt2": {
+  "answers": "unsat unsat unsat unsat unsat unsat unsat unsat unsat unsat sat sat sat sat sat sat",
+  "idle": []
+ },
+ "verification/smt/final-field-cleanup-pending-many-v1.smt2": {
+  "answers": "unsat unsat unsat unsat unsat unsat unsat unsat unsat unsat unsat unsat sat sat sat sat",
+  "idle": []
+ },
+ "verification/smt/final-field-cleanup-pending-v1.smt2": {
+  "answers": "unsat unsat unsat unsat unsat unsat unsat unsat unsat unsat sat sat sat sat",
+  "idle": []
+ },
+ "verification/smt/final-field-cleanup-receipt-finite-v1.smt2": {
+  "answers": "unsat unsat unsat unsat unsat unsat unsat unsat sat sat sat sat",
+  "idle": []
+ },
+ "verification/smt/final-field-cleanup-receipt-u64-v1.smt2": {
+  "answers": "unsat unsat unsat unsat unsat unsat sat sat sat",
+  "idle": []
+ },
+ "verification/smt/final-field-cleanup-receipts-v1.smt2": {
+  "answers": "unsat unsat unsat unsat unsat unsat unsat unsat unsat unsat sat sat sat sat",
+  "idle": []
+ },
+ "verification/smt/final-field-cleanup-refinement-v1.smt2": {
+  "answers": "unsat unsat unsat unsat unsat unsat unsat unsat unsat sat sat sat sat",
+  "idle": []
+ },
+ "verification/smt/final-field-cleanup-steps-v1.smt2": {
+  "answers": "unsat unsat unsat unsat unsat unsat unsat unsat sat sat sat sat sat sat",
+  "idle": []
+ },
+ "verification/smt/final-field-fold-induction-v1.smt2": {
+  "answers": "unsat unsat unsat unsat unsat unsat sat sat sat sat sat sat sat sat",
+  "idle": []
+ },
+ "verification/smt/final-field-loop-fixedpoint-v1.smt2": {
+  "answers": "unsat unsat unsat unsat unsat unsat sat sat sat sat sat sat sat",
+  "idle": []
+ },
+ "verification/smt/final-field-multifield-cleanup-v1.smt2": {
+  "answers": "unsat unsat unsat unsat unsat unsat unsat unsat sat sat sat sat sat sat",
+  "idle": []
+ },
+ "verification/smt/final-field-reachable-join-v1.smt2": {
+  "answers": "unsat unsat unsat unsat sat sat sat sat sat sat",
+  "idle": []
+ },
+ "verification/smt/final-field-worklist-v1.smt2": {
+  "answers": "unsat unsat unsat unsat unsat sat sat sat sat",
+  "idle": []
+ },
+ "verification/smt/return-region-composition-v1.smt2": {
+  "answers": "unsat unsat unsat unsat unsat unsat unsat sat sat sat sat sat",
+  "idle": []
+ },
+ "verification/verification/mailbox_wakeup.smt2": {
+  "answers": "unsat unsat sat sat",
+  "idle": []
+ }
+}

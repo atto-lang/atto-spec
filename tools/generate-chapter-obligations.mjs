@@ -65,6 +65,7 @@ const CHAPTERS = [
   ["28-explicit-initialization-no-implicit-defaults.md", "every value is explicitly initialized", "implicit default initialization is rejected"],
   ["28-fatal-fault-containment-evidence.md", "fatal faults are contained with evidence", "a fatal fault escaping containment is rejected"],
   ["29-guard.md", "guard narrows flow without else/then/fi", "a guard with an else branch is rejected"],
+  ["30-native-threads.md", "thread.create starts nothing, run starts a named function on a real thread and join gives its result once", "a created thread that is never run, a handle that is never joined, or a borrow, closure or actor reference passed to a thread is rejected"],
 ];
 
 const present = new Set(readdirSync(specDir).filter((f) => f.endsWith(".md")));

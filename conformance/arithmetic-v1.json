@@ -19,7 +19,7 @@
     },
     {
       "id": "LIT-03",
-      "obligation": "int division truncates toward zero and returns an int",
+      "obligation": "Integer.div_trunc truncates toward zero and returns an int (decisions/2026-12-31-int-division.md)",
       "kind": "positive",
       "status": "NOT_EXECUTED"
     },
@@ -61,8 +61,56 @@
     },
     {
       "id": "LIT-10",
-      "obligation": "INT_MIN / -1 is an ordinary guest error (compile-time rejection on LLVM; runtime-checked elsewhere)",
+      "obligation": "Integer.div_trunc(INT_MIN, -1) is an ordinary guest error (compile-time rejection on LLVM; runtime-checked elsewhere)",
       "kind": "negative",
+      "status": "NOT_EXECUTED"
+    },
+    {
+      "id": "LIT-11",
+      "obligation": "int / int gives a double by IEEE division and never raises an arithmetic error (decisions/2026-12-31-int-division.md)",
+      "kind": "positive",
+      "status": "NOT_EXECUTED"
+    },
+    {
+      "id": "LIT-12",
+      "obligation": "/ on two sized integers of one type gives a double by IEEE division and never raises an arithmetic error (decisions/2026-12-31-sized-integer-division.md)",
+      "kind": "positive",
+      "status": "NOT_EXECUTED"
+    },
+    {
+      "id": "LIT-13",
+      "obligation": "Integer.div_trunc on two values of one sized integer type truncates toward zero and returns that type, also for u64 values above the int maximum (decisions/2026-12-31-sized-integer-division.md)",
+      "kind": "positive",
+      "status": "NOT_EXECUTED"
+    },
+    {
+      "id": "LIT-14",
+      "obligation": "a double prints as the shortest text that reads back, always with a decimal point (decisions/2026-12-31-double-text-and-mixing.md)",
+      "kind": "positive",
+      "status": "NOT_EXECUTED"
+    },
+    {
+      "id": "LIT-15",
+      "obligation": "an int next to a double converts in arithmetic, and a comparison of the two is exact or rejected (decisions/2026-12-31-double-text-and-mixing.md)",
+      "kind": "positive",
+      "status": "NOT_EXECUTED"
+    },
+    {
+      "id": "LIT-16",
+      "obligation": "An int meeting an i32 without a written conversion is refused at compile time in a binding, an argument, a return value and both operands of an operator, also when the value is known to fit; the same program with `as` is accepted (decisions/2027-01-01-integer-conversions.md)",
+      "kind": "negative",
+      "status": "NOT_EXECUTED"
+    },
+    {
+      "id": "LIT-17",
+      "obligation": "An integer literal takes the declared type when it fits, including the minimum value; a literal out of range and a named constant of another integer type are refused at compile time (decisions/2027-01-01-integer-conversions.md)",
+      "kind": "positive",
+      "status": "NOT_EXECUTED"
+    },
+    {
+      "id": "LIT-18",
+      "obligation": "`value as i32` keeps a value that fits, at both edges of the range, and throws a catchable ArithmeticOverflowError one past each edge; `as?` gives Some or None for the same values (decisions/2027-01-01-integer-conversions.md)",
+      "kind": "positive",
       "status": "NOT_EXECUTED"
     }
   ]

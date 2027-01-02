@@ -1,0 +1,5 @@
+// MUST REJECT: E_IMMUTABLE — a method assigns a val field
+define class Counter as
+  val int count = 0;
+  bump(int n) -> void { set self.count <- n; }
+end

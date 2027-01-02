@@ -1,0 +1,5 @@
+name = "attoActors"
+defaultTargets = ["AttoActors"]
+
+[[lean_lib]]
+name = "AttoActors"

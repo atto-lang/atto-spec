@@ -1,0 +1,60 @@
+name: Recovered checked shift-add obligations (MODEL_ONLY)
+on:
+  pull_request:
+    paths:
+      - 'models/recovered-shift-add/**'
+      - '.github/workflows/recovered-shift-add.yml'
+permissions:
+  contents: read
+jobs:
+  proof:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Require source-local head
+        env:
+          HEAD_REPO: ${{ github.event.pull_request.head.repo.full_name }}
+        run: test "$HEAD_REPO" = "$GITHUB_REPOSITORY"
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - name: Verify original blob identities and ordered solver verdicts
+        env:
+          EXPECTED_HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
+          git log -1 --format='SOURCE_HEAD_TREE %H %T'
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends z3
+          z3 --version
+          cd models/recovered-shift-add
+          check() {
+            local file="$1" blob="$2" unsat="$3" sat="$4"
+            test "$(git hash-object "$file")" = "$blob"
+            timeout 60s z3 -smt2 "$file" > "$RUNNER_TEMP/actual"
+            { for ((i=0;i<unsat;i++)); do echo unsat; done
+              for ((i=0;i<sat;i++)); do echo sat; done; } > "$RUNNER_TEMP/expected"
+            diff -u "$RUNNER_TEMP/expected" "$RUNNER_TEMP/actual"
+            echo "$file"
+            cat "$RUNNER_TEMP/actual"
+          }
+          check machine-bounds.smt2 1f4e777a6638aab65d5ecda87d743cdabba062b7 7 4
+          check reconstruction.smt2 efc4fa838c07821d7e71a4b1eb7abf13d23eba23 5 4
+          check entry-exit.smt2 de56b7ac88b2d31f792b6ad0a0cda7539c8cd4c0 7 3
+          check shift-add.smt2 48ac63022a45e6e1222b690c5ea1cd2c577cb280 7 3
+          git diff --exit-code HEAD --
+      - name: Replay original native and Wasm reference, including mutation controls
+        run: |
+          set -euo pipefail
+          sudo apt-get install -y --no-install-recommends clang lld libubsan1 libz3-4
+          cd models/recovered-shift-add
+          test "$(git hash-object checked.c)" = 3b678ec8aedde0cb56a00683766a3fbd2e6613c0
+          test "$(git hash-object verify.py)" = 0077531888bff424f9c28267fa6facdf42d35332
+          test "$(git hash-object verify.cjs)" = 38fdf7f53012637dd04e25221b4bd255e086dff5
+          test "$(git hash-object run.sh)" = 02b7943a2bc957c708afc30364ec389cfe188e80
+          test "$(git hash-object replay.py)" = 0bd0bdb6d7659a81be1d7812d5ebba287d5ca714
+          unset PYTHONOPTIMIZE
+          bash run.sh
+          git diff --exit-code HEAD --

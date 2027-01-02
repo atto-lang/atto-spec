@@ -14,8 +14,10 @@ pub fnc answer(): int { return local_answer(); }
 ```
 
 An `internal` declaration is accessible inside its **own lexical source
-module** and is not included in the export surface. It does not become
-automatically visible in every file of a `use namespace` namespace.
+module** and is not included in the export surface. Other files of its
+namespace cannot use it. They can use a top-level declaration that has no
+visibility keyword
+([decision](../decisions/2026-12-31-same-namespace-access.md)).
 `export pub fnc local_answer;` and
 `export pub[pkg] fnc local_answer;` MUST be diagnosed as conflicts, not
 promotions. `pub internal` and `internal pub` are contradictory.
@@ -91,6 +93,8 @@ statically checked.
 | Attempt | Required result |
 |---|---|
 | Call file-local `internal fnc` from same lexical file | Accept in supported frontend |
+| Use `internal fnc` from another file of the same namespace | Reject |
+| Use a top-level `fnc` without a keyword from another file of the same namespace | Accept |
 | Export `internal fnc` as `pub` or `pub[pkg]` | Reject |
 | Mark `internal` and `pub` together | Reject |
 | Declare unused `external fnc` prototype | May accept in bounded frontend |

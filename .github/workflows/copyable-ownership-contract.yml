@@ -22,6 +22,11 @@ on:
       - '.github/workflows/copyable-ownership-contract.yml'
 permissions:
   contents: read
+# A newer push to a branch or pull request replaces the older run. Runs on main are kept.
+concurrency:
+  group: copyable-ownership-contract-${{ contains(fromJSON('["push","pull_request"]'), github.event_name) && github.ref || github.run_id }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
 jobs:
   host-copy-oracle:
     runs-on: ubuntu-24.04

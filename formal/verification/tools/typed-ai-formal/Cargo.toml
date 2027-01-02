@@ -1,0 +1,8 @@
+[package]
+name = "atto-typed-ai-formal"
+version = "0.1.0"
+edition = "2021"
+description = "Rust port of the typed AI formal oracles: finite lifecycle exploration and SMT2 expectation structure"
+license = "MIT OR Apache-2.0"
+
+[dependencies]

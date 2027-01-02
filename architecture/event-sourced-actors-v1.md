@@ -4,6 +4,12 @@
 **Scope:** Backend-neutral semantics for event-sourced actors in Atto Theater.
 **Related work:** [Atto Theater v1](atto-theater-v1.md); [platform conformance #183](https://github.com/atto-lang/atto-platform-conformance/issues/183); [durable actor synchronization reference #9](https://github.com/atto-lang/atto-durable-objects.atto/pull/9); [shared-document revision/CAS model #539](https://github.com/atto-lang/atto-spec/pull/539).
 
+**Library split (proposed 2026-12-31):** [std.distributed v1](std-distributed-v1.md) places the journal in `std.distributed` and the actor side in `std.theatre`.
+
+**Stored bytes (proposed 2026-12-31):** [event-sourced actor storage v1](event-sourced-storage-v1.md) fixes one encoding, one SQLite layout and the rules for changing an actor that has data. Its section 9 lists the requirements below that it does not meet. [Version 2](event-sourced-storage-v2.md) proposes to meet them by using the journal of atto-eventlog.rs.
+
+**Case IDs:** `ES01`–`ES24` here and `ES01`–`ES12` in [the language contract](../language/actor-event-sourcing-v1.md) name different rules. Cite them with the contract name, for example `event-sourced-actors-v1/ES01`.
+
 This proposal deliberately separates an append-only **domain-event journal** from durable snapshots, state synchronization and revisioned changefeeds. Existing snapshot/changefeed storage can be reused as infrastructure, but snapshot records are not domain events and do not prove event sourcing.
 
 ## 1. Goals and non-goals
@@ -278,7 +284,7 @@ Mutation controls must deliberately remove epoch checks, expected-revision check
 
 ## 16. Open design decisions before ratification
 
-- Canonical event payload encoding and digest algorithm.
+- Canonical event payload encoding and digest algorithm. [Storage v1](event-sourced-storage-v1.md) proposes both for SQLite, without the chain from section 5.
 - Whether v1 exposes append of exactly one event or an atomic ordered batch.
 - Receipt retention guarantees and the API behavior after expiry.
 - Provider-specific durability levels and their exact acknowledgement names.

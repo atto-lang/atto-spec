@@ -1,0 +1,30 @@
+name: CBC modular integer version budget proof
+on:
+  pull_request:
+    paths:
+      - 'models/cbc-version-u64-lift-v1.smt2'
+      - '.github/workflows/cbc-version-u64-lift.yml'
+permissions:
+  contents: read
+jobs:
+  proof:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - name: Replay exact-head modular integer model
+        env:
+          EXPECTED_HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
+          test "$(git hash-object models/cbc-version-u64-lift-v1.smt2)" = c6f2ea25ebf2cddf5373f5e48c2b1c6c9ae1fc9e
+          sudo apt-get update -qq
+          sudo apt-get install -y z3
+          timeout 60 z3 -smt2 models/cbc-version-u64-lift-v1.smt2 > "$RUNNER_TEMP/actual"
+          printf '%s\n' nonwrapping-slack unsat inductive-budget unsat reserve-gate-wide-equivalence unsat transfer-gate-wide-equivalence unsat version-no-wrap unsat reserve-count-no-wrap unsat retire-count-no-underflow unsat fresh-retirement-available unsat stale-denied unsat denial-stutters unsat terminal-empty unsat mutant-wrapped-count-addition sat mutant-reserve-with-one-slack sat mutant-transfer-with-zero-slack sat > "$RUNNER_TEMP/expected"
+          diff -u "$RUNNER_TEMP/expected" "$RUNNER_TEMP/actual"
+          cat "$RUNNER_TEMP/actual"

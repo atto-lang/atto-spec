@@ -49,6 +49,18 @@ All methods follow AttoLang snake_case naming. There is no host async Promise, O
 
 **Legacy source migration.** Existing exact-source fixtures use `val Future<T> p = task<T> { ... };` followed by `p.cancel()`. During this compatibility version, `Future<T>.cancel()` is accepted **only when the compiler can statically prove** that `p` retains task cancellation authority/provenance (e.g. a directly projected task-created Future), and it aliases `cancel_task()` with the same control checks; otherwise report `E_TASK_CANCEL_TARGET`. A result Future produced by an unrelated API is not arbitrarily cancellable. A direct task Future projection may preserve one explicit cancellation capability for this legacy alias, but it must not permit reverse casting, extra result receipts or a new privilege. New source should retain `TaskFuture<T>` and call `cancel_task()`; `Future<T>` is the general result-facing interface. A later removal of the compatibility alias needs separate versioned migration and conformance, not silent reinterpretation.
 
+**A task that a call returns.** When a callable declares `Future<T>` or `TaskFuture<T>` and returns a `task { }`, its caller receives that task, with the same cancellation authority as if the caller had started it. The callable's body finishes before the caller goes on, and a failure in the body is raised by the call. How a backend runs the body MUST NOT change any of this: a loop, recursion or an `await` in the body does not replace the returned task with a copy of its result.
+
+```atto
+fnc start(int n): Future<int> {
+  for (const i of [1, 2, 3]) { prepare(i); }
+  return task { return work(n); };
+}
+
+val Future<int> x = start(7);   // every prepare(i) has run
+x.cancel();                     // cancels the task that start returned
+```
+
 ## Cooperative scheduling request: what `cooperate()` guarantees
 
 `t.cooperate()` asks **the target child** to cooperate at its next scheduler-controlled opportunity. It does **not** perform `rt cooperate` on the calling task, forcibly deschedule a native thread, abort a locked critical section or override TaskScope cancellation. The method returns `void` immediately after an authorized, bounded, coalescible hint (or terminal no-op); it is not an acknowledgement of actual yield. Pending/running/blocked tasks may observe the request differently:

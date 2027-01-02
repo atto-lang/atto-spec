@@ -12,10 +12,10 @@ define actor Counter as
     let int count;
   }
   on_start(): void using state.write {
-    self.handle_state(critical-write |s| -> { s.count = 0; });
+    self.handle_state(critical-write |s| -> { set s.count <- 0; });
   }
   receive(ActorMail<int> mail): void using state.read, state.write {
-    self.handle_state(critical-write |s| -> { s.count += mail.value; });
+    self.handle_state(critical-write |s| -> { set s.count += mail.value; });
     val observed = self.handle_state(critical-read |s| -> s.count);
     stdio.println(observed);
   }
@@ -25,10 +25,10 @@ end
 ```atto
 define actor Counter as
   on_start(): void using state.write {
-    self.handle_state(critical-write |s| -> { s.count = 0; });
+    self.handle_state(critical-write |s| -> { set s.count <- 0; });
   }
   receive(ActorMail<int> mail): void using state.read, state.write {
-    self.handle_state(critical-write |s| -> { s.count += mail.value; });
+    self.handle_state(critical-write |s| -> { set s.count += mail.value; });
     val observed = self.handle_state(critical-read |s| -> s.count);
     stdio.println(observed);
   }

@@ -1,0 +1,22 @@
+{
+  "schema_version": 1,
+  "contract": "grammar-corpus-gaps-v1",
+  "status": "NOT_EXECUTED",
+  "source": "decisions/2026-12-31-grammar-corpus-gaps.md",
+  "note": "tests/grammar-acceptance.test.mjs checks the grammar in CI. Parser cases stay NOT_EXECUTED until a backend parses them with recorded evidence.",
+  "cases": [
+    {"id": "GCG-01", "obligation": "a backend parses define pub const MAX: int = 1000; and define const C = add::curry $, $; and rejects a const declaration without its semicolon", "kind": "positive", "status": "NOT_EXECUTED"},
+    {"id": "GCG-02", "obligation": "a backend parses the direct arm is Type as binding -> e with an immutable branch-local binding, parses on is Type as val binding, and rejects on is Type as binding", "kind": "positive", "status": "NOT_EXECUTED"},
+    {"id": "GCG-03", "obligation": "a backend resolves import ids from +src/durable/ids; where a path segment is a reserved word", "kind": "positive", "status": "NOT_EXECUTED"},
+    {"id": "GCG-04", "obligation": "a backend parses #![deny(unsafe)] with a reserved word as the attribute argument", "kind": "positive", "status": "NOT_EXECUTED"},
+    {"id": "GCG-05", "obligation": "a backend parses const Pattern p = regex! digits; and [on 5, is int, regex! digits] as Pattern values", "kind": "positive", "status": "NOT_EXECUTED"},
+    {"id": "GCG-06", "obligation": "a backend parses name(mut self)(int foo) -> void { } and name(mut this)(int foo) -> void { } and rejects a receiver written twice", "kind": "positive", "status": "NOT_EXECUTED"},
+    {"id": "GCG-07", "obligation": "a backend parses consume(borrow! value) and consume(borrow! mut value) and rejects borrow! in a parameter", "kind": "positive", "status": "NOT_EXECUTED"},
+    {"id": "GCG-08", "obligation": "a backend parses drop! ticket; and rejects drop! ticket without its semicolon", "kind": "positive", "status": "NOT_EXECUTED"},
+    {"id": "GCG-09", "obligation": "a backend lexes the string escapes of spec/16, including \\\" inside a string, and rejects a string left open by an escaped quote", "kind": "positive", "status": "NOT_EXECUTED"},
+    {"id": "GCG-10", "obligation": "a backend parses assert.true(c) and assert.false(c) and still rejects true and false as binding names", "kind": "positive", "status": "NOT_EXECUTED"},
+    {"id": "GCG-11", "obligation": "a backend parses bundle aliases (type T = <type=int, size=5>;), derived bundles (T with <size=6>), parameterized bundles and inference binders (Array<infer X from T>, Tuple<infer T>, Array<type=infer E, size=infer N>), and rejects the candidate infer X extends T", "kind": "positive", "status": "NOT_EXECUTED"},
+    {"id": "GCG-12", "obligation": "a backend parses literals specialized by a bundle ([...] with <type=int, size=3>, with T, as T, as <...>, T[...], Array<T>[...], with <size=infer>) and keeps runtime copy-update with {f: v} distinct", "kind": "positive", "status": "NOT_EXECUTED"},
+    {"id": "GCG-13", "obligation": "a backend parses make {f: v}, new {f: v}, make Particle {f: v} and new Widget {f: v}, and resolves each to a unique expected nominal owner or rejects it", "kind": "positive", "status": "NOT_EXECUTED"}
+  ]
+}

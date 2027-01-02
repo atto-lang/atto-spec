@@ -7,6 +7,11 @@ on:
     paths: ['formal/using-immediate-release-model.mjs','formal/using-cancel-settlement-model.mjs','formal/ReadyMutexSequential.smt2','spec/03-functions-and-effects.md','.github/workflows/using-release-formal.yml']
 permissions:
   contents: read
+# A newer push to a branch or pull request replaces the older run. Runs on main are kept.
+concurrency:
+  group: using-release-formal-${{ contains(fromJSON('["push","pull_request"]'), github.event_name) && github.ref || github.run_id }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
 jobs:
   model:
     runs-on: ubuntu-24.04

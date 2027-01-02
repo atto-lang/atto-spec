@@ -20,9 +20,9 @@ define serial actor SerialWorker as
 end
 ```
 
-These are declaration-shape examples, not executable conformance fixtures. Ordinary actors permit multiple active turns and execute on a multithreaded runtime. `serial` limits that actor to one live DATA `receive()` invocation, including suspension; independently invoked receiver methods may still run concurrently. It does not require a dedicated OS thread or make the actor single-threaded. Capacity and fairness are explicit runtime policy; concurrent permission does not promise simultaneous execution on every machine.
+These are declaration-shape examples, not executable conformance fixtures. Ordinary actors permit multiple active turns and execute on a multithreaded runtime. `serial` limits that actor to one live DATA `receive()` invocation, including suspension. Under [decision D4](../language/actor-scheduling-policy-v1.md), serial actors also run on at most one physical carrier at a time across receives, methods and child Tasks. An independent method may run after the receive parks and returns its carrier. The next turn may use a different worker. Capacity and fairness are explicit runtime policy; concurrent permission does not promise simultaneous execution on every machine.
 
-All mutable state containers, including actor `state {}`, are sealed. `critical-read` grants compatible immutable scoped loans; `critical-write` grants one exclusive scoped loan and excludes conflicting readers/writers. A compiler must reason about nested referents and aliases, not only the state variable's binding. Serial scheduling does not waive loan lifetime, escape, suspension or cleanup checks. State loans cannot outlive the region or cross suspension without an explicit proven safe continuation protocol.
+All mutable state containers, including actor `state {}` and the plain fields of every actor, `serial` ones included, are sealed. `critical-read` grants compatible immutable scoped loans; `critical-write` grants one exclusive scoped loan and excludes conflicting readers/writers. A compiler must reason about nested referents and aliases, not only the state variable's binding. Serial scheduling does not waive loan lifetime, escape, suspension or cleanup checks. State loans cannot outlive the region or cross suspension without an explicit proven safe continuation protocol.
 
 The [attached state and lifecycle proposal](../language/actor-attached-state-and-lifecycle-v1.md) specifies one equivalent inline or nominally attached schema per actor incarnation. Successful mailbox admission is not proof of activation or execution; no receive may execute before definite initialization. Its syntax remains a target with independent parser, compiler and runtime gates.
 
@@ -87,15 +87,15 @@ Singletons and shared symbol storage have one owning domain. Mutable singleton s
 
 Java, C#/.NET and C++/LLVM keep native ownership checks integrated with their existing type/IR passes. Collecting constraints in the same pass can avoid another AST walk; CFG joins, loops and lifetime analysis may still require a worklist/fixed point. Same-pass collection is not a claim that every borrow decision can be made in one traversal.
 
-The canonical Rust verifier lives in [atto-borrow-checker.rs](https://github.com/ores-truffle-oreslang/atto-borrow-checker.rs). Shared language rules, compiler-derived place/type provenance and independently checked positive/negative cases govern equivalence. A local/canonical disagreement blocks emission. The current bounded Rust model does not yet certify critical regions, actor generations, loops, singleton initialization or real backend execution.
+The canonical Rust verifier lives in [atto-borrow-checker.rs](https://github.com/atto-lang/atto-borrow-checker.rs). Shared language rules, compiler-derived place/type provenance and independently checked positive/negative cases govern equivalence. A local/canonical disagreement blocks emission. The current bounded Rust model does not yet certify critical regions, actor generations, loops, singleton initialization or real backend execution.
 
 Before any implementation/parity claim, execute the same `.atto` cases on Java, LLVM and .NET:
 
-- Concurrent readers succeed; a conflicting writer waits or receives the specified typed denial. Serial actors never overlap live `receive()` invocations, but independent non-`receive` methods may overlap a suspended or running receive.
+- Concurrent readers succeed; a conflicting writer waits or receives the specified typed denial. Serial actors never overlap live `receive()` invocations, but independent methods may progress during suspension after carrier return. Reject overlapping physical turns on a serial actor.
 - Unguarded state mutation, reader mutation, alias escape and unauthorized singleton writes fail before emission with the expected semantic diagnostic.
 - One-owner handoff succeeds; the prior owner and stale-generation ref32 fail. Check arena boundary, overflow, wrong-domain and retirement races.
 - Mailbox and shared-memory pipe variants preserve bounded admission, failed-send ownership, cancellation and physical cleanup.
 - Shared singleton/symbol identity obeys namespace and tenant boundaries; interning races do not duplicate ownership.
 - Compiler-local and canonical checks agree on supported operations, diagnostics and cleanup plans. Unsupported effects fail closed.
 
-New sources use `.atto`. Retain `.ores` only under the existing explicit migration compatibility contract. Historical execution reports remain historical and do not override this target.
+New sources use `.atto`. Retain the legacy extension only under the existing explicit migration compatibility contract. Historical execution reports remain historical and do not override this target.

@@ -6,6 +6,11 @@ on:
     paths: ['contracts/top-level-defines/**','proposals/top-level-defines-v1.md','tests/**','.github/workflows/declarations-contract.yml']
 permissions:
   contents: read
+# A newer push to a branch or pull request replaces the older run. Runs on main are kept.
+concurrency:
+  group: declarations-contract-${{ contains(fromJSON('["push","pull_request"]'), github.event_name) && github.ref || github.run_id }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
 jobs:
   structural-only:
     runs-on: ubuntu-24.04

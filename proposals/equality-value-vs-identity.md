@@ -1,15 +1,15 @@
 # Equality operators: value versus identity (draft)
 
-> Status: alternative edition proposal, NOT RATIFIED. Current [chapter 17](../spec/17-primitives-and-core-types.md) and [chapter 16](../spec/16-lexical-and-grammar-reference.md) govern ordinary source: `eq`/`neq` are value comparisons, `==`/`!=` are legacy aliases, and `is` is identity. The alternative below is not a change to those defaults. It requires an explicitly versioned migration and actual compiler/formatter evidence before adoption.
+> Status: superseded on operator meaning by the [2026-12-31 decision](../decisions/2026-12-31-equality.md), which governs wherever this page differs. `eq` compares values and is structural on class instances by default, so the `E_EQUALS` rejection below describes one older compiler profile. `==` compares identity on reference types and is **valid** on primitives, where it compares values. The table below shows the original proposal, which rejected primitive `==`. The details of `equals()` remain proposed.
 
-## Alternative proposal (not the current language decision)
+## Original proposal (superseded for primitives)
 
 | Operator | Primitive operands | Reference operands |
 | --- | --- | --- |
 | `eq` | Compare values | Value equality via the applicable `equals()` contract |
 | `neq` | Negation of `eq` | Negation of `eq` |
-| `==` | **Compile-time error** | Compare object identity |
-| `!=` | **Compile-time error** | Compare object identity inequality |
+| `==` | **Compile-time error** (superseded: compares values) | Compare object identity |
+| `!=` | **Compile-time error** (superseded: compares values) | Compare object identity inequality |
 
 `==` means stable *object identity*, not physical memory address. Moving objects, arenas, and handles must preserve identity. Pointer comparison requires a separately specified pointer/provenance contract.
 
@@ -20,8 +20,8 @@ val int a = 10;
 val int b = 20;
 a eq b;    // false
 a neq b;   // true
-a == b;    // compile-time error: primitives have no reference identity
-a != b;    // compile-time error
+a == b;    // false: compares values on primitives
+a != b;    // true
 
 val User x = new User("Alex");
 val User y = new User("Alex");
@@ -34,12 +34,12 @@ x neq y;   // logical negation of x eq y
 
 ## Compiler and runtime requirements
 
-1. Parser: retain four distinct equality operator nodes/tokens; no silent rewrite from `==` to `eq`.
-2. Type checker: reject `==` and `!=` for primitive values and non-reference value aggregates; require compatible reference identity domains.
+1. Parser: retain four distinct equality operator nodes/tokens; a compiler never treats one as the other before types are known.
+2. Type checker: give `==` and `!=` their meaning from the static operand type, as the decision lists; require compatible reference identity domains.
 3. `eq` on primitives: typed, deterministic value comparison; no user method dispatch.
 4. `eq` on objects: resolve the applicable `equals()` method, checking visibility, return type `bool`, and non-suspending behavior. Specify null handling before implementation.
 5. `neq` must be precisely the boolean negation of `eq`; `!=` the negation of `==`.
-6. Formatter must preserve the operator choice. Diagnostics should suggest `eq` for primitive `==` and `neq` for primitive `!=`.
+6. Formatter: may write `eq` for `==` and `neq` for `!=` where both operands are known to be primitives, and otherwise keeps the operator that was written.
 7. Compile-time and AOT implementations must agree across targets; do not require reflection or JIT.
 
 ## Review comments / questions
@@ -55,7 +55,7 @@ x neq y;   // logical negation of x eq y
 ## Required tests before ready for review
 
 - Positive primitive `eq`/`neq` cases for integer, bool, float, char, including boundary values.
-- Negative compile tests for primitive `==`/`!=`.
+- Primitive `==`/`!=` agree with `eq`/`neq`.
 - Same-reference and distinct-reference identity tests; distinct objects with equal values.
 - User-defined `equals()` dispatch, negation, missing/invalid method diagnostics.
 - Null, NaN, signed zero, mixed numerics, symbols, value aggregates after semantic decisions.
@@ -73,7 +73,7 @@ x neq y;   // logical negation of x eq y
 - Never implement `neq` by invoking a separate user-defined `not_equals()`; it is the logical complement of `eq`.
 - A user-defined `equals()` must be callable without suspension and return exactly `bool`; reject ambiguous overloads. Error effects must be declared and propagated according to the language's effect rules rather than silently swallowed.
 - Primitive numeric comparison must not use an implicit lossy cast. **Proposed default:** reject mixed primitive numeric types unless a common exact comparison is explicitly specified by the language; explicit conversion is always available.
-- **Proposed IEEE floating-point rule:** NaN `eq` anything is false (including itself), NaN `neq` anything is true, and positive zero `eq` negative zero is true. Identity operators remain invalid on primitive floats.
+- **Proposed IEEE floating-point rule:** NaN `eq` anything is false (including itself), NaN `neq` anything is true, and positive zero `eq` negative zero is true. `==` and `!=` give the same results on primitive floats.
 - Distinguish reference-like types from nominal value classes and other aggregates; coordinate with the identity-free value-class specification before allowing identity comparisons.
 
 ### Review test matrix
@@ -81,7 +81,7 @@ x neq y;   // logical negation of x eq y
 | Fixture | Expected |
 | --- | --- |
 | `10 eq 10`, `10 neq 20` | true, true |
-| `10 == 10`, `10 != 20` | compile-time error |
+| `10 == 10`, `10 != 20` | true, true |
 | `true eq true`, `'a' neq 'b'` | true, true |
 | `1 eq 1.0` | compile-time error under proposed no-implicit-mixed-numeric rule |
 | `nan eq nan`, `nan neq nan` | false, true under proposed IEEE rule |
@@ -92,7 +92,7 @@ x neq y;   // logical negation of x eq y
 | `null eq null` | compile-time `E_NULL` (no null literal in AttoLang) |
 | `Option<MyClass>` in Rust/browser | `E_UNSUPPORTED_TYPE` until checked object-option ABI exists |
 | `lhs() neq rhs()` | each operand evaluated exactly once, in order |
-| `value_struct_a == value_struct_b` | compile-time error when no reference identity |
+| `value_struct_a == value_struct_b` | same as `eq`; compile-time error for value classes |
 | `x eq y` formatter round trip | same operator and meaning |
 
 ### CI admission protocol

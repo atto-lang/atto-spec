@@ -95,9 +95,9 @@
       "status": "not_executed"
     },
     {
-      "id": "reader-lease-exclusivity",
-      "phase": "guest",
-      "expect": "single_destructive_reader",
+      "id": "reject-second-stream-owner",
+      "phase": "compile",
+      "expect": "E_MOVED",
       "status": "not_executed"
     },
     {
@@ -122,6 +122,72 @@
       "id": "cancel-ownership-release",
       "phase": "guest",
       "expect": "each_uncommitted_released_once",
+      "status": "not_executed"
+    },
+    {
+      "id": "take-zero-no-pull",
+      "phase": "guest",
+      "expect": "no_upstream_pull",
+      "status": "not_executed"
+    },
+    {
+      "id": "take-skip-fresh-per-iterator",
+      "phase": "guest",
+      "expect": "counters_restart",
+      "status": "not_executed"
+    },
+    {
+      "id": "flat-map-ends-inner-before-outer-pull",
+      "phase": "guest",
+      "expect": "ordered_layers",
+      "status": "not_executed"
+    },
+    {
+      "id": "cancel-keeps-arrived-item",
+      "phase": "guest",
+      "expect": "next_pull_delivers_item",
+      "status": "not_executed"
+    },
+    {
+      "id": "merge-rotation-fairness",
+      "phase": "guest",
+      "expect": "ready_source_waits_at_most_n_minus_1",
+      "status": "not_executed"
+    },
+    {
+      "id": "merge-source-failure-sticky",
+      "phase": "guest",
+      "expect": "failure_in_rotation_order_then_sticky",
+      "status": "not_executed"
+    },
+    {
+      "id": "merge-cancel-keeps-held-items",
+      "phase": "guest",
+      "expect": "no_loss_no_orphan_reader",
+      "status": "not_executed"
+    },
+    {
+      "id": "zip-stops-at-first-ended-source",
+      "phase": "guest",
+      "expect": "right_sources_not_pulled",
+      "status": "not_executed"
+    },
+    {
+      "id": "zip-cancel-keeps-partial-row",
+      "phase": "guest",
+      "expect": "rows_stay_aligned",
+      "status": "not_executed"
+    },
+    {
+      "id": "reject-empty-merge",
+      "phase": "guest",
+      "expect": "E_STREAM_COUNT",
+      "status": "not_executed"
+    },
+    {
+      "id": "for-await-over-suspending-next",
+      "phase": "guest",
+      "expect": "ends_at_none_and_object_stays_usable",
       "status": "not_executed"
     }
   ],

@@ -38,3 +38,27 @@ test('unknown profile fails',()=>assert.throws(()=>resolve('int','typo'),/E_PROF
 test('case-sensitive named declarations',()=>{const f=makeResolver(r,new Map([['Thing','a'],['thing','b']]));assert.notEqual(f('Thing'),f('thing'));});
 test('no unverified execution claims',()=>{assert.equal(r.status,'TARGET_ONLY_NOT_EXECUTED');assert.equal(Object.keys(r.backends).length,11);assert.ok(Object.values(r.backends).every(x=>x==='NOT_EXECUTED'));});
 test('registry invariant',()=>{assert.equal(new Set(r.primitives).size,r.primitives.length);assert.ok(r.primitives.every(x=>/^[a-z][a-z0-9]*$/.test(x)));for(const p of Object.values({...r.wrapperCandidates,...r.futureWrapperCandidates,...r.compatibilityAliases})) assert.ok(r.primitives.includes(p));assert.equal(r.rules.implicitBoxing,false);assert.equal(r.rules.implicitUnboxing,false);assert.equal(r.rules.capitalizationDeterminesStorage,false);});
+const prelude = readFileSync(new URL('../language/automatic-prelude-v1.md', import.meta.url), 'utf8');
+const rows = Object.fromEntries([...prelude.matchAll(/^\| `([a-z0-9]+)` \| ((?:`[a-z0-9]+`(?:, )?)+) \|$/gm)]
+  .map(([, id, names]) => [id, [...names.matchAll(/`([a-z0-9]+)`/g)].map(m => m[1])]));
+test('prelude table and registry list the same spellings', () => {
+  const expected = {};
+  for (const [name, id] of Object.entries({ ...r.widthIdentities, ...r.compatibilityAliases })) (expected[id] ??= []).push(name);
+  const sorted = o => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, [...v].sort()]).sort());
+  assert.deepEqual(sorted(rows), sorted(expected));
+  assert.equal(Object.keys(rows).length, 9);
+});
+for (const sign of ['', 'u']) for (const width of [8, 16, 32, 64]) {
+  const alias = `${sign}int${width}`, target = `${sign || 'i'}${width}`;
+  test('sized alias ' + alias, () => assert.equal(resolve(alias), resolve(target)));
+  test('sized alias cannot be shadowed ' + alias, () =>
+    assert.equal(makeResolver(r, new Map([[alias, 'user:' + alias]]))(alias), 'intrinsic:' + target));
+}
+test('sized aliases never cross width or sign', () => {
+  assert.notEqual(resolve('int32'), resolve('int64'));
+  assert.notEqual(resolve('int32'), resolve('uint32'));
+});
+test('int and uint are the 64-bit types', () => assert.deepEqual(r.widthIdentities, { int: 'i64', uint: 'u64' }));
+test('unlisted widths and wrapper case are not aliases', () => {
+  for (const name of ['int128', 'uint1', 'Int32', 'INT32', 'int_32']) assert.throws(() => resolve(name), /E_UNKNOWN_TYPE/);
+});

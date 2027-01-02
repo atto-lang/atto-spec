@@ -206,7 +206,7 @@
       "id": "record-of-static-quoted",
       "expected": "ACCEPT",
       "phase": "type",
-      "source": "val headers = Record.of(\"content-type\": \"text/plain\", status=200);"
+      "source": "val headers = Record.of(.{\"content-type\" = \"text/plain\", status = 200});"
     },
     {
       "id": "record-of-empty",
@@ -260,7 +260,7 @@
       "id": "record-of-duplicate-fields",
       "expected": "REJECT",
       "phase": "type",
-      "source": "val r = Record.of(name=1, \"name\": 2);",
+      "source": "val r = Record.of(.{name = 1, \"name\" = 2});",
       "code": "E_DUPLICATE"
     },
     {

@@ -25,7 +25,7 @@ This contract describes *observable semantics* and a recommended high-performanc
 | `String` / collections | Typed value with ownership and storage | Inline descriptor / checked backing | Verified loan by default |
 | `ActorRef<T>`, FFI capability | Revocable authority, not an object address | Versioned opaque handle | Mode-specific capability contract, NOT arbitrary guest pointer |
 
-The proposed default argument contract is atto-spec #89. For nonprimitive `Foo`, an ordinary `fnc inspect(Foo f)` and call `inspect(foo)` establish the same checked read loan as explicit `borrow! foo`; `inspect(mut foo)` requests an exclusive writable loan when verified callee effects require it. Explicit `take!`, `copy!`, `copy!!`, `share!` and `rt share` retain distinct meanings. Unsupported or ambiguous formals fail closed: do NOT silently box, move, clone, retain, deep-copy or promote a loan. Returning an owned aggregate may use a target sret/result buffer or scalar registers; it must not return a dangling borrow.
+The proposed default argument contract is atto-spec #89. For nonprimitive `Foo`, an ordinary `fnc inspect(Foo f)` and call `inspect(foo)` establish the same checked read loan as explicit `borrow! foo`; `update(borrow! foo)` requests an exclusive writable loan for a declared writable parameter with verified effects. Explicit `take!`, `copy!`, `copy!!`, `share!` retain distinct meanings. Unsupported or ambiguous formals fail closed: do NOT silently box, move, clone, retain, deep-copy or promote a loan. Returning an owned aggregate may use a target sret/result buffer or scalar registers; it must not return a dangling borrow.
 
 ## Layout, identity and reference ABI
 
@@ -59,7 +59,7 @@ The proposed default argument contract is atto-spec #89. For nonprimitive `Foo`,
 - `copy! x` / `x.copy()` is the candidate **shallow** copy (#39): a fresh root only if nested references have verified safe sharing; otherwise reject. It is never a license to bitwise duplicate unique mutable aliases.
 - `copy!! x` / `x.copy_deep()` creates an independent reachable mutable object graph (with internal alias/cycle topology preserved), using AOT-generated type-specific copy plans. Immutable backing may be shared if proven safe. No hidden deep clone on an ordinary call.
 - `take! x` moves ownership logically. Across actor-private heaps, zero payload copies are allowed **only** through a generation-fenced transferable region/broker with exclusive ownership transfer and atomic mailbox admission; otherwise relocation/serialization is required, or the transfer is rejected. A failed/full send leaves the sender's ownership intact.
-- `share!` and `rt share` remain explicit and cannot grant a writable alias to frozen data. Same-actor shared borrows may coexist; a mutable borrow excludes incompatible aliases. No default reference counting in ordinary function calls.
+- `share!` remains explicit and cannot grant a writable alias to frozen data. Same-actor shared borrows may coexist; a mutable borrow excludes incompatible aliases. No default reference counting in ordinary function calls.
 - At `await`/select, live nonescaping locals can move into a typed, actor-owned pinned continuation frame. Critical state guards and writable loans cannot silently span suspension. Native host carrier stacks are not a substitute for bounded actor-owned logical frames.
 
 ## Acceptance gates and migration

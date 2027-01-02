@@ -167,19 +167,20 @@ A supported actor hot upgrade MUST satisfy the remaining drain, generation, migr
 | Owned thing | Hot upgrade (same incarnation) | Restart (new incarnation) |
 | --- | --- | --- |
 | Identity, `ActorRef`s, supervisor, group memberships | kept | new incarnation id; `spawn` references resolve to the new incarnation (chapter 18); handles bound to the old incarnation fail |
-| Heap | kept, or migrated into a new heap (3.3) | new heap, from durable state if declared; the old heap is scrubbed and retired |
+| Heap | kept, or migrated into a new heap (3.3); the state from before is kept for the trial (3.5) | new heap with the last committed state; the old heap is scrubbed and retired |
 | Running and suspended stacks | **drained on generation N**, never migrated (3.2) | cancelled; defers run (chapter 7) |
-| Queued mail | kept; migrated or rejected (3.4) | carried over per restart policy (chapter 18) |
+| Queued mail | kept; old mail finishes on generation N (3.4) | carried over per restart policy (chapter 18) |
 | Code generation leases | released as generation-N invocations end | all released |
 
 ### 3.2 Stacks drain, they do not migrate
 
-10. The upgrade first **freezes admission of new invocations on generation N**. Mail
+10. The upgrade first lets generation N handle the queued mail that only it can read
+    (rule 19). Then it **freezes admission of new invocations on generation N**. Mail
     keeps queueing, up to mailbox capacity.
 11. Every invocation that is running or suspended on generation N, including
     continuations awaiting I/O, finishes **on generation N's code**. A continuation
     carries `(incarnation, code generation)` and resumes only with that generation.
-12. The drain has a deadline. When it expires, the upgrade policy decides:
+12. The drain, including the old mail of rule 19, has one deadline. When it expires, the upgrade policy decides:
     - **cancel:** cancel the remaining generation-N invocations at their next
       safepoint; defers run within the unwind reserve; or
     - **roll back:** abandon the upgrade, keep generation N and resume admission.
@@ -195,8 +196,22 @@ A supported actor hot upgrade MUST satisfy the remaining drain, generation, migr
     types and offsets of the actor's persistent state.
 15. If the schemas are identical, the heap is kept as is. Offsets are actor-relative,
     so no fixups are needed.
-16. If the schemas differ, a compiler-checked **migration function** `migrate(N -> N+1)`
-    runs as one CONTROL turn, after the drain:
+16. If the schemas differ, a **migration** runs as one CONTROL turn, after the drain. It
+    has one of two sources:
+    - **Derived.** The change is derivable when every old field has a field with the same
+      name and type in the new schema, and every other new field has a literal
+      initializer. The matching fields are carried and the new ones start from their
+      literals. The author writes nothing. A
+      [draft rule](../proposals/canonical-type-digests-v1.md) proposes when two types
+      count as the same.
+    - **Written.** Any other change needs a compiler-checked migration function
+      `migrate(N -> N+1)`. Its accepted source form is an
+      [`upgrade from` block](../proposals/actor-upgrade-from-syntax-v1.md). Without one
+      the upgrade is refused, at compile time where the old schema is available and
+      always at staging, before the old heap is touched. A change that removes, renames
+      or retypes a field is never derivable.
+
+    Both kinds follow the same rules:
     - it reads the old heap and writes a **new** heap;
     - it is total and bounded, and performs no I/O and no `await`;
     - it translates offsets explicitly; there are no raw pointers to rewrite.
@@ -206,7 +221,8 @@ A supported actor hot upgrade MUST satisfy the remaining drain, generation, migr
     - the new epoch.
 
     Ingress then resumes. The old heap is retired under the section 1 rules, after
-    every generation-N lease has gone.
+    every generation-N lease has gone. The state that it held is kept for the trial
+    (section 3.5).
 18. If migration fails or overruns its budget, the upgrade rolls back:
     - the old heap and generation N stay installed;
     - the new heap is scrubbed and retired;
@@ -217,14 +233,112 @@ A supported actor hot upgrade MUST satisfy the remaining drain, generation, migr
 ### 3.4 Mail across an upgrade
 
 19. Mail queued under generation N is delivered to generation N+1 only if its message
-    type is unchanged, or a declared message migration converts it. Mail that cannot
-    be converted is rejected to its sender as a typed failure. It is never dropped
-    silently, and never delivered against the wrong type.
+    type is unchanged, or a declared message migration converts it. Other mail is
+    **old mail**, and generation N handles it before the switch:
+    - generation N keeps taking messages, in mailbox order, up to and including the last
+      old message. Messages before that one also run on generation N, whether or not
+      generation N+1 could read them;
+    - the messages after it are delivered to generation N+1;
+    - a message is never dropped silently, never handled out of order and never
+      delivered against the wrong type.
+
+    `send` returned `Ok` for this mail, and a sender has no later way to learn that it
+    was refused. That is why the receiver finishes it
+    ([decision](../decisions/2026-12-31-upgrade-old-mail-finishes.md)).
+
+    While the upgrade waits, a new message is admitted only if both generations can read
+    it. Otherwise `send` returns a typed `SendError` at once:
+    - `Closed` if generation N+1 cannot read the message. This keeps the wait finite;
+    - `Full` if only generation N+1 can read it. The sender may try again.
+
+    The type of a request (`UnaryRequest<T>`) includes the answer `T` its caller was
+    promised. A request whose fields or answer type changed is old mail, and the code that
+    takes a request also answers it. A caller therefore gets one answer or an error, and
+    never an answer of another type.
+
+    If the deadline expires with policy **cancel**, old mail that is left is a counted,
+    reported loss. With policy **roll back**, generation N keeps all of it.
+
+    A restart does not weaken this rule. A message sent while the actor restarts gets the same
+    check, against the generation that will run. Old mail that was given up under **cancel** never
+    reaches generation N+1, even if the actor fails before it is counted.
+
+    An actor with
+    [urgent mail](../decisions/2027-01-01-batch-receive-and-urgent-mail.md) has two mail queues,
+    and this rule applies to each queue separately:
+    - while old mail is left in the normal queue, generation N also keeps handling urgent mail. The
+      limit on urgent messages in a row still holds, so the old mail finishes;
+    - normal mail behind the last old message in its queue waits for generation N+1. While it
+      waits, it does not count toward that limit, or old urgent mail could never finish;
+    - when no old mail is left in either queue, urgent mail waits for the switch too;
+    - a batch on generation N takes only messages that generation N may start;
+    - if generation N+1 declares other urgent variants, waiting mail is sorted into the new
+      queues at the switch, in the order it was delivered.
+
+    Mail whose sender has not committed yet counts as queued for this rule, in actors with one
+    queue too. Its `send` already returned `Ok`, so the switch waits until the sender's step
+    commits it or fails.
+
+### 3.5 Trial of an upgrade
+
+Rule 18 covers a migration that fails. It does not cover one that succeeds with a wrong
+result, or new code that cannot run on a correct one. So an upgrade is on **trial** until
+the new code has proven itself ([decision](../decisions/2027-01-01-upgrade-keeps-old-state.md)).
+These rules are numbered after rule 20, so that existing references stay valid.
+
+21. **Kept state.** At the switch, the runtime keeps the last committed state of
+    generation N, together with generation N's code. The form is free: the sealed old
+    heap, or its values outside any heap.
+    - No guest code can read or write it. The state of the actor is always the one in its
+      installed heap.
+    - It is charged like any other memory of the actor.
+    - It is kept as well when the schemas are identical and the heap stays (rule 15).
+    - It belongs to the last code that had proven itself. Another upgrade during the
+      trial does not replace it.
+    - An actor whose state has not been used yet needs none.
+22. **Going back.** When the actor returns to the code of the kept state, by a rollback,
+    a canary or a new publication of that code, the switch waits as in 3.2. Then:
+    - if no turn has changed the state since the trial began, the kept state is installed
+      with its code, exactly and without a migration. No way back has to be declared;
+    - otherwise the present state migrates under rule 16. The kept state stays until the
+      earlier code has proven itself in turn.
+23. **When that migration fails or does not exist.**
+    - An operator's request leaves the actor on its newer code (rule 18). The operator may
+      ask for the kept state instead and name how many changes may be lost. If there are
+      more, the request is refused.
+    - A canary that ends because the candidate failed installs the kept state.
+24. **Failing for good.** An actor on trial does not end when its restart budget is used
+    up, its start hook fails, or there is no memory for the next incarnation. It goes back
+    under rules 22 and 23, like a canary that failed, and starts again with an empty
+    restart count. If it already runs the code of the kept state, that state is
+    installed and the trial is over. If the code then fails for good again, the actor ends.
+25. **Losses.** Whenever the kept state is installed, the number of committed turns that
+    had changed the state since is reported. If an actor goes back by itself, mail that
+    its earlier code cannot read is a counted, reported loss. Mail that it has sent and
+    other effects are not undone.
+26. **End of the trial.** The kept state is released when:
+    - the present code has completed a configured number of receives, and a configured
+      time has passed, since it was installed or last failed. The defaults are 100
+      receives and 60 seconds (working choice);
+    - an operator accepts the upgrade or promotes the version;
+    - memory is short. Kept states are released before an allocation has to fail for
+      them where the runtime can foresee it. This is reported;
+    - the actor ends.
+
+    If there is no memory for the kept state at the switch, the upgrade goes on without
+    a trial, and that is reported.
+
+### 3.6 Several kinds of actors
+
+A change can touch several kinds of actors that send each other messages. The order in
+which they switch, and which of them switch together, is worked out from their message
+types: [one release plan](../proposals/actor-release-plan-v1.md).
 
 ## 4. Restart
 
 20. A restart creates a new incarnation. It gets:
-    - a new heap, initialized from declared durable state or from `on_start`;
+    - a new heap with the last committed state ([chapter 18](18-runtime-guarantees.md)),
+      on which `on_start` runs again. `init` does not;
     - new stacks;
     - a new incarnation id, which fences every handle, ticket and continuation bound to
       the old incarnation. A reference from `spawn` addresses the actor instance, so it
@@ -238,9 +352,9 @@ A supported actor hot upgrade MUST satisfy the remaining drain, generation, migr
 
 | Backend | Heap | Frames | Upgrade substrate |
 | --- | --- | --- | --- |
-| Java / GraalVM | `ActorNativeArena`: direct-buffer slabs, u32 actor-relative offsets; `ActorLinearMemory` pages over it. Facades and metadata are JVM-managed (minimum GC, not zero GC). | Truffle frames, bounded by `LogicalStackQuota`; arena `TaskFrame` for persistent task state | `ActorRef.upgrade(ActorUpgrade)`: freeze, drain, rebind or migrate copy-then-switch, rollback, queued-mail filter (host Behaviors; compiled source actors fail closed until the compiler emits state schemas) |
-| LLVM / native | Compiled source actors own an `ActorOwnedI64Heap` (scalar i64 slots, 64-bit slot handles). `ActorArena` + `ActorRegionV1` provide the u32-offset arena (`OresActorOffset32`; hardened for 32-bit hosts in #1872; 8-byte natural alignment for 64-bit fields, the i386 `alignof(int64_t) == 4` trap) but only as a host ABI, not yet behind source actors | Per-actor logical frame arenas (#1537, open) | Native supervisor lifecycle FSM (#864, open) |
-| .NET | `ActorArena`, one per actor of every kind and bound to the incarnation: `NativeMemory` persistent and scratch regions outside the CLR GC, int32 offsets (non-negative, so u32-compatible), at most 64 MiB, turn-scoped (`ActorArenaTurn`). Opened at spawn by `ActorRuntime`, and by `OresVmHost.RegisterActor` for compiled source actors, whose state words live in it (8 bytes per field) and are scrubbed and refunded at retirement (atto-source.net 5ed2444f). `ActorNativeAggregateStore` still builds its own unfenced `ActorNativeArena`; it is not wired to any actor and must move onto the actor's `ActorArena` before compiler lowering uses it | `ActorExecutionStack`, one per actor (`ActorStackBytes`); per-invocation stacks are pending | None yet |
+| Java / GraalVM | `ActorNativeArena`: direct-buffer slabs, u32 actor-relative offsets; `ActorLinearMemory` pages over it. Facades and metadata are JVM-managed (minimum GC, not zero GC). | Truffle frames, bounded by `LogicalStackQuota`; arena `TaskFrame` for persistent task state | `ActorRef.upgrade(ActorUpgrade)`: freeze, drain, rebind or migrate copy-then-switch, rollback, old mail finished on the old code. Compiled serial actors whose state is `int`, `bool`, `String`, enums of these and `ActorRef` migrate with `upgrade from` and `downgrade to` blocks; other compiled actors fail closed |
+| LLVM / native, also used by Cranelift | General actors (`receive(ActorMail<T>)`): `ActorMemory` on the 32-bit `ActorSlabHeap`, at most 64 MiB, holds state, saved frames, and the class values, strings and arrays that receives create (atto-source.llvm #2684, #2750). `Bytes` values are outside it. Older scalar profiles keep `ActorOwnedI64Heap` (scalar i64 slots, 64-bit slot handles) | Saved frames are blocks of the actor's heap | `AttoSourceActorUpgradeV1`: drain, copy into a second heap, switch, or keep the old code and heap |
+| .NET | `ActorArena`, one per actor of every kind and bound to the incarnation: `NativeMemory` persistent and scratch regions outside the CLR GC, int32 offsets (non-negative, so u32-compatible), at most 64 MiB, turn-scoped (`ActorArenaTurn`). Opened at spawn by `ActorRuntime`, and by `OresVmHost.RegisterActor` for compiled source actors, whose state words live in it (8 bytes per field) and are scrubbed and refunded at retirement (atto-source.net 5ed2444f). General actors also keep the values of a suspended receive in it (#1375); while a receive runs, its values are CLR objects. `ActorNativeAggregateStore` still builds its own unfenced `ActorNativeArena`; it is not wired to any actor and must move onto the actor's `ActorArena` before compiler lowering uses it | `ActorExecutionStack`, one per actor (`ActorStackBytes`); a suspended receive of a general actor is stored in the `ActorArena` | `UpgradeAsync` for general actors: drain, migrate into new state, switch, or refuse |
 | Wasm / rs | Per-actor linear memory, which is natively 32-bit | Call-depth quota (atto-source.rs #261) | Re-instantiation per incarnation (planned) |
 
 ## 6. Conformance
@@ -253,9 +367,14 @@ A supported actor hot upgrade MUST satisfy the remaining drain, generation, migr
    loan blocks retirement and quarantines the incarnation.
 5. During an upgrade, a generation-N continuation resumes on generation N's code, and
    no generation-N+1 invocation starts until the drain completes.
-6. A schema-changing upgrade reads the result of `migrate` from the new heap. A failing
-   `migrate` leaves generation N and its unchanged heap installed.
-7. Mail of a removed message type is rejected to its sender after the upgrade.
+6. A schema-changing upgrade reads the migrated state from the new heap, whether the
+   migration is derived or written. A failing migration leaves generation N and its
+   unchanged heap installed. A change that is not derivable and has no written migration
+   is refused before the old heap is touched.
+7. Queued mail that generation N+1 cannot read runs on generation N before the switch,
+   in order. Mail behind it runs on generation N+1. If the deadline expires first under
+   the roll-back policy, generation N stays and no mail is lost. A later send of such a
+   message returns a typed error.
 8. A restart's new incarnation cannot be reached through handles, tickets or
    continuations bound to the old one. A `spawn` reference reaches the new incarnation.
 9. Actor B cannot read or write actor A's heap using a reference captured
@@ -274,16 +393,47 @@ A supported actor hot upgrade MUST satisfy the remaining drain, generation, migr
 13. Cached access proofs/leases cannot be replayed after owner-generation
     changes, cancellation or retirement; suspension/resumption and callback/FFI
     paths preserve or revalidate the proof exactly as its declared lifetime allows.
+14. An upgrade whose migration computes a wrong state is taken back before any turn has
+    changed that state. The actor has exactly its old state, also if it has restarted in
+    the meantime, and also without a declared way back.
+15. An upgrade is taken back after turns have changed the state. The present state is
+    migrated. If that fails, an operator's rollback leaves the newer code and its state
+    installed; a request that names enough changes, and a failed canary, install the kept
+    state and report the number of lost changes.
+16. New code that fails until the restart budget is used up, or whose start hook fails,
+    does not end an actor on trial: the actor runs on its earlier code. If the state that
+    was carried back fails that code too, the kept state is installed once. After that,
+    the actor can end.
+17. The kept state is charged, and its memory is refunded exactly once when the trial
+    ends, whatever ends it.
 
-## 7. Status (2026-11-20)
+## 7. Status (2027-01-01)
 
-| Item | Java | LLVM | .NET | Wasm |
+"Native" is the runtime that LLVM and Cranelift share, for general actors. Older
+scalar actor profiles of those compilers are not covered by its column.
+
+| Item | Java | Native | .NET | Wasm |
 | --- | --- | --- | --- | --- |
-| One heap per incarnation, all kinds | **yes**: legacy Java runtime PR 3164 | yes, but a scalar i64 heap | **yes** (`ActorArena` at spawn; compiled source actors' state in it since atto-source.net 5ed2444f) | per-actor memory, host only |
-| u32 offsets | yes | arena/region ABI only; source actors use 64-bit slot handles | yes (int32, at most 64 MiB) | yes (native) |
-| Turn-scoped access | yes | yes (owner/turn fences) | yes | host only |
-| Frames charged to the actor | quota only | #1537 (open) | per serial actor | depth quota |
-| Hot upgrade drain + migrate | **yes** for host Behaviors (legacy Java runtime, `ActorHotUpgradeTest`); compiled source actors fail closed | no | no | no |
-| Restart = new incarnation + new heap | **yes** (`SupervisorStrategy`, #3174) | no | no | no |
-| Drain deadline policy (rule 12) | **yes**: ROLL_BACK, and CANCEL (cancels owned Futures; cleanup runs on N; rolls back after a second deadline) | no | no | no |
-| Rejected queued mail (rule 19) | handed with its sender to the plan's `onRejected` sink and counted; the typed reply is the plan's job | no | no | no |
+| One heap per incarnation, all kinds | **yes**: legacy Java runtime PR 3164; state of compiled actors since atto-source.java #4096 | **yes** for general actors (atto-source.llvm #2684) | **yes** (`ActorArena` at spawn; compiled source actors' state in it since atto-source.net 5ed2444f) | per-actor memory, host only; rewound after each receive (atto-source.rs #2486) |
+| u32 offsets | yes | yes, at most 64 MiB (1 MiB on 32-bit hosts) | yes (int32, at most 64 MiB) | yes (native) |
+| Turn-scoped access | yes | by scheduling: only the actor's own turns reach its heap, and an access is not checked | yes | host only |
+| Frames charged to the actor | quota only; suspended receives are JVM objects | **yes**: saved frames and what receives create (#2684, #2750) | suspended receives of general actors (#1375); running ones per serial actor | depth quota |
+| Hot upgrade drain + migrate | **yes** for host Behaviors (legacy Java runtime, `ActorHotUpgradeTest`) and for compiled serial actors with scalar, enum and `ActorRef` state (atto-source.java #4170, #4192); other compiled actors fail closed | **yes** for general actors: derived, `upgrade from` and `downgrade to` | **yes** for general actors: derived, `upgrade from` and `downgrade to` | no |
+| Restart = new incarnation + new heap | **yes** (`SupervisorStrategy`, #3174) | **yes** for general actors, with the last committed state | **yes** for general actors, with the last committed state | no |
+| Drain deadline policy (rule 12) | **yes**: ROLL_BACK, and CANCEL (cancels owned Futures; cleanup runs on N; rolls back after a second deadline) | **yes** for general actors: ROLL_BACK, and CANCEL, chosen for one deploy with `atto-deploy stage --drain-policy` or for the whole program with `--actor-drain-policy` (cancels receives and their tasks; cleanup runs on N; old mail that is left is counted as lost; rolls back after a second deadline) (atto-source.llvm #2875, #2887) | ROLL_BACK only | no |
+| Old mail finishes first (rule 19) | **yes** for host Behaviors and for compiled actors whose message types can be compared (atto-source.java #4223); a directly compiled actor and a saved actor must keep their message type | **yes** for general actors (atto-source.llvm #2749) | **yes** for general actors, atto-source.net #1409 | no |
+| Trial of an upgrade (section 3.5) | no | in review for general actors (atto-source.llvm #2907); until it is merged, the old state is released at the switch | no | no |
+
+### Actors inside a tenant VM
+
+They are not covered by the columns above. They are compiled to Wasm by atto-source.rs and run
+in the shared tenant core of atto-source.llvm, which the LLVM, Cranelift, .NET, Java and Graal
+hosts use. So this is the same on all five. Actors that take one `int`, compiled by
+atto-source.llvm itself, cannot be upgraded there yet.
+
+| Item | Tenant core |
+| --- | --- |
+| Hot upgrade | **yes** (atto-source.llvm #2861): all actors of a tenant switch together, in the same process |
+| State schema (rules 15 and 16) | **yes** (atto-source.llvm #2913, atto-source.rs #2573): derived, `upgrade from` and `downgrade to`. Every state of the tenant is rewritten on a copy before any actor switches (rules 17 and 18). Actors with arrays in their state, or that answer requests, have no migration: any change of their schema is refused |
+| Old mail finishes first (rule 19) | **yes** (atto-source.llvm #2882). An enum is one message type here, so if one variant changes, all queued messages of that enum are old mail. A `SendError` does not tell `Full` from `Closed` |
+| Drain deadline policy (rule 12) | ROLL_BACK only |

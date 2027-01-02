@@ -1,0 +1,22 @@
+name: Native data receipt tail (MODEL_ONLY)
+on:
+  pull_request:
+    paths: ['models/native-data-receipt-tail.mjs', '.github/workflows/native-data-receipt-tail.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  model:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - env:
+          EXPECTED_HEAD: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
+          timeout 30 node models/native-data-receipt-tail.mjs
