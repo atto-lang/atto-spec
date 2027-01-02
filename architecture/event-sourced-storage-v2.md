@@ -56,6 +56,12 @@ journals has `user_version=16` ([transactions, section 4](actor-transactions-v1.
 | `operations` | command | Digest of the request, version after it, number of events, reply |
 | `outbox` | effect | Payload, and whether its receiver has confirmed it |
 | `snapshots` | actor | The newest saved state |
+| `prepared` | actor that waits for a decision | The change that it has promised, in a [transaction between journals](actor-transactions-v1.md) |
+
+Writers add `prepared` and its trigger to files that do not have them. The trigger refuses a new
+event for an actor that waits, also from a program that does not know the table. Both are in the
+[source of the journal](https://github.com/atto-open-infra/atto-eventlog.rs/blob/main/src/prepared.rs)
+and not yet in `schema`.
 
 A replicated journal has the same tables and two more. Only its Raft node may write
 that file. An owner sends the node commands instead.
