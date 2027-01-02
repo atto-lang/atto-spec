@@ -28,7 +28,7 @@ connect(:host, :port)
 ```
 
 ```ebnf
-named_line = function_name gap item { gap item } ;
+named_line = function_name gap [ literal gap ] item { gap item } ;
 item       = IDENT (":" | "=") expression | ":" IDENT ;
 gap        = (" " | TAB) { " " | TAB } ;
 ```
@@ -53,9 +53,9 @@ gap        = (" " | TAB) { " " | TAB } ;
   [existing pun rules](named-argument-punning-v1.md), including checked
   Pair expansion. Thus `connect :host "api.com"` is invalid. Both explicit
   separators require a value. Reject duplicate bindings across all spellings.
-- This extension covers only single-line, all-named, comma-free calls.
-  Positional arguments, multiline lists and comma-separated
-  calls retain their existing grammar. Do not mix comma and whitespace
+- A single leading literal can precede the first label on the same line.
+  Positional arguments after a named argument are invalid. Use parentheses
+  for arbitrary positional expressions. Do not mix comma and whitespace
   separators at the same depth. Explicit invocation markers are unchanged.
 - Normalize and check as for the parenthesized form, keeping puns intact.
   Evaluate once in source order even when labels reorder parameter slots.
@@ -63,6 +63,27 @@ gap        = (" " | TAB) { " " | TAB } ;
   formatter may retain equals labels. Use one space between items and after an explicit colon.
   Preserve line boundaries and puns. Never wrap between items without
   introducing parentheses and commas.
+
+## Indented named calls and receiver calls
+
+These extensions are qualification targets. The same declaration and ownership
+rules apply to `client.connect host: "api.com" port=443` as to
+`client.connect(host: "api.com", port=443)`. A member named `new` must
+resolve to a constructor or factory under the ordinary member rules.
+
+```atto
+connect "api.com" :port
+
+connect
+    host: "api.com"
+    port=443
+```
+
+For the second form, put the callee at the end of its line. Indent the first
+item beyond the first token of the callee line. Put one complete named item
+per line at that same column. A dedent ends the call. A same-line list never
+absorbs an assignment on the next line. Use parentheses and commas for
+multiline argument expressions or mixed layouts.
 
 ## Proposed parser boundary rules
 
@@ -75,7 +96,7 @@ gap        = (" " | TAB) { " " | TAB } ;
 
 ## Formatter
 
-Recognize actual grammar context; a regex on adjacent words cannot reliably distinguish a typed declaration from an invocation. Check original tokens before any legacy semicolon insertion. Diagnose an unterminated recognized bare invocation rather than silently adding a terminator at an ambiguous position. Preserve invocation style, comments, literal bytes, and grouping; require token/AST round-trip and idempotence. Multiline calls require the same semicolon as single-line calls.
+Recognize actual grammar context; a regex on adjacent words cannot reliably distinguish a typed declaration from an invocation. Check original tokens before any legacy semicolon insertion. Diagnose an unterminated recognized bare invocation rather than silently adding a terminator at an ambiguous position. Preserve invocation style, comments, literal bytes, and grouping; require token/AST round-trip and idempotence. Preserve aligned continuation items as a unit and never append a semicolon after their callee.
 
 ## Verification
 
