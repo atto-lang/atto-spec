@@ -138,10 +138,18 @@ cancelled, and a cancelled try is not the end of the operation:
 | `04`, then the stream and the reason of each actor that refused, each with its length | Refused | The same refusal |
 | `05` | This try was given up, and nothing has changed | The next try |
 
-The first try has the operation ID itself. Try `n` has the ID followed by ` (attempt n)`, and its
-request is the digest `atto-transaction-attempt-v1` of the request in section 3, the operation
-ID and `n`. A new try MUST NOT start before the home has cancelled the one before. Before a
-later try, every actor is asked if it knows the operation ID itself.
+The first try has the operation ID itself. Try `n` has the ID `attempt ` followed by the digest
+`atto-transaction-attempt-v1` of the operation ID and `n`, as 64 lowercase hexadecimal digits, so
+that the longest operation ID can be tried again too. Its request is the digest
+`atto-transaction-attempt-v1` of the request in section 3, the operation ID and `n`. A new try
+MUST NOT start before the home has cancelled the one before.
+
+**Every actor has to know the operation ID.** An actor that could not promise has not stored it,
+and would accept the same ID for something else. So before a later try, each of the others
+stores a cancellation with the operation ID itself and the reply `05`. And before a refusal is
+reported, also one that was stored earlier, each of the others stores one with the reply `03`.
+Until that is done the answer is `Unavailable`. If one of them has used the ID for something
+else, that came first, and the answer is `Conflict`.
 
 **Where an actor lives.** A program names its journals in a fixed order. The number of an
 actor's journal, from 0, is the digest `atto-journal-place-v1` of its namespace, its actor type
