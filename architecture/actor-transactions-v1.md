@@ -104,12 +104,14 @@ owner MUST stop.
 ## 4. Several files or groups
 
 Two-phase commit, without a separate coordinator. One actor of the transaction is its
-**home**:
+**home**: the first one by the number of its journal, and then by the bytes of its stream.
+So transactions over the same actors have the same home, and two transfers in opposite
+directions cannot wait for each other.
 
 1. All actors decide. The others store their change as a promise (`prepare`), with the name
    of the home. A promise is not visible. Until the decision, this actor takes no other command.
 2. If all have promised, the home appends its own change. **This is the decision.**
-   If one actor refused or cannot be reached, the home stores a cancellation instead.
+   If one actor refused or could not promise, the home stores a cancellation instead.
 3. The others follow what the home has stored.
 
 - **The home's receipt is the decision**, and receipts are permanent. So there is nothing
@@ -121,6 +123,31 @@ Two-phase commit, without a separate coordinator. One actor of the transaction i
   home has already committed, this is refused.
 - Several actors in one journal are one participant, with one promise for each of them in
   one commit.
+- **Nobody waits for another transaction.** If an actor has promised something else, the
+  one who needs it ends that other transaction first: it asks the home, and cancels there if
+  there is no decision. It MUST NOT keep promises of its own in the meantime.
+- **The answers are those of section 2**, as if all actors were in one journal. In particular,
+  an operation ID that one of the actors has used for something else is a `Conflict`.
+
+**A cancellation is for good, but `Unavailable` is not.** A program that gets `Unavailable`
+can send the same operation ID again, and it can then commit. So the home stores why it has
+cancelled, and a cancelled try is not the end of the operation:
+
+| Reply of the home | Meaning | Same ID again |
+|---|---|---|
+| `04`, then the stream and the reason of each actor that refused, each with its length | Refused | The same refusal |
+| `05` | This try was given up, and nothing has changed | The next try |
+
+The first try has the operation ID itself. Try `n` has the ID followed by ` (attempt n)`, and its
+request is the digest `atto-transaction-attempt-v1` of the request in section 3, the operation
+ID and `n`. A new try MUST NOT start before the home has cancelled the one before. Before a
+later try, every actor is asked if it knows the operation ID itself.
+
+**Where an actor lives.** A program names its journals in a fixed order. The number of an
+actor's journal, from 0, is the digest `atto-journal-place-v1` of its namespace, its actor type
+and its key, of which the first 8 bytes are a number, modulo the number of journals. Each
+journal stores its own place and their number, and the program MUST NOT start with another order
+or another number. Moving actors to more journals is not decided.
 
 [std.distributed v1](std-distributed-v1.md) proposed a coordinator with its own Raft group for
 this case. This page proposes to replace that. Three-phase commit is still not offered.
