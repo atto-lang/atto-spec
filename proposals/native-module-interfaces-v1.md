@@ -69,3 +69,9 @@ Rust and Cranelift independent reference candidates [Rust #1983](https://github.
 ### .NET scalar reference qualification
 
 [.NET #1083](https://github.com/atto-lang/atto-source.net/pull/1083) executes an independent managed/NativeAOT reference on exact public source head `f9488a18029fa1b8247c393436c663aeffd0b954`, tree `de70b74ed3f7fae352628877e1802379d3e42ffa`. [Alternate run 49118156666 job 151093135235](https://github.com/zed-pkg-test/rust-app/actions/runs/49118156666/job/151093135235) passed actual managed Debug, Release and Linux x64 NativeAOT ELF execution with the same 52 signatures, 420864 substitutions, 56256 accepted variants, 1644 truncations and 13312 suffix rejections per run; both aggregate SHA-256 digests match the previous reference implementations. Standalone host codec only, not a production .NET compiler or Atto guest ABI.
+
+### Compiled scalar package pilot
+
+The [v4 package envelope and build receipt proposal](native-scalar-build-v4.md)
+specifies an experimental checked-i64 distribution and incremental link
+protocol. Its release pins remain distinct from declaration fingerprints.
