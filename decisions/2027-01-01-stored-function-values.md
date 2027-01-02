@@ -130,13 +130,14 @@ and, for functions that may wait,
 | Call from a field, an `Option`, an array and a `Box<T>` | Works | Works |
 | A lambda that keeps a function or an object, kept in a field | Works | Works |
 | Replace the function in a field | Works. The drops were not counted | Works. The drops were not counted |
-| A `susp fnc` in a field, an `Option` and an array, and as a result | Not recorded | Works |
+| A `susp fnc` in a field, an `Option` and an array, and as a result | Works | Works |
 | A name used after `take!`, and storing a variable without `take!` | Refused | Refused |
 | A method and a field with one name | Refused | Refused |
 | A task that captures an object with a function | Refused | Refused, but the message says that the name is unknown |
 | A function that replaces itself during its call | Refused | Refused |
+| A waiting function that is called without `await` | Not refused: the call runs at once and gives the result | Refused |
 | Values of a map | Not supported, and refused | Not supported, and refused. So is a `Map<int, int>` |
-| A callee that keeps a function that it was only lent | Refused. A `susp fnc` parameter is not lent yet: the callee owns it | Refused |
+| A callee that keeps a function that it was only lent | Refused | Refused |
 | `==` between two functions, or values that contain them | Refused. `eq` on two objects with a function field is not checked | Refused, also for two objects with a function field |
 
 The Cranelift and LLVM results are for `emit-hosted-nominal-object-v1` and
