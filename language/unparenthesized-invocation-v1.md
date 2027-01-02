@@ -80,6 +80,18 @@ determines which invocation owns each label.
 | `f four() b=2` | `f(four(), b=2)` |
 | `f a + 1 b: 2` | `f(a + 1, b: 2)` |
 | `f a: (f a=0 b: 4) :b` | `f(a: f(a=0, b: 4), :b)` |
+| `(f :b :a) + 1` | `f(:b, :a) + 1` |
+
+Check the complete group before treating a leading identifier and colon
+as a Record field. In `(f :b :a)` the second shorthand item follows the
+first without a comma. The group is a call. Preserve any already valid
+Record expression. For a single shorthand argument inside a larger
+expression, `f(:a)` makes the call unambiguous.
+
+Statement calls still follow the ordinary rules for discarded results.
+For a function returning a value, `val result = connect :host :port`
+binds that value. A function returning `void` can be called directly
+on its own line as `connect :host :port`.
 
 ### Binding diagnostics
 
