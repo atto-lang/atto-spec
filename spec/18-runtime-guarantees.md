@@ -136,7 +136,7 @@ Effects outside the language runtime, such as a network call already made, canno
 **TARGET (decided):**
 
 - The default supervision is `one_for_one` with `#transient` children, so an actor that fails restarts and one that stops normally does not.
-- Each supervisor has a restart budget, with backoff between attempts. The starting numbers are 3 restarts in 10 seconds and a 10 ms backoff that doubles. They have not been measured.
+- Each supervisor has a restart budget, with backoff between attempts. The starting numbers are 3 restarts in 10 seconds and a 10 ms backoff that doubles. They have not been measured. With nested supervisors they do not always stop a crash loop ([open question](../proposals/nested-restart-budgets-v1.md)).
 - Restart work is charged to the tenant's CPU budget, so a crash loop cannot starve other tenants.
 
 **TARGET (decided 2026-12-25):** each supervisor also has a memory limit in bytes, under the tenant's overall limit.

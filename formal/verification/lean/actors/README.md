@@ -6,7 +6,7 @@ other libraries.
 
 ```sh
 lake build      # checks every proof, and that none uses sorry or a new axiom
-./controls.sh   # breaks 13 rules of the model one at a time; each must fail to prove
+./controls.sh   # breaks 17 rules of the model one at a time; each must fail to prove
 ```
 
 ## What is proved
@@ -20,6 +20,7 @@ lake build      # checks every proof, and that none uses sorry or a new axiom
 | `Heap` | One actor cannot change or observe another's memory, whatever addresses it uses, provided every access is checked. Freed memory is blank and a retired incarnation is refused |
 | `Ownership` | An object moved through a message has one holder at all times, including when the sender fails |
 | `Examples` | A producer, a till and a bank: safe versions proved for every schedule, broken versions shown by an exact schedule |
+| `Supervision` | No window holds more restarts than the budget, for any history of failures. When a steady crash loop is stopped, with one supervisor or any number of nested ones |
 | `Order` | An order cannot ship unpaid, over every message history |
 
 Theorems named `control_…` show that removing a rule breaks the result. For
@@ -35,7 +36,11 @@ twice, or leaves one object with two owners.
 - That a backend commits at every `await`. The model takes that rule from chapter
   18, where it is decided. Two backends skip it when the receive does not pause.
 - Progress: that mail is eventually handled, or that actors do not deadlock.
-- Mailbox size, restart limits, timers, child tasks, independent methods,
+- That supervisors stop, restart and escalate in the right order. `Supervision` is
+  only about when a budget is used up. The
+  [supervision explorer](https://github.com/atto-lang/atto-model-checker.rs) checks the
+  order in small trees.
+- Mailbox size, timers, child tasks, independent methods,
   borrows and frozen sharing.
 - Parallel segments of one actor. The model runs one segment of an actor at a
   time. Chapter 25 allows several for an ordinary actor. A backend that does so

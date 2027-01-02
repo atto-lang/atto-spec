@@ -35,4 +35,9 @@ run receive-keeps-mail Ownership.lean Ownership '| o :: rest => some (set w a { 
 run turn-mail-reversed Machine.lean Delivery 'staged := x.staged ++ [(b, m)]' 'staged := (b, m) :: x.staged' &
 run mail-arrives-reversed Machine.lean Delivery 'inbox := (c b).inbox ++ mailFor b out' 'inbox := (c b).inbox ++ (mailFor b out).reverse' &
 wait
+run budget-off-by-one Supervision.lean Supervision 'if live.length < B then' 'if live.length ≤ B then' &
+run charge-not-kept Supervision.lean Supervision 'then some (now :: live) else none' 'then some live else none' &
+run expired-charge-counts Supervision.lean Supervision 'let live := charges.filter (fun t => now < t + W)' 'let live := charges.filter (fun t => now ≤ t + W)' &
+run parent-round-too-short Supervision.lean Supervision '| k + 1 => (B + 1) * round B waits run k + waits' '| k + 1 => B * round B waits run k + waits' &
+wait
 [ ! -e "$work/failed" ]
