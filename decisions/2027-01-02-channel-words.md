@@ -69,13 +69,21 @@ Accept the eight forms and `nb!`. Until a compiler can build one of them it refu
 program with a message that names the form. It never falls back to another one, such as
 waiting where `nb` was written.
 
-State on 2027-01-02, from small programs run on Java and Cranelift, and from reading .NET:
+State on 2027-01-02, from programs run on each compiler:
 
 | | `do readch`, `do writech` | `nb` | `nb!` | `try` |
 | --- | --- | --- | --- | --- |
-| Java | Yes | Yes | No | Yes |
-| Cranelift | In atto-source.cranelift #1402 | No | No | Yes |
-| .NET | No | Yes | Yes | Yes |
+| Java | Yes | Yes | Yes | Yes |
+| Java on Graal | Yes | Yes | Yes | Yes |
+| .NET | Yes | Yes | Yes | Yes |
+| Cranelift | Yes | Yes | Yes | Yes |
+| LLVM | Not checked | Not checked | Not checked | Not checked |
+
+The LLVM runtime has the operations that `nb` needs (atto-source.llvm #3052). Its compiler takes
+over the Cranelift parser and checker in a separate change.
+
+Cranelift does not yet store the `Future` of an `nb` operation in an array or a field. It refuses
+such a program. Java accepts it.
 
 ## Conformance
 
