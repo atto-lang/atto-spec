@@ -1,0 +1,35 @@
+name: Local binding alias bounded reference (MODEL_ONLY)
+on:
+  pull_request:
+    paths:
+      - 'conformance/local-binding-alias-reference.mjs'
+      - 'spec/27-implicit-const-and-const-mut.md'
+      - '.github/workflows/local-binding-alias-reference.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'conformance/local-binding-alias-reference.mjs'
+      - '.github/workflows/local-binding-alias-reference.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  model:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - name: Check exact checkout and run bounded model
+        env:
+          EXPECTED: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          set -eu
+          test "$(git rev-parse HEAD)" = "$EXPECTED"
+          test -z "$(git status --porcelain)"
+          test "$(git hash-object conformance/local-binding-alias-reference.mjs)" = "$(git rev-parse HEAD:conformance/local-binding-alias-reference.mjs)"
+          node conformance/local-binding-alias-reference.mjs > "$RUNNER_TEMP/local-bindings.json"
+          cat "$RUNNER_TEMP/local-bindings.json"
+          node --input-type=module -e 'import assert from "node:assert/strict"; import fs from "node:fs"; assert.deepEqual(JSON.parse(fs.readFileSync(process.argv[1],"utf8")), {status:"MODEL_ONLY",spellings:10,states:384,checks:5382,controls:6})' "$RUNNER_TEMP/local-bindings.json"
